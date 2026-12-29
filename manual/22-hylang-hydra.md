@@ -605,7 +605,7 @@ A `pause` with no `prompt` round it is an error, and so is one inside a function
 
 ## 22.13 Code you don't trust
 
-A friend sends you a program. If you `load` it, it can do whatever you can: `(remove "/sd/0/work/diary.txt")`, for
+A friend sends you a program. If you `load` it, it can do whatever you can: `(remove "/sd/0/bob/diary.txt")`, for
 example. You could read all of it first. Or you could run it in a **closed scope**, a room with the door shut, where it has the
 names you give it and no others.
 
@@ -616,7 +616,7 @@ hylang> (def {room} (new-scope {+ - * print def fun}))
 => NIL
 hylang> (room {(* 6 7)})
 => 42
-hylang> (room {(remove "/sd/0/work/diary.txt")})
+hylang> (room {(remove "/sd/0/bob/diary.txt")})
 => Error: Unbound Symbol 'remove'
 ```
 
@@ -693,11 +693,11 @@ hylang> ((thaw (read-file "/ram/ann.txt")) :age)
 ```
 
 You could do nearly the same with `repr` and `eval`, but `eval` *runs* what it reads. `thaw` never does. If somebody has written
-`(remove "/sd/0/work")` in the file, `eval` would do it, and `thaw` says this:
+`(remove "/sd/0/bob")` in the file, `eval` would do it, and `thaw` says this:
 
 ```session
-hylang> (thaw "(remove \"/sd/0/work\")")
-=> Error: 'thaw': there's code in it, and no scope to put it in: (remove "/sd/0/work")
+hylang> (thaw "(remove \"/sd/0/bob\")")
+=> Error: 'thaw': there's code in it, and no scope to put it in: (remove "/sd/0/bob")
 ```
 
 Functions can be frozen too, with the names they use. A function is code, so to thaw it you have to say which closed scope it

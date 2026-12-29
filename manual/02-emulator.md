@@ -183,7 +183,7 @@ The project's folder holds these folders:
 | `base` | The kernel, which is the heart of HydraOS, and the core of the emulator |
 | `hydra-os` | The rest of HydraOS: its drivers, shells, languages and tools, its ROM images, and its emulator |
 | `board` | The Hydra-16's circuit board design, for the KiCad design program |
-| `manual` | This book, the Student Companion, the Educator's Course Guide and the Technical Reference |
+| `manual` | This book, the Student Companion, the Team Build Log, the Educator's Course Guide and the Technical Reference |
 | `docs` | The design documents: the architecture, every driver's files and commands, the expansion cards, the quirks |
 | `old` | The first HydraOS, kept for the record. Nothing in this book needs it |
 

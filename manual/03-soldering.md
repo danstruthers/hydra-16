@@ -30,8 +30,7 @@ The memory card comes ready-made, with nothing to solder (section 4.7).
 > **FOR TEACHERS:** A Hydra is a term's project for a small group, not a lesson's. Before students touch the Hydra's
 > board, have each one practise on a scrap circuit board or an inexpensive "learn to solder" kit. They're ready when
 > their joints look like the good one in Figure 3-3. The *Educator's Course Guide* has a plan for sharing the build
-> among a group, and a safety policy to adapt. The *Student Companion* has a build log with a box to tick for every
-> part.
+> among a group, and a safety policy to adapt. The *Team Build Log* has a place for initials beside every part.
 
 ## 3.1 Safety first
 

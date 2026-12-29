@@ -3,7 +3,11 @@
 > **THIS LAB:** One lesson, and a second for the extra steps, after Lab 17, 19 or 21. Manual: Chapter 25. You need a
 > Hydra, and the Learning chapter of at least one language behind you.
 
-<p class="fields">Name <span></span> Date <span class="short"></span></p>
+<p class="fields">Name <span></span> Team <span class="short"></span> Date <span class="short"></span> My first job <span class="short"></span></p>
+
+> **YOUR TEAM:** Everybody plays the game in step 1. For step 3, split up. One pair reads the game in one language,
+> and the other pair reads it in the other. Then make new pairs, with one person from each, and explain your language
+> to your new partner. In step 5, only one seat runs anything, because the two share the processor.
 
 > **BY THE END** of this lab, you can:
 >
@@ -16,7 +20,7 @@
 
 ### Do
 
-1. Type in the guessing game in your language, as a file in `/sd/0/work`, and run it. It's in section 25.2, 25.3
+1. Type in the guessing game in your language, as a file in your own directory, and run it. It's in section 25.2, 25.3
    or 25.4. ✎ Before you play, guess: if you play as well as you can, what's the most guesses a game will ever need?
 
 <div class="write"></div>
@@ -43,10 +47,9 @@
 | Goes round again | | |
 | Counts the guesses | | |
 
-> **SAVE YOUR WORK:** Your game is on the SD card, in `/sd/0/work`, so it's kept. On the web emulator, also open
-> **Setup…** and press **Save card** before you close the page. At the start of the next lesson, press **Load…** there,
-> choose your card, and press **Power cycle with these**. On a shared Hydra, keep it in your own directory. Card 10 has
-> the steps for the end of the lesson.
+> **SAVE YOUR WORK:** Your game is on the SD card, in your own directory, so it's kept. End the lesson with Card 10's
+> five steps. On the web emulator, that means **Save card**, and next time **Load…** and **Power cycle with these**
+> (section 2.1).
 
 > **EXTRA STEPS:** That's the core of this lab. Now go on to the Questions, and leave out any marked **Extra**.
 > The steps below are for a second lesson, if you have one. In it, start at step 4.
@@ -77,8 +80,8 @@
 
 <div class="write l2"></div>
 
-2. ✎ HyForth's `ask` is the longest of the three ways to read a number. What do HyBASIC and hylang do for you that
-   HyForth makes you do yourself?
+2. ✎ **Alone.** HyForth's `ask` is the longest of the three ways to read a number. What do HyBASIC and hylang do for
+   you that HyForth makes you do yourself?
 
 <div class="write l2"></div>
 
@@ -90,7 +93,7 @@
 
 <div class="write l2"></div>
 
-5. ✎ Which language would you choose for each of these jobs, and why?
+5. ✎ **Alone.** Which language would you choose for each of these jobs, and why?
    * a quiz for your class
    * working out the 200th Fibonacci number
    * flashing a light a thousand times a second

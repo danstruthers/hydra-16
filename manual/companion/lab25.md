@@ -1,9 +1,13 @@
 # Lab 25. Your First Machine Code
 
 > **THIS LAB:** One lesson, and a second for the extra steps, after Lab 24. Manual: Chapter 28, sections 28.1 to 28.9,
-> and 28.18. You need a Hydra. Work in `/ram` while you experiment, and copy what you want to keep to `/sd/0/work`.
+> and 28.18. You need a Hydra. Work in `/ram` while you experiment, and copy what you want to keep to your
+> own directory.
 
-<p class="fields">Name <span></span> Date <span class="short"></span></p>
+<p class="fields">Name <span></span> Team <span class="short"></span> Date <span class="short"></span> My first job <span class="short"></span></p>
+
+> **YOUR TEAM:** **A pair at each seat**: one types, and one checks. Each seat has its own `/ram`, so both pairs can
+> have a `stars.s`. In step 4, each person makes one of the four mistakes while the others guess what `as` will say.
 
 > **BY THE END** of this lab, you can:
 >
@@ -53,11 +57,10 @@
 | Jump to a label that isn't there: `jsr lime` | | |
 | Leave out `.include "hydra.inc"` | | |
 
-> **SAVE YOUR WORK:** Keep `/ram/stars.s` for next time. Before you stop, copy it to the SD card with
-> `cp /ram/stars.s /sd/0/work/stars.s`. Next time, copy it back with `cp /sd/0/work/stars.s /ram/stars.s`. On the web
-> emulator, also open **Setup…** and press **Save card** before you close the page. At the start of the next lesson,
-> press **Load…** there, choose your card, and press **Power cycle with these**. On a shared Hydra, keep it in your own
-> directory. Card 10 has the steps for the end of the lesson.
+> **SAVE YOUR WORK:** `/ram` forgets, so keep your `stars.s`. Copy it to your own directory with
+> `cp /ram/stars.s /sd/0/bob`, but with your name. Next time, `cp /sd/0/bob/stars.s /ram` brings it back. End the
+> lesson with Card 10's five steps. On the web emulator, that means **Save card**, and next time **Load…** and
+> **Power cycle with these** (section 2.1).
 
 > **EXTRA STEPS:** That's the core of this lab. Now go on to the Questions, and leave out any marked **Extra**.
 > The steps below are for a second lesson, if you have one. In it, copy `stars.s` back, as the box above says,
@@ -90,7 +93,7 @@
 
 <div class="write l2"></div>
 
-2. ✎ Why does `line` keep its count in the variable `count`, and not in the X register?
+2. ✎ **Extra.** Why does `line` keep its count in the variable `count`, and not in the X register?
 
 <div class="write l2"></div>
 
@@ -99,11 +102,11 @@
 
 <div class="write l2"></div>
 
-4. ✎ What's a system call? Which one does `stars` use? What does it need, and in which register?
+4. ✎ **Alone.** What's a system call? Which one does `stars` use? What does it need, and in which register?
 
 <div class="write l2"></div>
 
-5. ✎ `lda #1` and `lda 1` both assemble. Why is the second one almost always a bug?
+5. ✎ **Alone.** `lda #1` and `lda 1` both assemble. Why is the second one almost always a bug?
 
 <div class="write l2"></div>
 

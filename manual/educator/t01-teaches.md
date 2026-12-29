@@ -54,7 +54,7 @@ For mapping to a curriculum, here's what the Hydra covers under the headings mos
 | **Operating systems**, which are often missing below university | Tasks and scheduling, memory protection, file systems, namespaces, devices as files, and shared resources and locks | Chapters 7, 9, 10, 12, 14, 17; the `race`, `chorus` and `philo` samples |
 | **Networks and the Internet** | A little. The Hydra has no network of its own, but its PC can fetch for it. The grid has hosts, addresses, pages and links. One computer can use another's files, with 9P. There's also serial communication, baud rates and a protocol, XMODEM. No lab uses the grid yet | Chapter 26; sections 5.1, 5.2, 9.10, 13.6, 14.7 |
 | **Impacts and history of computing** | The 1980s home computer, and why its design still matters. Open designs, and making versus buying | Chapters 1, 19, 21, 23, 27 (their openings) |
-| **Electronics and making**, or design and technology | Soldering, reading parts, power, measuring, and working safely and to a standard | Chapters 3 to 5; the Companion's Part One |
+| **Electronics and making**, or design and technology | Soldering, reading parts, power, measuring, and working safely and to a standard | Chapters 3 to 5; the Team Build Log |
 | **Music, art and mathematics** | Notes as numbers, music as text, coordinates, turtle geometry, exact fractions, and bases | Chapters 15, 16, 18; Labs 12, 13, 15; Projects 2, 3 |
 
 Be honest with yourself about the gap: **how the Internet works, the web, data science and most of security are not
@@ -68,7 +68,7 @@ you don't trust, and on seals. The Hydra complements a mainstream course. It doe
 | **Ages 12 to 14** | The emulator, with HyBASIC as the language. Labs 1 to 9, 12, 13, 15, 20 and 21, and Projects 1, 3, 4 and 8. A group build, with the adults doing the first power test. |
 | **Ages 14 to 18** | Everything. A build in pairs or threes. Two languages, and Part Five for those who want it. |
 | **University, first or second year** | A lab companion to a course in computer organisation or operating systems. It uses Chapters 7, 9, 12, 17 and 27 to 30, with the system's source code as the further reading. Topic 2 has an outline. |
-| **Adults and hobbyists** | The manual on its own. The Companion's build log is worth having. |
+| **Adults and hobbyists** | The manual on its own. The Team Build Log is worth having, even for a team of one. |
 
 ## What students need first
 

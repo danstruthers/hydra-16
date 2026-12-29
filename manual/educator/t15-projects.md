@@ -7,14 +7,33 @@ This topic covers the Companion's eleven projects. For each one, it gives:
 - the snags to expect;
 - worked solutions to some of the changes, and to the challenge.
 
-The rubric is Topic 7's. Every project sheet ends with the students' version of it, on a page of its own with the
-"Seen running by" line, so they see it before they start. The notes below follow its four rows: **It works**,
-**It's the student's own**, **It can be read** and **It can be explained**. The last row is assessed by talking,
-as Topic 7 says. The sheet's "hardest bug" question is the second question you'll ask.
+The rubric is Topic 7's. The students' version is on the sheet "How Projects Work", which comes before Project 1. Hand
+it out with the first project, and have them read it before they start. Each project sheet ends with a short form of
+it, for the students to mark themselves. The notes below follow its four rows: **It works**, **The student's own
+part**, **It can be read** and **It can be explained**. The last row is assessed by talking, as Topic 7 says. The
+sheet's "hardest bug" question is the second question you'll ask.
 
 A general rule for Projects 1 to 10 is that **the starting listing is not the project.** A student who has typed it
 in and run it has done the equivalent of a lab. The project is what they do to it next. Project 11 has no listing,
 so the first thing to agree is the student's starting point.
+
+**A team's project.** Four people type in the starting listing together, and then own one part each. Look at the "Who
+does what" table before lesson 2, and initial it. An empty box there is the usual reason for a student with nothing to
+show. These are the places where a team most often goes wrong:
+
+| Project | Watch for |
+|---|---|
+| 1 A Quiz | Four sets of questions, and nobody on the scoring. Questions are a good start, but not a whole part |
+| 2 Turtle Pictures | A word that leaves the turtle somewhere else. It moves the next person's drawing. Each word should end where it began |
+| 3 A Round for Two Voices | Voices in different tempos or keys. Agree on both before anybody writes a note |
+| 4 Your Own Command | Two functions with one name. The last one read wins, and rc doesn't say so |
+| 5 A Program in the Background | A program that somebody left running. Have the team type `ps` at the end of each lesson |
+| 6 A Traffic Light | The pair at the script never touching a wire. They must swap at lesson 2 |
+| 7 Faster, with Machine Code | A crash at the Hydra that stops all four. New routines are tried on the emulator first |
+| 8 A Game: Catch the Stars | Four changes to one loop. Give each its own `SUB`, and one line in the loop that calls it |
+| 9 Secret Codes | The breakers seeing the makers' key. Keep it off the SD card |
+| 10 Who's Quickest? | Only two of the four playing. Swap after each game |
+| 11 Your Own | One keen student with the whole program in their head. The contract on the sheet gives each student a part before anybody types |
 
 Each sheet's box gives one figure of lessons, the same as Topic 2's table. Where Topic 2 gives a range, the sheet
 plans for the lower figure and says "one more for the challenge". The milestones in each sheet's plan add up to the
@@ -34,7 +53,7 @@ lower figure.
 **Against the rubric.**
 
 * *It works:* it copes with a blank answer, and with spaces round an answer (`LTRIM$` and `RTRIM$`).
-* *It's the student's own:* the questions are about something the student cares about, and the messages have a
+* *The student's own part:* the questions are about something the student cares about, and the messages have a
   voice.
 * *It can be read:* the `DATA` lines are laid out so that a question can be added without reading the program.
 * *It can be explained:* ask what the first `DATA` line is for, and what happens if it's wrong.
@@ -131,7 +150,7 @@ no harm. The count is no longer needed, because the file's end is the end of the
 **Against the rubric.**
 
 * *It works:* each word leaves the stack as its diagram says, so a picture can be drawn twice in a row.
-* *It's the student's own:* the student planned the picture, rather than stumbled on it.
+* *The student's own part:* the student planned the picture, rather than stumbled on it.
 * *It can be read:* words are built on words, each with a stack diagram. For example, `flower` uses `square`, which
   uses `polygon`.
 * *It can be explained:* ask for the stack, a word at a time, through one of the student's own words.
@@ -189,7 +208,7 @@ and a turn just past a neat one makes the pattern rotate.
 **Against the rubric.**
 
 * *It works:* the bars add up in every voice, all the way through, so the voices stay together.
-* *It's the student's own:* the tune is the student's own, and it has some shape, such as a phrase that comes back.
+* *The student's own part:* the tune is the student's own, and it has some shape, such as a phrase that comes back.
 * *It can be read:* the score is laid out so that the bars can be seen. The `|` is there for that.
 * *It can be explained:* ask how long a bar is, and where the second voice comes in.
 
@@ -260,7 +279,7 @@ it, change the `SLEEP`.
 **Against the rubric.**
 
 * *It works:* it's sensible when the notebook doesn't exist yet, and it still runs by name after a reset.
-* *It's the student's own:* the student chose the options, or wrote a second command of their own for the
+* *The student's own part:* the student chose the options, or wrote a second command of their own for the
   challenge.
 * *It can be read:* a first comment says how to use the command, and there's a usage message.
 * *It can be explained:* ask what `$#*` is, and why the command is still there tomorrow.
@@ -278,7 +297,7 @@ their words all along.
 #!/bin/rc
 # jot - a notebook.  jot words ... adds a line; jot alone shows them all;
 # jot -n counts them; jot -l shows the last five; jot -f word finds the ones with a word in
-book=/sd/0/work/notebook
+book=/sd/0/bob/notebook
 if(~ $#* 0) {
 	cat $book
 	exit
@@ -298,7 +317,7 @@ case *
 ```
 
 <!-- session
-mkdir /sd/0/work
+mkdir /sd/0/bob
 cd /ram
 !file samples/jot2
 rc jot2 Feed the cat
@@ -322,20 +341,20 @@ there.
 
 ```text
 #!/bin/rc
-# backup - copy everything in /sd/0/work into a directory named after today's date
+# backup - copy everything in /sd/0/bob into a directory named after today's date
 today=`{date}
 dir=/sd/0/backup/$today(1)
 mkdir /sd/0/backup $dir >[2]/dev/null
-cp /sd/0/work/* $dir
+cp /sd/0/bob/* $dir
 echo copied to $dir
 ```
 
 <!-- session
-mkdir /sd/0/work
+mkdir /sd/0/bob
 cd /ram
 !file samples/backup
-echo hello >/sd/0/work/a.txt
-echo there >/sd/0/work/b.txt
+echo hello >/sd/0/bob/a.txt
+echo there >/sd/0/bob/b.txt
 -->
 
 ```session
@@ -366,7 +385,7 @@ runs `ps` (section 7.5). So the script's task spends nearly all its time asleep,
 **Against the rubric.**
 
 * *It works:* it can be started, found and stopped, and it doesn't fill the disk if it's left running.
-* *It's the student's own:* the student added the delay as an argument, a count of ticks, or an alarm of their
+* *The student's own part:* the student added the delay as an argument, a count of ticks, or an alarm of their
   own.
 * *It can be read:* the script's first comment says what it does and how to stop it.
 * *It can be explained:* ask what `&` does, and what a task is. The written answer about two tasks and one file is
@@ -415,7 +434,7 @@ resistor for every LED, nothing on the header's pins 3 and 4, and no stray wire 
 
 * *It works:* it runs for five minutes without a mistake in the order, and there's a `lightsoff` for when it's
   stopped.
-* *It's the student's own:* the student copied the lights where they live, or added a button, or a crossroads.
+* *The student's own part:* the student copied the lights where they live, or added a button, or a crossroads.
 * *It can be read:* a drawing matches the wiring, and the script's order can be seen at a glance.
 * *It can be explained:* ask why each LED needs a resistor, and why it lights on a 0. In the crossroads version,
   look for a student who has *argued* that the two roads can never both be green, and not just watched it for a
@@ -481,7 +500,7 @@ The sheet has two routes in, HyBASIC and HyForth. Both race the same routine, so
 **Against the rubric.**
 
 * *It works:* both versions give the same answer, and the student has timed them.
-* *It's the student's own:* the student wrote a routine of their own, such as the stars or the sum.
+* *The student's own part:* the student wrote a routine of their own, such as the stars or the sum.
 * *It can be read:* every line of each routine has a comment.
 * *It can be explained:* the routines were run by hand, on paper, before they were typed, and the student can say
   what each register is for.
@@ -536,23 +555,23 @@ done:   rts
 ```
 
 <!-- session
-mkdir /sd/0/work
-cd /sd/0/work
+mkdir /sd/0/bob
+cd /sd/0/bob
 !file samples/down.s
 -->
 
 ```session
-0:/work> as -b down.s
-0:/work> lib hydra
-0:/work> create code 32 allot
-0:/work> s" down" r/o open-file throw value fd
-0:/work> code 32 fd read-file throw .
+0:/bob> as -b down.s
+0:/bob> lib hydra
+0:/bob> create code 32 allot
+0:/bob> s" down" r/o open-file throw value fd
+0:/bob> code 32 fd read-file throw .
 13
-0:/work> fd close-file throw
-0:/work> : timed ( n -- ) sys-ticks swap  code 0 rot 256 /mod sys  2drop 2drop  sys-ticks swap - . ." ticks" cr ;
-0:/work> 10000 timed
+0:/bob> fd close-file throw
+0:/bob> : timed ( n -- ) sys-ticks swap  code 0 rot 256 /mod sys  2drop 2drop  sys-ticks swap - . ." ticks" cr ;
+0:/bob> 10000 timed
 3 ticks
-0:/work> 30000 timed
+0:/bob> 30000 timed
 8 ticks
 ```
 
@@ -623,7 +642,7 @@ run once and throw away, use HyBASIC, every time. The time that matters is the p
 **Against the rubric.**
 
 * *It works:* someone else can play it from what's on the screen, and the screen stays tidy as it's played.
-* *It's the student's own:* the student chose levels, colours, sounds or a second star.
+* *The student's own part:* the student chose levels, colours, sounds or a second star.
 * *It can be read:* each thing that's drawn has a SUB of its own, and the loops are indented.
 * *It can be explained:* ask what `INKEY$` gives when no key has been pressed, and why the star is rubbed out.
 
@@ -676,7 +695,7 @@ each thing drawn. That meets the challenge just as well.
 
 * *It works:* someone else's coded message, with its key, comes out as English. A missing argument gives the usage
   line, not an error.
-* *It's the student's own:* the student chose a decoder, a code breaker, five-letter groups or a keyword code.
+* *The student's own part:* the student chose a decoder, a code breaker, five-letter groups or a keyword code.
 * *It can be read:* the functions are small, each gives a value, and each has a comment saying what it gives.
 * *It can be explained:* ask the student to work one letter through `shift` aloud, with a key of their choice.
 
@@ -694,8 +713,8 @@ each thing drawn. That meets the challenge just as well.
 student reads down the list for the English.
 
 <!-- session
-mkdir /sd/0/work
-cd /sd/0/work
+mkdir /sd/0/bob
+cd /sd/0/bob
 !file samples/codes.hl
 hylang
 (load "codes.hl")
@@ -762,8 +781,8 @@ strings. `commonest` finds the letter with the biggest count, and `guess-key` me
 ```
 
 <!-- session
-mkdir /sd/0/work
-cd /sd/0/work
+mkdir /sd/0/bob
+cd /sd/0/bob
 !file samples/codes.hl
 !file samples/crack.hl
 hylang
@@ -810,7 +829,7 @@ student who tries the breaker on a whole file will find it slow. hylang takes ma
 **Against the rubric.**
 
 * *It works:* the game is fair, so the quicker player always wins the point, and the wrong key does no harm.
-* *It's the student's own:* the student added names, a sound, a `STOP!`, a third player or a best time.
+* *The student's own part:* the student added names, a sound, a `STOP!`, a third player or a best time.
 * *It can be read:* every function has a comment that says what it's for.
 * *It can be explained:* the student can say which parts of the program are going on at the same time, and what each
   one is waiting for.
@@ -833,7 +852,7 @@ the middle of the dots brings `GO!` at once. This `first-key` goes on waiting, f
 ```
 
 **The challenge.** The points are a hash, and `freeze` writes a hash as text. The two lines below that use `freeze` and
-`thaw` are the heart of it. The rest is asking `(exists? "/sd/0/work/match")` when the game starts, and removing the
+`thaw` are the heart of it. The rest is asking `(exists? "/sd/0/bob/match")` when the game starts, and removing the
 file when somebody has won.
 
 ```session
@@ -861,7 +880,7 @@ with three rooms and a lamp is a good project. The plan's rows should name what 
 **Against the rubric.**
 
 * *It works:* the things the student listed under "What could go wrong" are handled.
-* *It's the student's own:* this row is easy here. Look instead at whether the student carried out the four
+* *The student's own part:* this row is easy here. Look instead at whether the student carried out the four
   changes they planned, or replaced them on the way, and why.
 * *It can be read:* hold it to the same standard as the other projects, in the language the student chose.
 * *It can be explained:* ask what they'd do differently, now that it's done. That question means most here.

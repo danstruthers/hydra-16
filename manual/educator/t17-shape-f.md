@@ -173,6 +173,8 @@ a program first, then changes the shell's namespace, and then looks at both.
 /> ls /mnt
 as/
 c/
+either
+events/
 hi
 hylang/
 nsum

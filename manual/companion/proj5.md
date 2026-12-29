@@ -4,23 +4,33 @@
 > need a Hydra with an SD card. You'll start an rc script that keeps running while you do other things. Running many
 > things at once is what the Hydra-16 is named for.
 
-<p class="fields">Name <span></span> Started <span class="short"></span> Finished <span class="short"></span></p>
+<p class="fields">Name <span></span> Team <span class="short"></span> Started <span class="short"></span> Finished <span class="short"></span></p>
 
 ### Your plan
 
 | Lesson | By the end of it | ☐ |
 |---|---|---|
-| 1 | `ticker` runs in the background, and you can find it and stop it. You've answered "Understand it first", and read "How it's marked" at the end | ☐ |
+| 1 | `ticker` runs in the background, and you can find it and stop it. You've answered "Understand it first" | ☐ |
 | 2 | Four changes work, you've tried two tickers at once, and "Show it" is ticked | ☐ |
 
-Keep your work in `/sd/0/work`, or in your own directory if you share a Hydra. End each lesson with Card 10's steps. On
-the web emulator, that's **Save card**, and **Load…** next time (section 2.1). Missed a lesson? Your files are where
-you left them. Carry on from the first milestone you haven't ticked. Your script is safe in `/sd/0/work`. Its log,
-`/ram/ticker.log`, goes at a reset. That's meant, because the log is only a test.
+Your script is safe in your own directory. Its log, `/ram/ticker.log`, goes at a reset. That's meant, because the log
+is only a test.
+
+### Who does what
+
+Each of you writes a background script of your own, with a log file of its own. Then run them all at once. `ps` has
+room for all four. Say which seat started each one, because a `kill` with the wrong number stops somebody else's.
+
+| The part | Owner | Tester | Works on |
+|---|---|---|---|
+| `ticker`, with its delay as an argument, and a last tick | | | |
+| A script that records something about the disks | | | |
+| A script that records something about the tasks | | | |
+| `alarm` | | | |
 
 ### The starting point
 
-`ticker` writes the time into a file every five seconds, for ever. Go to your directory with `cd /sd/0/work`, and
+`ticker` writes the time into a file every five seconds, for ever. Go to your own directory, and
 type it into `ticker` with `edit`.
 
 <!-- listing samples/ticker -->
@@ -38,11 +48,11 @@ A `&` after a command starts it **in the background**. The shell doesn't wait fo
 back at once.
 
 ```text
-0:/work> rc ticker &
-0:/work> ps
-0:/work> cat /ram/ticker.log
-0:/work> ls -l /ram
-0:/work> cat /ram/ticker.log
+0:/bob> rc ticker &
+0:/bob> ps
+0:/bob> cat /ram/ticker.log
+0:/bob> ls -l /ram
+0:/bob> cat /ram/ticker.log
 ```
 
 ✎ Copy the line of `ps` that belongs to your ticker. What state is it in? The script runs `date` and `sleep`. So
@@ -69,8 +79,8 @@ Stop it with `kill` and its task number, and check with `ps` that its line has g
 
 ### Make it yours
 
-Make at least four of these changes, and tick each one when it works. For the top mark, one of the four should be
-an idea of your own. Write it in the last row.
+Between you, make at least four of these, and at least one each. One should be your own idea. Tick each one when it
+works, and write its owner's initials beside it.
 
 | ☐ | Change |
 |---|---|
@@ -105,14 +115,12 @@ exactly this.
 
 ### How it's marked
 
-Your teacher marks a project on these four rows. In each row, circle the box that you think fits your project.
+"How Projects Work", at the start of the projects, has the four rows in full. In each column, circle the number that
+you think fits.
 
-| | 4 | 3 | 2 | 1 |
-|---|---|---|---|---|
-| **It works** | It does everything you planned, and copes with mistakes and silly input | It does what you planned, when it's used in the normal way | It runs, but with faults | It doesn't run, or it's still the starting listing |
-| **It's yours** | Four or more changes, and at least one is your own idea | The changes you chose from the list | One or two small changes | No changes yet |
-| **It can be read** | Clear names, comments that say *why*, and a tidy layout. It's built from small pieces, each one tested | A classmate could follow it | It's hard to follow | No comments, and all one lump |
-| **You can explain it** | You can explain any line, and say what you'd do differently next time | You can explain how it works overall | You can say what it does, but not how | You can't explain it yet |
+| It works (the team) | Your own part | It can be read | You can explain it |
+|---|---|---|---|
+| 4 &nbsp; 3 &nbsp; 2 &nbsp; 1 | 4 &nbsp; 3 &nbsp; 2 &nbsp; 1 | 4 &nbsp; 3 &nbsp; 2 &nbsp; 1 | 4 &nbsp; 3 &nbsp; 2 &nbsp; 1 |
 
 > **CHALLENGE:** ★ Run `/sd/0/sample/c/race`. In it, four tasks add to one counter, and lose count. Two tasks can
 > both add 1, and the counter only goes up by 1. Explain how, in your own words and with a drawing. Then explain

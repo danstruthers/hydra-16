@@ -3,7 +3,10 @@
 > **THIS LAB:** One lesson, and a second for the extra steps, after Lab 3. Manual: Chapter 21, sections 21.1 to 21.5.
 > You need a Hydra. Type `hylang` to start it, and `(exit)` to leave.
 
-<p class="fields">Name <span></span> Date <span class="short"></span></p>
+<p class="fields">Name <span></span> Team <span class="short"></span> Date <span class="short"></span> My first job <span class="short"></span></p>
+
+> **YOUR TEAM:** **A pair at each seat**: one types, and one counts the brackets. Swap at every step. Do step 2 on
+> paper first, each of you alone.
 
 > **BY THE END** of this lab, you can:
 >
@@ -101,11 +104,11 @@ hylang> (square (square 3))
 
 <div class="write"></div>
 
-3. ✎ What's the difference between `{* n n}` and `(* n n)`? When is each one worked out?
+3. ✎ **Alone.** What's the difference between `{* n n}` and `(* n n)`? When is each one worked out?
 
 <div class="write l2"></div>
 
-4. ✎ `(/ 10 4)` gives `5/2`. How would you get 2.5? How would you get just 2? Appendix B.4 tells you.
+4. ✎ **Alone.** `(/ 10 4)` gives `5/2`. How would you get 2.5? How would you get just 2? Appendix B.4 tells you.
 
 <div class="write l2"></div>
 

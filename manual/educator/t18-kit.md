@@ -32,7 +32,7 @@ columns follow each shape's assessment calendar in Topic 2.
   tick.
 * **The Passport.** This is the number of skills signed so far. Topic 2 says which skills each shape earns.
 * **The projects.** There's one column for each of the rubric's four rows, scored 1 to 4 (Topic 7). **W** is "it
-  works", **O** "it's the student's own", **R** "it can be read", and **E** "it can be explained".
+  works", **O** "the student's own part", **R** "it can be read", and **E** "it can be explained".
 * **The quizzes.** These are the marks for the shape's paper in Topic 2, out of the total in the column's heading.
 * **The build** (Shape D). There's one column for each row of Topic 7's build rubric, marked 0 to 3 from the records
   and a question at the bench. A 0 for care and safety is a fail. The student is off the bench until it's put

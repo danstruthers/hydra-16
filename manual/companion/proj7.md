@@ -4,19 +4,28 @@
 > 25.6, 28.17, 28.20 and 28.21. You need a Hydra. You'll write the slow part of a program in the processor's own
 > language, and measure what that buys.
 
-<p class="fields">Name <span></span> Started <span class="short"></span> Finished <span class="short"></span></p>
+<p class="fields">Name <span></span> Team <span class="short"></span> Started <span class="short"></span> Finished <span class="short"></span></p>
 
 ### Your plan
 
 | Lesson | By the end of it | ☐ |
 |---|---|---|
-| 1 | `fast.bas`, or `count.s` and `fast.fs`, are typed in and run. You've answered questions 1 and 2, and read "How it's marked" at the end | ☐ |
+| 1 | `fast.bas`, or `count.s` and `fast.fs`, are typed in and run. You've answered questions 1 and 2 | ☐ |
 | 2 | You've run the routine by hand, on paper, and answered questions 3 to 5. Two changes work | ☐ |
 | 3 | Four changes work, each routine has been run by hand, and "Show it" is ticked | ☐ |
 
-Keep your work in `/sd/0/work`, or in your own directory if you share a Hydra. End each lesson with Card 10's steps. On
-the web emulator, that's **Save card**, and **Load…** next time (section 2.1). Missed a lesson? Your files are where
-you left them. Carry on from the first milestone you haven't ticked.
+### Who does what
+
+Write one routine each. A mistake in machine code can stop the whole Hydra, and only a reset brings it back. So write
+and test on the web emulator, at the PC, where nobody else gets stopped. When a routine works there, copy it to the
+Hydra to time it. While you time it, nobody at the other seat runs anything.
+
+| The part | Owner | Tester | Works on |
+|---|---|---|---|
+| The race: both versions, timed three times each | | | |
+| The number to count to, passed into the routine | | | |
+| The row of stars, and the triangle | | | |
+| The sum of 1 to *X*, and the biggest *X* it gets right | | | |
 
 ### The starting point
 
@@ -25,7 +34,7 @@ Both race the same routine, and the questions after them fit both.
 
 **The HyBASIC route.** A HyBASIC program can hold assembly language between `ASM` and `END ASM`, as section 28.20
 shows. This program counts to ten thousand twice, once in HyBASIC and once in machine code. Type it into
-`/sd/0/work/fast.bas`.
+`fast.bas`, in your own directory.
 
 <!-- listing samples/fast.bas -->
 
@@ -67,7 +76,7 @@ Machine code counted to 10000 in 0.025 seconds
 ```
 
 **The HyForth route.** HyForth can't hold assembly language. But it can load machine code from a file, and call it
-with `sys`, as section 28.21 shows. So the routine goes in a file of its own. Type it into `/sd/0/work/count.s`:
+with `sys`, as section 28.21 shows. So the routine goes in a file of its own. Type it into `count.s`:
 
 <!-- listing samples/count.s -->
 
@@ -86,7 +95,7 @@ skip:   cpx #$10        ; 10,000 is $2710: stop when X is $10 and Y is $27
         rts
 ```
 
-Then type this into `/sd/0/work/fast.fs`. It reads the routine's bytes into memory, and races them against a
+Then type this into `fast.fs`. It reads the routine's bytes into memory, and races them against a
 HyForth loop:
 
 <!-- listing samples/fast.fs -->
@@ -115,20 +124,20 @@ create code 32 allot                    \ Room for the routine's bytes
 load-code  forth-race  code-race
 ```
 
-Go to `/sd/0/work`, because `fast.fs` looks for `count` in the directory you're in. `as -b` makes `count`. It
+Stay in your own directory, because `fast.fs` looks for `count` in the directory you're in. `as -b` makes `count`. It
 holds only the routine's bytes, with no header, as section 28.17 explains. HyForth measures time in **ticks**, and
 there are 200 in a second.
 
 <!-- session
-mkdir /sd/0/work
-cd /sd/0/work
+mkdir /sd/0/bob
+cd /sd/0/bob
 !file samples/count.s
 !file samples/fast.fs
 -->
 
 ```session
-0:/work> as -b count.s
-0:/work> forth fast.fs
+0:/bob> as -b count.s
+0:/bob> forth fast.fs
 HyForth counted to 10000 in 20 ticks
 Machine code counted to 10000 in 4 ticks
 ```
@@ -162,8 +171,8 @@ many times faster one is than the other, not the times themselves.
 
 ### Make it yours
 
-Make at least four of these changes, and tick each one when it works. For the top mark, one of the four should be
-an idea of your own. Write it in the last row.
+Between you, make at least four of these, and at least one each. One should be your own idea. Tick each one when it
+works, and write its owner's initials beside it.
 
 | ☐ | Change |
 |---|---|
@@ -204,11 +213,9 @@ an idea of your own. Write it in the last row.
 
 ### How it's marked
 
-Your teacher marks a project on these four rows. In each row, circle the box that you think fits your project.
+"How Projects Work", at the start of the projects, has the four rows in full. In each column, circle the number that
+you think fits.
 
-| | 4 | 3 | 2 | 1 |
-|---|---|---|---|---|
-| **It works** | It does everything you planned, and copes with mistakes and silly input | It does what you planned, when it's used in the normal way | It runs, but with faults | It doesn't run, or it's still the starting listing |
-| **It's yours** | Four or more changes, and at least one is your own idea | The changes you chose from the list | One or two small changes | No changes yet |
-| **It can be read** | Clear names, comments that say *why*, and a tidy layout. It's built from small pieces, each one tested | A classmate could follow it | It's hard to follow | No comments, and all one lump |
-| **You can explain it** | You can explain any line, and say what you'd do differently next time | You can explain how it works overall | You can say what it does, but not how | You can't explain it yet |
+| It works (the team) | Your own part | It can be read | You can explain it |
+|---|---|---|---|
+| 4 &nbsp; 3 &nbsp; 2 &nbsp; 1 | 4 &nbsp; 3 &nbsp; 2 &nbsp; 1 | 4 &nbsp; 3 &nbsp; 2 &nbsp; 1 | 4 &nbsp; 3 &nbsp; 2 &nbsp; 1 |

@@ -129,7 +129,7 @@ DO UNTIL DONE : SLEEP : LOOP       ' TICK: and UP: are subroutines
 ### Files, programs and machine code (sections 24.1, 24.3 and 28.20)
 
 ```text
-OPEN "/sd/0/work/a.txt" FOR OUTPUT AS #1   ' or FOR INPUT, or FOR APPEND
+OPEN "a.txt" FOR OUTPUT AS #1   ' or FOR INPUT, or FOR APPEND
 PRINT #1, "a line"                         ' write to it
 LINE INPUT #1, L$                          ' read a line: DO UNTIL EOF(1) ... LOOP
 CLOSE #1

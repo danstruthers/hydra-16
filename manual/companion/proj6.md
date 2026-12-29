@@ -4,7 +4,7 @@
 > three 2.2K resistors, and wire. The LEDs are red, amber and green. ⚠ Read the caution in section 17.1, and wire
 > with the power off. You'll run a traffic light from an rc script.
 
-<p class="fields">Name <span></span> Started <span class="short"></span> Finished <span class="short"></span></p>
+<p class="fields">Name <span></span> Team <span class="short"></span> Started <span class="short"></span> Finished <span class="short"></span></p>
 
 > **NOTE:** No real Hydra? Do the whole project on the screen instead. Draw three circles on the Vera X's bitmap,
 > or print three coloured blocks with escape sequences, in place of the LEDs. Skip "The circuit", and start the
@@ -14,13 +14,23 @@
 
 | Lesson | By the end of it | ☐ |
 |---|---|---|
-| 1 | The circuit is drawn, wired with the power off, and checked by someone else. You've read "How it's marked" at the end | ☐ |
-| 2 | The lights run. You've answered "Understand it first", and written `lightsoff` | ☐ |
+| 1 | The circuit is drawn, wired with the power off, and checked by someone else. The script pair's lights work on the emulator | ☐ |
+| 2 | The pairs have swapped, and the lights run. You've answered "Understand it first", and written `lightsoff` | ☐ |
 | 3 | Four changes work, and the lights have run for five minutes without a mistake | ☐ |
 
-Keep your work in `/sd/0/work`, or in your own directory if you share a Hydra. End each lesson with Card 10's steps. On
-the web emulator, that's **Save card**, and **Load…** next time (section 2.1). Missed a lesson? Your files are where
-you left them. Carry on from the first milestone you haven't ticked.
+### Who does what
+
+Work as two pairs. One pair owns the wiring, and the other owns the script. The script pair can write and test on the
+emulator, with `cat /dev/gpio/ctl` to see the pins. At the start of lesson 2, swap over, so that everybody does both.
+One person, the **power keeper**, is the only one who switches the power on or off, and only when nobody's hands are
+near the board.
+
+| The part | Owner | Tester | Works on |
+|---|---|---|---|
+| The circuit: the drawing and the wires | | | |
+| The circuit: the check, and the **power keeper** | | | |
+| The script: the order and the times | | | |
+| The script: `lightsoff`, and the push button | | | |
 
 ### The circuit
 
@@ -40,7 +50,7 @@ each LED's legs go.
 
 ### The starting point
 
-Go to your directory with `cd /sd/0/work`. Type this into `lights` with `edit`, and run it with `rc lights`.
+Go to your own directory. Type this into `lights` with `edit`, and run it with `rc lights`.
 <kbd>CTRL</kbd>-<kbd>C</kbd> stops it.
 
 <!-- listing samples/lights -->
@@ -76,8 +86,8 @@ while(~ 1 1) {
 
 ### Make it yours
 
-Make at least four of these changes, and tick each one when it works. For the top mark, one of the four should be
-an idea of your own. Write it in the last row.
+Between you, make at least four of these, and at least one each. One should be your own idea. Tick each one when it
+works, and write its owner's initials beside it.
 
 | ☐ | Change |
 |---|---|
@@ -111,14 +121,12 @@ an idea of your own. Write it in the last row.
 
 ### How it's marked
 
-Your teacher marks a project on these four rows. In each row, circle the box that you think fits your project.
+"How Projects Work", at the start of the projects, has the four rows in full. In each column, circle the number that
+you think fits.
 
-| | 4 | 3 | 2 | 1 |
-|---|---|---|---|---|
-| **It works** | It does everything you planned, and copes with mistakes and silly input | It does what you planned, when it's used in the normal way | It runs, but with faults | It doesn't run, or it's still the starting listing |
-| **It's yours** | Four or more changes, and at least one is your own idea | The changes you chose from the list | One or two small changes | No changes yet |
-| **It can be read** | Clear names, comments that say *why*, and a tidy layout. It's built from small pieces, each one tested | A classmate could follow it | It's hard to follow | No comments, and all one lump |
-| **You can explain it** | You can explain any line, and say what you'd do differently next time | You can explain how it works overall | You can say what it does, but not how | You can't explain it yet |
+| It works (the team) | Your own part | It can be read | You can explain it |
+|---|---|---|---|
+| 4 &nbsp; 3 &nbsp; 2 &nbsp; 1 | 4 &nbsp; 3 &nbsp; 2 &nbsp; 1 | 4 &nbsp; 3 &nbsp; 2 &nbsp; 1 | 4 &nbsp; 3 &nbsp; 2 &nbsp; 1 |
 
 > **CHALLENGE:** ★ The order and timing of the lights are buried in the `while` loop. Rewrite the script so that
 > the order comes from a list at the top. Each item in the list is a set of pins to light, and a number of seconds.

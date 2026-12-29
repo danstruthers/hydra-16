@@ -3,7 +3,10 @@
 > **THIS LAB:** One lesson, and a second for the extra steps, after Lab 18. Manual: Chapter 21, sections 21.6 to 21.16.
 > You need a Hydra.
 
-<p class="fields">Name <span></span> Date <span class="short"></span></p>
+<p class="fields">Name <span></span> Team <span class="short"></span> Date <span class="short"></span> My first job <span class="short"></span></p>
+
+> **YOUR TEAM:** **A pair at each seat**: one types, and one checks. Swap at every step. In step 3, each pair writes
+> one of the two expressions. Then explain yours to the other pair.
 
 > **BY THE END** of this lab, you can:
 >
@@ -82,15 +85,15 @@ hylang> (hash-keys pet)
 
 <div class="write l2"></div>
 
-7. Use `edit` to put a program in a file, `/sd/0/work/lab19.hl`. Give it two functions from this lab, and a line
-   that uses them to print something. Run it from the shell with `hylang /sd/0/work/lab19.hl`. ✎ Write your
-   program here.
+7. Leave hylang with `(exit)`, and go to your own directory. Use `edit lab19.hl` to put a program in a file there.
+   Give it two functions from this lab, and a line that uses them to print something. Run it from the shell with
+   `hylang lab19.hl`. ✎ Write your program here.
 
 <div class="write l6"></div>
 
 ### Questions
 
-1. ✎ `{+ 1 2}` and `(+ 1 2)` look alike. What's the difference? What does `(eval {+ 1 2})` do?
+1. ✎ **Alone.** `{+ 1 2}` and `(+ 1 2)` look alike. What's the difference? What does `(eval {+ 1 2})` do?
 
 <div class="write l2"></div>
 
@@ -98,7 +101,7 @@ hylang> (hash-keys pet)
 
 <div class="write l2"></div>
 
-3. ✎ `fact` calls itself. Why doesn't it go on for ever?
+3. ✎ **Alone.** `fact` calls itself. Why doesn't it go on for ever?
 
 <div class="write l2"></div>
 
@@ -106,8 +109,8 @@ hylang> (hash-keys pet)
 
 <div class="write"></div>
 
-5. ✎ In the FizzBuzz program in section 21.16, the function `fizz` *gives* a value, and doesn't print anything.
-   Why is that the better way?
+5. ✎ **Extra.** In the FizzBuzz program in section 21.16, the function `fizz` *gives* a value, and doesn't print
+   anything. Why is that the better way?
 
 <div class="write l2"></div>
 

@@ -5,7 +5,8 @@ it's the first thing you'll want: where was I, and what was I about to try?
 
 ## How to keep it
 
-* **What I did**: the lab, the project, or the part of the build.
+* **What I did**: the lab, the project, or the part of the build. The *Team Build Log* has who did what, so write what
+  it taught **you**.
 * **What I found out**: one thing you didn't know before. A surprise is best.
 * **Next time**: the very next thing to do. Write it while you still remember.
 * **Seen**: your teacher's initials, when they've read your log.

@@ -3,7 +3,12 @@
 > **THIS LAB:** One lesson. Manual: Chapter 2, sections 2.1 and 2.2. You need a PC with a web browser, and the
 > emulator's page, `hydra-16.html`.
 
-<p class="fields">Name <span></span> Date <span class="short"></span></p>
+<p class="fields">Name <span></span> Team <span class="short"></span> Date <span class="short"></span> My first job <span class="short"></span></p>
+
+> **YOUR TEAM:** This is your team's **practice Hydra**, for the weeks when the real one is still being built. Work
+> in pairs. One pair does this lab while the other pair is at the bench, and then you swap. One of you types, and the
+> other reads the steps and checks. Change over at every step. If nobody is at the bench, all four of you can share
+> the PC, with Card 10's jobs.
 
 > **BY THE END** of this lab, you can:
 >
@@ -76,11 +81,11 @@
 
 <div class="write l3"></div>
 
-2. ✎ Think about your experiment. Where should you keep work that matters? Why?
+2. ✎ **Alone.** Think about your experiment. Where should you keep work that matters? Why?
 
 <div class="write l2"></div>
 
-3. ✎ What's the difference between **Reset** and **Power cycle**?
+3. ✎ **Alone.** What's the difference between **Reset** and **Power cycle**?
 
 <div class="write l2"></div>
 

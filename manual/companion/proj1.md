@@ -4,23 +4,31 @@
 > section 24.1. You need a Hydra. In HyBASIC, you'll use `DATA` and `READ`, `LINE INPUT`, `IF` blocks, strings and a
 > score.
 
-<p class="fields">Name <span></span> Started <span class="short"></span> Finished <span class="short"></span></p>
+<p class="fields">Name <span></span> Team <span class="short"></span> Started <span class="short"></span> Finished <span class="short"></span></p>
 
 ### Your plan
 
 | Lesson | By the end of it | ☐ |
 |---|---|---|
-| 1 | `quiz.bas` is typed in and works. You've answered "Understand it first", and read "How it's marked" at the end | ☐ |
+| 1 | `quiz.bas` is typed in and works. You've answered "Understand it first" | ☐ |
 | 2 | Your own questions are in, and one more change works | ☐ |
 | 3 | Four changes work, someone else has played it, and "Show it" is ticked | ☐ |
 
-Keep your work in `/sd/0/work`, or in your own directory if you share a Hydra. End each lesson with Card 10's steps. On
-the web emulator, that's **Save card**, and **Load…** next time (section 2.1). Missed a lesson? Your files are where
-you left them. Carry on from the first milestone you haven't ticked.
+### Who does what
+
+Four parts suit this program. Each one can be a `SUB` in its owner's file, except the questions, which are `DATA`
+lines.
+
+| The part | Owner | Tester | Works on |
+|---|---|---|---|
+| The questions: eight or more, about something you all know | | | |
+| Checking an answer: a second try, and near misses | | | |
+| The score: the messages, and the best score in a file | | | |
+| The start: the player's name, a different order, the time taken | | | |
 
 ### The starting point
 
-Type this into `/sd/0/work/quiz.bas` with `edit`, and run it with `basic /sd/0/work/quiz.bas`.
+Go to your own directory. Type this into `quiz.bas` with `edit`, and run it with `basic quiz.bas`.
 
 <!-- listing samples/quiz.bas -->
 
@@ -90,8 +98,8 @@ You scored 3 out of 4
 
 ### Make it yours
 
-Make at least four of these changes, and tick each one when it works. For the top mark, one of the four should be
-an idea of your own. Write it in the last row.
+Between you, make at least four of these, and at least one each. One should be your own idea. Tick each one when it
+works, and write its owner's initials beside it.
 
 | ☐ | Change |
 |---|---|
@@ -114,7 +122,7 @@ an idea of your own. Write it in the last row.
 | ☐ | Someone else has played it, without your help |
 | ☐ | It copes with a silly answer, and with no answer at all |
 | ☐ | The program has comments, and its lines are indented |
-| ☐ | It's saved in `/sd/0/work` |
+| ☐ | The team's copy is in `/sd/0/team`, and each part is in its owner's directory |
 
 ✎ What was the hardest bug, and how did you find it?
 
@@ -124,14 +132,12 @@ an idea of your own. Write it in the last row.
 
 ### How it's marked
 
-Your teacher marks a project on these four rows. In each row, circle the box that you think fits your project.
+"How Projects Work", at the start of the projects, has the four rows in full. In each column, circle the number that
+you think fits.
 
-| | 4 | 3 | 2 | 1 |
-|---|---|---|---|---|
-| **It works** | It does everything you planned, and copes with mistakes and silly input | It does what you planned, when it's used in the normal way | It runs, but with faults | It doesn't run, or it's still the starting listing |
-| **It's yours** | Four or more changes, and at least one is your own idea | The changes you chose from the list | One or two small changes | No changes yet |
-| **It can be read** | Clear names, comments that say *why*, and a tidy layout. It's built from small pieces, each one tested | A classmate could follow it | It's hard to follow | No comments, and all one lump |
-| **You can explain it** | You can explain any line, and say what you'd do differently next time | You can explain how it works overall | You can say what it does, but not how | You can't explain it yet |
+| It works (the team) | Your own part | It can be read | You can explain it |
+|---|---|---|---|
+| 4 &nbsp; 3 &nbsp; 2 &nbsp; 1 | 4 &nbsp; 3 &nbsp; 2 &nbsp; 1 | 4 &nbsp; 3 &nbsp; 2 &nbsp; 1 | 4 &nbsp; 3 &nbsp; 2 &nbsp; 1 |
 
 > **CHALLENGE:** ★ Take the questions out of the program altogether. Keep them in a text file, with one question
 > and its answer on each line, so that a new quiz needs no programming. You'll need `OPEN`, `LINE INPUT #` and

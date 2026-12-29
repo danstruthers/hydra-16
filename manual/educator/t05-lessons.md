@@ -12,8 +12,11 @@ The same shape works for nearly all of them, in a 50-minute lesson:
 | 5 | **Open** with a demonstration or a question, at the front. Each lab's notes suggest one | To give the lab a reason |
 | 5 | **Predict.** Students read the first table of the lab, and fill in the "guess" column, in pencil, before touching a key | The guess is where the learning is. A wrong guess, corrected by the machine, sticks |
 | 25 | **Do.** Students work through the steps. You circulate | |
-| 10 | **Questions**, in writing, alone | To find out who understood, and who only typed |
+| 10 | **Questions**, in writing. Two are marked **Alone**, for each student in silence. The team shares out the rest, one each, and explains them to each other | To find out who understood, and who only typed |
 | 5 | **Close.** One student shows one thing, you ask the closing question, and students write the exit ticket | To hear it said aloud, and to see who has it |
+
+Each sheet has a **Your team** box, for four students at one Hydra. It says who does what, and which steps to share
+out. Topic 3 says what to look for in each job. For students with a computer each, or in twos, leave the box out.
 
 Every lab's core fits this shape, in one lesson. A sheet's core is its steps up to an **EXTRA STEPS** box, or all
 its steps if it has none. Students who reach the box go on to the Questions, and leave out any marked **Extra**.
@@ -89,7 +92,7 @@ emulator, also in a copy of the card made with **Save card**, which step 7 pract
 **Lessons:** two, for the core. The first ends after step 4, where the sheet says so. Every step is core.
 
 **It's for** everything else. A student who can't do this lab can't do any other. Its core takes two lessons
-because the cores of later labs need the editor and `/sd/0/work`. The first lesson is
+because the cores of later labs need the editor and a directory of the student's own. The first lesson is
 commands and their mistakes, steps 1 to 4. The second is the other programs' prompts, the editor, the SD card and
 `chorus`, steps 5 to 8, and then the Questions. Keep each opening short.
 
@@ -106,8 +109,8 @@ Establish at once that an error message is information, not a telling-off.
 * `edit`. Some terminals and browsers grab <kbd>CTRL</kbd>-<kbd>O</kbd> or <kbd>CTRL</kbd>-<kbd>W</kbd> for
   themselves. Try the editor on the students' own computers beforehand. In the web emulator, click in the console
   first.
-* Whose directory. On a shared Hydra, each student makes a directory with their own name in step 7, and the sheets'
-  `/sd/0/work` means that one from now on. Check that all four are there, with `ls /sd/0`.
+* Whose directory. Each student makes a directory with their own name in step 7. The sheets call it `bob`. Check that
+  all four are there, with `ls /sd/0`, and that nobody has made one called `bob` who isn't Bob.
 * Saving into `/ram`. They will. Let one student lose a file to a reset, in public, early. It's the cheapest
   lesson of the course.
 
@@ -126,7 +129,7 @@ names only spelling has the idea. One who also names capitals, or a missing path
 
 ### Lab 4. From Power to Prompt
 
-**Lessons:** one. Every step is core.
+**Lessons:** one, for the core, steps 1 to 4. Steps 5 and 6 are extra, for a second lesson.
 
 **It's for** the idea of a task, and the picture of the system as a few programs co-operating.
 
@@ -134,9 +137,10 @@ names only spelling has the idea. One who also names capitals, or a missing path
 what it's doing, live. Or with `top` on any Hydra.
 
 **Watch for** the task numbers in step 4. The number to kill is whatever *their* `ps` shows for `sleep`. It's 3 on the
-manual's Hydra, where tasks 1 and 2 are the two consoles' shells. Killing the other console's shell does no lasting harm:
-the kernel starts `init` again, and `init` becomes a new shell. But whoever was typing there loses the words they'd
-defined. Show it once at the front, on your own Hydra, and ask why another shell came.
+manual's Hydra, where tasks 1 and 2 are the two consoles' shells. With two pairs at work, there are two `sleep`s, 3 and
+4, and only the "parent" column says whose is whose. Killing the other console's shell does no lasting harm: the kernel
+starts `init` again, and `init` becomes a new shell. But whoever was typing there loses the words they'd defined. Show
+it once at the front, on your own Hydra, and ask why another shell came.
 
 The reading, Chapter 7, is the hardest in Part Two. Don't set section 7.4 for everyone. The lab and its questions
 need only 7.1 to 7.3 and 7.5.
@@ -146,7 +150,7 @@ hundred turns a second.)
 
 **Exit ticket:** "Is the Hydra really doing sixteen things at once? How do you know?" The answer: no. It has one
 processor, which runs one task at a time, and the kernel can give another task its turn on every tick, 200 times a
-second (step 6). And `ps` listed only a few tasks, not sixteen, most of them idle.
+second (section 7.3). And `ps` listed only a few tasks, not sixteen, most of them idle.
 
 ### Lab 5. Talking to the Shell
 
@@ -209,23 +213,27 @@ the lesson goes.
 picture is that `..` means "back to where I was before". It means "the directory above".
 
 Step 6 (`bind`) is the conceptual high point. A student who sees that `/mnt` showed the songs *without anything
-being copied* has understood what a name is.
+being copied* has understood what a name is. Then the other seat's `/mnt` is still empty, on the same computer at the
+same moment. Make sure both pairs look, because question 5 is about it.
 
 **Close with** "is `/dev/time` a file?" (It behaves like one. That's all "file" means, here.)
 
 **Exit ticket:** "Is `/dev/time` a file? Why do you think so?" The answer: yes, in the way that matters. `cat`
 reads it like any other file. It isn't on a disk: a driver makes up its text each time it's read.
 
-### Lab 8. Windows
+### Lab 8. Two Consoles, and Windows
 
 **Lessons:** one. Every step is core.
 
-**It's for** seeing multitasking, rather than being told about it.
+**It's for** seeing multitasking, rather than being told about it. It needs Lab 4's tasks, so do it straight after Lab
+4 if you can. From then on, students know what the other seat is.
 
 **Open with** two windows side by side at the projector, a slow command running in one while you type in the
 other.
 
-**Watch for** the window key. <kbd>CTRL</kbd>-<kbd>]</kbd> is awkward on some keyboard layouts. On many European
+**Watch for** the quotes in step 1. Without them, the shell takes `#` as the start of a comment, and gets no file name.
+
+**Watch for** the window key, too. <kbd>CTRL</kbd>-<kbd>]</kbd> is awkward on some keyboard layouts. On many European
 layouts, `]` needs another modifier key. A few terminal programs also take the key for themselves, so try it on the
 students' machines first. Pressing it twice sends one through to the program (section 10.3).
 
@@ -280,13 +288,16 @@ name; or `top`, to see what's busy.
 
 ### Lab 10. Devices Are Files
 
-**Lessons:** one. Every step is core.
+**Lessons:** one, for the core, steps 1 to 5. Steps 6 and 7 are extra, for a second lesson.
 
 **It's for** the idea that reading and writing files is the *only* interface there is.
 
 **Open with** `echo b115200 >/dev/serctl` on a real Hydra at the projector, and watch the terminal turn to
 nonsense. Then change the terminal's speed, and it comes back. A device was reconfigured by writing a word into a
 file.
+
+**Watch for** the shared pins in step 4. The pair that only reads sees the other pair's 1 and 0, from another shell.
+Ask how the news got there. (One driver looks after the pins, for the whole Hydra.)
 
 **Watch for** step 5, the escape sequences. This is the first HyForth that students type, and they must type it
 *exactly*. The space after `."` is the usual casualty. Tell them it's a spell for now. Lab 16 explains it.
@@ -308,6 +319,10 @@ settings, and the driver's errors say when a word is wrong.
 **Watch for** the emulator. Its SD card "is" a file on the PC, and students ask whether it's real. It's a good
 question. The honest answer is that the Hydra can't tell, and that this is what "emulate" means.
 
+**Before the lesson**, start the PC tool with the team's folder, for step 7. This lab makes the first weekly copy, so
+that every student has done it once. After that, the Recorder does it (Topic 3). Classes on the web emulator use
+**Save card**.
+
 **Close with** "which of the Hydra's disks would you trust with your project? In what order?"
 
 **Exit ticket:** the same question. The answer: the SD card first, because it keeps its files when the power is
@@ -316,7 +331,7 @@ every start. The ROM disk can't be written at all.
 
 ### Lab 12. Sound
 
-**Lessons:** one, for the core, steps 1 to 4. Steps 5 to 7 are extra, for a second lesson.
+**Lessons:** one, for the core, steps 1 to 4. Steps 5 to 8 are extra, for a second lesson.
 
 **It's for** fun, mostly, and it earns its place, because it's the lab that students show their friends.
 Underneath, it's about representing something that isn't a number, such as a tune, as numbers and text.
@@ -328,6 +343,8 @@ Underneath, it's about representing something that isn't a number, such as a tun
 * No sound. In the web emulator the **Sound** button must be pressed, because browsers won't play sound until the
   user clicks. The speed must be **Real time**. On a real Hydra, check the plug is fully in J26.
 * Headphones. Insist.
+* The two pairs on one chip. The PC's pair must type 4 where the sheet says 0. If they forget, the two seats change
+  each other's instrument, or `play` says `channels busy`. Two teams near each other need headphones even more.
 * Bars that don't add up, in step 6. A student whose two voices drift apart has miscounted beats: have them
   count each bar aloud.
 
@@ -350,6 +367,9 @@ chips, and when (section 15.7).
 
 **Open with** the question "where is the point (0, 0)?" Most will say the bottom left, from mathematics. On a
 screen it's the top left, and *y* grows downwards.
+
+**Watch for** both pairs typing. There's one Vera X screen, and the last `clear` wins. One pair draws, and the other
+sketches what's coming. That's the better job of the two, because a wrong sketch shows the mistake at once.
 
 **Watch for** the house in step 5. Students who plan on squared paper first finish in half the time of those who
 type and hope. Hand out squared paper.
@@ -374,6 +394,8 @@ system through its own files.
 
 **Watch for:**
 
+* The team that splits. While the power is off for step 3, the other pair can do step 6 on the web emulator, at the PC.
+  In the next lesson they swap, so that everybody has wired the LED once.
 * The wiring. Keep the power *off* while wiring. Check each circuit before its power goes on, for an LED straight
   across a pin and ground with no resistor, or a wire that shorts +5 V to ground. The manual's caution in section
   17.1 is not decoration.
@@ -516,6 +538,9 @@ themselves, so the expression says what to do with the items, and not how to vis
 **Open with** a three-line program that asks your name and insults you politely. Then change one line, in front
 of them, and run it again. The edit-run cycle is the lesson.
 
+Step 6 is about choosing what to test. Ages 17 and 18 show whether line 30 is right, and 12 and 40 don't. Ask for the
+two numbers before anybody runs it.
+
 **Watch for:**
 
 * `AGE = AGE + 1` read as an equation ("that's impossible"). Say "becomes", never "equals".
@@ -600,6 +625,9 @@ a line for each job.
 **Open with** the guessing game, played against the class at the projector. Then ask for the best strategy, and
 why seven guesses is always enough for a hundred numbers.
 
+**Watch for** the other seat, in step 5. The two seats share one processor, so a program at one makes the other's times
+longer. Have one seat run the race while the other keeps still. Then let them spoil it on purpose, and explain.
+
 **Watch for** step 6, where HyForth counts to 40,000 and prints -25536. It's the 16-bit cell overflowing into
 the sign bit, and a perfect, unplanned-looking introduction to Lab 24.
 
@@ -617,8 +645,8 @@ quiz anyone can read, hylang for big numbers and lists, HyForth for speed.
 
 **It's for** the bottom layer: there is nothing underneath this but electronics.
 
-**Open with** "be the processor": three students at the front, as A, X and the program counter, each holding a
-card with a number, and a fourth reading out instructions.
+**Open with** "be the processor": three students at the front, as A, X and the flag Z, each holding a card with a
+number, and a fourth, the program counter, reading out instructions. Then each team does step 3 the same way.
 
 **Watch for:**
 

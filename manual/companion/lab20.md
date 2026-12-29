@@ -1,9 +1,13 @@
 # Lab 20. HyBASIC: First Programs
 
 > **THIS LAB:** One lesson, and a second for the extra steps, after Lab 3. Manual: Chapter 23, sections 23.1 to 23.8.
-> You need a Hydra. Type `basic` to start HyBASIC, and `SYSTEM` to leave.
+> You need a Hydra. `cd` to your own directory first, so that your programs are saved there. Then type `basic` to
+> start HyBASIC, and `SYSTEM` to leave.
 
-<p class="fields">Name <span></span> Date <span class="short"></span></p>
+<p class="fields">Name <span></span> Team <span class="short"></span> Date <span class="short"></span> My first job <span class="short"></span></p>
+
+> **YOUR TEAM:** **A pair at each seat**: one types, and one checks. Swap at every step. The program is in the seat's
+> memory, not in yours. So don't start `basic` again, or type `NEW`, until your partner has finished with it.
 
 > **BY THE END** of this lab, you can:
 >
@@ -65,42 +69,43 @@
 5. Keep the program, clear it, and bring it back:
 
 ```text
-> SAVE "/sd/0/work/seven.bas"
+> SAVE "seven.bas"
 > NEW
 > LIST
-> LOAD "/sd/0/work/seven.bas"
+> LOAD "seven.bas"
 > LIST
 ```
 
-   ✎ What did the first `LIST` show? And the second?
+   ✎ What did the first `LIST` show? And the second? Which directory is `seven.bas` in?
 
 <div class="write"></div>
 
-6. This program asks questions. Type `NEW`, and then:
+6. This program sells cinema tickets. They're $6 for anybody under 18, and $9 for everybody else. Type `NEW`, and then:
 
 ```text
 > 10 INPUT "What's your name"; N$
 > 20 INPUT "How old are you"; A
-> 30 IF A < 13 THEN PRINT "Hello, young "; N$ ELSE PRINT "Hello, "; N$
-> 40 PRINT "Next year you'll be"; A + 1
+> 30 IF A < 18 THEN P = 6 ELSE P = 9
+> 40 PRINT N$; ", that's"; P; "dollars, please."
 ```
 
-   Run it twice, with different answers. ✎ What happens if you answer the second question with a word?
+   ✎ Which ages should you try, to be sure that line 30 is right? Try them. What happens if you answer the second
+   question with a word?
 
-<div class="write"></div>
+<div class="write l2"></div>
 
 > **EXTRA STEPS:** That's the core of this lab. Now go on to the Questions, and leave out any marked **Extra**.
 > The step below is for a second lesson, if you have one. In it, type `basic`, type step 6's program again, and
 > start at step 7.
 
 7. ✎ Change line 30 into a block `IF` ... `ELSEIF` ... `ELSE` ... `END IF`, as in section 23.7. Give it three
-   cases: under 13, 13 to 19, and over 19. Write your lines here.
+   prices: $6 for under 18, $9 for 18 to 64, and $7 for 65 and over. Write your lines here.
 
 <div class="write l6"></div>
 
 ### Questions
 
-1. ✎ What's the difference between a line typed with a number in front and one without?
+1. ✎ **Alone.** What's the difference between a line typed with a number in front and one without?
 
 <div class="write l2"></div>
 
@@ -108,12 +113,12 @@
 
 <div class="write"></div>
 
-3. ✎ A variable you've never given a value isn't an error. What is it? Why can that hide a mistake?
+3. ✎ **Alone.** A variable you've never given a value isn't an error. What is it? Why can that hide a mistake?
 
 <div class="write l2"></div>
 
-4. ✎ Which should come first in a program that works out an average: `INPUT`, the sum, or `PRINT`? What does that
-   tell you about how BASIC reads a program?
+4. ✎ **Extra.** Which should come first in a program that works out an average: `INPUT`, the sum, or `PRINT`? What does
+   that tell you about how BASIC reads a program?
 
 <div class="write l2"></div>
 

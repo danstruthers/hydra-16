@@ -204,7 +204,7 @@ and it's waiting for *its* kind of line:
 
 | The prompt | Who's listening | To get back |
 |---|---|---|
-| `/>`, `/ram>`, `0:/work>` | HyForth, the Hydra's shell. This is home. | |
+| `/>`, `/ram>`, `0:/bob>` | HyForth, the Hydra's shell. This is home. | |
 | A tab (the line starts further in), and no `>` | HyForth, in the middle of a definition you began with `:` | Type `;` |
 | `%` | rc, the command shell (Chapter 8) | Type `exit` |
 | `>` | HyBASIC (Chapter 23) | Type `SYSTEM` |
@@ -232,6 +232,8 @@ working directory") tells you where you are:
 0:/sample> ls
 as/
 c/
+either
+events/
 hi
 hylang/
 nsum
@@ -329,20 +331,21 @@ Here's the most important thing in this chapter: **the RAM disk forgets**. `/ram
 emptied whenever the Hydra is switched off or reset. It's a fine place to try things. It's a terrible place to keep
 them.
 
-Work you want to keep goes on the SD card, `/sd/0`. Make a directory of your own there, and copy your files into it:
+Work you want to keep goes on the SD card, `/sd/0`. Make a directory of your own there, and copy your files into it.
+This one is Bob's. Give yours your own name, in small letters, wherever this book says `bob`:
 
 <!-- session
 echo Remember the milk >/ram/note.txt
 -->
 
 ```session
-/> mkdir /sd/0/work
-/> cp /ram/note.txt /sd/0/work/note.txt
-/> ls /sd/0/work
+/> mkdir /sd/0/bob
+/> cp /ram/note.txt /sd/0/bob/note.txt
+/> ls /sd/0/bob
 note.txt
 ```
 
-Better still, make your files there in the first place: `edit /sd/0/work/poem.txt`.
+Better still, make your files there in the first place: `edit /sd/0/bob/poem.txt`.
 
 Where the SD card really is depends on your Hydra:
 
@@ -395,6 +398,7 @@ Here are the samples that are fun to watch. <kbd>CTRL</kbd>-<kbd>C</kbd> stops a
 | `hi` *names* | Says hello, and which of the Hydra's sixteen tasks it's running in |
 | `tick` | Prints a dot each second until you press <kbd>CTRL</kbd>-<kbd>C</kbd>, then says how long that was |
 | `upper` | Prints what you type in capitals, until <kbd>CTRL</kbd>-<kbd>D</kbd> |
+| `either` | Waits for two things at once. It shows each key you press, and prints a dot for each second without one. <kbd>Q</kbd> ends it. |
 | `nsum` *numbers* | Adds its arguments exactly (try `nsum 1/3 0.5 2`), and finds the square root of the sum |
 | `c/chorus` | Four programs at once print a line each of a song, a letter at a time. First they tangle. Then they learn to take turns. |
 | `c/race` | Four programs add to the same counter, and lose count, until they use a lock |
@@ -555,7 +559,7 @@ What you type at one seat never shows at the other. But there's still only one c
 |---|---|
 | Prompt, and current directory | The SD card, `/sd/0`, and the PC's folder, `/pc` |
 | `/ram`. A file you make there isn't there at the other seat | The processor. A big job at one seat makes the other one slower |
-| HyForth words and HyBASIC programs that you've typed in | The sound chip, which plays one song at a time |
+| HyForth words and HyBASIC programs that you've typed in | The sound chip, and its channels |
 | <kbd>CTRL</kbd>-<kbd>C</kbd>, which stops only your own seat's program | The power switch and the reset button |
 
 A Hydra with no Vera X has one seat, the PC. The web emulator shows both seats on one page. But they share the PC's
@@ -575,6 +579,10 @@ A team of four has a job for everybody:
 Change jobs at every numbered step of a lab, or when your teacher says so. Screen moves to PC, PC to Navigator,
 Navigator to Recorder, and Recorder to Screen. In a team of three, one person is both Navigator and Recorder. In a
 team of two, whoever is typing reads the step, and the other person checks it and writes.
+
+**Or a pair at each seat.** When everybody has the same thing to learn, make two pairs instead. In each pair, one
+person types. The other reads the step aloud, checks the line before <kbd>RETURN</kbd> is pressed, and writes down what
+happens. Swap at every step. The Companion's lab sheets say which way suits each lab.
 
 ### A directory each, and one for the team
 
@@ -597,7 +605,7 @@ not with you. Copy what you want from it to your own directory before you get up
 * **Change files only in your own directory.** To use someone else's file, copy it to yours, and change the copy.
 * **One person at a time changes a file in `team`.** If both seats have the same file open in `edit`, the last one to
   save wins, and the other one's changes are lost. The Hydra doesn't warn you.
-* **Where a book or a lab sheet says `/sd/0/work`, use your own directory.**
+* **Where a book or a lab sheet says `bob`, type your own name.**
 
 ### Say it before you do it
 
@@ -608,7 +616,7 @@ Some commands reach the other seat. Say what you're going to do, and wait until 
 | Switch off, press reset, or type `hwtest` | It stops both seats, and empties `/ram` |
 | Take the SD card out | Everybody's work is on it |
 | Type `mkfs` | It erases the whole card, and doesn't ask first (section 14.2). In a class, it's a job for the teacher |
-| Play a sound | One song at a time! The other seat's `play` says `channels busy` |
+| Play a sound | The whole room hears it. And if the other seat is using the same channels, `play` says `channels busy` (section 15.3) |
 | Change the serial line's speed (section 5.5) | The PC shows nonsense until its terminal program changes too |
 | Close windows with <kbd>CTRL</kbd>-<kbd>]</kbd> <kbd>X</kbd> (section 10.3) | It stops every program in that group of windows |
 | Change a file in `/sd/0/lib` (section 8.16) | It holds the shells' settings, for all of you |

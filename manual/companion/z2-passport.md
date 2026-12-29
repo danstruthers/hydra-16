@@ -4,8 +4,9 @@ Tick a skill when you can do it without looking it up. Then ask someone who watc
 be a teacher, or a friend who can already do it. If you're working alone, sign it yourself, honestly. The best way to be
 sure you can do something is to show someone else how.
 
-The **Where** column says which lab, unit or project teaches each skill. A skill marked "extra steps" is in the part
-of a lab after its Extra steps box. If your class did only the core, the project named beside it teaches it too.
+The **Where** column says which lab or project teaches each skill. Units are in the *Team Build Log*. A skill marked
+"extra steps" is in the part of a lab after its Extra steps box. If your class did only the core, the project named
+beside it teaches it too.
 
 ## Building
 
@@ -28,7 +29,7 @@ of a lab after its Extra steps box. If your class did only the core, the project
 | ☐ | stop a program, and get out of any prompt | Lab 3 | |
 | ☐ | find my way round the files | Lab 7 | |
 | ☐ | make, change, copy and remove a file | Lab 3 | |
-| ☐ | keep my work where it's safe | Labs 2 and 3 | |
+| ☐ | keep my work where it's safe | Labs 3 and 11 | |
 | ☐ | open and use more than one window | Lab 8 | |
 | ☐ | look a command up in the manual, and use it | Lab 9 | |
 | ☐ | join commands with pipes, and send output to a file | Lab 5 | |

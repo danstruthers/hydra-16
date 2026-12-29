@@ -31,7 +31,7 @@ terminal serial
 sdhc 17 MB 34816 blocks
 hydrafs label=HYDRA-16
 partition at block 2048
-free 13080 KB of 16380 KB
+free 13020 KB of 16380 KB
 /> cat /dev/time
 2026-10-12 09:41:23
 ```
@@ -69,6 +69,12 @@ normal. Without it, everything printed afterwards stays blue, including the prom
 | Bright green text | `ESC [92m` |
 | Reversed text | `ESC [7m` |
 
+**7.** Here it is, with the `esc` from step 5. The middle of an 80 by 24 screen is near row 12, column 34:
+
+```text
+: banner ( -- ) esc ." [2J" esc ." [12;34H" esc ." [1;33;44m  Sam  " esc ." [0m" cr ;
+```
+
 **Questions.**
 
 1. A driver knows how to work a device's chips, and offers the device to every other program as a few files. If
@@ -82,15 +88,9 @@ normal. Without it, everything printed afterwards stays blue, including the prom
 5. The terminal program on the PC has to be set to the same speed. The two ends of a serial line share no clock.
    Each just counts time from the start of every character, so they must agree in advance how long a bit lasts.
 
-**Challenge.** Here it is in HyForth, with the `esc` from step 5:
-
-```text
-: banner ( -- ) esc ." [2J" esc ." [12;34H" esc ." [1;33;44m  Sam  " esc ." [0m" cr ;
-```
-
-To make it flash, add `5;` to the colours, as `[5;1;33;44m`. For the box, `ESC (0` switches to the line-drawing
-characters and `ESC (B` switches back. In between, `l` `q` `k` draw the top (┌─┐), `x` draws the sides (│), and
-`m` `q` `j` draw the bottom (└─┘):
+**Challenge.** To make it flash, add `5;` to the colours, as `[5;1;33;44m`. For the box, `ESC (0` switches to the
+line-drawing characters and `ESC (B` switches back. In between, `l` `q` `k` draw the top (┌─┐), `x` draws the sides
+(│), and `m` `q` `j` draw the bottom (└─┘):
 
 ```text
 : line ( n -- ) 0 do [char] q emit loop ;
@@ -114,12 +114,12 @@ s/
 sdhc 17 MB 34816 blocks
 hydrafs label=HYDRA-16
 partition at block 2048
-free 13080 KB of 16380 KB
+free 13020 KB of 16380 KB
 /> cat /dev/sd/x/ctl
 rom 4 MB 8192 blocks
 hydrafs label=ROM
 partition at block 1376
-free 13 KB of 735 KB
+free 11 KB of 735 KB
 /> cat /dev/sd/r/ctl
 ram 256 KB 512 blocks
 hydrafs label=RAM
@@ -153,8 +153,8 @@ file takes one, and a file of 4,097 bytes takes two.
 ```session
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    13080 KB    HYDRA-16
-x     rom    735 KB      13 KB       ROM
+0     sdhc   16380 KB    13020 KB    HYDRA-16
+x     rom    735 KB      11 KB       ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 /> echo x >/sd/0/tiny
@@ -162,8 +162,8 @@ s     sram   511 KB      510 KB      SRAM
 --rw-rw-rw- f0        2 2026-10-12 09:41 /sd/0/tiny
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    13076 KB    HYDRA-16
-x     rom    735 KB      13 KB       ROM
+0     sdhc   16380 KB    13016 KB    HYDRA-16
+x     rom    735 KB      11 KB       ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -183,16 +183,20 @@ segment 15
 ```session
 /> du /sd/0/sample
 199     /sd/0/sample/as/lib
-213     /sd/0/sample/as
-94      /sd/0/sample/c
-50      /sd/0/sample/hylang/lib
-50      /sd/0/sample/hylang
-363     /sd/0/sample
+216     /sd/0/sample/as
+98      /sd/0/sample/c
+16      /sd/0/sample/events
+51      /sd/0/sample/hylang/lib
+51      /sd/0/sample/hylang
+388     /sd/0/sample
 /> du /rom/bin
 293     /rom/bin
 ```
 
 **6.** `HYDRA-16`, on the sample card.
+
+**7.** `cp -r /pc/2026-10-12/bob /sd/0`. Anything Bob did after the copy was made is missing. That's why it's done
+every week, and why the PC's folder keeps each week's copy under its own date.
 
 **Questions.**
 
@@ -219,8 +223,8 @@ shared  1024 KB, 0 KB in segments (0), 1024 KB free
 /> echo start 16 >/dev/sd/s/ctl
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    13080 KB    HYDRA-16
-x     rom    735 KB      13 KB       ROM
+0     sdhc   16380 KB    13020 KB    HYDRA-16
+x     rom    735 KB      11 KB       ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   127 KB      127 KB      SRAM
 /> free
@@ -262,6 +266,10 @@ lengths or more, and a rest (`r`). Ask them to play it for you. This one has all
 
 **6.** `A` and `B` are the channels the lines belong to, channel 0 and channel 1. `#tempo` is the speed, in
 quarter notes a minute.
+
+**7.** Nobody presses <kbd>RETURN</kbd> at exactly the right moment, so the second part is a little early or late, and
+it stays that way to the end. In a score, one program plays both parts from one count of time, so they can't drift
+apart.
 
 **Questions.**
 
@@ -394,7 +402,7 @@ can give out.
 
 ```session
 /> cat /proc/1/status
-forth call - 45 1
+forth call - 43 1
 /> cat /proc/1/fd
 /
 0 rw #c 91 #c/cons
@@ -447,7 +455,7 @@ running
 3. They're the I²C bus's two wires, SCL and SDA. While a program is using the bus, the pin commands for them don't
    work. Anything wired to them as ordinary pins would upset the bus.
 4. The kernel makes them up at the moment they're read, from what it knows about each task. `ps` reads them. So
-   does `db`, the debugger, which is an ordinary program that works entirely through `/proc`.
+   does `db`, the debugger that Lab 26 uses. It's an ordinary program that works entirely through `/proc`.
 5. One set of tools works on everything. The commands for files, such as `cat`, `echo` and `ls`, and every
    language's file words can reach every device. There's nothing special to learn for each, and a new device
    needs no new commands.
@@ -463,15 +471,15 @@ Without a real Hydra, do the task names instead:
 
 ```session
 % for(t in /proc/*) cat $t/status
-kernel ready - 3746 0
-forth wait - 45 1
+kernel ready - 3749 0
+forth wait - 43 1
 cons sleep - 77 10
-cons event - 27 11
+cons event - 28 11
 vid idle - 44 12
 snd idle - 3 13
 kdev ready - 42 14
 storage idle - 327 15
-forth event - 39 2
+forth event - 37 2
 rc call 1 21 1
 ```
 

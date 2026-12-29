@@ -1,7 +1,7 @@
 # Topic 2. Course Shapes
 
 Nobody teaches all of it. The manual is a year's reading. The cores of the Companion's labs take 27 lessons at a
-keyboard, or 43 with every extra step. Its eleven projects take about 27 more, and that's before any soldering. This
+keyboard, or 45 with every extra step. Its eleven projects take about 27 more, and that's before any soldering. This
 topic gives you the pieces and their sizes. Then it gives six ready-made plans, from a single week to a full year,
 and shows how to fit any of them to your own timetable.
 
@@ -11,7 +11,7 @@ A **lesson** means 50 minutes at the keyboard, in this guide and in the Companio
 one. The lessons in the tables are for most students aged 14 and up. For younger students or slow typists, allow
 half as long again.
 
-Every lab's **core** fits one lesson, except Lab 3's, which takes two. Sixteen labs also have **extra steps**, which
+Every lab's **core** fits one lesson, except Lab 3's, which takes two. Eighteen labs also have **extra steps**, which
 fill a second lesson. The table counts them in its "With extras" column. A plan counts each lab's core, and adds
 the extras where it has room. Topic 5's note for each lab says which steps are its core.
 
@@ -25,14 +25,14 @@ this table always give the same lessons and reading.
 | 1 Meet the Computer | 1 | 1 | Ch 1 | The manual's Figure 1-1 or a real board to look at, and a Hydra or an emulator for the last part |  |
 | 2 A Hydra on Your PC | 1 | 1 | 2.1, 2.2 | A PC with a web browser, and the emulator's page, `hydra-16.html` |  |
 | 3 First Steps | 2 | 2 | Ch 6 | A Hydra at its `/>` prompt | 2 |
-| 4 From Power to Prompt | 1 | 1 | 7.1-7.3, 7.5 (dip into 7.4 for the messages) | A Hydra at its prompt | 3 |
+| 4 From Power to Prompt | 1 | 2 | 7.1-7.3, 7.5 (dip into 7.4 for the messages) | A Hydra at its prompt | 3 |
 | 5 Talking to the Shell | 1 | 2 | 8.1-8.10 | A Hydra at its prompt | 3 |
 | 6 Scripts | 1 | 2 | 8.11-8.14, 9.7 | A Hydra | 5 |
 | 7 The Tree of Files | 1 | 1 | Ch 9 | A Hydra at its `/>` prompt | 3 |
-| 8 Windows | 1 | 1 | 10.1-10.4, 10.7, 10.8 | A Hydra, on a terminal at least 80 columns wide | 3 |
+| 8 Two Consoles, and Windows | 1 | 1 | 16.2, 10.1-10.4, 10.7, 10.8 | A Hydra with a Vera X, on a terminal at least 80 columns wide | 4 |
 | 9 A Command Hunt | 1 | 1 | Ch 11 | A Hydra, and the manual open at Chapter 11 | 5 |
-| 10 Devices Are Files | 1 | 1 | Ch 12; 13.4, 13.6, 13.7 | A Hydra at its `/>` prompt | 7 |
-| 11 Disks | 1 | 1 | Ch 14 | A Hydra with an SD card (the emulator has one) | 7 |
+| 10 Devices Are Files | 1 | 2 | Ch 12; 13.4, 13.6, 13.7 | A Hydra at its `/>` prompt | 7 |
+| 11 Disks | 1 | 1 | Ch 14 | A Hydra with an SD card (the emulator has one), and the PC tool with a folder for step 7 (section 5.2) | 7 |
 | 12 Sound | 1 | 2 | 15.1, 15.2, 15.4, 15.6, 15.7 | A Hydra with headphones or a speaker | 3 |
 | 13 Pictures | 1 | 2 | 16.1-16.4 | A Hydra with a Vera X | 3 |
 | 14 Pins, and the System's Own Files | 1 | 2 | 17.1, 17.2, 17.5, 17.7, 17.8 | A real Hydra, an LED, a 2.2K resistor and three wires for Part A | 10 |
@@ -48,9 +48,9 @@ this table always give the same lessons and reading.
 | 24 The 65C02, on Paper | 1 | 2 | Ch 27 | A pencil, the manual, and Appendix D | 1 and 15 |
 | 25 Your First Machine Code | 1 | 2 | 28.1-28.9, 28.18 | A Hydra | 24 |
 | 26 Taking Programs Apart | 1 | 2 | 29.1-29.3; 30.1-30.7 | A Hydra, and `stars.s` from Lab 25 | 25 |
-| **Total** | **27** | **43** | | | |
+| **Total** | **27** | **45** | | | |
 
-Every lab's core is one lesson, except Lab 3's, which is two, so the cores come to 27 lessons. Of the 26 labs, 16 have extra steps, for a second lesson where a course has time. With all of them, the labs come to 43 lessons.
+Every lab's core is one lesson, except Lab 3's, which is two, so the cores come to 27 lessons. Of the 26 labs, 18 have extra steps, for a second lesson where a course has time. With all of them, the labs come to 45 lessons.
 
 <!-- end generated: tools/labtable.js -->
 
@@ -74,9 +74,9 @@ plan has room.
 The projects come to 27 lessons, or 33 with every challenge. A project builds on its labs' extra steps as well as
 their cores. Where a class did only a lab's core, give the project's first lesson to the extra steps it needs.
 
-**The build** is the Companion's Part One. One board takes 15 to 20 hours of bench time, however many hands
-share it. The memory card comes ready-made. Topic 6 says how to share the work, with one board or a board for each
-group.
+**The build** has a book of its own, the *Team Build Log*, with one copy for each board. One board takes 15 to 20 hours
+of bench time, however many hands share it. The memory card comes ready-made. Topic 6 says how to share the work, with
+one board or a board for each group.
 
 ## Choosing a shape
 
@@ -122,7 +122,7 @@ project**, because it's what they'll remember. And end with **a showcase**, beca
 | Section | Each skill, and where it's earned |
 |---|---|
 | Building | 1 Working safely: Unit 1, and every bench session. 2 Reading values: Unit 1. 3 Good joints: Unit 1's practice, and Unit 2. 4 Repairing a bridge: Unit 1's practice. 5 Fitting a chip: Unit 3. 6 Measuring: Unit 3's power test. 7 Finding a fault: Unit 5 |
-| Using the Hydra | 1 Starting it: Lab 2. 2 Typing and fixing, 3 stopping and getting out, and 5 making and removing files: Lab 3. 4 Finding my way: Lab 7. 6 Keeping work safe: Labs 2 and 3. 7 Windows: Lab 8. 8 Looking a command up: Lab 9. 9 Pipes and output to a file: Lab 5. 10 A script as a command: Lab 6's extra steps, or Project 4. 11 Background programs: Lab 4, or Project 5 |
+| Using the Hydra | 1 Starting it: Lab 2. 2 Typing and fixing, 3 stopping and getting out, and 5 making and removing files: Lab 3. 4 Finding my way: Lab 7. 6 Keeping work safe: Labs 3 and 11. 7 Windows: Lab 8. 8 Looking a command up: Lab 9. 9 Pipes and output to a file: Lab 5. 10 A script as a command: Lab 6's extra steps, or Project 4. 11 Background programs: Lab 4, or Project 5 |
 | Devices | 1 A control file, and 6 colours by escape sequence: Lab 10. 2 Checking a disk: Lab 11. 3 A tune: Lab 12's extra steps, or Project 3. 4 A picture: Lab 13. 5 A pin and an LED: Lab 14's Part A, or Project 6 |
 | Programming | 1 Binary and hex: Labs 1 and 15. 2 HyBASIC: Lab 20, or Projects 1 and 8. 3 HyForth: Labs 16 and 17, or Project 2. 4 hylang: Labs 18 and 19, or Projects 9 and 10. 5 A loop, a decision and a variable, and 6 a program in a file: Lab 17, 19 or 21. 7 Waiting for a key and a time at once: Lab 22's extra steps, or Project 10. 8 Reading another language: Lab 23. 9 Testing small parts: Lab 17, or any project. 10 Explaining my program: any project's interview (Topic 7) |
 | Machine language | 1 Registers and flags, and 2 following a program by hand: Lab 24. 3 Writing and assembling: Lab 25, or Project 7. 4 A disassembly, and 5 the debugger: Lab 26 |
@@ -391,9 +391,9 @@ reading, the build log, or a project. Lesson 1 is always taught to the whole cla
 | Weeks | Workshop | Lesson 1 (taught) | Lesson 2, and own work |
 |---|---|---|---|
 | 1-2 | Practice kits and the safety rules (Unit 1), eight at a time | Lab 1; Lab 2 | Bench lesson: practice. Own work: Unit 1's parts and kit count |
-| 3-6 | Build sessions 1 to 3: resistors, ceramic capacitors, sockets begun | Lab 3's two lessons; Labs 4, 5 | Bench lesson. Own work: Lab 5 extras |
-| 7-10 | Build sessions 4 to 6: the sockets | Labs 7, 6, 8, 9 | Bench lesson. Own work: Lab 6 extras; the rc project, 4 or 5 |
-| 11-14 | Build sessions 7 to 9: oscillators and headers, electrolytics and fuses, memory slots, slots | Labs 10, 11, 12, 13 | Bench lesson. Own work: Lab 12 and 13 extras; Project 3 |
+| 3-6 | Build sessions 1 to 3: resistors, ceramic capacitors, sockets begun | Lab 3's two lessons; Labs 4, 5 | Bench lesson. Own work: Labs 4 and 5 extras |
+| 7-10 | Build sessions 4 to 6: the sockets | Labs 8, 7, 6, 9 | Bench lesson. Own work: Lab 6 extras; the rc project, 4 or 5 |
+| 11-14 | Build sessions 7 to 9: oscillators and headers, electrolytics and fuses, memory slots, slots | Labs 10, 11, 12, 13 | Bench lesson. Own work: Labs 10, 12 and 13 extras; Project 3 |
 | 15-19 | Build sessions 10 to 12: the power test, the chips and the memory card, the first switch-on | Lab 15; the taster lesson; the main language's two labs; the second language's first lab | Bench lesson. Own work: the main language's extras |
 | 20-22 | Faults. A board that starts moves on to its SD card reader | The second language's second lab; Labs 22 and 23 | Bench lesson for boards with faults. Own work: the language project (1, 2, 8, 9 or 10); Lab 22 extras |
 | 23 | Whole class: an SD card reader on each board (section 14.2) | Lab 14, Part A on your own board | Lab 14 extras; catch-up |
@@ -440,7 +440,7 @@ going, which is real work (Topic 6).
 | Week | What | How |
 |---|---|---|
 | 2 | Care and safety | Pass or fail, before anyone solders the Hydra. A 0 on Topic 7's build rubric is a fail |
-| 3 to 22 | The build log | Rows initialled every shift; you look at each log every fortnight |
+| 3 to 22 | The build log | Rows initialled every shift; you look at each board's log every fortnight |
 | 22 | The build | Topic 7's build rubric, from the log, the fault diary, and a question at each student's bench |
 | 10, 14, 22, 25 and 28 | The rc project, Project 3, the language project, Project 6 and Project 7 | Topic 7's rubric; one interview a term |
 | 12, 24 and 35 | The quiz papers, one a term (below) | As homework, or in a lesson: 40, 35 and 15 minutes |
@@ -460,8 +460,8 @@ have 55, 54 and 22 marks.
 * for each board: an ATX power supply, a USB to RS-232 adapter, an SD card module and card, and a PC as its terminal;
 * for each group: four LEDs (one for Lab 14, and a red, an amber and a green), four 2.2K resistors, and wire;
 * 24 computers with the emulator, and 24 pairs of headphones;
-* printing: the whole Companion for each student (237 pages), or each part as it's needed; and one copy of Units 2
-  to 5 for each board, kept with it (Topic 6).
+* printing: the whole Companion for each student (223 pages), or each part as it's needed; and one
+  *Team Build Log* for each board, kept with it (Topic 6).
 
 <div class="pagebreak"></div>
 

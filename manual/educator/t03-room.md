@@ -133,6 +133,9 @@ own, so two students can type at once. The other two aren't watching, because al
 | **Navigator** | The book is open at the right page. They stop a wrong line *before* <kbd>RETURN</kbd>, and don't reach for the keyboard |
 | **Recorder** | The guess is on paper before the answer is on the screen |
 
+**A pair at each seat** is the other way to share a lab: one types, and one reads, checks and writes. Each lab sheet's
+**Your team** box says which way suits it, and what to share out. Read that box aloud with the class before they start.
+
 **Changing jobs.** The rule is every numbered step. If a lab's steps are short, call a change yourself, at about 12
 minutes and again at 24. Without a rule, the fastest typist types all year.
 
@@ -141,8 +144,8 @@ minutes and again at 24. Without a rule, the fastest typist types all year.
 1. Put up the sheet for the wall (Part Four), and give each student Card 10. They cut it out and fold it.
 2. Make a folder for the team on its PC, and start the PC tool with it (the manual's section 5.2). The Hydra sees the
    folder as `/pc`, and that's where the weekly copy goes.
-3. Have each student make a directory with their own name on the SD card, and the team make `team`. The lab sheets say
-   `/sd/0/work`. On a shared Hydra, that means the student's own directory.
+3. Have each student make a directory with their own name on the SD card, and the team make `team` (Lab 3, step 7). The
+   books' examples use `bob`, and each student types their own name instead.
 4. Say that `mkfs` is your job, not theirs. It erases a whole card without asking.
 
 **The end of the lesson** is five minutes, and the same five steps every time: save, say "saved", log, copy, switch off.
@@ -172,15 +175,17 @@ Topic 2 lists them for a class of 24.
 | Lab 3 | | `edit`'s <kbd>CTRL</kbd>-<kbd>O</kbd> and <kbd>CTRL</kbd>-<kbd>W</kbd>, on the students' computers |
 | Lab 8 | | <kbd>CTRL</kbd>-<kbd>]</kbd>, and a console 80 columns wide |
 | Labs 12 and 22, Project 3 | Headphones | The web emulator's **Sound** button, and **Real time** |
+| Lab 11 | The PC tool, started with the team's folder, for the weekly copy in step 7 | `/pc`, from the Hydra |
 | Lab 13 | Squared paper | The Vera X, on in **Setup…** |
 | Lab 14, Part A | A real Hydra; an LED, a 2.2K resistor and three wires | The LED on the front-bench Hydra |
 | Lab 16 | Five numbered cards or paper plates, for the stack | |
-| Lab 24 | Pencils; cards for the registers A and X and the program counter | |
+| Lab 24 | Pencils; slips of paper for the registers A and X and the flag Z, for each team | |
 | Lab 25 | A card image with `stars.s` on it, for students who type slowly (above) | |
-| Lab 26 | Each student's `stars.s`, from Lab 25, kept in `/sd/0/work` | |
+| Lab 26 | Each student's `stars.s`, from Lab 25, kept in their own directory | |
 | Project 2 | The Vera X | |
 | Project 6 | A real Hydra; three LEDs (red, amber and green), three 2.2K resistors, and wire | |
 
-**Printing.** The whole Companion is 237 pages: the build log 25, the labs 109 at four or five pages each, the
-projects 48, the cards 20, and the logbook and Passport the rest. If you can't print a copy each, print each sheet
+**Printing.** The whole Companion is 223 pages: the labs 115 at four to six pages each, the projects 53, the cards 20,
+and the logbook, the Passport and pages for notes the rest. Each Hydra also needs one *Team Build Log*, of 37 pages. If
+you can't print a Companion each, print each sheet
 the lesson before it's needed, and keep a box of spares.

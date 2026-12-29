@@ -2962,7 +2962,7 @@ The commands `df`, `fsck` and `label`; Chapter 14.
 rom 4 MB 8192 blocks
 hydrafs label=ROM
 partition at block 1376
-free 13 KB of 735 KB
+free 11 KB of 735 KB
 /> cards .
 1
 ```
@@ -3129,8 +3129,8 @@ bytes in hex, and then the same bytes as characters, with a dot for any that can
 ```session
 /> create msg  char H c, char y c, char d c, char r c, char a c, 0 c, 1 c, 255 c, 16 c,
 /> msg 9 dump
-3BEA: 48 79 64 72 61 00 01 FF  Hydra...
-3BF2: 10                       .
+3C3B: 48 79 64 72 61 00 01 FF  Hydra...
+3C43: 10                       .
 ```
 
 ## ?dup

@@ -85,7 +85,7 @@ model an answer can be and still earn each mark.
 
 | Level | A student wrote | Why it's that level |
 |---|---|---|
-| 3 | "`/ram` is made of memory, and the memory is emptied every time the Hydra resets or goes off, so your file is just gone. Keep it on the SD card, in `/sd/0/work`." | The reason, from what memory is, and the right place |
+| 3 | "`/ram` is made of memory, and the memory is emptied every time the Hydra resets or goes off, so your file is just gone. Keep it on the SD card, in my own directory." | The reason, from what memory is, and the right place |
 | 2 | "Because you lose it when you reset. Use `/sd/0`." | Right, but only the fact |
 | 1 | "Because it's small and fills up. Put it on the SD card." | The right place, for the wrong reason |
 | 0 | "It's fine to keep it there." | Wrong |
@@ -190,13 +190,30 @@ A project is assessed on four things. Share the rubric with the students before 
 | | 4 | 3 | 2 | 1 |
 |---|---|---|---|---|
 | **It works** | Does everything it set out to, and copes with bad input | Does what it set out to, with ordinary input | Runs, with faults | Doesn't run, or is the starting listing unchanged |
-| **It's the student's own** | Four or more changes from the starting point, one of them the student's own idea | The changes asked for | One or two small changes | None |
+| **The student's own part** | The part works and has been tested by someone else, and it has an idea of the student's own in it | The part makes the change it was meant to | The part is begun, or is a very small change | None |
 | **It can be read** | Clear names, comments that say *why*, and a tidy layout. Built from small pieces, each tested | Comments and layout good enough for a classmate to follow | Hard to follow | No comments, and all one lump |
-| **It can be explained** | The student explains any line asked about, and what they'd do differently | Explains how it works overall | Explains what it does, not how | Can't explain it |
+| **It can be explained** | The student explains any line of their part, how it fits the rest, and what they'd do differently | Explains how their part works, and what the others' parts do | Explains what it does, not how | Can't explain it |
+
+**Marking a team.** "It works" is one mark, for the whole team. The other three rows are marked for each student, on
+their own part. The project sheet's "Who does what" table names every part's owner and tester. These four habits keep
+the marks fair:
+
+* **Look at the table halfway through.** A part that nobody has tested, or an owner with nothing to show, is easy to
+  put right then, and too late at the end.
+* **You choose who explains.** Don't let the team send its best talker.
+* **Ask about someone else's line too.** Of your two lines, one is from the student's own part, and one from a
+  teammate's. A student who can explain only their own has a 3 at most.
+* **Ask what the others did.** At the end, each student writes privately, on a slip, one good thing that each teammate
+  did, and whether each did a fair share. Use it to move a student's mark by one level at most, up or down, and only
+  when what you've seen agrees with it.
+
+A student who works alone owns every part. They need four changes for a 4 in "The student's own part", and one of them
+must be their own idea.
 
 "It can be explained" is assessed by talking, for three minutes at the student's own screen. Ask two questions. The
-first is *"what does this line do?"*, pointing at a line that isn't trivial. The second is *"what was the hardest
-bug, and how did you find it?"* Asked every time, it teaches students to notice their own debugging.
+first is *"what does this line do?"*, pointing at a line that isn't trivial, and then at a line of a teammate's. The
+second is *"what was the hardest bug, and how did you find it?"* Asked every time, it teaches students to notice their
+own debugging.
 
 **The showcase.** End every course with one. Each student has three minutes to show one thing running to people
 who haven't seen it: another class, parents, the head. It isn't marked. It's what makes them finish.
@@ -216,18 +233,18 @@ written answer. Topic 18's markbook for Shape D has a column for each row.
 | **Keeping the log** | Every row they did has their initials, written in the session they did it. Their logbook says what they found out and what's next, in their own words | Rows initialled and the logbook kept, with a few gaps | Many rows blank or initialled late, or a logbook that's only a list of dates | No initials, or initials on work they didn't do |
 
 Only a 0 in care and safety is a fail. A student with a 1 needed a reminder about a rule that matters, and has kept it
-since. They still solder. Topic 4 says the same. Unit 1 of the Companion gives students these five rows in their own
-words, to circle, as they do on a project sheet.
+since. They still solder. Topic 4 says the same. Unit 1 of the Team Build Log gives students these five rows in their
+own words. Each student writes their initials in the box that they think fits them.
 
-The evidence for each row is in the Companion, or comes from you:
+The evidence for each row is in the Team Build Log and the student's own logbook, or comes from you:
 
 | Row | The evidence |
 |---|---|
 | Care and safety | Your own observation, the signed rules, and the signed power test in Unit 3 |
-| Following the manual | The student's own practice board, and the rows they initialled under "Fitted by" and "Checked by" in Units 2 to 4. A question at the bench, such as "What is this part for?" or "What would happen if it were in backwards?" |
-| Checking with the meter | The power test's readings in Unit 3. A question at the bench, such as "What did that test rule out?" |
+| Following the manual | The student's own practice board, their column in Unit 1's practice and parts tables, and the rows they initialled under "Fitted by" and "Checked by" in Units 2 and 3. A question at the bench, such as "What is this part for?" or "What would happen if it were in backwards?" |
+| Checking with the meter | The readings with their initials under "Measured by" in Unit 3. A question at the bench, such as "What did that test rule out?" |
 | Finding and fixing faults | The fault diary in Unit 5, whose "Who" column names them, and the student's logbook |
-| Keeping the log | The initials all through Units 1 to 5, the logbook, and your initials in its "Seen" column |
+| Keeping the log | The initials all through Units 1 to 5, the shift log, the student's own logbook, and your initials in its "Seen" column |
 
 A board that starts the first time leaves no faults to find. Then mark that row from the repairs on the student's
 practice board in Unit 1, such as a bridge mended or a part taken out. Never mark a student down because the

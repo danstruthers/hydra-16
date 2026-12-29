@@ -19,13 +19,13 @@ school workshops every day. But it has to be managed on purpose.
 | **Lead**, in tin-lead solder | A poison if swallowed, by way of fingers and food | **Use lead-free solder.** With any solder, allow no food or drink at the bench, and have hands washed before leaving the room |
 | **Isopropyl alcohol** | It's flammable, and it irritates | You hold the bottle. Use small amounts, on a brush, with every iron off and cool. Never use it near a hot tip |
 | **The power supply** | Mains voltage inside its case | Never open a case. Inspect supplies before use, for cracked cases and damaged leads. Unplug the supply, not just switch it off, whenever hands are on the board |
-| **A capacitor fitted backwards** | It can burst when the power goes on | The Companion's Unit 2 has every one double-checked. Glasses on for every first power-up, and faces back |
+| **A capacitor fitted backwards** | It can burst when the power goes on | The Team Build Log's Unit 2 has every one double-checked. Glasses on for every first power-up, and faces back |
 | **Sharp ends** under the board | Scratches | Clip leads flush. Carry boards by their edges |
-| **Static**, to the chips rather than the people | Dead chips, found a week later | A wrist strap for whoever fits chips. Chips stay in their foam until Unit 3 |
+| **Static**, to the chips rather than the people | Dead chips, found a week later | A wrist strap for whoever fits chips. Chips stay in their foam until the Build Log's Unit 3 |
 
 ## The rules, for the wall
 
-The Companion's Unit 1 has the students tick and sign these. Put them on the wall as well.
+The Team Build Log's Unit 1 has each student initial and sign these. Put them on the wall as well.
 
 1. Glasses on before the iron is on.
 2. The iron lives in its stand.

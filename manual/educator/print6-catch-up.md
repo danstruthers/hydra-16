@@ -6,7 +6,7 @@ There are two slips to a page. Fill one in for each student, and cut the page in
 
 | ☐ | To do | By |
 |---|---|---|
-| ☐ | Load your card: **Setup…**, **Load…**, your card file, **Power cycle with these**. Then type `mkdir /sd/0/work`. If it says the directory is already there, that's fine | |
+| ☐ | Load your card: **Setup…**, **Load…**, your card file, **Power cycle with these**. Then `cd` to your own directory, as in Lab 3, step 7. If it isn't there, make it with `mkdir` | |
 | ☐ | Read the manual: section <span class="blank"></span> | |
 | ☐ | **Lab** <span class="blank short"></span>: the steps up to the EXTRA STEPS box, and the Questions not marked **Extra** | |
 | ☐ | **Project** <span class="blank short"></span>: carry on from the first milestone you haven't ticked | |
@@ -23,7 +23,7 @@ There are two slips to a page. Fill one in for each student, and cut the page in
 
 | ☐ | To do | By |
 |---|---|---|
-| ☐ | Load your card: **Setup…**, **Load…**, your card file, **Power cycle with these**. Then type `mkdir /sd/0/work`. If it says the directory is already there, that's fine | |
+| ☐ | Load your card: **Setup…**, **Load…**, your card file, **Power cycle with these**. Then `cd` to your own directory, as in Lab 3, step 7. If it isn't there, make it with `mkdir` | |
 | ☐ | Read the manual: section <span class="blank"></span> | |
 | ☐ | **Lab** <span class="blank short"></span>: the steps up to the EXTRA STEPS box, and the Questions not marked **Extra** | |
 | ☐ | **Project** <span class="blank short"></span>: carry on from the first milestone you haven't ticked | |

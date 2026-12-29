@@ -1,9 +1,13 @@
 # Lab 4. From Power to Prompt
 
-> **THIS LAB:** One lesson, after Lab 3. Manual: Chapter 7, sections 7.1 to 7.3 and 7.5 (dip into 7.4 for the messages).
-> You need a Hydra at its prompt.
+> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 3. Manual: Chapter 7, sections 7.1 to 7.3 and
+> 7.5 (dip into 7.4 for the messages). You need a Hydra at its prompt.
 
-<p class="fields">Name <span></span> Date <span class="short"></span></p>
+<p class="fields">Name <span></span> Team <span class="short"></span> Date <span class="short"></span> My first job <span class="short"></span></p>
+
+> **YOUR TEAM:** **A pair at each seat.** Both seats are on the same Hydra, so both lists of tasks show the same
+> programs. Before you type `kill` in step 4, read the task's number and name aloud, and wait until the other pair
+> says "yes".
 
 > **BY THE END** of this lab, you can:
 >
@@ -45,8 +49,9 @@
 | | | | |
 | | | | |
 
-3. ✎ `ps` was running when it made its list, but it isn't in your table. Why not? Which task was running it?
-   Section 7.5 has the answer.
+3. If there are two tasks called `forth`, one is your shell, and the other belongs to the other seat. ✎ Which one is
+   yours? How can you tell from its state? And `ps` was running when it made its list, so why isn't it in your table?
+   Section 7.5 has the answers.
 
 <div class="write l2"></div>
 
@@ -58,12 +63,16 @@
 /> ps
 ```
 
-   Find the line that says `sleep`, and read its task number aloud, and its name. Type `kill`, a space, and that
-   number. Then type `ps` again. Take care: with the wrong number, you could stop somebody else's shell.
+   Find the line that says `sleep`. If both seats have started one, there are two. Yours is the one whose parent is
+   your own shell. Read its task number aloud, and its name. Type `kill`, a space, and that number. Then type `ps`
+   again. Take care: with the wrong number, you could stop somebody else's shell.
 
    ✎ What state was `sleep` in? Which task was its parent? What happened to it after `kill`?
 
 <div class="write l2"></div>
+
+> **EXTRA STEPS:** That's the core of this lab. Now go on to the Questions, and leave out any marked **Extra**.
+> The steps below are for a second lesson, if you have one. In it, start at step 5.
 
 5. Type `free`. ✎ How much memory can each task have? How many RAM modules does that mean?
 
@@ -79,7 +88,7 @@
 
 <div class="write l2"></div>
 
-2. ✎ What's a task? How does the Hydra keep sixteen of them from getting in each other's way?
+2. ✎ **Alone.** What's a task? How does the Hydra keep sixteen of them from getting in each other's way?
 
 <div class="write l3"></div>
 
@@ -88,15 +97,15 @@
 
 <div class="write l3"></div>
 
-4. ✎ What's a driver? Name three, and the device each looks after.
+4. ✎ **Alone.** What's a driver? Name three, and the device each looks after.
 
 <div class="write l2"></div>
 
-5. ✎ What happens if the shell in window 0 ends? Why is that a good idea?
+5. ✎ **Extra.** What happens if the shell in window 0 ends? Why is that a good idea?
 
 <div class="write l2"></div>
 
-6. ✎ What's the kernel's "tick", and what happens on each one?
+6. ✎ **Extra.** What's the kernel's "tick", and what happens on each one?
 
 <div class="write l2"></div>
 
@@ -111,8 +120,9 @@
 | ☐ | I can | Step |
 |---|---|---|
 | ☐ | read the start-up messages, and find the self test's result | 1 |
-| ☐ | list the tasks, and say which are drivers | 2, 3 |
+| ☐ | list the tasks, and say which are drivers, and which is my own shell | 2, 3 |
 | ☐ | start a program in the background, find it, and stop it | 4 |
+| | **Extra steps** | |
 | ☐ | find out how much memory each task has | 5 |
 | ☐ | read the kernel's count of ticks, and use it to time a second | 6 |
 

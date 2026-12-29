@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// buildlog.js - the Student Companion's build log, kept in step with the manual: each of Chapter 4's tables of
+// buildlog.js - the Team Build Log (manual/buildlog), kept in step with the manual: each of Chapter 4's tables of
 // parts (04-building.md) as a checklist, with a column for the initials of whoever fitted a row's parts and one for
 // whoever checked them, and how many parts the row has.  (Initials, not ticks, so the record says who did each row:
 // Topic 6 and Topic 7 of the course guide assess each builder's part from them.)

@@ -4,7 +4,11 @@
 > Manual: the second chapter of your language: Chapter 20 (HyForth), Chapter 22 (hylang) or Chapter 24 (HyBASIC). You
 > need a Hydra, with sound for the extra steps, and a Vera X for step 8. Choose **one** language for the whole lab.
 
-<p class="fields">Name <span></span> Date <span class="short"></span> My language <span class="short"></span></p>
+<p class="fields">Name <span></span> Team <span class="short"></span> Date <span class="short"></span> My language <span class="short"></span></p>
+
+> **YOUR TEAM:** One job each. Share out steps 1 to 4, and find out how to do yours from the manual. Whoever has step
+> 3 can make a file to read with `echo`. Then show the others the line that worked, and write down all four. If your
+> team knows two languages, use one at each seat, and compare the lines.
 
 > **BY THE END** of this lab, you can do these things from your language:
 >
@@ -60,7 +64,8 @@ section of their own. If you're still stuck, ask your teacher for a hint.
 
 <div class="write l4"></div>
 
-9. ✎ Put three of these together into one small program, in a file in `/sd/0/work`. Say what it does.
+9. ✎ Put three of these together into one small program, in a file in your own directory. Say
+   what it does.
 
 <div class="write l3"></div>
 
@@ -74,14 +79,14 @@ section of their own. If you're still stuck, ask your teacher for a hint.
 
 <div class="write l2"></div>
 
-3. ✎ In Lab 12 you played notes by writing to `/dev/sndctl`. In Lab 13 you drew by writing to `/dev/vid/draw`.
-   Could your language have done these jobs *that* way, with nothing but its file words? What does that tell you
-   about how the libraries work?
+3. ✎ **Alone.** In Lab 12 you played notes by writing to `/dev/sndctl`. In Lab 13 you drew by writing to
+   `/dev/vid/draw`. Could your language have done these jobs *that* way, with nothing but its file words? What does
+   that tell you about how the libraries work?
 
 <div class="write l3"></div>
 
-4. ✎ What happens when your program asks for something that isn't there? It might be a file that doesn't exist,
-   or a picture on a Hydra with no Vera X. How can the program find out, and carry on?
+4. ✎ **Alone.** What happens when your program asks for something that isn't there? It might be a file that doesn't
+   exist, or a picture on a Hydra with no Vera X. How can the program find out, and carry on?
 
 <div class="write l2"></div>
 

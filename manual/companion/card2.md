@@ -75,7 +75,7 @@ Chapter 11 has every command, with its options. These are the ones you'll use mo
 
 | Directory | What's there |
 |---|---|
-| `/sd/0` | The SD card. **Keep your work here**, in `/sd/0/work` |
+| `/sd/0` | The SD card. **Keep your work here**, in a directory with your name |
 | `/ram` | A RAM disk. It's quick, and it's emptied at every reset |
 | `/rom` | HydraOS's own files. You can read them, but never change them |
 | `/bin` | Every command |

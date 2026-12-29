@@ -185,8 +185,9 @@ of a line ends it.
 
 **6.** <kbd>CTRL</kbd>-<kbd>O</kbd> and then <kbd>RETURN</kbd> saved it. <kbd>CTRL</kbd>-<kbd>X</kbd> left.
 
-**7.** The line shows the file's mode, which says who may read and write it. Then come the disk it's on (`f0`,
-which is HydraFS on card 0), its length in bytes, when it was last changed, and its name.
+**7.** The line shows the file's mode, which says who may read and write it. Then come the disk it's on (`f0`, which is
+HydraFS on card 0), its length in bytes, when it was last changed, and its name. The prompt shows the student's own
+directory, such as `0:/bob>`.
 
 **8.** The first time, four tasks each print a line of a song a letter at a time. Nothing keeps them apart, so
 their letters are shuffled together. With a lock, called a mutex, held for a whole line, each line comes out whole.
@@ -271,7 +272,11 @@ task  state   parent     cpu group  name
 
 The states come and go. A driver that's `sleep` in one list may be `idle` in the next, so either is right.
 
-**3.** `ps` didn't need a task of its own. Like most commands, it runs inside the shell's task, task 1. That's
+**3.** Yours is the `forth` that's `ready`, because it's the one running `ps`. At the PC that's task 1, and at the
+screen it's task 2. The other seat's shell is in `event`, waiting for a key, unless somebody there is running
+something.
+
+`ps` didn't need a task of its own. Like most commands, it runs inside the shell's task, task 1. That's
 why `forth` is `ready`. It was running `ps` (the manual's section 7.5).
 
 **4.**
@@ -292,7 +297,7 @@ task  state   parent     cpu group  name
    2  event   -          0.1     2  forth
    3  sleep    1         0.0     3  sleep
   10  sleep   -          0.3    10  cons
-  11  event   -          0.0    11  cons
+  11  event   -          0.1    11  cons
   12  idle    -          0.2    12  vid
   13  idle    -          0.0    13  snd
   14  sleep   -          0.1    14  kdev
@@ -300,7 +305,7 @@ task  state   parent     cpu group  name
 /> kill 3
 /> ps
 task  state   parent     cpu group  name
-   0  ready   -         20.2     0  kernel
+   0  ready   -         20.3     0  kernel
    1  ready   -          0.2     1  forth
    2  event   -          0.1     2  forth
   10  sleep   -          0.3    10  cons
@@ -311,7 +316,8 @@ task  state   parent     cpu group  name
   15  idle    -          1.7    15  storage
 ```
 
-`sleep` was in the state `sleep`, with the shell (task 1) as its parent. After `kill`, it's gone from the list.
+`sleep` was in the state `sleep`, with the shell (task 1) as its parent. If both seats started one, the screen's has
+task 2 as its parent, and leaves the list only when that seat kills it. After `kill`, it's gone from the list.
 
 The number is 3 on the manual's Hydra, because task 2 is the other console's shell. A student who typed `kill 2` stopped
 that shell, and a new one took its place. `sleep` is still in the list. With no Vera X, `sleep` is task 2.
@@ -399,7 +405,7 @@ echo three >>/ram/n.txt
 % ls /rom/bin | wc -l
      63
 % ls /sd/0/sample | wc -l
-      7
+      9
 % cat /ram/n.txt | sort
 one
 three
@@ -496,6 +502,8 @@ number 3
 % for(f in /sd/0/sample/*) echo I found $f
 I found /sd/0/sample/as
 I found /sd/0/sample/c
+I found /sd/0/sample/either
+I found /sd/0/sample/events
 I found /sd/0/sample/hi
 I found /sd/0/sample/hylang
 I found /sd/0/sample/nsum
@@ -631,8 +639,8 @@ d-r--r--r-- fx        0 2000-01-01 00:00 songs
 ```session
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    13080 KB    HYDRA-16
-x     rom    735 KB      13 KB       ROM
+0     sdhc   16380 KB    13020 KB    HYDRA-16
+x     rom    735 KB      11 KB       ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -647,7 +655,8 @@ s     sram   511 KB      510 KB      SRAM
 **5.** The first shows the date and time. The second is a count of ticks, which is different each time. The third
 gives 31 names, because the manual's Hydra has eight directories and twenty-three files in `/dev`.
 
-**6.** Nothing, then `scom.zsm`, then nothing again. Nothing was copied. For a while, `/mnt` was another *name*
+**6.** Nothing, then `scom.zsm`, then nothing again. Nothing was copied. The other seat's `/mnt` was empty all the
+time. For a while, `/mnt` was another *name*
 for the directory `/rom/songs`.
 
 ```session
@@ -671,6 +680,10 @@ bind -a '#m/bin' /bin
 The first is the RAM disk's `bin`, where new files go. That's what the `-c` means. Then come the shared RAM disk's
 `bin`, the ROM disk's, and the programs in the paged ROM itself. A card with a `bin` directory adds a fifth.
 
+At the screen, the first line says `#fr/2/bin`. The rest are the same. So each seat has a RAM disk directory of its
+own, 1 for the PC and 2 for the screen, and `/ram` is a different place at each. That's why a file made in `/ram` at
+one seat isn't there at the other.
+
 **Questions.**
 
 1. A path is the list of directories that leads to a file from the root. `/ram/notes` starts at the root, so it
@@ -679,15 +692,25 @@ The first is the RAM disk's `bin`, where new files go. That's what the `-c` mean
 3. `/rom`, `/ram`, `/sram`, and `/sd/0`. More cards are seen at `/sd/1` and so on.
 4. Any two of the four in step 7. The one that comes first in the union runs, because the directories are
    searched in order.
-5. No. A namespace belongs to a task, and to the tasks it starts. Section 9.5 does the experiment. A `bind` made
-   inside an `rc` isn't there after `exit`.
+5. Each seat's shell is a task with a namespace of its own. `bind` changed only the names that this shell sees. The
+   other shell's names stayed as they were, so its `/mnt` was still empty. Section 9.5's experiment shows the same
+   thing at one seat: a `bind` made inside an `rc` isn't there after `exit`.
 
 **Challenge.** Yes. `-a` adds the new directory *after* the ones already in the union, so it's searched last.
 `-b` would put it *before*, so a script of yours with the same name as a command would win.
 
-## Lab 8. Windows
+## Lab 8. Two Consoles, and Windows
 
-**1.** A list of the window keys. <kbd>Q</kbd> puts it away.
+**1.** Three lines are different: `group`, `size` and `terminal`. The screen's has one line more, `keyboard screen`.
+
+| | At the PC | At the screen |
+|---|---|---|
+| `group` | `1` | `2` |
+| `size` | `80 24`, or whatever the terminal is | `80 57` |
+| `terminal` | `serial` | `screen` |
+
+The first message appeared on the Vera X's screen, and the second in the PC's terminal, in the middle of whatever was
+there. A message is only a line written to the other console's file.
 
 **2.** The screen clears, and a new shell says hello. This is a new window, in a new group. It's window 1, and the
 window list (<kbd>CTRL</kbd>-<kbd>]</kbd> <kbd>W</kbd>) marks it with a `>`.
@@ -701,17 +724,18 @@ window list (<kbd>CTRL</kbd>-<kbd>]</kbd> <kbd>W</kbd>) marks it with a `>`.
 
 **4.** Yes. `ps`, typed in the second window, lists `sleep`. A window isn't a program. It's a screen and a
 keyboard for one. The programs in the windows you aren't looking at carry on. Students who guess that `sleep`
-stops are thinking of a phone, where an app you can't see is often paused.
+stops are thinking of a phone, where an app you can't see is often paused. There are three tasks called `forth`: one
+for each of this seat's two windows, and one for the other seat. If the other pair has opened a window too, there are
+four.
 
 **5.** The screen is split into two columns, one window in each. <kbd>CTRL</kbd>-<kbd>]</kbd> and an arrow key
-moves the keyboard between them.
+moves the keyboard between them. For writing and running a program, choose `columns` or `rows`, with the editor in one
+window and a shell in the other.
 
-**6.** `columns` or `rows`, with the editor in one window and a shell in the other.
+**6.** The name is in the window's heading at the top, after its number. The chrome also shows the bar above it, with
+the groups and the time. At the PC, that's once the chrome is on.
 
-**7.** Once the chrome is on, the name is in the window's heading at the top, after its number. The chrome also
-shows the bar above it, with the groups and the time. On the Vera X's screen the chrome is always on.
-
-**8.** The shell ends, and at once a new one starts in the same window. The kernel starts `init` again, and `init`
+**7.** The shell ends, and at once a new one starts in the same window. The kernel starts `init` again, and `init`
 becomes the new shell. Window 0 never goes away.
 
 **Questions.**

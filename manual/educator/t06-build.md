@@ -12,7 +12,7 @@ Don't begin on the Hydra. Begin on something that doesn't matter.
 |---|---|
 | Every student has made twenty joints on scrap, to the standard of the manual's Figure 3-3 | The Hydra's board is not for learning on |
 | Every student has cleared a bridge, and removed a part, on scrap | They will need to, and the first time shouldn't be on a 62-pin slot |
-| Every student has signed the Companion's safety rules (Unit 1), and so has an adult | Topic 4 says why |
+| Every student has signed the safety rules in the Team Build Log (Unit 1), and so has an adult | Topic 4 says why |
 | You have built a Hydra yourself, or at least soldered a hundred of its joints | You can't supervise what you haven't done |
 
 Give each student an inexpensive "learn to solder" kit to build in the week before. It covers the first three
@@ -24,7 +24,7 @@ A board has room for one iron at a time. So a build shared by a class is a relay
 make the relay fair, and how to make the board come out working.
 
 **The team.** Two or three students to a board is ideal. With one board for a class, run it as shifts of three:
-one soldering, one placing parts and holding the board, one reading the manual aloud and ticking the Companion.
+one soldering, one placing parts and holding the board, one reading the manual aloud and keeping the log.
 Rotate the three jobs every fifteen minutes, on a timer. A team of four adds an inspector, who checks every part
 before it's soldered and every joint after it. The manual's section 4.1 describes the four jobs.
 
@@ -32,16 +32,25 @@ before it's soldered and every joint after it. The manual's section 4.1 describe
 wrong part in the right place. The student with the manual, checking each value against the table before it
 goes in, is the quality control. Say so, often.
 
-**One log for the board.** If several groups share one build, the Companion's Units 2 to 5 are kept as *one*
-copy, which lives with the board. It records who fitted what, on which day, and who checked it. Each student still
-keeps their own logbook.
+**One log for the board.** The *Team Build Log* is one copy for each Hydra, and it lives with the board. It records who
+fitted what, and who checked it. Those are always two different people. Each student still keeps their own logbook, in
+the Companion.
+
+**The shift log**, at its back, has a row for each turn at the bench: who did each job, for how long, and where they
+stopped. Read its last row before each shift starts. It also shows you, at a glance, who hasn't held the iron lately.
+If several groups share one board, the numbered columns in Unit 1 are too few. Copy that unit for each group.
+
+**Sockets fitted at the factory.** If your boards came with their sockets soldered in, 997 joints are left, and
+sessions 3 to 6 below aren't needed. Unit 2's Step 3 becomes a careful inspection instead, and it's done first. The
+manual's order, lowest parts first, doesn't hold for such a board, because the sockets already stand up from it. Try
+one yourself before the class does.
 
 ## The order of work, with a class
 
 The manual's order, lowest parts first, is right. Here it is as sessions of 90 minutes, with what to watch at
 each. The bench time is about 20 hours for a first build. With a relay, allow twelve sessions.
 
-| Session | What gets done (the Companion's Unit 2) | Joints | Watch for |
+| Session | What gets done (the Build Log's Unit 2) | Joints | Watch for |
 |---|---|---|---|
 | 0 | Practice kits; safety; the kit counted (Unit 1) | | The kit's count: find missing parts *now* |
 | 1 | Step 1: the resistors and resistor networks | 107 | Resistor values. Have every one read aloud, and measured if in doubt |
@@ -92,7 +101,7 @@ tick the log, and put the board aside with its parts. The next board comes to th
 hot. The second pair stops fifteen minutes before the end, as Topic 4 says, and the irons go off.
 
 **Own work** is what students do at the keyboards while others solder. You're at the benches, so it must be work
-they can do alone from the sheets: a lab's extra steps, a project, the reading, or writing up the build log. Don't
+they can do alone from the sheets: a lab's extra steps, a project, the reading, or writing up their logbooks. Don't
 give them a lab's core, because that needs you. Topic 2's plan for Shape D says what own work is each week.
 
 **Your jobs, eight times over.** You do every board's power test (session 10), and you're there for every first
@@ -103,14 +112,15 @@ for it.
 on the wall of each board's session. A group that finishes first wires its SD card reader (section 14.2). Then its
 members can help another group as readers and inspectors, but never at another group's iron.
 
-**The logs.** Each board has its own copy of the Companion's Units 2 to 5, kept with it. The two at the bench
-initial each row they did, so that Topic 7 can assess each student's part.
+**The logs.** Each board has its own *Team Build Log*, kept with it. The two at the bench initial each row they did,
+one under Fitted by and the other under Checked by. They fill in their row of the shift log before they leave. That's
+how Topic 7 can assess each student's part.
 
 ## The first switch-on
 
 Make an occasion of it. Everyone who worked on the board should be in the room.
 
-1. **Before the power:** the Companion's "Before the switch" list, read aloud, each item answered by a named
+1. **Before the power:** the Build Log's "Before the switch" list, read aloud, each item answered by a named
    student who goes and looks.
 2. **The terminal first,** on the projector, at 9600 baud. Then the power.
 3. **If it starts:** let the students read out the messages. Type `free`. Then hand the keyboard to the class.
@@ -121,7 +131,7 @@ Make an occasion of it. Everyone who worked on the board should be in the room.
 
 A board that doesn't start is the best teaching material you'll have all year. Treat it that way.
 
-* **One fault diary, for the whole class to see.** The Companion's Unit 5 has one, so copy it large. Every check
+* **One fault diary, for the whole class to see.** The Build Log's Unit 5 has one, so copy it large. Every check
   that anyone makes is written up, with what was found. Nothing is tried twice. Nothing is tried without being
   written down first.
 * **One change at a time.** The student who reseats six chips "to be safe" has destroyed the evidence. Make the
@@ -152,7 +162,7 @@ A single class Hydra belongs to the room. That's a pity, and worth softening:
 
 * A photograph of each student with the board, at the first prompt.
 * Their name on a label under the board, or in a file on its SD card that says who built it.
-* The Companion's signed "this Hydra started on" line.
+* A copy of the Build Log's signed "This Hydra started on" box.
 * Their own SD card, or card image, with their work: the same files run on the emulator at home.
 
 ## A build without a class
@@ -161,7 +171,7 @@ For a club (Topic 2's Shape E) or a single group, drop the sessions and keep the
 
 * Practise first.
 * One person reads while another solders.
-* Tick the Companion as you go.
+* Keep the Team Build Log as you go.
 * Stop fifteen minutes before you have to.
 * Inspect with someone else's eyes.
 * Write the fault diary, even when you're sure you'll remember.

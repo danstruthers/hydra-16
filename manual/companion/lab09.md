@@ -3,7 +3,11 @@
 > **THIS LAB:** One lesson, after Lab 5. Manual: Chapter 11. You need a Hydra, and the manual open at Chapter 11. This
 > lab is a hunt. The manual has the answers, and the Hydra will tell you whether you read them right.
 
-<p class="fields">Name <span></span> Date <span class="short"></span></p>
+<p class="fields">Name <span></span> Team <span class="short"></span> Date <span class="short"></span> My first job <span class="short"></span></p>
+
+> **YOUR TEAM:** Step 1 is a race. Both pairs start together, with one manual each. The first pair with all twelve
+> right wins. After that, work as **a pair at each seat**. Share out the rows of steps 2 and 3, and show the other
+> pair how you found each answer.
 
 > **BY THE END** of this lab, you can:
 >
@@ -77,8 +81,8 @@
 
 ### Questions
 
-1. ✎ `ls` is a program in `/bin`, but `cd` isn't a program at all. What is it, and why can't it be a program?
-   The end of Chapter 11, and section 8.14, explain it.
+1. ✎ **Alone.** `ls` is a program in `/bin`, but `cd` isn't a program at all. What is it, and why can't it be a
+   program? The end of Chapter 11, and section 8.14, explain it.
 
 <div class="write l2"></div>
 
@@ -87,7 +91,7 @@
 
 <div class="write l2"></div>
 
-3. ✎ What's the difference between `kill` and `slay`?
+3. ✎ **Alone.** What's the difference between `kill` and `slay`?
 
 <div class="write"></div>
 

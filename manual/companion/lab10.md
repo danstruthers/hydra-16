@@ -1,9 +1,13 @@
 # Lab 10. Devices Are Files
 
-> **THIS LAB:** One lesson, after Lab 7. Manual: Chapter 12, and sections 13.4, 13.6 and 13.7. You need a Hydra at its
-> `/>` prompt. You'll type a few lines of HyForth exactly as they're printed. You don't need to know Forth yet.
+> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 7. Manual: Chapter 12, and sections 13.4, 13.6
+> and 13.7. You need a Hydra at its `/>` prompt. You'll type a few lines of HyForth exactly as they're printed. You
+> don't need to know Forth yet.
 
-<p class="fields">Name <span></span> Date <span class="short"></span></p>
+<p class="fields">Name <span></span> Team <span class="short"></span> Date <span class="short"></span> My first job <span class="short"></span></p>
+
+> **YOUR TEAM:** **A pair at each seat.** The pins belong to the whole Hydra. So in step 4, one pair types the lines
+> that start with `echo`, and the other pair types the `cat` lines. Then swap.
 
 > **BY THE END** of this lab, you can:
 >
@@ -71,6 +75,10 @@
 
 <div class="write l2"></div>
 
+> **EXTRA STEPS:** That's the core of this lab. Now go on to the Questions, and leave out any marked **Extra**.
+> The steps below are for a second lesson, if you have one. In it, type the first line of step 5 again, because a word
+> that you define goes when its shell ends. Then start at step 6.
+
 6. ✎ Using the tables in section 13.7, write the escape sequence that does each job.
 
 | The job | The sequence |
@@ -80,13 +88,18 @@
 | Text in bright green | |
 | Reversed text, dark on light | |
 
-### Questions
-
-1. ✎ What does a driver do? Why don't programs just talk to the chips themselves?
+7. Each person makes a sign for the team. Write a HyForth word `banner` that clears the screen, moves to the middle,
+   and prints your name in yellow on blue. The word `flag` in step 5 shows how to start. ✎ Write your definition.
 
 <div class="write l3"></div>
 
-2. ✎ A control file "works in two directions". What are they?
+### Questions
+
+1. ✎ **Alone.** What does a driver do? Why don't programs just talk to the chips themselves?
+
+<div class="write l3"></div>
+
+2. ✎ **Alone.** A control file "works in two directions". What are they?
 
 <div class="write l2"></div>
 
@@ -94,7 +107,8 @@
 
 <div class="write l2"></div>
 
-4. ✎ What do these error messages mean, when a device gives them: `invalid argument`, `busy`, `no such device`?
+4. ✎ **Extra.** What do these error messages mean, when a device gives them: `invalid argument`, `busy`,
+   `no such device`?
 
 <div class="write l3"></div>
 
@@ -117,10 +131,12 @@
 | ☐ | read a control file | 2 |
 | ☐ | write a command to a control file, and tell the driver's error from a typing mistake | 3 |
 | ☐ | switch a pin on and off through its file | 4 |
-| ☐ | change the screen's colours with an escape sequence | 5, 6 |
+| ☐ | change the screen's colours with an escape sequence | 5 |
+| | **Extra steps** | |
+| ☐ | find the escape sequence for a job in the manual's tables | 6 |
+| ☐ | put escape sequences together in a word of my own | 7 |
 
-> **CHALLENGE:** ★ Write a HyForth word `banner` that clears the screen, moves to the middle, and prints your name
-> in yellow on blue. Then make it flash, with the blinking from the table in section 13.7. Last, draw a box round
+> **CHALLENGE:** ★ Make your `banner` flash, with the blinking from the table in section 13.7. Last, draw a box round
 > your name with the line-drawing characters of DEC Special Graphics, under "Character sets" in section 13.7.
 
 </div>

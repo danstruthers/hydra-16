@@ -1,6 +1,6 @@
 #!/bin/rc
 # jot - a notebook.  jot words ... adds a line, with the date; jot alone shows them all
-book=/sd/0/work/notebook
+book=/sd/0/bob/notebook
 if(~ $#* 0) {
 	cat $book
 	exit

@@ -52,7 +52,7 @@ The set has 21 marks.
 | 5 | What does `ls /rom/bin | wc -l` do? | 2 | It counts the names in `/rom/bin` (1). `ls`'s output goes through the pipe into `wc -l`, which counts lines (1). |
 | 6 | In rc, `x=(a b c)`. What are `$#x` and `$x(2)`? | 2 | 3 (1). `b` (1). |
 | 7 | How does the shell decide whether a line is HyForth's or rc's? | 2 | By the line's first word (1). A Forth word or a number makes it Forth, and anything else goes to rc (1). |
-| 8 | What's a path? Give a full one and a relative one. | 3 | The directories that lead to a file (1). A full one starts from the root, like `/sd/0/work/a.txt` (1). A relative one starts from the current directory, like `work/a.txt` (1). |
+| 8 | What's a path? Give a full one and a relative one. | 3 | The directories that lead to a file (1). A full one starts from the root, like `/sd/0/bob/a.txt` (1). A relative one starts from the current directory, like `work/a.txt` (1). |
 | 9 | What does `sleep 60 &` do, and how would you stop it? | 2 | It starts `sleep` in the background, so the prompt comes straight back (1). Find its task with `ps`, and `kill` that number (1). |
 | 10 | What's a script, and how do you make one into a command? | 3 | A file of commands (1). Start it with `#!/bin/rc` (1). Put it in a directory that's part of `/bin`, and in `/sd/0/bin` to keep it (1). `/bin` alone gets the third mark. |
 
@@ -113,7 +113,7 @@ The set has 25 marks.
 
 The set has 21 marks.
 
-## Set 6. Building (Chapters 3 to 5; the build log)
+## Set 6. Building (Chapters 3 to 5; the Team Build Log)
 
 | | Question | Marks | Answer, and how to mark it |
 |---|---|---|---|
@@ -177,7 +177,7 @@ task  state   parent     cpu group  name
    2  event   -          0.1     2  forth
    3  sleep    1         0.0     3  sleep
   10  sleep   -          0.3    10  cons
-  11  event   -          0.0    11  cons
+  11  event   -          0.1    11  cons
   12  idle    -          0.2    12  vid
   13  idle    -          0.0    13  snd
   14  sleep   -          0.1    14  kdev
@@ -277,8 +277,8 @@ file? How much less free space is there on the card? Why aren't the two the same
 ```session
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    13080 KB    HYDRA-16
-x     rom    735 KB      13 KB       ROM
+0     sdhc   16380 KB    13020 KB    HYDRA-16
+x     rom    735 KB      11 KB       ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 /> echo x >/sd/0/tiny
@@ -286,8 +286,8 @@ s     sram   511 KB      510 KB      SRAM
 --rw-rw-rw- f0        2 2026-10-12 09:41 /sd/0/tiny
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    13076 KB    HYDRA-16
-x     rom    735 KB      13 KB       ROM
+0     sdhc   16380 KB    13016 KB    HYDRA-16
+x     rom    735 KB      11 KB       ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
