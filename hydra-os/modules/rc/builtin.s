@@ -23,6 +23,7 @@ bi:         .res        1                                   ; The built-in found
 bfl:        .res        1                                   ; wait's task
 bq:         .res        1                                   ; <> 0: put_word's word quoted
 bbuf:       .res        PATH_MAX + 2                        ; A word, zero-terminated
+cd_done:    .res        1                                   ; <> 0: a cd worked, not told yet (tell_cwd)
 rc_speed:   .res        1                                   ; rc's own speed (as an abort puts it back)
 
 .code
@@ -116,9 +117,31 @@ b_cd:
             jsr         word_c                              ; (bbuf: r0)
 @go:
             jsr         CHDIR
+            bcs         b_done
+            lda         #1                                  ; (Told as rc ends, with -C)
+            sta         cd_done
 b_done:                                                     ; A built-in's call's end: ok, or (.A) "rc: name: its
             bcc         ok                                  ;   text", $status it
             jmp         status_error
+
+; rc -C, about to end or to be another program (EXEC): its directory, if a cd has worked, on cwd_fd for the shell
+; that started it (nobody there: no matter).  Changes bbuf
+tell_cwd:
+            lda         cwd_fd
+            beq         @done
+            lda         cd_done
+            beq         @done
+            stz         cd_done
+            LDR         r0, bbuf
+            jsr         GETCWD
+            bcs         @done
+            sta         r1
+            stz         r1 + 1
+            LDR         r0, bbuf
+            lda         cwd_fd
+            jmp         WRITE
+@done:
+            rts
 
 ; $status true (none)
 ok:

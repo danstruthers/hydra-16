@@ -554,7 +554,8 @@ character right against `(` or `{`: `?(`, `=(`, `#(`) is hylang's; any other is 
 of its own (`rc -c`).  So `ls -l | wc` works as in rc, and `(map print (ls "/bin"))` as lisp.
 
 * `cd`, `bind`, `mount`, `unmount` and `newns`, as a line's one command, are done by hylang itself (with rc's quoting), so
-  they change the shell's own directory and namespace; `exit` ends it.
+  they change the shell's own directory and namespace; `exit` ends it.  A `cd` in a longer line (`mkdir /ram/new; cd
+  /ram/new`) is hylang's too, once the line's done; the other four, there, change only that line's rc.
 * A line ending in `&` isn't waited for: its task is `$apid`.
 * The prompt is the directory and `> ` (`/rom/lib> `; on a card, its number and the path there, `0:/games> `); a function of yours bound to `shell-prompt` replaces it.
 * `hylang -l` runs `/lib/hylang/login.hl` first (its namespace made), then `/lib/hylang/profile.hl` (a card's in the ROM's

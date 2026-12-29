@@ -312,9 +312,9 @@ dk_rig:     jsr         dk_keep             ; (The last request rigged: the hook
             sta         _dface,x
             iny
             inx
-            cpx         #4
+            cpx         #RIG_FACES
             bne         :-
-            stz         _dface + 4
+            stz         _dface + RIG_FACES
             stz         _dk
             stz         _drep
             lda         #<_fixed

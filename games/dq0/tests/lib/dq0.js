@@ -725,7 +725,7 @@ function sceneBuild(m, fn) {
 // A test's rigged dice (dice2, 2026-11-24: hub.h's struct rig, the referee's, dq0harn's; its scene's SCN_HUB), the table
 // written whole on the hub's copy h, its uses counted afresh: each entry { kind (rs.h's RS_ less its RS_: 'TEST',
 // 'ATTACK' ...), a (a purpose's name, 'P_DIG', or a number; none any), actor (an actor's entry, -1 the character; none
-// any), uses (none every time), faces [the first dice's, four at most; [] the dice as they fall: a request kept from
+// any), uses (none every time), faces [the first dice's, five at most; [] the dice as they fall: a request kept from
 // the entries after] or grade (HarnMaster's d100 test, its first die: 'well' 5, 'pass' 1, 'fail' 99, 'badly' 100,
 // whatever the mastery) }: the first that matches a request has its first dice show its faces, the rest the key's.
 // kind 'WORLD': the world's own rolls (dq0w/wdice.c: a its WD_* name, 'WD_SHOT', 'WD_FALL', 'WD_DROP'; no actor, no uses:
@@ -741,7 +741,7 @@ function sceneRig(S, h, list) {
     if (!e) continue;
     const world = e.kind === 'WORLD', kind = world ? C.RIG_WORLD : C['RS_' + e.kind],
       a = e.a === undefined ? C.RIG_ANY : typeof e.a === 'string' ? (world ? C[e.a] >> 12 : C[e.a]) : e.a, faces = e.faces || [RIG_FACE[e.grade]];
-    if (kind === undefined || a === undefined || faces.length > 4 || faces.some(x => !(x > 0 && x < 256))) throw new Error('sc.rig: ' + JSON.stringify(e));
+    if (kind === undefined || a === undefined || faces.length > C.RIG_FACES || faces.some(x => !(x > 0 && x < 256))) throw new Error('sc.rig: ' + JSON.stringify(e));
     h[p + F('kind')] = kind; h[p + F('a')] = a; h[p + F('actor')] = e.actor === undefined ? C.RIG_ANY : e.actor + 1;
     h[p + F('uses')] = e.uses === undefined ? C.RIG_ANY : e.uses;
     faces.forEach((x, j) => { h[p + F('face') + j] = x; });
@@ -1247,7 +1247,7 @@ function dq0Timer(m) {
                                                 //   the UI's line waits for it, the test's own setting up, not the game's work;
                                                 //   at the turns pace from the line taken at the world's quiet after it, its
                                                 //   reaction to the setting up the setting up's, sceneDone's: lock2's)
-    return { line: c.line, first: w < 0 ? null : at[idx[w]] - t, whole: w < 0 || last < w ? null : at[idx[last]] - t, pause, pauseAt, busy: e.busy, pos: e.pos,
+    return { line: c.line, first: w < 0 ? null : at[idx[w]] - t, whole: w < 0 || last < w ? null : at[idx[last]] - t, pause, pauseAt, busy: e.busy, pos: e.pos, t,
       pauseFrom: pauseFrom === null ? null : pauseFrom - t };   // (Where its longest pause begins: lineprof.js's --pause)
   }
 }
