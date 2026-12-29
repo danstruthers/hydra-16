@@ -2,7 +2,7 @@
 
 A **system call** asks HydraOS to do something for a program. This appendix lists all of them, group by group.
 
-**From assembly language** (section 30.13), you make a call with a `jsr` to its address. Its inputs go in A, X, Y
+**From assembly language** (section 31.13), you make a call with a `jsr` to its address. Its inputs go in A, X, Y
 and the call registers r0 to r15, and its answers come back in the same places. A 16-bit answer comes back with its
 low byte in A and its high byte in X. C = 0 means the call worked. C = 1 means it failed, and A holds the error code
 (Appendix G). A call may change A, X, Y, r0 to r15 and the flags, but never the program's zero page, $22 to $7F.
@@ -60,7 +60,7 @@ except those marked *Not in the languages*:
 
 **`TASKINFO`** ($F84E). What the kernel knows about a task: its state, parent, time used, name (as `ps` shows). *In:* A = a task (0-15); r0 = a buffer (TI_SIZE bytes). *Out:* the buffer: TI_STATE, TI_FLAGS, TI_PARENT, TI_CPU (3 bytes: ticks), TI_BANK, TI_TYPE, TI_NAME (16). *Errors:* E_SRCH.
 
-**`NOTIFY`** ($F851). Set this task's note handler (section 30.16), or take it away. *In:* r0 = the note handler, or 0 for none. *(Not in the languages.)*
+**`NOTIFY`** ($F851). Set this task's note handler (section 31.16), or take it away. *In:* r0 = the note handler, or 0 for none. *(Not in the languages.)*
 
 **`NOTE`** ($F854). Send a note to a task, or to a note group. *In:* A = a task, or NOTE_GROUP | a note group; X = the note (1-31: NOTE_\*). *Errors:* E_INVAL, E_SRCH, E_PERM.
 

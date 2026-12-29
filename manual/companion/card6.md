@@ -126,7 +126,7 @@ ON KEY(11) GOSUB UP : KEY(11) ON   ' 11 up, 12 left, 13 right, 14 down; 1 to 10:
 DO UNTIL DONE : SLEEP : LOOP       ' TICK: and UP: are subroutines
 ```
 
-### Files, programs and machine code (sections 26.1, 26.3 and 30.20)
+### Files, programs and machine code (sections 26.1, 26.3 and 31.20)
 
 ```text
 OPEN "a.txt" FOR OUTPUT AS #1   ' or FOR INPUT, or FOR APPEND

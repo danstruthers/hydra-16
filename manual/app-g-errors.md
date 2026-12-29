@@ -53,7 +53,7 @@ Each language shows these errors in its own way:
 | Where | How an error shows |
 |---|---|
 | rc | The program prints the message, and `$status` is usually just `1`. When one of rc's own commands failed, `$status` is the message itself (section 10.9) |
-| Assembly language | C = 1 after the call, with the code in A. `ERRSTR` gives the message (section 30.13) |
+| Assembly language | C = 1 after the call, with the code in A. `ERRSTR` gives the message (section 31.13) |
 | HyForth | An **ior** of -512 minus the code, so `not found` ($20) is -544. `throw` reports it with its message, and `ior>text` gives the message |
 | hylang | An error with the message "*name*: *message*". Its code, which `&code` and `(error-code e)` give, is the name in small letters without its `E_`, such as `:noent` |
 | HyBASIC | QuickBASIC's number, if it has one: a file not found is 53, already there 58, disk full 61, not allowed or read-only 70, and not a directory 76. Any other error's number is 256 plus the code, so `directory not empty` is 292. `ERR`, `ERR$` and `ERL` give the number, the message and the line |

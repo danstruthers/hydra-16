@@ -44,7 +44,7 @@ as [-bl] file.s|- [out|-]
 ```
 
 Turns a program written in 65C02 **assembly language** into a program the Hydra can run. A `-` in place of a file's
-name means standard input, or standard output, for a pipe. Chapter 30 is all about it.
+name means standard input, or standard output, for a pipe. Chapter 31 is all about it.
 
 ## bankrun: try a program's child
 
@@ -267,7 +267,7 @@ a day, type `date trim 12`; if it gains one, `date trim -12`. `date trim` alone 
 db [-p task | program [arg ...]]
 ```
 
-Runs a program one instruction at a time, so you can watch what it does. Chapter 32 is all about it.
+Runs a program one instruction at a time, so you can watch what it does. Chapter 33 is all about it.
 
 ## df: free disk space
 
@@ -337,7 +337,7 @@ you kept a copy of the one that worked.
 dis [-cnw] [-l labels] [-o addr] file
 ```
 
-Turns a program back into assembly language, so you can read it. Chapter 31 is all about it.
+Turns a program back into assembly language, so you can read it. Chapter 32 is all about it.
 
 ## du: disk usage
 
@@ -683,6 +683,25 @@ hwtest
 Starts the Hydra again, into the hardware test (section 6.7). Everything running stops, at both consoles. Type it at
 the serial terminal, because the test's menu comes only there, and not to a Vera X's screen.
 
+## hybase: open a database
+
+```text
+hybase [-m] [file [name]]
+```
+
+Opens the database in *file*, and starts the database driver first if it isn't running. The database is then a
+directory in `/db`, called *name*, or the file's own name up to its first dot. `-m` makes a new database first. With no
+file, it lists the databases that are open:
+
+```session
+/> hybase -m /sd/0/school.hdb
+/db/school
+/> hybase
+open school /sd/0/school.hdb
+```
+
+Chapter 29 is all about it.
+
 ## hylang: hylang
 
 ```text
@@ -863,9 +882,9 @@ bank   type     name
 
 `clib` is a library for programs written in the language C, as some of the tools and samples are. The last one is a
 library too. `unpack` unpacks code that a program keeps packed in a file, straight into the
-program's RAM banks. `hybase` is a driver for databases. It isn't started until you ask for it, with `hybase` or
-`start hybase`, and this book doesn't cover it. A game's own code isn't listed. It's on the game ROM chip, in banks 96 and up (section 4.4), and
-that chip keeps its own list of it. This book doesn't cover it.
+program's RAM banks. `hybase` is the driver for databases (Chapter 29). It isn't started until you ask for it, with
+`hybase` or `start hybase`. A game's own code isn't listed. It's on the game ROM chip, in banks 96 and up (section
+4.4), and that chip keeps its own list of it. This book doesn't cover it.
 
 ## more: a screen at a time
 
@@ -991,7 +1010,7 @@ task  state   parent     cpu group  name
 | `blocked` | Waiting for a busy driver |
 | `event` | Waiting for news from a driver |
 | `new` | Being set up, as it starts |
-| `stopped` | Stopped by a debugger (Chapter 32), or by `stop` in its `ctl` file (section 19.8), whatever it was doing |
+| `stopped` | Stopped by a debugger (Chapter 33), or by `stop` in its `ctl` file (section 19.8), whatever it was doing |
 
 A **note group** is the tasks that get a note together (section 9.5). <kbd>CTRL</kbd>-<kbd>C</kbd> interrupts every
 task in the window's group. A command run in the background, with `&`, gets a group of its own, so

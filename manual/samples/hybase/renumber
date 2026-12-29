@@ -1,0 +1,8 @@
+# renumber - give a book a new number: rc renumber OLD NEW
+{
+    n=`{cat}
+    mv /db/library/$n/books/$1 /db/library/$n/books/$2
+    if(test -f /db/library/$n/loans/$1)
+        mv /db/library/$n/loans/$1 /db/library/$n/loans/$2
+    echo save >/db/library/$n/ctl
+} </db/library/new

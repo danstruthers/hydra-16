@@ -225,7 +225,7 @@ and it's waiting for *its* kind of line:
 | `>` | HyBASIC (Chapter 25) | Type `SYSTEM` |
 | `hylang>` | hylang (Chapter 23) | Type `exit` or `(exit)` |
 | `*` | `ed`, the line editor (Chapter 13) | Type `q` |
-| `db>` | `db`, the debugger (Chapter 32) | Type `q` |
+| `db>` | `db`, the debugger (Chapter 33) | Type `q` |
 
 Some programs take over the whole screen. Leave `edit` with <kbd>CTRL</kbd>-<kbd>X</kbd>, leave `more` with
 <kbd>Q</kbd> and <kbd>RETURN</kbd>, and stop `top` with <kbd>CTRL</kbd>-<kbd>C</kbd>. Two more, `textsurf` and
@@ -426,7 +426,7 @@ Here are the samples that are fun to watch. <kbd>CTRL</kbd>-<kbd>C</kbd> stops a
 | `c/shapes -w` | Draws shapes on the Vera X's screen. It needs a Vera X. |
 | `c/sketch` | A drawing program for the Vera X's mouse. It needs the Vera X's keyboard and mouse. |
 
-The first five were written in assembly language. Their sources are there to read, in `/sd/0/sample/as` (Chapter 30).
+The first five were written in assembly language. Their sources are there to read, in `/sd/0/sample/as` (Chapter 31).
 The others were written in C, on a PC. The ones with four or five programs at once show off what the Hydra is named
 for, **multitasking** (Chapter 9). Programs in the Hydra's three languages are in `events`: Chapters 22, 24 and 26 say
 what they do.
@@ -461,7 +461,7 @@ many seconds it took:
 ```
 
 `bench.bas`, `bench.fs` and `bench.hl` each time twenty smaller jobs. `benchasm.bas` times the same twenty, written
-in assembly language inside HyBASIC (section 29.12).
+in assembly language inside HyBASIC (section 30.12).
 
 ## 8.9 A taste of three languages
 

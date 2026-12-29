@@ -100,7 +100,7 @@ Use `after` in place of `every` to do something once.
 | `read-file`, `write-file` | ( *addr u fileid* -- *u2 ior* ), ( *addr u fileid* -- *ior* ) Read up to *u* bytes, or write *u* bytes |
 | `close-file` | ( *fileid* -- *ior* ) Close it. Section 22.3 has the rest |
 | `sys-ticks` | ( -- *ticks* ) The ticks since the Hydra started, 200 a second. Needs `lib hydra` |
-| `sys` | ( *addr a x y* -- *a x y p* ) Call machine code at *addr*, with A, X and Y. Needs `lib hydra` (section 30.21) |
+| `sys` | ( *addr a x y* -- *a x y p* ) Call machine code at *addr*, with A, X and Y. Needs `lib hydra` (section 31.21) |
 
 ### When it goes wrong (section 21.15)
 

@@ -8,7 +8,7 @@ It starts with the 65C02 processor itself. Then it shows you three tools for pro
 instructions you can read. And the **debugger** runs a program one instruction at a time while you watch.
 Appendix D lists every instruction.
 
-* Chapter 29. The 65C02
-* Chapter 30. The Assembler
-* Chapter 31. The Disassembler
-* Chapter 32. The Debugger
+* Chapter 30. The 65C02
+* Chapter 31. The Assembler
+* Chapter 32. The Disassembler
+* Chapter 33. The Debugger

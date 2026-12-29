@@ -1,4 +1,4 @@
-# Chapter 31. The Disassembler
+# Chapter 32. The Disassembler
 
 A **disassembler** does an assembler's job backwards. It reads machine code and writes it out as assembly language.
 It's how you look inside a program you don't have the source of, or check what the assembler really made. It's also
@@ -8,7 +8,7 @@ The Hydra has three disassemblers: the `dis` command, HyForth's `disasm`, and th
 use the same part of the asm library, so they all write instructions exactly as `as` reads them.
 
 > **IN THIS CHAPTER:** You'll take programs apart with `dis`, tell code from data, put a program back together, and
-> read the Hydra's own tools. **You need:** Chapters 29 and 30.
+> read the Hydra's own tools. **You need:** Chapters 30 and 31.
 
 ```text
 dis [-cnw] [-l labels] [-o addr] file
@@ -16,15 +16,15 @@ dis [-cnw] [-l labels] [-o addr] file
 
 | Option | What it does |
 |---|---|
-| `-l` *labels* | Use the names in a labels file, as `as -l` writes them (section 30.17) |
+| `-l` *labels* | Use the names in a labels file, as `as -l` writes them (section 31.17) |
 | `-n` | Use no names for the system calls and r0 to r15, just their addresses |
 | `-w` | Wide: write the instructions in the SDK's columns, the way its sources are written |
 | `-c` | Take every byte as code, and none as data |
 | `-o` *addr* | The file is raw bytes, as `as -b` writes them, to be loaded at *addr* (in hex) |
 
-## 31.1 Taking a program apart
+## 32.1 Taking a program apart
 
-Here is Chapter 30's `stars`, taken apart:
+Here is Chapter 31's `stars`, taken apart:
 
 <!-- session
 cd /ram
@@ -64,7 +64,7 @@ L0844:
         rts
 ```
 
-Compare it with `stars.s` (section 30.1). The instructions are all there, but a lot has gone, because it was never in
+Compare it with `stars.s` (section 31.1). The instructions are all there, but a lot has gone, because it was never in
 the program. The comments have gone. So has the constant `ROWS`, and all that's left of `ROWS + 1` is `#$06`. The
 variables have lost their names, and are just their addresses, $22 and $23. The labels have lost theirs too.
 
@@ -73,7 +73,7 @@ variables have lost their names, and are just their addresses, $22 and $23. The 
 knows `main`, where the program starts. Numbers are in hex, and characters appear as their codes. For example,
 `#$2A` is `'*'`.
 
-## 31.2 Names from a labels file
+## 32.2 Names from a labels file
 
 Give `dis` the labels file that `as -l` wrote, and it has the names back:
 
@@ -120,7 +120,7 @@ L0844:
 Names for places outside the program, like the ones on the zero page, become constants at the top (`row = $22`).
 The two cheap local labels, `@row` and `@star`, weren't in the labels file, so they're still `L0834` and `L0844`.
 
-## 31.3 And back again
+## 32.3 And back again
 
 The first line says it: `as` assembles what `dis` writes back into the same bytes. So you can take a program apart,
 change it, and put it back together, even without its source:
@@ -142,9 +142,9 @@ the same
 Assemble it again, and `stars2` prints a triangle of plus signs.
 
 When you don't need the source file in between, a pipe does it all in one line: `dis stars | as - stars2`. The `-`
-tells `as` to read its source from standard input (section 30.17).
+tells `as` to read its source from standard input (section 31.17).
 
-## 31.4 Code and data
+## 32.4 Code and data
 
 A program file has data in it as well as code, such as strings, tables and numbers. A byte doesn't say which it is,
 so `dis` has to work it out.
@@ -154,7 +154,7 @@ branch, jump or `jsr` leads to another place too. `dis` stops following when it 
 go on to the next: `rts`, `rti`, `jmp`, `bra`, `brk` or `stp`. Every byte it reached is code. The rest is data,
 which it writes as `.byte` lines, with any text in quotes.
 
-Look at `hi` from Chapter 30. Its `PRINT "Hello, "` keeps the text in the code, with a jump over it, and `dis` sees
+Look at `hi` from Chapter 31. Its `PRINT "Hello, "` keeps the text in the code, with a jump over it, and `dis` sees
 that:
 
 <!-- session
@@ -230,7 +230,7 @@ Following the code can miss some of it. Code that's reached only through a table
 `jmp (addr)`, looks like data. `-c` takes every byte as code, from the start to the end, and that shows it. But it
 also shows the data as nonsense instructions, so use it with care.
 
-## 31.5 The other options
+## 32.5 The other options
 
 `-w` writes the SDK's columns, which are easier to read:
 
@@ -279,7 +279,7 @@ L1004:
         rts
 ```
 
-## 31.6 Inside the Hydra's tools
+## 32.6 Inside the Hydra's tools
 
 The Hydra's own tools are programs too, on the ROM disk in `/rom/bin`, and `dis` can take any of them apart. Most of
 them are **bank programs**, which run from a RAM bank at $8000. That's how a shell can run them inside its own task
@@ -339,7 +339,7 @@ it clears the variable at $8271 (`B8271`), which says whether to print a new lin
 next argument (`L808D`). At `L805B`, it prints each argument, with a space ($20) before each one except the first.
 `L80A0` is the routine that puts a character into its output.
 
-## 31.7 Disassembling in HyForth
+## 32.7 Disassembling in HyForth
 
 HyForth's `lib disasm` has `disasm` ( *addr u* -- ), which disassembles *u* instructions from *addr*, in any memory
 the task can see. While `lib disasm` is loaded, `see` shows a **code word** as its instructions. A code word is a
@@ -394,7 +394,7 @@ lib disasm
 The address of each system call holds a `jmp` to the code that does the work, in the kernel's ROM. Programs call the
 jump table, not the code. So a new HydraOS can move its code about, and every program still works.
 
-## 31.8 In the debugger
+## 32.8 In the debugger
 
 The debugger's `d` command disassembles a running program's memory, with names from its labels file and from
-`hydra.inc`. Chapter 32 shows you how to use it.
+`hydra.inc`. Chapter 33 shows you how to use it.

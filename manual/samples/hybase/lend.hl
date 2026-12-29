@@ -1,0 +1,24 @@
+; lend.hl - who has which book, in hylang and HyBase
+; hylang lend.hl 4 Ada     lend book 4 to Ada
+; hylang lend.hl 4         book 4 is back
+; hylang lend.hl           say who has what
+(use "hybase")
+
+(fun {lend n who} {do
+  =(has (db-get (+ "loans/book=" n ":who")))
+  (if has (print (+ has " has it")) (lend-it n who))})
+
+(fun {lend-it n who} {do
+  =(times (db-get (+ "books/" n ":lent")))
+  (db-save (fn {} {do
+    (db-put (+ "loans/" n) #({{:who who}}))
+    (db-put (+ "books/" n) #({{:lent (+ 1 (if (== times "") 0 (val times)))}}))}))})
+
+(fun {show row}
+  {print (+ (snd row) " has " (db-get (+ "books/" (fst row) ":title")))})
+
+(db-open "library")
+(if (== (len args) 3) (lend (nth 1 args) (nth 2 args)) NIL)
+(if (== (len args) 2) (db-drop (+ "loans/" (nth 1 args))) NIL)
+(db-each show "loans/:book,who")
+(db-close)

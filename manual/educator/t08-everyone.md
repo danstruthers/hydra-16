@@ -10,7 +10,7 @@ Don't give them more of the same. Give them something deeper.
 
 * **Every lab's challenge**, in its ★ box, is written to be genuinely harder, not just longer. Some, such as Lab 5's
   long pipelines or Lab 14's list of tasks, will hold a strong student for a lesson.
-* **Send them down a layer.** Finished the HyBASIC labs? Read Chapter 29, and do Lab 24. The quick student in a
+* **Send them down a layer.** Finished the HyBASIC labs? Read Chapter 30, and do Lab 24. The quick student in a
   HyBASIC class who turns up with a working `ASM` block has learned more than six extra BASIC exercises would
   teach.
 * **Send them sideways.** A second language is real stretch, and it can't be done by typing faster. Labs 16
