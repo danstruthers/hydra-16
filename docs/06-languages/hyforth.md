@@ -169,7 +169,8 @@ prompt](../05-rc.md#at-hyforths-prompt)).
 
 **The shell's own words.**  An rc line runs in a task of its own, which can't change forth's directory or namespace, so
 these are Forth words that read their arguments as rc does: `cd [dir]`, `bind [-a|-b] [-c] new old`, `mount`,
-`unmount`, `newns`.
+`unmount`, `newns`.  A `cd` in a longer rc line (`mkdir /ram/new; cd /ram/new`, `cd /ram && ls`) is forth's too: rc says where
+it ended (`rc -C`), and forth goes there.  The other four, in a longer line, change only that line's rc.
 
 **The prompt** is a format: `s" %v%d> " prompt` (the start's).  `%v` the card (`0:`), `%d` the directory on it, `%p` the
 whole path, `%t` the task, `%w` the window, `%%` a `%`.  While a definition goes on over more than one line, the prompt

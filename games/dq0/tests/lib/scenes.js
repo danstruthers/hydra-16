@@ -82,7 +82,10 @@ function write(file, s) {
   fs.mkdirSync(DIR, { recursive: true });
   const tmp = file + '.' + process.pid + '.tmp';
   fs.writeFileSync(tmp, zlib.deflateSync(v8.serialize(s), { level: 1 }));
-  fs.renameSync(tmp, file);
+  try { fs.renameSync(tmp, file); } catch (e) {          // (Windows: another test saving the same scene, or reading it.  Its name is its
+    fs.rmSync(tmp, { force: true });                    //   sources' hash, so the one there is this one: this one's let go)
+    if (!fs.existsSync(file)) throw e;
+  }
   try {
     const all = fs.readdirSync(DIR).filter(n => n.endsWith('.scn'));
     if (all.length > KEEP) all.map(n => ({ n, t: fs.statSync(path.join(DIR, n)).mtimeMs })).sort((a, b) => a.t - b.t)

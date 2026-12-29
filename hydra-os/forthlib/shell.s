@@ -287,7 +287,13 @@ shline:                                                     ; ( -- flag ): the l
             lda         dlo,x
             sta         throw_nlen
             jsr         find_name
+            bcs         :+
+            jsr         cd_rc                               ; (cd, and more than one command: rc's all the same)
             bcc         @forth2
+            inx
+            inx
+            bra         @rc2
+:
             jsr         number                              ; ( c-addr u -- n 1 | d 2 | 0 )
             lda         dlo,x
             bne         :+
@@ -330,8 +336,38 @@ percent:                                                    ; ( "line" -- ): the
             jmp         rc_rest                             ;   first word (% free: a program a word's name shadows),
                                                             ;   as a line typed at the prompt is when it's rc's
 
-; The rest of the source's line (from >IN; >IN at its end) run by rc (prog_rc: rc -c), waited for (its code status,
-; and $status), or with an & at its end not waited for ($apid its task, in a note group of its own, as rc's)
+; Is the line rc's though its first word (throw_name), cd, is a word: more than a directory after it (cd /ram; ls,
+; cd /sd/0/g*)?  OUT: C = 1 yes.  >IN at the line's end
+cd_rc:
+            lda         throw_nlen
+            cmp         #2
+            bne         @no
+            lda         throw_name
+            sta         p1
+            lda         throw_name + 1
+            sta         p1 + 1
+            lda         (p1)
+            and         #$DF
+            cmp         #'C'
+            bne         @no
+            ldy         #1
+            lda         (p1),y
+            and         #$DF
+            cmp         #'D'
+            bne         @no
+            jsr         rest_line
+            lda         #CD_OWN - 1
+            jsr         special
+            inx
+            inx
+            rts
+@no:
+            clc
+            rts
+
+; The rest of the source's line (from >IN; >IN at its end) run by rc (prog_rc: rc -C, which gives the directory a cd
+; in it left it in: forth's own then), waited for (its code status, and $status), or with an & at its end not waited
+; for ($apid its task, in a note group of its own, as rc's)
 rc_rest:
             jsr         rest_line
             lda         dhi,x                               ; (Too long for rc's arguments)
@@ -386,23 +422,20 @@ rc_rest:
             bra         @status
 :
             jsr         prog_rc
-            lda         #0
-            ldy         bg
-            beq         :+
+            lda         bg
+            beq         @wait
             lda         #SPAWN_NEWGROUP
-:
             jsr         rc_spawn
             bcc         :+
             jmp         throw_os
 :
-            ldy         bg
-            beq         @wait
             jsr         set_apid                            ; ($apid: its task; status 0)
             stz         tmp2
             stz         tmp2 + 1
             stz         statbuf
             jmp         set_status
 @wait:
+            jsr         rc_cd
             jsr         prog_wait
 @status:
             bit         intr                                ; (A Ctrl-C ended it: the shell goes on, on a new
@@ -412,31 +445,81 @@ rc_rest:
 :
             jmp         set_status
 
+; rc started with prog_rc's arguments, -C for -c: its fd 3 a pipe, and the directory it writes there as it ends (or
+; as its last command takes its place) forth's.  OUT: .A its task, to be waited for.  It can't start: THROW
+rc_cd:
+            lda         #'C'
+            sta         argbuf + 1
+            stx         xsave
+            jsr         PIPE
+            bcc         :+
+            lda         #$FF                                ; (No pipe free: rc without it, its cd its own)
+            tax
+:
+            sta         pfd_r
+            stx         pfd_w
+            stx         prog_map + 4
+            ldx         #3
+:
+            lda         @fds,x
+            sta         prog_map,x
+            dex
+            bpl         :-
+            ldx         xsave
+            lda         #SPAWN_FDMAP
+            jsr         rc_spawn
+            php
+            pha
+            lda         pfd_w
+            jsr         close_fd
+            pla
+            plp
+            bcc         :+
+            pha
+            lda         pfd_r
+            jsr         close_fd
+            pla
+            jmp         throw_os
+:
+            pha
+@read:
+            LDR         r0, cwdbuf                          ; (Till rc's end of it closes: nothing, if there was no cd)
+            LDR         r1, PATH_MAX + 1
+            lda         pfd_r
+            stx         xsave
+            jsr         READ
+            ldx         xsave
+            bcc         :+
+            cmp         #E_INTR                             ; (Ctrl-C: rc's to end by)
+            beq         @read
+            lda         #0
+:
+            pha
+            lda         pfd_r
+            jsr         close_fd
+            ply
+            beq         :+
+            lda         #0
+            sta         cwdbuf,y
+            LDR         r0, cwdbuf
+            stx         xsave
+            jsr         CHDIR                               ; (Not there for forth: it stays where it was)
+            ldx         xsave
+:
+            pla
+            rts
+
+@fds:       .byte       4, 0, 1, 2                          ; (And the pipe's)
+
 ; ( c-addr u -- c-addr u ): the line run in forth's own task if it's a simple command (none of rc's special
 ; characters in it) whose program is a bank program that runs in place (prog_run: RUN, kept in a bank of forth's own,
 ; quick the next time), not by an rc of its own.  OUT: C = 0, tmp2 its status; C = 1 if it's rc's to run
 run_here:
-            lda         dlo + 1,x                           ; (The line: p1, its length .Y)
-            sta         p1
-            lda         dhi + 1,x
-            sta         p1 + 1
-            lda         dhi,x
-            bne         @rc
-            ldy         dlo,x
+            lda         dlo,x
             beq         @rc
-@char:
-            dey
-            lda         (p1),y
-            phy
-            ldy         #RC_SPECIAL - 1
-:
-            cmp         s_special,y
-            beq         @special
-            dey
-            bpl         :-
-            ply
-            tya
-            bne         @char
+            lda         #$FF
+            jsr         special
+            bcs         @rc
             dex                                             ; ( c-addr u c-addr u ): prog_args takes the copy
             dex
             lda         dlo + 2,x
@@ -449,13 +532,48 @@ run_here:
             sta         dhi + 1,x
             jsr         prog_args
             jmp         prog_run
-@special:
-            ply
 @rc:
             sec
             rts
 
-s_special:  .byte       "#;&|^$=`'\{}()<>*?[]~!", $22   ; (and a double quote)
+; ( c-addr u -- c-addr u ): has the line one of rc's special characters, past the first .A + 1 of s_special ($FF: any)?
+; OUT: C = 1 yes (or it's longer than 255)
+special:
+            sta         tmp
+            lda         dlo + 1,x                           ; (The line: p1, its length .Y)
+            sta         p1
+            lda         dhi + 1,x
+            sta         p1 + 1
+            lda         dhi,x
+            bne         @yes
+            ldy         dlo,x
+            beq         @no
+@char:
+            dey
+            lda         (p1),y
+            phy
+            ldy         #RC_SPECIAL - 1
+:
+            cmp         s_special,y
+            beq         @special
+            dey
+            cpy         tmp
+            bne         :-
+            ply
+            tya
+            bne         @char
+@no:
+            clc
+            rts
+@special:
+            ply
+@yes:
+            sec
+            rts
+
+s_special:  .byte       "#$='\~!", $22                      ; (and a double quote); after cd, forth's own up to here
+CD_OWN      = * - s_special
+            .byte       ";&|^`{}()<>*?[]"
 RC_SPECIAL  = * - s_special
 
 ; ( -- c-addr u ): the rest of the source's line, from >IN; >IN at its end

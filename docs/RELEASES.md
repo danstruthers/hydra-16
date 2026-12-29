@@ -3,6 +3,13 @@
 What each release of HydraOS brought, the newest first.  A release is a tag in Git (`hydraos-2.0`) and a page on
 [GitHub](https://github.com/danstruthers/hydra-16/releases) with the files to program the chips and to write an SD card.
 
+## Since 2.0 (not released yet)
+
+* **`cd` in a longer line** (`mkdir new; cd new`, `cd /ram && ls`) moves the login shell, HyForth's, hylang's or HyBASIC's.
+  Before, the shell stayed where it was.
+* **`rm -r` keeps to its own tree**: it says and keeps a disk's root and anything mounted or bound, named or met on the
+  way.  Before, `rm -r *` in `/` emptied the SD card and the RAM disks.
+
 ## HydraOS 2.0 (December 2026)
 
 2.0 is a new system rather than a repair of 1.0: more than 3,000 changes in twelve weeks.

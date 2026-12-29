@@ -509,8 +509,8 @@ module.exports = {
     {
       name: 'forescreen', what: 'the foreground two calls down (sched.s\'s fore_ok): a foreground program that writes to the screen\'s console again and again, the console calling the screen\'s driver (vid), beside a background task counting: vid, a tick come in its call, still in the foreground with them, so the counter takes 5 times its CPU time at least (some 3, vid waiting for the background\'s turn, till 2026-12-27: an answer\'s first letter on the Vera X 100,000 cycles late and more), and at most FORE_RUN + 3 times (it isn\'t starved)',
       init: 't_rc', modules: ['t_fore'], cycles: 300e6,
-      get machine() { return { vera: true, input: typed([['start cons screen'], ["'#m/t_fore' f >'#k/cons' &"], ["'#m/t_fore' c; echo ratio $status"]]) }; },
-      expect: ['\nratio '],
+      get machine() { return { vera: true, input: typed([['start cons screen'], ["'#m/t_fore' f >'#k/cons' &"], ["'#m/t_fore' c; echo ratio $status"], ['echo do^ne']]) }; },
+      expect: ['\nratio ', '\ndone\n'],                // (The line whole: the machine stopped between "ratio " and its number, now and then)
       check(m, out) {
         const n = +(/\nratio (\d+)/.exec(out.replace(/\r/g, '')) || [])[1];
         this.notes = ['the counter: ' + n + ' times its CPU time'];

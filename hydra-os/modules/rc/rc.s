@@ -1,7 +1,9 @@
 ; ****************************************************************************
 ; rc - the shell (docs/design/reimplementation-from-scratch.md, ÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂ§15.2): Plan 9's rc, small, in assembly, run in place.
-;   rc [-l] [-i] [-c command | file [args]]
+;   rc [-l] [-i] [-c command | -C command | file [args]]
 ;   -c command   the command run, and rc ends with its status
+;   -C command   the same, for a login shell (HyForth's, hylang's, BASIC's), whose line it is: once a cd has worked in
+;                it, rc writes its directory on fd 3 as it ends (tell_cwd), and the shell goes there too
 ;   file args    the file's commands ($0 the file, $* its args), then the end
 ;   (neither)    the commands typed at fd 0, a prompt before each ($prompt: its first word, or its second for a
 ;                line that goes on), till its end (Ctrl-D)
@@ -56,6 +58,7 @@ obuf:       .res        80                                  ; A line for fd 2
 olen:       .res        1
 flag_c:     .res        2                                   ; -c's command (its word in the arguments), or 0
 flag_l:     .res        1
+cwd_fd:     .res        1                                   ; -C's: where its directory's told (fd 3, moved), or 0
 
 SRC_FD          = 1
 SRC_TEXT        = 2
@@ -149,6 +152,8 @@ main:
             stz         flag_c
             stz         flag_c + 1
             stz         flag_l
+            stz         cwd_fd
+            stz         cd_done
             MOVR        p0, args
 @arg:
             lda         (p0)
@@ -156,8 +161,16 @@ main:
             bne         @args_done
             ldy         #1
             lda         (p0),Y
+            cmp         #'C'
+            bne         :+
+            lda         #3                                  ; -C: fd 3 out of the way of the line's own (>[3])
+            jsr         high_fd
+            sta         cwd_fd
+            bra         @line
+:
             cmp         #'c'
             bne         :+
+@line:
             jsr         next_arg                            ; -c: the next word
             MOVR        flag_c, p0
             jsr         next_arg

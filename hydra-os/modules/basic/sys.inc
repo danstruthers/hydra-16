@@ -25,7 +25,7 @@ sh_status:  .res        2                                   ; STATUS: the last S
 sh_task:    .res        1                                   ; (SHELL's: its task, its pipe's ends, its fds, its output's
 sh_rfd:     .res        1                                   ;   length, rc's path)
 sh_wfd:     .res        1
-sh_map:     .res        4
+sh_map:     .res        5
 sh_len:     .res        2
 sh_path:    .res        16
 tm_anch:    .res        4                                   ; (TIMER's: the clock's second at its anchor, the ticks
@@ -1093,6 +1093,67 @@ arg_past:
             cmp         #0
             bne         :--
             rts
+
+; The shell's line (sh_argb: rc -c's) by rc, -C for -c: its fd 3 a pipe, and the directory it writes there as it ends
+; (or as its last command takes its place), if a cd in it has worked, BASIC's too.  OUT: C = 0, .A its task, to be
+; waited for (rc_wait); C = 1, .A the error
+rc_cd:
+            lda         #'C'
+            sta         sh_argb + 1
+            LDW         sh_args, sh_argb
+            jsr         PIPE
+            bcc         :+
+            lda         #$FF                                ; (No pipe free: rc without it, its cd its own)
+            tax
+:
+            sta         sh_rfd
+            stx         sh_wfd
+            stx         sh_map + 4
+            ldx         #3
+:
+            lda         @fds,x
+            sta         sh_map,x
+            dex
+            bpl         :-
+            lda         #SPAWN_FDMAP
+            jsr         rc_spawn
+            sta         sh_task
+            php
+            lda         sh_wfd
+            jsr         CLOSE
+            plp
+            bcc         @read
+            jsr         @close
+            lda         sh_task                             ; (The error)
+            sec
+            rts
+@read:
+            LDR         r0, sh_cwd                          ; (Till rc's end of it closes: nothing, if there was no cd)
+            LDR         r1, PATH_MAX + 1
+            lda         sh_rfd
+            jsr         READ
+            bcc         :+
+            cmp         #E_INTR                             ; (Ctrl-C: rc's to end by)
+            beq         @read
+            lda         #0
+:
+            pha
+            jsr         @close
+            ply
+            beq         :+
+            lda         #0
+            sta         sh_cwd,y
+            LDR         r0, sh_cwd
+            jsr         CHDIR                               ; (Not there for BASIC: it stays where it was)
+:
+            lda         sh_task
+            clc
+            rts
+@close:
+            lda         sh_rfd
+            jmp         CLOSE
+
+@fds:       .byte       4, 0, 1, 2                          ; (And the pipe's)
 
 ; COMMAND$: a script's arguments after its name, spaces between (lbuf's 255 bytes at most)
 f_command:
