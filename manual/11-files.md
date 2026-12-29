@@ -63,7 +63,7 @@ Each line has five parts:
 
 | Part | Example | Means |
 |---|---|---|
-| The mode | `d-r--r--r--` | The first letter is `d` for a directory, `a` for an append-only file, whose writes always go on its end, or `-` for any other file. Then comes a `-`. Then come the letters for who may read (`r`), write (`w`) and run (`x`) the file. |
+| The mode | `d-r--r--r--` | The first letter is `d` for a directory, `a` for an append-only file, whose writes always go on its end, or `-` for any other file. Then comes a `-`, or a `z` if it's compressed (section 16.8). Then come the letters for who may read (`r`), write (`w`) and run (`x`) the file. |
 | The device | `fx` | Which driver keeps the file (`f` is HydraFS), and which disk (`x` is the ROM disk) |
 | The length | `2977` | How many bytes it holds |
 | The time | `2000-01-01 00:00` | When it was last changed. The ROM disk's files all have this one |
@@ -104,7 +104,7 @@ isn't round! Each disk is part of the tree:
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    12988 KB    HYDRA-16
-x     rom    751 KB      8 KB        ROM
+x     rom    703 KB      1 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```

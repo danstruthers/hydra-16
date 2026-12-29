@@ -7,6 +7,7 @@ arguments: 8.2, 10.2
 backing up your work: 8.7, 8.12, 16.7
 capital letters in names: 8.4, 11.1
 clearing the screen: 13, 22.4
+compressing a file: 16.8, 13
 copying a file: 8.6
 Technical Reference, the: 13
 `CTRL`-`C` (stopping a program): 8.3, 8.4

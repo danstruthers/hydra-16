@@ -38,7 +38,7 @@ can be made from each language:
 | The system | $F800 | `SYSINFO` `ERRSTR` `KMESG` `REBOOT` `XCALL` `KLOG` |
 | Tasks | $F830 | `EXITS` `WAIT` `SPAWN` `GETPID` `YIELD` `SLEEP` `SLEEP_UNTIL` `TICKS` `PREEMPT_OFF` `PREEMPT_ON` `TASKINFO` `NOTIFY` `NOTE` `MODINFO` `ENV_GET` `ENV_PUT` `ENV_DEL` `ENV_NAME` `TASKREAD` `GETPPID` `SEM_NEW` `SEM_ACQUIRE` `SEM_TRY` `SEM_RELEASE` `SEM_FREE` `EXEC` `SEM_WAIT` `RUN` `TASKFORE` `ALARM` `SPEED` |
 | Memory | $F890 | `BREAK` `PAGES_ALLOC` `PAGES_FREE` `BANKS` `BANKS_ALLOC` `BANKS_FREE` `SEG_CREATE` `SEG_ATTACH` `SEG_DETACH` `SEG_MAP` `SEGINFO` `BANKS_ALLOC_IN` `SEG_CREATE_IN` `BANK_LOAD` `BANK_FLUSH` |
-| Files | $F8C0 | `OPEN` `CREATE` `CLOSE` `READ` `WRITE` `SEEK` `STAT` `FSTAT` `WSTAT` `FWSTAT` `REMOVE` `DUP` `DUP2` `CHDIR` `GETCWD` `PIPE` `FD2PATH` `FD_WAIT` `READ_NOW` |
+| Files | $F8C0 | `OPEN` `CREATE` `CLOSE` `READ` `WRITE` `SEEK` `STAT` `FSTAT` `WSTAT` `FWSTAT` `REMOVE` `DUP` `DUP2` `CHDIR` `GETCWD` `PIPE` `FD2PATH` `FD_WAIT` `READ_NOW` `COMPRESS` |
 | Namespaces | $F920 | `BIND` `MOUNT` `UNMOUNT` `NSINFO` |
 | The console | $F950 | `PUTC` `PUTS` `GETC` `PUTHEX` |
 | The clock | $F980 | `TIME` `TIME_SET` `RTC` |
@@ -421,7 +421,7 @@ HyForth: `sys-chdir`. HyBASIC: `SYS "CHDIR"`.
 
 #### See also
 
-The other calls for files: `OPEN`, `CREATE`, `CLOSE`, `READ`, `WRITE`, `SEEK`, `STAT`, `FSTAT`, `WSTAT`, `FWSTAT`, `REMOVE`, `DUP`, `DUP2`, `GETCWD`, `PIPE`, `FD2PATH`, `FD_WAIT`, `READ_NOW`.
+The other calls for files: `OPEN`, `CREATE`, `CLOSE`, `READ`, `WRITE`, `SEEK`, `STAT`, `FSTAT`, `WSTAT`, `FWSTAT`, `REMOVE`, `DUP`, `DUP2`, `GETCWD`, `PIPE`, `FD2PATH`, `FD_WAIT`, `READ_NOW`, `COMPRESS`.
 
 ## CLIENT_READ
 
@@ -526,7 +526,109 @@ HyForth: `sys-close`. HyBASIC: `SYS "CLOSE"`.
 
 #### See also
 
-The other calls for files: `OPEN`, `CREATE`, `READ`, `WRITE`, `SEEK`, `STAT`, `FSTAT`, `WSTAT`, `FWSTAT`, `REMOVE`, `DUP`, `DUP2`, `CHDIR`, `GETCWD`, `PIPE`, `FD2PATH`, `FD_WAIT`, `READ_NOW`.
+The other calls for files: `OPEN`, `CREATE`, `READ`, `WRITE`, `SEEK`, `STAT`, `FSTAT`, `WSTAT`, `FWSTAT`, `REMOVE`, `DUP`, `DUP2`, `CHDIR`, `GETCWD`, `PIPE`, `FD2PATH`, `FD_WAIT`, `READ_NOW`, `COMPRESS`.
+
+## COMPRESS
+
+System call $F8F9, one of those for files. It can wait.
+
+#### Syntax
+
+```text
+            lda fd              ; an open file descriptor
+            ldx #Z_WRITES       ; what's compressed from now on
+            jsr COMPRESS
+            bcs failed
+```
+
+#### Arguments
+
+A
+: An open file descriptor.
+
+X
+: `Z_READS` (1), `Z_WRITES` (2), or 3 for both. 0 ends it.
+
+#### Result
+
+C = 0. No register has a result.
+
+#### Description
+
+From here on, what passes through the descriptor is a compressed stream. With `Z_WRITES`, the bytes the program
+gives `WRITE` are packed before they are sent. With `Z_READS`, the bytes that arrive are unpacked before `READ`
+returns them. The program sees only plain bytes. It is what `O_COMPRESS` does at `OPEN`, for a file that another
+program has opened: a filter's standard input or output.
+
+With X = 0, the end of the stream is written, if the descriptor was being written, and the descriptor is as it was
+before. A program that ends without doing this has its stream ended for it.
+
+* **Every `WRITE` is sent at once**, as one record or more of at most 1,024 bytes, each with 6 bytes of its own. Many
+  small writes pack badly and are slow, so gather the bytes first.
+* **`READ` returns 0 at the stream's end mark**, though the file or the line may have more. Nothing after the mark has been
+  read.
+* **Descriptors that share the file's channel share the stream** (a `DUP`'s, or those given to a child by `SPAWN`).
+* **`SEEK` fails**, with `E_INVAL`: a stream goes only from its start to its end.
+
+A *compressed file* on a disk is something else. The system unpacks it for every program that opens it, `SEEK` works,
+and it needs neither this call nor `O_COMPRESS`. `CREATE` makes one, on a disk that can have them, if it's given `O_COMPRESS`
+or `DM_COMPRESS`. `FSTAT` shows one by `QT_COMPRESS` ($20) in the type, and `DM_COMPRESS` ($20) in the mode's high byte. This call leaves
+such a file as it is, and with X = 0 it returns `E_INVAL`.
+
+#### Errors
+
+| Code | Name | Cause |
+|---|---|---|
+| $25 | `E_BADF` | A isn't an open descriptor, or isn't open for what X asks |
+| $02 | `E_INVAL` | X is more than 3; or it's 0, for a compressed file on a disk |
+| $23 | `E_ISDIR` | A is a directory |
+| $06 | `E_NOMEM` | No shared RAM bank is free: each stream has one while it's in use |
+
+Writing the stream's start or its end can also fail with any of `WRITE`'s errors. Later, a `READ` of something that isn't
+a stream returns `E_INVAL`, and of one that is damaged or cut short, `E_IO` ($2A).
+
+#### From the languages
+
+| Language | Form |
+|---|---|
+| HyForth (`lib hydra`) | `sys-compress` ( *fd what* -- *ior* ) |
+| hylang | `(sys-compress fd what)` |
+| HyBASIC | `SYS "COMPRESS"` |
+
+#### See also
+
+`OPEN`, `READ`, `WRITE`, `FD_WAIT`; the command `compress` (Chapter 2).
+
+#### Example
+
+From hylang: a file opened to write, its writes compressed, then read as it is and unpacked. 1 and 0 are the modes for
+writing and reading, 2 is `Z_WRITES`, and 32 is `O_COMPRESS`:
+
+<!-- session
+echo >/ram/t
+hylang
+-->
+
+```session
+hylang> (set {fd} (sys-open "/ram/t" 1))
+=> NIL
+hylang> (sys-compress fd 2)
+=> NIL
+hylang> (sys-write fd "tick tock tick tock tick tock")
+=> 29
+hylang> (sys-compress fd 0)
+=> NIL
+hylang> (sys-close fd)
+=> NIL
+hylang> (set {fd} (sys-open "/ram/t" 32))
+=> NIL
+hylang> (sys-read fd 100)
+=> "tick tock tick tock tick tock"
+hylang> (sys-read fd 100)
+=> ""
+hylang> (sys-close fd)
+=> NIL
+```
 
 ## CREATE
 
@@ -541,7 +643,7 @@ A
 : The mode.
 
 X
-: The new file's mode, high byte (`DM_DIR`: a directory)
+: The new file's mode, high byte (`DM_DIR`: a directory; `DM_COMPRESS`: a compressed file)
 
 #### Result
 
@@ -550,7 +652,7 @@ A
 
 #### Description
 
-Make a file or a directory, and open it.
+Make a file or a directory, and open it. With `O_COMPRESS`, a disk that can have compressed files makes one (`DM_COMPRESS`); any other's file is a compressed stream, as `OPEN`'s.
 
 #### Errors
 
@@ -571,7 +673,7 @@ HyForth: `sys-create`. HyBASIC: `SYS "CREATE"`.
 
 #### See also
 
-The other calls for files: `OPEN`, `CLOSE`, `READ`, `WRITE`, `SEEK`, `STAT`, `FSTAT`, `WSTAT`, `FWSTAT`, `REMOVE`, `DUP`, `DUP2`, `CHDIR`, `GETCWD`, `PIPE`, `FD2PATH`, `FD_WAIT`, `READ_NOW`.
+The other calls for files: `OPEN`, `CLOSE`, `READ`, `WRITE`, `SEEK`, `STAT`, `FSTAT`, `WSTAT`, `FWSTAT`, `REMOVE`, `DUP`, `DUP2`, `CHDIR`, `GETCWD`, `PIPE`, `FD2PATH`, `FD_WAIT`, `READ_NOW`, `COMPRESS`.
 
 ## DBG_KCOPY
 
@@ -751,7 +853,7 @@ HyForth: `sys-dup`. HyBASIC: `SYS "DUP"`.
 
 #### See also
 
-The other calls for files: `OPEN`, `CREATE`, `CLOSE`, `READ`, `WRITE`, `SEEK`, `STAT`, `FSTAT`, `WSTAT`, `FWSTAT`, `REMOVE`, `DUP2`, `CHDIR`, `GETCWD`, `PIPE`, `FD2PATH`, `FD_WAIT`, `READ_NOW`.
+The other calls for files: `OPEN`, `CREATE`, `CLOSE`, `READ`, `WRITE`, `SEEK`, `STAT`, `FSTAT`, `WSTAT`, `FWSTAT`, `REMOVE`, `DUP2`, `CHDIR`, `GETCWD`, `PIPE`, `FD2PATH`, `FD_WAIT`, `READ_NOW`, `COMPRESS`.
 
 ## DUP2
 
@@ -787,7 +889,7 @@ HyForth: `sys-dup2`. HyBASIC: `SYS "DUP2"`.
 
 #### See also
 
-The other calls for files: `OPEN`, `CREATE`, `CLOSE`, `READ`, `WRITE`, `SEEK`, `STAT`, `FSTAT`, `WSTAT`, `FWSTAT`, `REMOVE`, `DUP`, `CHDIR`, `GETCWD`, `PIPE`, `FD2PATH`, `FD_WAIT`, `READ_NOW`.
+The other calls for files: `OPEN`, `CREATE`, `CLOSE`, `READ`, `WRITE`, `SEEK`, `STAT`, `FSTAT`, `WSTAT`, `FWSTAT`, `REMOVE`, `DUP`, `CHDIR`, `GETCWD`, `PIPE`, `FD2PATH`, `FD_WAIT`, `READ_NOW`, `COMPRESS`.
 
 ## ENV_DEL
 
@@ -1115,7 +1217,7 @@ HyForth: `sys-fd2path`. HyBASIC: `SYS "FD2PATH"`.
 
 #### See also
 
-The other calls for files: `OPEN`, `CREATE`, `CLOSE`, `READ`, `WRITE`, `SEEK`, `STAT`, `FSTAT`, `WSTAT`, `FWSTAT`, `REMOVE`, `DUP`, `DUP2`, `CHDIR`, `GETCWD`, `PIPE`, `FD_WAIT`, `READ_NOW`.
+The other calls for files: `OPEN`, `CREATE`, `CLOSE`, `READ`, `WRITE`, `SEEK`, `STAT`, `FSTAT`, `WSTAT`, `FWSTAT`, `REMOVE`, `DUP`, `DUP2`, `CHDIR`, `GETCWD`, `PIPE`, `FD_WAIT`, `READ_NOW`, `COMPRESS`.
 
 ## FD_WAIT
 
@@ -1154,7 +1256,7 @@ HyForth: `sys-fd-wait`. HyBASIC: `SYS "FD_WAIT"`.
 
 #### See also
 
-The other calls for files: `OPEN`, `CREATE`, `CLOSE`, `READ`, `WRITE`, `SEEK`, `STAT`, `FSTAT`, `WSTAT`, `FWSTAT`, `REMOVE`, `DUP`, `DUP2`, `CHDIR`, `GETCWD`, `PIPE`, `FD2PATH`, `READ_NOW`.
+The other calls for files: `OPEN`, `CREATE`, `CLOSE`, `READ`, `WRITE`, `SEEK`, `STAT`, `FSTAT`, `WSTAT`, `FWSTAT`, `REMOVE`, `DUP`, `DUP2`, `CHDIR`, `GETCWD`, `PIPE`, `FD2PATH`, `READ_NOW`, `COMPRESS`.
 
 ## FSTAT
 
@@ -1190,7 +1292,7 @@ HyForth: `sys-fstat`. HyBASIC: `SYS "FSTAT"`.
 
 #### See also
 
-The other calls for files: `OPEN`, `CREATE`, `CLOSE`, `READ`, `WRITE`, `SEEK`, `STAT`, `WSTAT`, `FWSTAT`, `REMOVE`, `DUP`, `DUP2`, `CHDIR`, `GETCWD`, `PIPE`, `FD2PATH`, `FD_WAIT`, `READ_NOW`.
+The other calls for files: `OPEN`, `CREATE`, `CLOSE`, `READ`, `WRITE`, `SEEK`, `STAT`, `WSTAT`, `FWSTAT`, `REMOVE`, `DUP`, `DUP2`, `CHDIR`, `GETCWD`, `PIPE`, `FD2PATH`, `FD_WAIT`, `READ_NOW`, `COMPRESS`.
 
 ## FWSTAT
 
@@ -1227,7 +1329,7 @@ HyForth: `sys-fwstat`. HyBASIC: `SYS "FWSTAT"`.
 
 #### See also
 
-The other calls for files: `OPEN`, `CREATE`, `CLOSE`, `READ`, `WRITE`, `SEEK`, `STAT`, `FSTAT`, `WSTAT`, `REMOVE`, `DUP`, `DUP2`, `CHDIR`, `GETCWD`, `PIPE`, `FD2PATH`, `FD_WAIT`, `READ_NOW`.
+The other calls for files: `OPEN`, `CREATE`, `CLOSE`, `READ`, `WRITE`, `SEEK`, `STAT`, `FSTAT`, `WSTAT`, `REMOVE`, `DUP`, `DUP2`, `CHDIR`, `GETCWD`, `PIPE`, `FD2PATH`, `FD_WAIT`, `READ_NOW`, `COMPRESS`.
 
 ## GETC
 
@@ -1295,7 +1397,7 @@ HyForth: `sys-getcwd`. HyBASIC: `SYS "GETCWD"`.
 
 #### See also
 
-The other calls for files: `OPEN`, `CREATE`, `CLOSE`, `READ`, `WRITE`, `SEEK`, `STAT`, `FSTAT`, `WSTAT`, `FWSTAT`, `REMOVE`, `DUP`, `DUP2`, `CHDIR`, `PIPE`, `FD2PATH`, `FD_WAIT`, `READ_NOW`.
+The other calls for files: `OPEN`, `CREATE`, `CLOSE`, `READ`, `WRITE`, `SEEK`, `STAT`, `FSTAT`, `WSTAT`, `FWSTAT`, `REMOVE`, `DUP`, `DUP2`, `CHDIR`, `PIPE`, `FD2PATH`, `FD_WAIT`, `READ_NOW`, `COMPRESS`.
 
 ## GETPID
 
@@ -1810,8 +1912,8 @@ r0
 
 A
 : The mode: one of `O_READ` (0), `O_WRITE` (1) or `O_RDWR` (2), to which can be added `O_TRUNC` ($10), to empty
-  the file as it is opened, and `O_NONBLOCK` ($40), to make reads and writes of this descriptor return `E_AGAIN`
-  where they would otherwise wait.
+  the file as it is opened, `O_NONBLOCK` ($40), to make reads and writes of this descriptor return `E_AGAIN`
+  where they would otherwise wait, and `O_COMPRESS` ($20), to make them a compressed stream (`COMPRESS`).
 
 #### Result
 
@@ -2319,7 +2421,7 @@ HyForth: `sys-read-now`. HyBASIC: `SYS "READ_NOW"`.
 
 #### See also
 
-The other calls for files: `OPEN`, `CREATE`, `CLOSE`, `READ`, `WRITE`, `SEEK`, `STAT`, `FSTAT`, `WSTAT`, `FWSTAT`, `REMOVE`, `DUP`, `DUP2`, `CHDIR`, `GETCWD`, `PIPE`, `FD2PATH`, `FD_WAIT`.
+The other calls for files: `OPEN`, `CREATE`, `CLOSE`, `READ`, `WRITE`, `SEEK`, `STAT`, `FSTAT`, `WSTAT`, `FWSTAT`, `REMOVE`, `DUP`, `DUP2`, `CHDIR`, `GETCWD`, `PIPE`, `FD2PATH`, `FD_WAIT`, `COMPRESS`.
 
 ## REBOOT
 
@@ -2387,7 +2489,7 @@ HyForth: `sys-remove`. HyBASIC: `SYS "REMOVE"`.
 
 #### See also
 
-The other calls for files: `OPEN`, `CREATE`, `CLOSE`, `READ`, `WRITE`, `SEEK`, `STAT`, `FSTAT`, `WSTAT`, `FWSTAT`, `DUP`, `DUP2`, `CHDIR`, `GETCWD`, `PIPE`, `FD2PATH`, `FD_WAIT`, `READ_NOW`.
+The other calls for files: `OPEN`, `CREATE`, `CLOSE`, `READ`, `WRITE`, `SEEK`, `STAT`, `FSTAT`, `WSTAT`, `FWSTAT`, `DUP`, `DUP2`, `CHDIR`, `GETCWD`, `PIPE`, `FD2PATH`, `FD_WAIT`, `READ_NOW`, `COMPRESS`.
 
 ## ROMREAD
 
@@ -2560,7 +2662,7 @@ HyForth: `sys-seek`. HyBASIC: `SYS "SEEK"`.
 
 #### See also
 
-The other calls for files: `OPEN`, `CREATE`, `CLOSE`, `READ`, `WRITE`, `STAT`, `FSTAT`, `WSTAT`, `FWSTAT`, `REMOVE`, `DUP`, `DUP2`, `CHDIR`, `GETCWD`, `PIPE`, `FD2PATH`, `FD_WAIT`, `READ_NOW`.
+The other calls for files: `OPEN`, `CREATE`, `CLOSE`, `READ`, `WRITE`, `STAT`, `FSTAT`, `WSTAT`, `FWSTAT`, `REMOVE`, `DUP`, `DUP2`, `CHDIR`, `GETCWD`, `PIPE`, `FD2PATH`, `FD_WAIT`, `READ_NOW`, `COMPRESS`.
 
 ## SEGINFO
 
@@ -2576,7 +2678,7 @@ A
 : The shared banks segments can have (8K each: the good chips')
 
 X
-: Those segments have now.
+: Those in use now, segments' and compressed streams'.
 
 r0
 : The segments in use (bit = segment)
@@ -3311,7 +3413,7 @@ HyForth: `sys-stat`. HyBASIC: `SYS "STAT"`.
 
 #### See also
 
-The other calls for files: `OPEN`, `CREATE`, `CLOSE`, `READ`, `WRITE`, `SEEK`, `FSTAT`, `WSTAT`, `FWSTAT`, `REMOVE`, `DUP`, `DUP2`, `CHDIR`, `GETCWD`, `PIPE`, `FD2PATH`, `FD_WAIT`, `READ_NOW`.
+The other calls for files: `OPEN`, `CREATE`, `CLOSE`, `READ`, `WRITE`, `SEEK`, `FSTAT`, `WSTAT`, `FWSTAT`, `REMOVE`, `DUP`, `DUP2`, `CHDIR`, `GETCWD`, `PIPE`, `FD2PATH`, `FD_WAIT`, `READ_NOW`, `COMPRESS`.
 
 ## SYSINFO
 
@@ -3818,7 +3920,7 @@ A/X
 
 #### Description
 
-Write at the fd's offset, and move it on.
+Write at the fd's offset, and move it on. A compressed file is packed 4K at a time: a `WRITE` of no bytes sends what's been written so far to its server, as the `CLOSE` does; and a full disk may be said by a later `WRITE`, or by the `CLOSE`.
 
 #### Errors
 
@@ -3836,7 +3938,7 @@ HyForth: `sys-write`. HyBASIC: `SYS "WRITE"`.
 
 #### See also
 
-The other calls for files: `OPEN`, `CREATE`, `CLOSE`, `READ`, `SEEK`, `STAT`, `FSTAT`, `WSTAT`, `FWSTAT`, `REMOVE`, `DUP`, `DUP2`, `CHDIR`, `GETCWD`, `PIPE`, `FD2PATH`, `FD_WAIT`, `READ_NOW`.
+The other calls for files: `OPEN`, `CREATE`, `CLOSE`, `READ`, `SEEK`, `STAT`, `FSTAT`, `WSTAT`, `FWSTAT`, `REMOVE`, `DUP`, `DUP2`, `CHDIR`, `GETCWD`, `PIPE`, `FD2PATH`, `FD_WAIT`, `READ_NOW`, `COMPRESS`.
 
 ## WSTAT
 
@@ -3877,7 +3979,7 @@ HyForth: `sys-wstat`. HyBASIC: `SYS "WSTAT"`.
 
 #### See also
 
-The other calls for files: `OPEN`, `CREATE`, `CLOSE`, `READ`, `WRITE`, `SEEK`, `STAT`, `FSTAT`, `FWSTAT`, `REMOVE`, `DUP`, `DUP2`, `CHDIR`, `GETCWD`, `PIPE`, `FD2PATH`, `FD_WAIT`, `READ_NOW`.
+The other calls for files: `OPEN`, `CREATE`, `CLOSE`, `READ`, `WRITE`, `SEEK`, `STAT`, `FSTAT`, `FWSTAT`, `REMOVE`, `DUP`, `DUP2`, `CHDIR`, `GETCWD`, `PIPE`, `FD2PATH`, `FD_WAIT`, `READ_NOW`, `COMPRESS`.
 
 ## XCALL
 
@@ -4079,7 +4181,7 @@ Every constant that `hydra.inc` defines for programs, by family. A value with a 
 | `TR_ENVAT` | 4 | `TASKREAD`: part of a task's environment (r1 bytes at most, from offset r2; A/X its bytes in use) |
 | `TR_FD` | 5 | `TASKREAD`: a task's fd r2 (`FI_SIZE` bytes) |
 | `FI_NAME` | 0 | `TR_FD`'s: the name its file was opened by (`PATH_MAX` + 1 bytes, zero-terminated) ... |
-| `FI_MODE` | 128 | `TR_FD`'s: its open mode (`O_*`) ... |
+| `FI_MODE` | 128 | `TR_FD`'s: its open mode (`O_*`; $04, $08: its reads unpacked, its writes packed, `COMPRESS`'s) ... |
 | `FI_DEV` | 129 | `TR_FD`'s: its server's device letter ... |
 | `FI_QTYPE` | 130 | `TR_FD`'s: its qid type (`QT_DIR` ...) ... |
 | `FI_OFFSET` | 131 | `TR_FD`'s: and its offset (4 bytes, low first) |
@@ -4129,6 +4231,9 @@ Every constant that `hydra.inc` defines for programs, by family. A value with a 
 | `O_RW_MASK` | 3 |  |
 | `O_TRUNC` | $10 | Open modes: empty the file first |
 | `O_NONBLOCK` | $40 | Open modes: `E_AGAIN` rather than wait |
+| `O_COMPRESS` | $20 | Open modes: a compressed stream, unpacked as it's read, packed as it's written |
+| `Z_READS` | 1 | `COMPRESS`: what's read unpacked |
+| `Z_WRITES` | 2 | `COMPRESS`: what's written packed |
 | `FD_MAX` | 16 | Fds a task has (0 stdin, 1 stdout, 2 stderr) |
 | `PATH_MAX` | 127 | A path's length at most |
 | `MOUNT_MAX` | 63 | A mount point's length at most, and that of the path (in its device) bound there |
@@ -4144,8 +4249,10 @@ Every constant that `hydra.inc` defines for programs, by family. A value with a 
 | `SR_INST` | 49 | Stat: the device's instance (its spec's first character) |
 | `SR_SIZE` | 64 |  |
 | `QT_DIR` | $80 | Qid types: a directory |
+| `QT_COMPRESS` | $20 | Qid types: a compressed file (its bytes are read and written as any file's: the kernel unpacks and packs) |
 | `QT_FILE` | $00 |  |
 | `DM_DIR` | $80 | A mode's high byte: a directory |
+| `DM_COMPRESS` | $20 | A mode's high byte: a compressed file; a directory: the files and directories made in it are |
 | `DM_APPEND` | $40 | A mode's high byte: append-only (writes go to the end) |
 | `RQ_TYPE` | 0 | The request block (`RQ_SIZE` bytes): the request (`R_*`) |
 | `RQ_FID` | 1 | Request: the fid (out: the new fid, `R_OPEN` and `R_CREATE`) |
@@ -4165,6 +4272,12 @@ Every constant that `hydra.inc` defines for programs, by family. A value with a 
 | `RQ_EVENT` | 28 | Request: the server's event count as it took it (after `E_AGAIN`, the client waits for a change) |
 | `RQ_SIZE` | 32 |  |
 | `RF_NONBLOCK` | $01 | Request flags: answer `E_AGAIN` rather than wait |
+| `RF_PACKED` | $04 | Request flags: a compressed file's packed bytes (its server answered the open with `QT_COMPRESS`): piece n's from offset n * `PIECE_SIZE`; out: `RQ_PERM` its form (`PF_*`), `RQ_COUNT` its length unpacked. A write: a piece whole, a block a request, in order (one request for a piece of zeros), these two in |
+| `PIECE_SIZE` | 4096 | A compressed file's piece, unpacked |
+| `PF_PACKED` | $80 | A piece's form: packed (else as it is) |
+| `PF_MAP` | $40 | HydraFS's, in a file's entry: it has a map of its pieces |
+| `PF_PLACE` | $30 | And there, of a file with one piece: its first block in the file, * 2 |
+| `PF_BLOCKS` | $0F | A piece's form: its blocks of 512 bytes (0: none, its bytes all zeros) |
 | `R_OPEN` | 1 | Requests |
 | `R_CREATE` | 2 |  |
 | `R_READ` | 3 |  |

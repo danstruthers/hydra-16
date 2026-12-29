@@ -379,12 +379,12 @@ The `ps` command lists the tasks. It's friendlier than init's table, and shows t
 task  state   parent     cpu group  name
    0  ready   -         17.9     0  kernel
    1  ready   -          0.2     1  forth
-   2  event   -          0.2     2  forth
+   2  event   -          0.1     2  forth
   10  sleep   -          0.3    10  cons
   11  event   -          0.0    11  cons
   12  idle    -          0.2    12  vid
   13  idle    -          0.0    13  snd
-  14  sleep   -          0.0    14  kdev
+  14  sleep   -          0.1    14  kdev
   15  idle    -          1.6    15  storage
 ```
 

@@ -664,8 +664,9 @@ last changed, and the name.
 d-rw-rw-rw- fr        0 2000-01-01 00:00 lib
 ```
 
-The mode's first character is `d` for a directory, `a` for an append-only file and `-` otherwise; the second is
-always `-`. Then come three groups of `r`, `w` and `x`, for reading, writing and running, as Plan 9 lists them;
+The mode's first character is `d` for a directory, `a` for an append-only file and `-` otherwise. The second is
+`z` for a compressed file, or a directory whose files are compressed (see `compress`), and `-` otherwise. A compressed
+file's length is its real one, not the room it takes. Then come three groups of `r`, `w` and `x`, for reading, writing and running, as Plan 9 lists them;
 HydraOS has no users, so the three groups are always alike. A file that can't be written, such as anything on the ROM disk,
 has no `w`. The device is the letter of the driver the file belongs to, and the letter or digit of its disk if
 it has one: `fr` is the file system on the RAM disk, `fx` on the ROM disk, and `c-` the console.
@@ -676,7 +677,7 @@ Empty on success. `1` if a name isn't there; the others are still listed. `usage
 
 #### See also
 
-`du`, `df`, `pwd`.
+`du`, `df`, `pwd`, `compress`.
 
 #### Example
 

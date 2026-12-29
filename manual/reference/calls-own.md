@@ -52,8 +52,8 @@ r0
 
 A
 : The mode: one of `O_READ` (0), `O_WRITE` (1) or `O_RDWR` (2), to which can be added `O_TRUNC` ($10), to empty
-  the file as it is opened, and `O_NONBLOCK` ($40), to make reads and writes of this descriptor return `E_AGAIN`
-  where they would otherwise wait.
+  the file as it is opened, `O_NONBLOCK` ($40), to make reads and writes of this descriptor return `E_AGAIN`
+  where they would otherwise wait, and `O_COMPRESS` ($20), to make them a compressed stream (`COMPRESS`).
 
 #### Result
 
@@ -216,6 +216,108 @@ hylang> (sys-read fd 5)
 => "hello"
 hylang> (sys-read fd 100)
 => " world\n"
+hylang> (sys-read fd 100)
+=> ""
+hylang> (sys-close fd)
+=> NIL
+```
+
+## COMPRESS
+
+System call $F8F9, one of those for files. It can wait.
+
+#### Syntax
+
+```text
+            lda fd              ; an open file descriptor
+            ldx #Z_WRITES       ; what's compressed from now on
+            jsr COMPRESS
+            bcs failed
+```
+
+#### Arguments
+
+A
+: An open file descriptor.
+
+X
+: `Z_READS` (1), `Z_WRITES` (2), or 3 for both. 0 ends it.
+
+#### Result
+
+C = 0. No register has a result.
+
+#### Description
+
+From here on, what passes through the descriptor is a compressed stream. With `Z_WRITES`, the bytes the program
+gives `WRITE` are packed before they are sent. With `Z_READS`, the bytes that arrive are unpacked before `READ`
+returns them. The program sees only plain bytes. It is what `O_COMPRESS` does at `OPEN`, for a file that another
+program has opened: a filter's standard input or output.
+
+With X = 0, the end of the stream is written, if the descriptor was being written, and the descriptor is as it was
+before. A program that ends without doing this has its stream ended for it.
+
+* **Every `WRITE` is sent at once**, as one record or more of at most 1,024 bytes, each with 6 bytes of its own. Many
+  small writes pack badly and are slow, so gather the bytes first.
+* **`READ` returns 0 at the stream's end mark**, though the file or the line may have more. Nothing after the mark has been
+  read.
+* **Descriptors that share the file's channel share the stream** (a `DUP`'s, or those given to a child by `SPAWN`).
+* **`SEEK` fails**, with `E_INVAL`: a stream goes only from its start to its end.
+
+A *compressed file* on a disk is something else. The system unpacks it for every program that opens it, `SEEK` works,
+and it needs neither this call nor `O_COMPRESS`. `CREATE` makes one, on a disk that can have them, if it's given `O_COMPRESS`
+or `DM_COMPRESS`. `FSTAT` shows one by `QT_COMPRESS` ($20) in the type, and `DM_COMPRESS` ($20) in the mode's high byte. This call leaves
+such a file as it is, and with X = 0 it returns `E_INVAL`.
+
+#### Errors
+
+| Code | Name | Cause |
+|---|---|---|
+| $25 | `E_BADF` | A isn't an open descriptor, or isn't open for what X asks |
+| $02 | `E_INVAL` | X is more than 3; or it's 0, for a compressed file on a disk |
+| $23 | `E_ISDIR` | A is a directory |
+| $06 | `E_NOMEM` | No shared RAM bank is free: each stream has one while it's in use |
+
+Writing the stream's start or its end can also fail with any of `WRITE`'s errors. Later, a `READ` of something that isn't
+a stream returns `E_INVAL`, and of one that is damaged or cut short, `E_IO` ($2A).
+
+#### From the languages
+
+| Language | Form |
+|---|---|
+| HyForth (`lib hydra`) | `sys-compress` ( *fd what* -- *ior* ) |
+| hylang | `(sys-compress fd what)` |
+| HyBASIC | `SYS "COMPRESS"` |
+
+#### See also
+
+`OPEN`, `READ`, `WRITE`, `FD_WAIT`; the command `compress` (Chapter 2).
+
+#### Example
+
+From hylang: a file opened to write, its writes compressed, then read as it is and unpacked. 1 and 0 are the modes for
+writing and reading, 2 is `Z_WRITES`, and 32 is `O_COMPRESS`:
+
+<!-- session
+echo >/ram/t
+hylang
+-->
+
+```session
+hylang> (set {fd} (sys-open "/ram/t" 1))
+=> NIL
+hylang> (sys-compress fd 2)
+=> NIL
+hylang> (sys-write fd "tick tock tick tock tick tock")
+=> 29
+hylang> (sys-compress fd 0)
+=> NIL
+hylang> (sys-close fd)
+=> NIL
+hylang> (set {fd} (sys-open "/ram/t" 32))
+=> NIL
+hylang> (sys-read fd 100)
+=> "tick tock tick tock tick tock"
 hylang> (sys-read fd 100)
 => ""
 hylang> (sys-close fd)

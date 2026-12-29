@@ -2964,7 +2964,7 @@ The commands `df`, `fsck` and `label`; Chapter 16.
 rom 4 MB 8192 blocks
 hydrafs label=ROM
 partition at block 1440
-free 8 KB of 751 KB
+free 1 KB of 703 KB
 /> cards .
 1
 ```

@@ -105,6 +105,8 @@ smooth out its power (3.4).
 
 **Comment.** Text in a program for people to read, which the computer skips.
 
+**Compressed file.** A file kept in fewer bytes, which HydraOS unpacks as a program reads it (16.8).
+
 **Console.** The keyboard and screen you use the Hydra through: the serial terminal (Chapter 15), or the Vera X's
 screen and keyboard, which are a second console with a shell of its own (18.2).
 

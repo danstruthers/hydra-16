@@ -49,7 +49,7 @@ The disks' tools (`df`, `mkfs`, `fsck`, `label`) are in [storage](04-drivers/sto
 
 | Tool | What it does |
 | :--- | :----------- |
-| `ls [-ld] [name ...]` | A directory's entries, a line each (a `/` after a directory's); a file's own name.  `-l`: the mode, the device letter and instance, the length, the time, the name: `--rw-rw-rw- fr       13 2000-01-01 00:00 a`.  `-d`: a directory itself, not its entries.  None: the current directory |
+| `ls [-ld] [name ...]` | A directory's entries, a line each (a `/` after a directory's); a file's own name.  `-l`: the mode, the device letter and instance, the length, the time, the name: `--rw-rw-rw- fr       13 2000-01-01 00:00 a` (`-z...`: compressed).  `-d`: a directory itself, not its entries.  None: the current directory |
 | `cat [file ...]` | Each file to fd 1 (none: fd 0) |
 | `cp [-r] from to`, `cp [-r] from ... dir` | Each file copied to a file made (one there already is emptied first), or into a directory by its own name.  `-r`: a directory's whole tree.  A file isn't copied onto itself, nor a directory into itself |
 | `mv from to`, `mv from ... dir` | Moved, or renamed: in its own directory a rename (a file there by the new name goes first); to another, a file is copied then removed, and a directory can't be moved |
@@ -60,6 +60,7 @@ The disks' tools (`df`, `mkfs`, `fsck`, `label`) are in [storage](04-drivers/sto
 | `du [-a] [name ...]` | The kilobytes each tree takes (its files' lengths rounded up to whole KB), a line a directory, the deepest first; `-a`: a line a file too |
 | `pwd` | The current directory |
 | `cmp file1 file2` | Compared byte by byte: the first that differs said (`file1 file2 differ: byte 5`), or nothing, and the status |
+| `compress [-d] name ...`, `compress [-d] <in >out` | Each file compressed in place, by way of `compress.tmp` beside it, and used as before; a directory: all in it, and marked, so what's made there later is.  `-d`: undone.  With no names, fd 0 packed to fd 1 as a compressed stream (`-d`: unpacked, to its end mark), as `hydra-os/pc/compress.js` does on the PC ([COMPRESS.md](design/plans/COMPRESS.md)) |
 | `diff [-bqr] file1 file2` | What's different, line by line, as Unix's `diff` says it (`2c2`, `<`, `>`): the changes that make file2 of file1.  `-b`: runs of blanks alike; `-q`: only that they differ; `-r`: two directories, their trees.  Status `differ` if they do.  At most 16,384 lines a file from the first difference on |
 | `walk [-df] [name ...]` | Every path in a directory's tree, a line each: `walk /pc \| grep '\.fs$'` finds files.  `-d`: directories only; `-f`: only the rest |
 | `tar c\|x\|t[v][f file] [name ...]` | Many files as one, a PC's ustar format: made, taken out into the current directory, or listed (`v`: each name said).  It reads GNU's and pax's long names; not compressed ones.  Without `f`, fd 0 and 1 |
@@ -209,7 +210,7 @@ PC=0830 A=30 X=FF Y=88 S=FD P=nv--dizc W=1 U=0 RAM=00 ROM=00
 db> l /pc/hi.lbl
 8 symbols
 db> l /lib/as/hydra.inc
-119 symbols
+120 symbols
 db> b main+14
 db> c
 breakpoint 1

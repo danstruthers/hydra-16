@@ -144,15 +144,19 @@ node base/tools/hydrafs.js COMMAND IMAGE [ARGS]
 | `mkfs IMAGE MB [LABEL] [-q] [-p FATMB]` | Make a new, empty image of MB megabytes. `-q` makes it as the Hydra's quick format does. `-p` puts it in a partition, after a FAT partition of FATMB megabytes |
 | `info IMAGE` | The card's label, size and free space |
 | `ls IMAGE [-l] [PATH]` | List a directory (`-l`: with the dates) |
-| `put IMAGE FILE PATH` | Copy a file from the PC onto the card |
+| `put IMAGE [-z] FILE PATH` | Copy a file from the PC onto the card. `-z`: as a compressed file |
 | `get IMAGE PATH FILE` | Copy a file from the card to the PC |
 | `mkdir IMAGE PATH` | Make a directory |
 | `rm IMAGE PATH` | Remove a file, or an empty directory |
-| `import IMAGE FOLDER [PATH]` | Copy a whole folder from the PC onto the card |
+| `import IMAGE [-z] FOLDER [PATH]` | Copy a whole folder from the PC onto the card. `-z`: as compressed files |
+| `compress IMAGE [-d] PATH` | Compress a file on the card, or a whole directory. `-d` makes it plain again |
 | `check IMAGE` | Check the card for lost or doubly used space |
 
 Paths on the card start at its root: `/games/star.fs` is `/sd/0/games/star.fs` on the Hydra. In Git Bash, leave out
 the first `/`.
+
+A **compressed file** takes less room on the card, and the Hydra uses it like any other (section 16.8). `check` looks inside
+each one too, which the Hydra's own `fsck` doesn't.
 
 **sdwrite.js** writes an image onto a real SD card in your PC's card reader (section 2.6):
 
@@ -202,6 +206,16 @@ the log on or off. <kbd>CTRL</kbd>-<kbd>A</kbd> <kbd>S</kbd> shows `/pc`'s count
 that came damaged, and the replies that had to be sent again. A bad line shows up here. With `--9p`, it shows 9P's
 counts too. <kbd>CTRL</kbd>-<kbd>A</kbd> <kbd>CTRL</kbd>-<kbd>A</kbd> sends a <kbd>CTRL</kbd>-<kbd>A</kbd>. The PC
 tool needs the `serialport` package, so run `npm install` in `hydra-os/pc` once.
+
+**compress.js** does on the PC what the Hydra's `compress` does (Chapter 13), so either one can unpack what the other
+made:
+
+```text
+node hydra-os/pc/compress.js [-d] [IN [OUT]]
+```
+
+It compresses the file IN and writes OUT. With `-d`, it unpacks. Without the names, it uses its standard input and output.
+In PowerShell, always give both names, because `>` there can change the bytes.
 
 **hydra9p.js** lets you use the Hydra's files from the PC without Linux (section 11.10). It goes through the PC tool's
 `--9p` port or the emulator's, and does one command each time it runs. It needs nothing but Node.js:
