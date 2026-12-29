@@ -43,7 +43,7 @@ The best reports notice which steps print nothing, and say how they know the ste
 explain what keeps one task out of another's RAM, and what doesn't.
 
 **Notes.** The reading is sections 9.2, 9.3 and 19.8, and Appendix F. `xd` has no offset. So a student who wants
-one address reads the whole of `mem` into a file and looks there, or uses `db` (Chapter 32). Expect the second
+one address reads the whole of `mem` into a file and looks there, or uses `db` (Chapter 33). Expect the second
 half of the question to divide the class. It's the most important thing this session teaches.
 
 **The answer.** For example:
@@ -205,10 +205,10 @@ that disagree about what a name means.
 ## Session 5: a filter, by the system calls alone
 
 **The task.** Write a filter in assembly. A filter is a program that reads its standard input, changes it, and
-writes its standard output. Use the system calls directly (section 30.13), not the SDK's `toollib` that the sample
+writes its standard output. Use the system calls directly (section 31.13), not the SDK's `toollib` that the sample
 `upper` uses.
 
-**Notes.** `show.s` (section 30.14) is nearly there. It reads a file in pieces of 256 bytes. A filter reads fd 0
+**Notes.** `show.s` (section 31.14) is nearly there. It reads a file in pieces of 256 bytes. A filter reads fd 0
 instead of a file it opened. Watch for the piece of exactly 256 bytes. Its count's low byte is 0, and a loop that
 counts with Y must allow for that.
 
@@ -289,13 +289,13 @@ The top band also says what happens on an error. Here the program ends with code
 
 ## Session 6: seeing inside
 
-**The task.** Do Lab 26, and the bug hunt of section 32.8. Then explain how `db` stops, steps and changes another
+**The task.** Do Lab 26, and the bug hunt of section 33.8. Then explain how `db` stops, steps and changes another
 program, using only files.
 
-**Notes.** Lab 26's answers are in Topic 14. The bug hunt's answer is in section 32.8 itself, so mark the method.
+**Notes.** Lab 26's answers are in Topic 14. The bug hunt's answer is in section 33.8 itself, so mark the method.
 Look at where the student looked, and why.
 
-**The answer.** Section 32.11 has it. `db` writes `stop`, `start`, `step`, `next`, `break` and `nobreak` to the
+**The answer.** Section 33.11 has it. `db` writes `stop`, `start`, `step`, `next`, `break` and `nobreak` to the
 task's `/proc/N/ctl`, and reads and writes its memory through `/proc/N/mem`. A task being debugged stops at a `BRK`
 instead of ending, which is how breakpoints work. So `db` has no special powers, and any program could do what it
 does. A good report notices what that means for safety, after session 2. The same files would let any program
@@ -314,7 +314,7 @@ call for call. The calls are in Appendix K:
 - `SPAWN` and `WAIT` for the workers.
 
 The hardest part is telling each worker the segment's and the lock's numbers. The simplest way is as arguments, as
-`race.c` does. Section 30.15 shows how to reach a RAM bank at $8000.
+`race.c` does. Section 31.15 shows how to reach a RAM bank at $8000.
 
 **The answer.** There's no single listing to compare with, so mark it against `race.c`. A working answer has:
 

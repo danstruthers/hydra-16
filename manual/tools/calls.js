@@ -30,7 +30,7 @@ const WHAT = {
   PREEMPT_OFF: 'Keep the processor: no other task runs until `PREEMPT_ON`. Use it only for a moment.',
   PREEMPT_ON: 'Let the other tasks run again, after `PREEMPT_OFF`.',
   TASKINFO: 'What the kernel knows about a task: its state, parent, time used, name (as `ps` shows).',
-  NOTIFY: 'Set this task\'s note handler (section 30.16), or take it away.',
+  NOTIFY: 'Set this task\'s note handler (section 31.16), or take it away.',
   NOTE: 'Send a note to a task, or to a note group.',
   MODINFO: 'An entry of the paged ROM\'s module directory. It gives a module\'s banks, its type, its name, and its page in its first bank. A small module may share its bank with others, and its page says where its header is.',
   ENV_GET: 'Read an environment variable, of this task or another.',

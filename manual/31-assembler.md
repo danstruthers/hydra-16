@@ -1,4 +1,4 @@
-# Chapter 30. The Assembler
+# Chapter 31. The Assembler
 
 An **assembler** turns assembly language into machine code. The Hydra's is called `as`. It reads a **source file**,
 which is a text file of instructions, usually with a name ending in `.s`. It writes a **program**, a file that the
@@ -7,7 +7,7 @@ people use for 6502 programs on PCs. So programs, and books about ca65, work on 
 
 > **IN THIS CHAPTER:** You'll write, assemble and run programs in assembly language, learn the whole of `as`'s
 > language, use HydraOS's system calls, and put machine code inside HyBASIC and HyForth programs. **You need:**
-> Chapter 29, and the screen editor (section 8.6).
+> Chapter 30, and the screen editor (section 8.6).
 
 ```text
 as [-bl] file.s|- [out|-]
@@ -15,12 +15,12 @@ as [-bl] file.s|- [out|-]
 
 | Option | What it does |
 |---|---|
-| `-l` | Write a **labels file** too, *out*`.lbl`, for the debugger and the disassembler (section 30.17) |
-| `-b` | Write only the bytes, without a program's header (section 30.17) |
+| `-l` | Write a **labels file** too, *out*`.lbl`, for the debugger and the disassembler (section 31.17) |
+| `-b` | Write only the bytes, without a program's header (section 31.17) |
 | *out* | The program's name. Without it, the name is *file.s* without its `.s` |
-| `-` | In place of *file.s*, read the source from standard input: a pipe or a `<` file. In place of *out*, write the program to standard output (section 30.17) |
+| `-` | In place of *file.s*, read the source from standard input: a pipe or a `<` file. In place of *out*, write the program to standard output (section 31.17) |
 
-## 30.1 Your first program
+## 31.1 Your first program
 
 Here's a whole program in assembly language. It's about twenty instructions, and it prints a triangle of stars. Go
 to `/ram` with `cd /ram`, start `edit stars.s`, and type it in. The columns don't have to line up as neatly as these
@@ -93,24 +93,24 @@ directory. Now look at the source a piece at a time:
 * `HYX2_PROGRAM "stars", main` makes the program's **header**. It says the program's name is `stars`, and that it
   starts at `main`.
 * `ROWS = 5` makes a **constant**. From then on, `ROWS` means 5.
-* `.zeropage` and `.code` say which **segment** the lines after them go into (section 30.8). The variables go on the
+* `.zeropage` and `.code` say which **segment** the lines after them go into (section 31.8). The variables go on the
   zero page, and the instructions go in the code. `row` and `count` are the variables, and `.res 1` **reserves** a
   byte for each.
-* `main:`, `line:` and `@row:` are **labels**, which are names for places in the program (section 30.5).
+* `main:`, `line:` and `@row:` are **labels**, which are names for places in the program (section 31.5).
 * `main` puts 1 in `row`, then goes round a loop. It calls the subroutine `line` with the row's number in A, and adds
   1 to `row`. `bne @row` sends it round again until `row` is `ROWS + 1`.
 * `line` prints A stars. `jsr PUTC` is a **system call**, which asks HydraOS to do something. Here it prints the
-  character in A (section 30.13). A system call may change A, X and Y, so `line` keeps its count in `count`, not in
+  character in A (section 31.13). A system call may change A, X and Y, so `line` keeps its count in `count`, not in
   X. `dec count` takes 1 from the count and sets Z when it reaches 0. Until then, `bne @star` goes round again.
 * `LF` is the code of a new line, 10.
 * A program ends when its `main` returns, at the last `rts`.
 
-If you make a mistake, `as` tells you where (section 30.18). Fix it in `edit`, and assemble again.
+If you make a mistake, `as` tells you where (section 31.18). Fix it in `edit`, and assemble again.
 
 > **TRY THIS:** Change `ROWS` to 10, assemble again, and run it. Then change the `'*'` to another character. Can
 > you make the triangle point the other way, with the longest row first? Hint: start `row` at `ROWS`, and count down.
 
-## 30.2 A bigger program: hi.s
+## 31.2 A bigger program: hi.s
 
 The SD card has some sample programs, with their sources, in `/sd/0/sample/as`. Copy `hi.s` into `/ram`, assemble
 it, and run it:
@@ -131,7 +131,7 @@ I'm task 3, in /ram, in window 0.
 Given names, `hi` greets each one. Given none, it greets you. Then it says which task it's running in, and its
 current directory. `./hi` runs the `hi` in this directory. Plain `hi` would look for it in `/bin` too.
 
-## 30.3 Inside hi.s
+## 31.3 Inside hi.s
 
 Here is `hi.s`. It's longer than `stars.s`, and it uses more of what `as` can do. Don't worry if parts of it look
 strange. The rest of this chapter explains every one.
@@ -227,9 +227,9 @@ s_end:      .byte       ".", LF, 0
 
 Here's what's new:
 
-* `LDR`, `MOVR`, `PRINT`, `CALL` and `CHECK` are **macros**, from `macros.inc` (section 30.11). A macro is a name
+* `LDR`, `MOVR`, `PRINT`, `CALL` and `CHECK` are **macros**, from `macros.inc` (section 31.11). A macro is a name
   for several instructions. `PRINT "Hello, "` stands for the instructions that print that string.
-* `.bss` and `.rodata` are two more segments (section 30.8). The BSS holds the buffers `cwd` and `window`, and the
+* `.bss` and `.rodata` are two more segments (section 31.8). The BSS holds the buffers `cwd` and `window`, and the
   read-only data holds the strings.
 * A label alone on a line, `:`, has no name. `:+` means the next one, and `:--` the one two back.
 * A program starts with its arguments in r0. `main` walks along them, greeting each.
@@ -238,7 +238,7 @@ Here's what's new:
   variable called `window`, and it uses the system call `ENV_GET` to look for it. In the run above there was none,
   so `CHECK @end` skipped the last two `PRINT`s.
 
-## 30.4 What's on a line
+## 31.4 What's on a line
 
 Each line of a source can have any of these, in this order:
 
@@ -251,11 +251,11 @@ Spaces and tabs separate the parts. How many you use doesn't matter, so line you
 write instruction names and directives in capitals or small letters (`LDA`, `lda`). Names are different: `Count` and
 `count` are two different names. A line can be 255 characters long.
 
-Instructions are written as in section 29.6: `lda #$41`, `sta $22,x`, `lda (r0),y`, `jmp ($1234,x)`, `asl a`. When
+Instructions are written as in section 30.6: `lda #$41`, `sta $22,x`, `lda (r0),y`, `jmp ($1234,x)`, `asl a`. When
 an address is under $100, `as` uses the shorter zero page form. To force the 3-byte form, write `a:` before the
 address, as in `lda a:$12`. To insist on the zero page form, write `z:`.
 
-## 30.5 Labels
+## 31.5 Labels
 
 A label names the place it's at. There are three kinds:
 
@@ -278,7 +278,7 @@ labels are for little hops of a line or two:
 A name is made of letters, digits and `_`, and a cheap local has an `@` in front. A name starts with a letter or
 `_`, and can be up to 32 characters long.
 
-## 30.6 Numbers and expressions
+## 31.6 Numbers and expressions
 
 You can write numbers in four ways:
 
@@ -329,7 +329,7 @@ the signs.
 | `.blank(x)` | 1 if nothing's in the brackets (for macros) |
 | `.match(a, b)` | 1 if *a* and *b* are the same kinds of thing (for macros) |
 
-## 30.7 Constants
+## 31.7 Constants
 
 `name = expression` makes a **constant**, which is a name for a number. `name := expression` does the same.
 Constants make programs easier to read and to change:
@@ -343,7 +343,7 @@ MIDDLE      = SCREEN_W / 2
 A constant isn't stored in the program. Instead, `as` puts its value wherever its name is used. `hydra.inc` is mostly
 constants. For example, `PUTC = $F950` is the address of the `PUTC` system call.
 
-## 30.8 Segments: where everything goes
+## 31.8 Segments: where everything goes
 
 A program has several parts, called **segments**. `as` keeps the lines of each segment together, wherever they are
 in the source. When it writes the program, it puts the segments in this order:
@@ -374,7 +374,7 @@ Some programs want to know where their parts went. For them, `as` also defines t
 
 A program can be 30K at most, from $0800 to $7FFF, with its BSS included. It has 94 bytes of zero page ($22 to $7F).
 
-## 30.9 Data
+## 31.9 Data
 
 | Directive | What it puts in the program |
 |---|---|
@@ -397,7 +397,7 @@ buffer:     .res 256                ; 256 bytes, cleared as it starts
 A string in HydraOS ends with a 0 byte, and that's how `PUTS` knows where it stops. A string can't have a `"` in it.
 Use its code, `34`, in a `.byte` instead.
 
-## 30.10 Including files
+## 31.10 Including files
 
 `.include "file"` reads another source file in, as if its lines were in this one. `as` looks for the file first as
 it's named, then in the directory of the file that includes it, and then in `/lib/as`. That directory has the files
@@ -408,8 +408,8 @@ of the **SDK**, the software development kit, which are the files for writing pr
 | `hydra.inc` | Every system call's address, every error code, and HydraOS's constants (Appendix K) |
 | `hyx2.inc` | The header macros: `HYX2_PROGRAM` for a program, `HYX2_DRIVER` for a driver, and `HYX2_LIBRARY` |
 | `macros.inc` | `LDR`, `MOVR`, `PRINT`, `CALL` and `CHECK`, and the codes `CR`, `LF` and `TAB` |
-| `toollib.inc`, `toollib.s` | The tools' library, for options, files and output (section 30.16) |
-| `numbers.inc`, `numlib.s` | The numbers and math libraries (section 30.16) |
+| `toollib.inc`, `toollib.s` | The tools' library, for options, files and output (section 31.16) |
+| `numbers.inc`, `numlib.s` | The numbers and math libraries (section 31.16) |
 | `asmlib.inc` | The assembler library itself, for programs that assemble or disassemble |
 | `idmllib.inc`, `idmllib.s` | The libraries that read a page of the grid and lay it out in rows |
 | `srvlib.inc`, `srvlib.s` | For writing a **server**, which is a driver with files of its own |
@@ -418,7 +418,7 @@ of the **SDK**, the software development kit, which are the files for writing pr
 Include an SDK library's `.inc` file at the top of a program's source, and its `.s` file at the **end**. That way
 the library's code goes after the program's own.
 
-## 30.11 Macros
+## 31.11 Macros
 
 A **macro** is a piece of source with a name. Using the name puts the piece in, as if you'd typed it. Macros can
 have **parameters**. These are names that are replaced by what you write after the macro's name when you use it.
@@ -464,7 +464,7 @@ Hooooo!!!
 ```
 
 `.macro NAME param, ...` starts a macro, with up to 9 parameters, and `.endmacro` ends it. `.exitmacro` leaves it
-early, inside an `.if` (section 30.12). An unnamed label inside a macro is fine, as here. But a normal label would be
+early, inside an `.if` (section 31.12). An unnamed label inside a macro is fine, as here. But a normal label would be
 defined twice if you used the macro twice.
 
 The SDK's macros, in `macros.inc`, make the commonest jobs shorter:
@@ -480,7 +480,7 @@ The SDK's macros, in `macros.inc`, make the commonest jobs shorter:
 
 `LDR`, `MOVR` and `PRINT` change A. `PRINT` changes Y and r0 too.
 
-## 30.12 Conditions and checks
+## 31.12 Conditions and checks
 
 **Conditional assembly** assembles some lines only if something is so:
 
@@ -517,7 +517,7 @@ Some of ca65's directives don't matter on the Hydra. `as` takes them and ignores
 assemble. They include `.setcpu`, `.import`, `.export`, `.global`, `.macpack`, `.feature`, `.list`, `.case` and
 `.smart`.
 
-## 30.13 System calls
+## 31.13 System calls
 
 A **system call** asks HydraOS to do something, such as print, open a file, start a program, or wait. Each call has
 an address in HydraOS's **jump table**, from $F800 up, and a program calls it with `jsr`. The rules are the same for
@@ -557,7 +557,7 @@ Every program has three fds open as it starts:
 **Ending.** When `main` returns with `rts`, the program ends with exit code 0, which means success. To end with
 another code and a message, put them in A and r0, and `jmp EXITS`. rc's `$status` shows the message (section 10.9).
 
-## 30.14 Reading a file
+## 31.14 Reading a file
 
 `show.s` is a little `cat`, which prints the file it's given. It opens the file, then reads 256 bytes at a time and
 writes them to fd 1. It stops when a read gives 0 bytes, which means the end. If any call fails, it prints the
@@ -641,10 +641,10 @@ usage: show file
 ```
 
 Look at the start of `@fail`. `LDR` uses A, so the error code in A would be lost. `pha` keeps the code on the stack,
-and `pla` brings it back for `ERRSTR`. Mistakes like this are easy to make, and the debugger (Chapter 32) is how you
+and `pla` brings it back for `ERRSTR`. Mistakes like this are easy to make, and the debugger (Chapter 33) is how you
 find them.
 
-## 30.15 More memory: RAM banks
+## 31.15 More memory: RAM banks
 
 A program's 30K isn't much. But each task also has its own **RAM banks** of 8K each. There are 16 for each RAM module
 on the memory cards, so 48 on the book's Hydra, which has one card. A program asks HydraOS for banks with
@@ -704,7 +704,7 @@ Only one bank is at $8000 at a time. To use another, write its number to $00. Th
 the task has. For more memory in the program's own 32K, `BREAK` moves the program's **break**, the end of its memory
 after its BSS, further up.
 
-## 30.16 The SDK's libraries
+## 31.16 The SDK's libraries
 
 The SDK has libraries that save you writing everything yourself. Each one has a sample on the SD card.
 
@@ -769,14 +769,14 @@ rc
 2 lines in 1.1 seconds
 ```
 
-## 30.17 as's options and the labels file
+## 31.17 as's options and the labels file
 
 **The program's name.** `as stars.s` makes `stars`. `as stars.s /bin/stars` puts it straight in `/bin`, so the
 shell finds it as plain `stars`, from any directory. In fact it goes in `/ram/bin`, where new files in `/bin` go
 (section 11.7). If a source's name doesn't end with `.s`, you have to give the output's name.
 
 **Pipes.** A `-` in place of the source makes `as` read it from standard input, so `as` can take the end of a pipe.
-For example, `dis stars | as - stars2` makes `stars2` from the disassembly of `stars` (Chapter 31), with no source
+For example, `dis stars | as - stars2` makes `stars2` from the disassembly of `stars` (Chapter 32), with no source
 file in between. When the source is `-`, the program goes to standard output unless you name it. A `-` in place of
 *out* sends it there anyway: `as stars.s - > stars`. `-l` needs a named output, because the labels file takes its
 name from it.
@@ -830,7 +830,7 @@ cd /ram
 
 The five bytes are `asl a` ($0A), `bcc` ($90) and its distance (1, to skip one byte), `inx` ($E8) and `rts` ($60).
 
-## 30.18 When as finds a mistake
+## 31.18 When as finds a mistake
 
 `as` gives each mistake as *file*`:`*line*`:` *what*, and makes no program:
 
@@ -874,7 +874,7 @@ cd /ram
 as: bad.s:8: not a byte
 ```
 
-Line 8 is `lda #300`, and a byte only goes up to 255. `as` reads a source three times (section 30.19), and it stops
+Line 8 is `lda #300`, and a byte only goes up to 255. `as` reads a source three times (section 31.19), and it stops
 after the first reading that finds a mistake. So one mistake can hide another until it's fixed. These are the
 messages you'll see most:
 
@@ -894,10 +894,10 @@ messages you'll see most:
 | `data in BSS or the zero page` | Only `.res` can go in those segments |
 | `too big: past $8000` | The program, with its BSS, is bigger than 30K |
 | `the zero page's $5E bytes overrun` | There are more zero page variables than fit in $22 to $7F |
-| `a segment's size changed between passes` | A size depends on a name defined later (section 30.19) |
+| `a segment's size changed between passes` | A size depends on a name defined later (section 31.19) |
 | `an assertion failed` | An `.assert` with no message of its own failed. `HYX2_PROGRAM`'s has one: `A module's name is 11 characters at most` |
 
-## 30.19 How as works
+## 31.19 How as works
 
 `as` reads the source three times. Each reading is called a **pass**:
 
@@ -924,10 +924,10 @@ It has some limits:
 * 30 errors, after which it stops.
 
 `as` itself is a small program. The real assembler is the **asm library**, a module in the ROM. HyBASIC uses the same
-library for its `ASM` blocks (section 30.20). The disassembler and the debugger use its other half to show
+library for its `ASM` blocks (section 31.20). The disassembler and the debugger use its other half to show
 instructions. So all of them write instructions in exactly the same way.
 
-## 30.20 Assembly language in HyBASIC
+## 31.20 Assembly language in HyBASIC
 
 A HyBASIC program can have assembly language inside it. Put the lines between `ASM` and `END ASM`, each alone on its
 line. HyBASIC gives them to the assembler when the program runs. Then `CALL ASM label` calls the code at one of their
@@ -979,11 +979,11 @@ twice 21 is 42
 
 `SYS address [, a [, x [, y]]]` calls machine code anywhere in memory, as `CALL ASM` does.
 
-## 30.21 Machine code from HyForth
+## 31.21 Machine code from HyForth
 
 HyForth's `sys` ( *addr a x y* -- *a x y p* ) calls machine code at *addr* with A, X and Y set. It gives back the
 registers and the flags after the code has run. `lib hydra` has it. The machine code can be anywhere. Here it's
-made with `c,` right in the dictionary, a byte at a time, and `disasm` (Chapter 31) shows it:
+made with `c,` right in the dictionary, a byte at a time, and `disasm` (Chapter 32) shows it:
 
 ```session
 /> lib hydra
@@ -1006,7 +1006,7 @@ The bytes are `lda #'H'`, `jsr PUTC`, `lda #'i'`, `jsr PUTC` and `rts`. After th
 (48), then Y, X and A. A was 105, the code of `i`, the last character the code loaded.
 
 You can read a file made with `as -b` into memory with HyForth's file words, and call it the same way. Here is the
-routine `raw.s` from section 30.17, which doubles A and carries into X, given 200:
+routine `raw.s` from section 31.17, which doubles A and carries into X, given 200:
 
 <!-- session
 cd /ram

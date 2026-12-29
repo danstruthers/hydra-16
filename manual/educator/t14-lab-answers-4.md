@@ -461,7 +461,7 @@ task 4 ended: code 0
 5. Make the same change in the source, and assemble it again. The fix in memory is gone as soon as the program
    ends.
 
-**Challenge.** The manual's section 32.8 is the answer. `LDR r0, msg` loads a register pair, and on the way it
+**Challenge.** The manual's section 33.8 is the answer. `LDR r0, msg` loads a register pair, and on the way it
 changes A. A held the error code that the next call needed. The fix is to save A on the stack round the `LDR`,
 with `pha` before and `pla` after. A student who finds that A changes across a line that "shouldn't" change it
 has found the bug.

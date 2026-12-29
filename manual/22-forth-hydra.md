@@ -47,7 +47,7 @@ forth coreext exception file tools shell hydra
 | `sound` | Sound (section 22.6) |
 | `bits` | `tbit`, `sbit`, `cbit`: testing, setting and clearing bits |
 | `random` | Random numbers: `rand`, `random`, `rseed` |
-| `disasm` | The disassembler: `disasm` (Chapter 31) |
+| `disasm` | The disassembler: `disasm` (Chapter 32) |
 | `gpio`, `i2c`, `spi`, `clock`, `disk`, `cons`, `proc`, `pc`, `video` | The devices, in Forth (sections 22.5 to 22.7) |
 
 `-lib` *name* hides a library's words again. Its code stays, for the words that use it. `require` *file* loads any
@@ -415,7 +415,7 @@ words in RAM banks of its own. So a word that changes the bank must be compiled 
 note group. `on-note` ( *xt* -- ) gives a word to handle the notes that come to HyForth.
 
 **Machine code.** `sys` ( *addr a x y* -- *a x y p* ) calls machine code at *addr*, with the processor's A, X and Y
-registers set. It gives back the registers, and the processor's flags, as they are afterwards (Chapter 30).
+registers set. It gives back the registers, and the processor's flags, as they are afterwards (Chapter 31).
 
 **Odds and ends.** `ctl` ( *c-addr1 u1 c-addr2 u2* -- ) writes the text *c-addr2 u2* to the file *c-addr1 u1*, as
 `echo` does. For example, `s" /dev/sd/0/ctl" s" sync" ctl`. `pause` ( -- ) lets the other tasks have a turn, and
