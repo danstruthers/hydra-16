@@ -1370,11 +1370,14 @@ function dq0FightPause(m) {
 // or walking, fails the test; 2026-11-20, the coordinator's, dq0letdens' played game): a line come to its prompt held
 // while the UI's busy (dq0Timer's busy) or the character's on a long task (fighting on, walking: the hub's pc_task,
 // pc_going), its first key sent as it's free; a soft question's answer (dq0Asks', put
-// before it) not held.  Installed after dq0Asks and dq0PlayLetters (the line as it's to be typed, its letters the game's)
+// before it) not held, nor a line at the shell's prompt (a game ended in a fight leaves its hub's pc_task as it was, and
+// its next game's line was never typed, 2026-12-29).  Installed after dq0Asks and dq0PlayLetters (the line as it's to be typed, its letters the game's)
 function dq0WhenFree(m) {
-  const a = m.acia, tick = a.tick, idleTo = a.idleTo;
-  let held = 0;
+  const a = m.acia, tick = a.tick, idleTo = a.idleTo, shown = a.shown;
+  let held = 0, last = '';
+  a.shown = (v, t) => { shown(v, t); last = (last + String.fromCharCode(v)).slice(-8); };
   const busy = () => {
+    if (/(\n|\x1b\[K)% $/.test(last)) return 0;     // (The shell's: no game runs)
     try {
       if (busyAt === null) busyAt = parseInt(/^al ([0-9A-F]+) ._busy$/m.exec(fs.readFileSync(path.join(OS, 'obj', 'games', 'dq0', 'dq0.lbl'), 'latin1'))[1], 16);
       const h = m.dq0 && m.dq0.bank(0), ui = h ? h[HO('hub', 'task')] : 0;

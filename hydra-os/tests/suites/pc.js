@@ -8,7 +8,7 @@ const hydrafs = require('../../../base/tools/hydrafs.js');
 const { createXmodemPeer } = require('../../sim/lib/xmpeer.js');
 const { gridOf } = require('../gridhost.js');               // (/grid's hosts, no network)
 const { bmxOf, read: readBmx, toolChecks } = require('../bmx.js');         // (surf's pictures, and the PC tool that makes them)
-const { hybaseChanges, hybaseRest } = require('../hybase.js');                 // (HyBase's databases on the PC)
+const { hybaseChanges, hybaseLinks, hybaseRest } = require('../hybase.js');                 // (HyBase's databases on the PC)
 const { VT } = require('../../../base/sim/lib/vt.js');
 const { typed, expected, inTurn, pcReport, ROM_BIN, SDCARD, clockOf, shellCard, hylangCard, CARD_DIR, imageCard } = require('../lib/common.js');
 const TESTS = path.join(__dirname, '..');   // (The tests' folder: their fixtures')
@@ -1973,6 +1973,11 @@ module.exports = {
       name: 'hybase-pc', what: 'pc/hybase.js, a HyBase database on the PC: 10,000 random changes and 500 questions against a plain list, sound after each hundred, and what isn\'t saved never in the file (tests/hybase.js)',
       init: 'init', cycles: 3e6, expect: ['POST ok'],
       check() { return hybaseChanges(); },
+    },
+    {
+      name: 'hybase-links', what: 'pc/hybase.js, links between tables: 10,000 random changes to four that link to each other, and 2,000 questions along their links, against a plain list whose links are the records themselves; what a removal takes with it or is refused for, renames, and each record\'s row ID its own for good (tests/hybase.js)',
+      init: 'init', cycles: 3e6, expect: ['POST ok'],
+      check() { return hybaseLinks(); },
     },
     {
       name: 'hybase-check', what: 'pc/hybase.js: each kind of damage found by its check, which never fails itself; its names, what it refuses, a full database, its command line (tests/hybase.js)',

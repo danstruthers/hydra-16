@@ -278,7 +278,8 @@ is searched where it lies.  Page numbers are 16 bits: 65,536 pages, 32 MB.
 | 12 | 2 | The file's pages |
 | 14 | 2 | Free |
 | 16 | 128 | The trees' root pages, 2 bytes each: tree 0 the design's, up to 63 for tables and indexes |
-| 144 | 364 | Free (0) |
+| 144 | 4 | The last row ID given ([section 18](#links)); 0: none, and the format is 1; else it's 2 |
+| 148 | 360 | Free (0) |
 | 508 | 4 | A checksum of the rest (CRC-32) |
 
 The roots are in the header, so a save doesn't rewrite the design to say where a table's root went.  A generation's header
@@ -466,7 +467,7 @@ budgets met.  **HyBase is useful from here**: databases made on the PC, read on 
 ones among them, were answered as the PC's tool answers them, on both boards.  With 5,000 records of 40 bytes: a value by its key on
 `ask` 11 ms (41 on a 1.8), by its name 15 (49), the table read through 9 s (26).  That last took 12.5 s at first: whole numbers up to
 65,535 are now made text here, not by the library, and a text's bytes go in a run, not one by one.  By an index each record is a page
-of its own: 550 of them, 4.8 s (20).  A value asked for as another program searches the whole table waits 125 ms at the worst (570).
+of its own: 550 of them, 4.8 s (20).  A value asked for as another program searches the whole table waits 65 ms at the worst (425), a turn being 8 pages at most.
 A question has 16 conditions at most.  Used: 10K of the module's 32K.
 
 **Step 4: writing.**  The map of pages in use.  Records made, changed, renamed, removed; tables, columns and indexes through `ctl`; pages split and
@@ -589,7 +590,7 @@ The user's answers (28 December 2026):
 ---
 
 <a id="links"></a>
-### **18. Links between tables** (agreed 29 December 2026, not built)
+### **18. Links between tables** (agreed 29 December 2026; step 1, the PC's tool, built the same day)
 
 Foreign keys as relative links: each reads as the path of the record it's to, with that record's key.
 
@@ -626,8 +627,10 @@ link marks student ../students cascade
   sets or takes away `cascade` alone, at once.
 * **Every record's link is looked at first**: with one to a record that isn't there, the command is refused (`E_NOENT`), and nothing changes.
 * **A link's column has an index**, made with it if there's none: it's how what links to a record is found.
-* **`ctl` reads with all its tables first**, then its indexes and links, so what it says still makes the same database, whichever way the links go
-  (a table can link to itself, and two to each other).
+* **`ctl` reads with its links last**, after every table and its indexes, so what it says still makes the same database, whichever way the links go
+  (a table can link to itself, and two to each other).  A link's own index has no line: the link makes it, and `drop` takes both away.
+* **A dump** (the PC's tool) has its records before its `link` lines, and in them a link is the key alone, so they can be put in in any order.  The
+  database made from it has row IDs of its own.
 
 #### **Reading and writing it**
 
@@ -642,7 +645,8 @@ link marks student ../students cascade
 | `students/#=17` | The folder of the record with that row ID, so `students/#=17:name` is its key now.  For a program that keeps a reference of its own through renames |
 | `ask`, given `../students/ada:grade` | The answer: it takes a link as it was read |
 
-* **The key in the path is escaped** as in any name (`../students/half%2Fday`), so it opens as it is.
+* **The key in the path is escaped** as in any name (`../students/half%2Fday`), and a backslash in it is `%5C`, so it opens as it is, whether it was
+  read alone or in a line of values.
 * **The kernel does the following.**  It takes the `..` out of a name before a driver sees it, so `/db/school/marks/../students/ada` is a name HyBase
   answers now.  In a transaction's folder the path stays in the transaction.
 * **A copy keeps its links**: `cp -r /db/school /sd/0/backup` gives folders of text files whose links are right in the copy too.
@@ -657,8 +661,8 @@ link marks student ../students cascade
 * **Writing over a record** (`>`, `cp`) keeps its row ID, as it's the same record.  Removed and made again, it's another one.
 * **Removing a record that's linked to:**
   * without `cascade`, refused: `E_NOTEMPTY`, what `rm` says of a folder with something in it;
-  * with it, the records that link to it are removed too, and those that link to them by a cascading link, all in one save.  If any of them has a link to it
-    that doesn't cascade, all of it is refused, and nothing is removed.  `log` has a line for each.
+  * with it, the records that link to it are removed too, and those that link to them by a cascading link, all in one save.  If a record that would stay
+    has a link to any of them, all of it is refused, and nothing is removed.  (So a record that links to itself can go, and a ring of them.)  `log` has a line for each.
 * **Dropping a table that's linked to** is refused either way.
 * **In a transaction** each change is checked as it's made, so what's linked to is made first.  Two records that link to each other are made with one link empty,
   which is then written.
@@ -684,11 +688,13 @@ at every record the others leave.
 
 * **A table that's linked to gets a column more, `#`**, the row ID: a number, 1 and up, with an index.  A column's name can't be `#`, so it's nobody's own.  It isn't shown
   with the others, nor written.  Its index has each ID and its record's key, which is what turns a link into a path.  Nothing new is needed in the trees.
-* **IDs aren't used again**: the design's record for `#` keeps the next one.
+* **IDs aren't used again**, in any table of the database: the header has the last one given (4 bytes, at 144), so giving one writes no page more.  (The plan
+  had it in the design's record for `#`.)
+* **A database that has given any is format 2**, so a driver from before refuses it.
 * **Only tables that are linked to have it.**  In every table, making a record would cost an index's writing (72 ms for some 90), for IDs that nobody asks for.
   `link` gives the records there theirs, a piece at a time, as an index is made.
-* **The design's records** (tree 0) get a fifth column: the target's name, and whether the link cascades.  The link's own values are numbers, the IDs.
-* **A database with no links is the same file**, byte for byte.  A driver from before would show IDs for links, and not keep them true; none has been released.
+* **The design's records** (tree 0) get a fifth column: `+` for a link that cascades or `-`, then the target's name.  The link's own values are numbers, the IDs.
+* **A database with no links is the same file**, byte for byte.
 
 #### **Costs** (estimates)
 
@@ -698,7 +704,7 @@ Removing one: a search for each column that links to its table.
 
 #### **The steps**
 
-1. **The PC's tool**: `link` and `cascade`, row IDs, both ways of writing a link, the checks, following, `check`; the 10,000 random changes again, with links.
+1. **The PC's tool** (built, 2026-12-29): `link` and `cascade`, row IDs, both ways of writing a link, the checks, following, `check`; the 10,000 random changes again, with links.
 2. **The driver**: declaring, reading, writing, keeping true.  The same random changes on both; the power-cut and full-disk tests again.
 3. **Following**, in values and in conditions; random questions as the PC's tool answers them.
 4. **The libraries, samples and documents**: `grades.bas` with two tables; the books' chapter, if it's written by then.

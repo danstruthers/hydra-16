@@ -40,7 +40,7 @@ const rules = [
   ['hydra-os/tests/idml/', ['word:t_idml', 'word:t_looks', 'word:t_layout']],
   ['hydra-os/tests/grid/', ['word:TC_SITE']],                   // (danlang's demo site's pages, for textsurf's)
   ['hydra-os/tests/bmx.js', ['word:bmxOf', 'word:toolChecks']],
-  ['hydra-os/tests/hybase.js', ['word:hybaseChanges', 'word:hybaseRest', 'word:hybase']],
+  ['hydra-os/tests/hybase.js', ['word:hybaseChanges', 'word:hybaseLinks', 'word:hybaseRest', 'word:hybase']],
   ['hydra-os/tests/numtest.js', ['word:numtest']],
   ['hydra-os/tests/gridhost.js', ['word:gridOf']],
   ['hydra-os/tests/evfuzz.js', ['word:evfuzz']],
@@ -111,7 +111,7 @@ const rules = [
   ['hydra-os/pc/hydra9p.js', ['word:p9Tool']],                 // (9P's client for Windows: its test's steps)
   ['hydra-os/pc/hysong.js', ['sound', 'word:hysong']],
   ['hydra-os/pc/png2bmx.js', ['word:toolChecks']],
-  ['hydra-os/pc/hybase.js', ['word:hybaseChanges', 'word:hybaseRest', 'word:hybase']],
+  ['hydra-os/pc/hybase.js', ['word:hybaseChanges', 'word:hybaseLinks', 'word:hybaseRest', 'word:hybase']],
   ['hydra-os/pc/gridhost.js', ['word:gridhostcheck', 'word:gridOf']],
   [/^hydra-os\/pc\/package.*\.json$/, ['none']],
   ['hydra-os/pc/', ['pc', 'word:pcHost', 'word:p9Host']],

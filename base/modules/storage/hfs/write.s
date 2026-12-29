@@ -1853,22 +1853,23 @@ HFS_CREATE_OLD:
 ; size, when the entry is at its end), so a crash between them leaves no half-made entry in it.
 HFS_CREATE_NEW:
             stz         HFS_GREW
-            lda         #HFS_SCAN_FREE
-            sta         HFS_SCAN
-            jsr         HFS_DIR_SCAN
-            bcc         @place
-            cmp         #E_NOENT
-            beq         :+
+            inc         HFS_IXCHG
+            jsr         HFS_FREE_AT                         ; (The name's scan came to it)
+            bcs         @end
+            jsr         HFS_FILE_BLOCK
+            bcc         @at
             jmp         @fail
-:
+
+@end:
             ldx         #3                                  ; None free: at its end
 :
             lda         HFS_ENT + HFS_E_SIZE,X
             sta         SD_POS,X
             dex
             bpl         :-
+            inc         HFS_GREW
             jsr         HFS_FILE_BLOCK
-            bcc         @at_end
+            bcc         @at
             cmp         #HFS_EOF
             beq         :+
             jmp         @fail
@@ -1878,31 +1879,12 @@ HFS_CREATE_NEW:
             jmp         @fail
 :
             jsr         HFS_FILE_BLOCK
-            bcc         @at_end
+            bcc         @at
             jmp         @fail
 
-@at_end:
-            ldx         #3                                  ; HFS_NLOC = the block, and the index in it
-:
-            lda         SD_LBA,X
-            sta         HFS_NLOC,X
-            dex
-            bpl         :-
-            lda         SD_POS + 1
-            and         #1
-            asl
-            asl
-            sta         HFS_NLOC + 4
-            lda         SD_POS
-            lsr
-            lsr
-            lsr
-            lsr
-            lsr
-            lsr
-            ora         HFS_NLOC + 4
-            sta         HFS_NLOC + 4
-            inc         HFS_GREW
+@at:
+            jsr         HFS_NLOC_AT                         ; HFS_NLOC = the block, and the index in it; and
+            jsr         HFS_IX_AT                           ;   HFS_IXI, the entry's number, for its index
 
 @place:
             ldy         #HFS_ENTRY_SIZE - 1                 ; The new entry: its name and mode, and a new qid
@@ -1973,6 +1955,10 @@ HFS_CREATE_NEW:
             jsr         HFS_TOUCH
             jsr         HFS_ENT_PUT
             bcs         @fail
+            lda         #<HFS_NEWE                          ; (The directory's index: the new name's hash)
+            ldy         #>HFS_NEWE
+            jsr         HFS_IX_NAME
+            jsr         HFS_IX_PUT
             ldy         #HFS_ENTRY_SIZE - 1                 ; And open the new one (a directory for reading)
 :
             lda         HFS_NEWE,Y
@@ -2012,9 +1998,13 @@ HFS_REMOVE_REQ:
 ; Remove what HFS_WALK found.  OUT: C = 0; or C = 1, .A = error
 HFS_REMOVE_AT:
             jsr         HFS_RO_DISK                         ; (Not on the ROM disk)
-            bcs         @done
+            bcc         :+
+            rts
+:
             lda         HFS_DEPTH
-            beq         @root                               ; (A disk's root)
+            bne         :+
+            jmp         @root                               ; (A disk's root)
+:
             ldx         #0
             jsr         HFS_SLOT_FIND
             bcc         @busy                               ; (Open)
@@ -2028,6 +2018,13 @@ HFS_REMOVE_AT:
             bne         @fail
 
 @remove:
+            inc         HFS_IXCHG
+            ldx         #4                                  ; (Its place, for its directory's index)
+:
+            lda         HFS_LOC,X
+            sta         HFS_NLOC,X
+            dex
+            bpl         :-
             ldy         #HFS_ENTRY_SIZE - 1
 :
             lda         HFS_ENT,Y
@@ -2040,8 +2037,25 @@ HFS_REMOVE_AT:
             bcs         @done
             jsr         HFS_FREE_OLD
             bcs         @done
+            lda         HFS_NEWE + HFS_E_MODE               ; (A directory's own index: gone with it)
+            bpl         :+
+            jsr         HFS_IX_LOOK
+            bcs         :+
+            lda         #$FF
+            sta         HFS_IXD,X
+:
             jsr         HFS_POP                             ; Its directory
             bcs         @done
+            jsr         HFS_IX_LOOK                         ; (In its index: a free entry)
+            lda         #<HFS_NEWE
+            ldy         #>HFS_NEWE
+            jsr         HFS_IX_NAME
+            jsr         HFS_IX_WHERE
+            bcs         :+
+            stz         HFS_IXH
+            stz         HFS_IXH + 1
+            jsr         HFS_IX_PUT
+:
             jsr         HFS_TOUCH
             jmp         HFS_ENT_PUT
 
@@ -2118,9 +2132,23 @@ HFS_WSTAT:
             bne         @name_ok
             lda         HFS_LEN
             cmp         #2
-            beq         @bad_name
+            bne         @name_ok
+            jmp         @bad_name
 
 @name_ok:
+            lda         HFS_FP                              ; (The old name's hash, and its place: its directory's
+            ldy         HFS_FP + 1                          ;   index)
+            jsr         HFS_IX_NAME
+            lda         HFS_IXH
+            sta         HFS_IXO
+            lda         HFS_IXH + 1
+            sta         HFS_IXO + 1
+            ldx         #4
+:
+            lda         HFS_LOC,X
+            sta         HFS_NLOC,X
+            dex
+            bpl         :-
             lda         HFS_FP                              ; Its name already?  Then only the mode
             sta         HFS_PTR
             lda         HFS_FP + 1
@@ -2136,7 +2164,8 @@ HFS_WSTAT:
             bne         :+
             lda         HFS_LOC + 4
             cmp         #HFS_SB_ROOT / HFS_ENTRY_SIZE
-            beq         @root
+            bne         :+
+            jmp         @root
 :
             ldx         HFS_FID                             ; Its directory: is the name there?
             lda         HFS_H_PIDX,X
@@ -2162,7 +2191,23 @@ HFS_WSTAT:
             bcc         @exists
             cmp         #E_NOENT
             bne         @fail
+            lda         HFS_IXO                             ; (Its entry's number, HFS_IXI: in the index)
+            sta         HFS_IXH
+            lda         HFS_IXO + 1
+            sta         HFS_IXH + 1
+            jsr         HFS_IX_WHERE
+            bcc         :+
+            lda         #$FF                                ; (It isn't there: nothing to change)
+            sta         HFS_IXS
+:
             jsr         HFS_FID_CHECK                       ; (HFS_FP and HFS_LOC: the file's again)
+            jsr         HFS_WSTAT_LEN                       ; (The length first: what can fail)
+            bcs         @done
+            inc         HFS_IXCHG
+            lda         #<(HFS_STAT + SR_NAME)              ; (In the index: the new name's hash)
+            ldy         #>(HFS_STAT + SR_NAME)
+            jsr         HFS_IX_NAME
+            jsr         HFS_IX_PUT
             ldy         #0                                  ; The new name, zero-padded
 
 @copy:
@@ -2175,7 +2220,7 @@ HFS_WSTAT:
 @pad:
             iny
             cpy         #HFS_NAME_MAX + 1
-            beq         HFS_WSTAT_MODE
+            beq         HFS_WSTAT_SET
             lda         #0
             sta         (HFS_FP),Y
             bra         @pad
@@ -2203,9 +2248,10 @@ HFS_WSTAT:
 ; append-only if it has DM_APPEND (a directory stays one); then the entry (a new qid version and stamp) is written
 HFS_WSTAT_MODE:
             jsr         HFS_WSTAT_LEN
-            bcc         :+
+            bcc         HFS_WSTAT_SET
             rts
-:
+
+HFS_WSTAT_SET:
             lda         HFS_STAT + SR_MODE
             and         HFS_STAT + SR_MODE + 1
             cmp         #$FF

@@ -2,16 +2,19 @@
 ; hfs - HydraFS, the storage driver's second bank (its first: storage.s): #f, and the HydraFS commands and lines of
 ; #d's ctl files.  The format is docs/design/plans/HYDRAFS.md's, the old OS's, unchanged (versions 1 and 2, partitions,
 ; sparse files), and so is the code, ported from os_rom/fs/hfs_*.s: hfs/srv.s (the requests, walking, reading),
+; hfs/names.s (looking through directories, and the names' index of a big one),
 ; hfs/write.s (the metadata buffer, the free map, growing and freeing, writing, create, remove, wstat),
-; hfs/packed.s (compressed files), hfs/sparse.s (holes), hfs/format.s (format, label, partitions), hfs/check.s (the check, and the ctl file's
-; lines).  Its state is here.  What it changed reaches the disk by the end of each request (HFS_FINISH).
+; hfs/packed.s (compressed files), hfs/sparse.s (holes), hfs/format.s (format, label, partitions: in the first bank, for
+; room), hfs/check.s (the check, and the ctl file's lines).  Its state is here.  What it changed reaches the disk by the end of each request (HFS_FINISH).
 ;
-; Its routines for storage.s (each through FAR2; dk = the disk, for those of a ctl file):
+; Its routines for storage.s (each through FAR2, but format.s's, which are in its bank; dk = the disk, for those of a ctl
+; file):
 ;   hfs_init        at the driver's start
 ;   hfs_serve       a request for #f (.A = R_*)
 ;   hfs_forget      disk dk is changing (started again, stopped): what's known of it forgotten, its open files
 ;                   let go of (their fids give E_BADF)
 ;   hfs_in_use      C = 1, .A = E_BUSY: a file on disk dk is open
+;   hfs_ix_free     the RAM banks its names' index has, given back (names.s)
 ;   hfs_ctl_lines   its lines in disk dk's ctl file (srv_text): its label, the space free, the last check's results
 ;   hfs_format, hfs_label, hfs_check            the ctl commands (their words in srv_argp: srvlib's)
 ;   hfs_format_ram  a RAM disk just started: a quick format, labelled RAM or SRAM
@@ -38,6 +41,9 @@ HFS_WC_HASENT       = 13        ;   1: its entry kept (a directory's) (1) ...
 HFS_WC_NAME         = 14        ;   its name (HFS_NAME_MAX) ...
 HFS_WC_ENT          = HFS_WC_NAME + HFS_NAME_MAX        ;   and its entry (HFS_ENTRY_SIZE)
 HFS_WC_SIZE         = HFS_WC_ENT + HFS_ENTRY_SIZE
+HFS_IX_SLOTS        = 4         ; The names' index (names.s): the directories that can have one ...
+HFS_IX_MIN          = 32        ;   the entries one has, at least, to get it ...
+HFS_IX_MAX          = 4096      ;   and those the index can have (a RAM bank: 2 bytes each)
 HFS_VERSION         = 2         ; The formats this reads: 2 (the one it writes, with a quick format) has a
 HFS_VERSION_FULL    = 1         ;   free map that's written as it's used (HFS_SB_MAPINIT); 1's is all written
 HFS_VERSION_PACKED  = 3         ;   ... and 3, which has compressed files (hfs/packed.s), or has had
@@ -212,6 +218,28 @@ HFS_N4:     .res        4                                   ; Clusters left to l
 HFS_D:      .res        4                                   ; A data cluster while its extent block is allocated
 HFS_T4:     .res        4                                   ; A qid or stamp taken; a temporary
 .assert     HFS_N4 = HFS_C + 4 .and HFS_D = HFS_C + 8 .and HFS_T4 = HFS_C + 12, error, "HFS_C, HFS_N4, HFS_D, HFS_T4: 4 bytes apart (HFS_SHR, HFS_PUT4)"
+; The names' index (names.s): each slot's
+HFS_IXB:    .res        HFS_IX_SLOTS                        ; Its RAM bank ($FF: none yet) ...
+HFS_IXD:    .res        HFS_IX_SLOTS                        ;   its directory's disk ($FF: no directory) ...
+HFS_IXL0:   .res        HFS_IX_SLOTS                        ;   and place (HFS_LOC's 5 bytes) ...
+HFS_IXL1:   .res        HFS_IX_SLOTS
+HFS_IXL2:   .res        HFS_IX_SLOTS
+HFS_IXL3:   .res        HFS_IX_SLOTS
+HFS_IXL4:   .res        HFS_IX_SLOTS
+HFS_IXNL:   .res        HFS_IX_SLOTS                        ;   its entries so far, from the first ...
+HFS_IXNH:   .res        HFS_IX_SLOTS
+HFS_IXFL:   .res        HFS_IX_SLOTS                        ;   the first of them that's free ($FFFF: none) ...
+HFS_IXFH:   .res        HFS_IX_SLOTS
+HFS_IXA:    .res        HFS_IX_SLOTS                        ;   and its age: the others used since
+HFS_IXS:    .res        1                                   ; The slot in hand ($FF: none) ...
+HFS_IXI:    .res        2                                   ;   an entry's number ...
+HFS_IXH:    .res        2                                   ;   a name's hash (0 0: a free entry) ...
+HFS_IXO:    .res        2                                   ;   a rename's: the old name's ...
+HFS_IXW:    .res        1                                   ;   the bank that was in the window ...
+HFS_IXE:    .res        1                                   ;   and a page's end
+HFS_IXCHG:  .res        1                                   ; <> 0: this request is changing a directory
+HFS_FREEP:  .res        4                                   ; The first free entry a scan saw ($FF last: none)
+HFS_LREC:   .res        2                                   ; A listing's: the record its read starts at
 HFS_LASTB:  .res        4                                   ; A file's last extent: the extent block it's in (0: the
 HFS_LASTO:  .res        2                                   ;   entry), and its offset there (0: the file has none)
 HFS_DLOC:   .res        5                                   ; Create: the directory's place (block, index) ...
@@ -310,6 +338,10 @@ HFS_H_EIDX: .res        HFS_MAX_OPEN                        ; Where its entry is
 HFS_H_EBLK: .res        HFS_MAX_OPEN * 4                    ;   and the block
 HFS_H_PIDX: .res        HFS_MAX_OPEN                        ; Where its directory's entry is (for a rename; the root:
 HFS_H_PBLK: .res        HFS_MAX_OPEN * 4                    ;   its own place)
+HFS_H_LRECL: .res       HFS_MAX_OPEN                        ; A directory being listed: the record its next read
+HFS_H_LRECH: .res       HFS_MAX_OPEN                        ;   should start at (0: not known), and the entry that is
+HFS_H_LENTL: .res       HFS_MAX_OPEN
+HFS_H_LENTH: .res       HFS_MAX_OPEN
 HFS_FILES:  .res        HFS_MAX_OPEN * HFS_ENTRY_SIZE
 HFS_ENT:    .res        HFS_ENTRY_SIZE                      ; The entry a walk is at
 HFS_STAT:   .res        SR_SIZE                             ; A stat record; a label; a line
@@ -339,6 +371,12 @@ hfs_init:
             sta         HFS_H_CARD,X
             dex
             bpl         :-
+            ldx         #HFS_IX_SLOTS - 1                   ; (No index yet, nor a bank for one)
+:
+            sta         HFS_IXB,X
+            sta         HFS_IXD,X
+            dex
+            bpl         :-
             lda         #>(HFS_CK_BUF_SIZE + 255)
             jsr         PAGES_ALLOC
             bcs         :+
@@ -351,6 +389,7 @@ hfs_init:
 
 .include "hfs/srv.s"
 .include "hfs/packed.s"
+.include "hfs/names.s"
 .include "hfs/write.s"
 .include "hfs/sparse.s"
 .include "hfs/format.s"

@@ -32,5 +32,6 @@ BLK_DISK        = 33                                        ; blk_keep's: 1-32, 
 .global     hyx2_far1, hyx2_far2
 
 ; ---- hfs.s's, for storage.s (FAR2)
-.global     hfs_init, hfs_serve, hfs_forget, hfs_in_use, hfs_ctl_lines, hfs_format, hfs_format_ram, hfs_label
-.global     hfs_check
+.global     hfs_init, hfs_serve, hfs_forget, hfs_in_use, hfs_ctl_lines
+.global     hfs_check, hfs_ix_free
+.global     hfs_format, hfs_format_ram, hfs_label           ; (hfs/format.s: in the first bank)

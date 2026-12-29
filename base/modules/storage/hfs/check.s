@@ -31,7 +31,7 @@ HFS_S_FIX:      .byte   "fix"
 ; "check" or "check fix" (the disk is SD_DEV; the text after the word goes in HFS_STAT).
 ; OUT: C = 0; or C = 1, .A = error (E_NAMETOOLONG: directories too deep to walk; E_NOTFS ...)
 hfs_check:
-            jsr         HFS_CTL_TEXT
+            FAR1        HFS_CTL_TEXT
             jsr         HFS_CHECK
             php                                             ; (The walk cache emptied: its records were in the
             pha                                             ;   buffer.  srv.s)

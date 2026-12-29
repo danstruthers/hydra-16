@@ -17,7 +17,7 @@ BOUNDS          = 512                                       ;   and all their va
 LAST_SIZE       = 2 * (KEY_MAX + 1)                         ; An index's cell: a value and a key
 IX_TICKS        = 12                                        ; An index is made so long at a time (60 ms)
 LOOKS           = 128                                       ; What a request may look at: so many records ...
-PAGE_LOOKS      = 8                                         ;   a page read from the file being so many (16 pages)
+PAGE_LOOKS      = 16                                        ;   a page read from the file being so many (8 pages)
 
 NONE            = $FF                                       ; (A fid, a database: none)
 PATH_SIZE       = PATH_MAX + 1
