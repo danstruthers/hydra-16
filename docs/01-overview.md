@@ -356,6 +356,7 @@ songs/
 | `/dev` | The devices: `cons`, `sndctl`, `vid`, `gpio`, `i2c` ... |
 | `/proc` | The tasks, a directory each |
 | `/env` | The environment variables, a file each |
+| `/db` | Databases, a folder each, once `hybase` has started them: [HyBase](04-drivers/hybase.md) |
 | `/pc` | A folder on your PC, with the PC tool (or the emulator's `--pc-dir`) |
 | `/grid` | Other computers' pages and files, with the PC tool (or the emulator's `--grid`): [the grid](10-grid.md) |
 

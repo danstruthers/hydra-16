@@ -380,12 +380,12 @@ task  state   parent     cpu group  name
    0  ready   -         17.9     0  kernel
    1  ready   -          0.2     1  forth
    2  event   -          0.2     2  forth
-  10  sleep   -          0.4    10  cons
+  10  sleep   -          0.3    10  cons
   11  event   -          0.0    11  cons
   12  idle    -          0.2    12  vid
   13  idle    -          0.0    13  snd
-  14  sleep   -          0.1    14  kdev
-  15  idle    -          1.5    15  storage
+  14  sleep   -          0.0    14  kdev
+  15  idle    -          1.6    15  storage
 ```
 
 You can see the kernel (task 0), two shells, and the six drivers in tasks 10 to 15 (A to F). Each shell is a `forth`.

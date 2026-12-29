@@ -622,8 +622,8 @@ Empty. `usage` for an option.
 ```session
 /> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    13020 KB    HYDRA-16
-x     rom    735 KB      14 KB       ROM
+0     sdhc   16380 KB    12988 KB    HYDRA-16
+x     rom    751 KB      8 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```

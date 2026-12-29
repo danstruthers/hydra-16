@@ -40,6 +40,7 @@ const rules = [
   ['hydra-os/tests/idml/', ['word:t_idml', 'word:t_looks', 'word:t_layout']],
   ['hydra-os/tests/grid/', ['word:TC_SITE']],                   // (danlang's demo site's pages, for textsurf's)
   ['hydra-os/tests/bmx.js', ['word:bmxOf', 'word:toolChecks']],
+  ['hydra-os/tests/hybase.js', ['word:hybaseChanges', 'word:hybaseRest', 'word:hybase']],
   ['hydra-os/tests/numtest.js', ['word:numtest']],
   ['hydra-os/tests/gridhost.js', ['word:gridOf']],
   ['hydra-os/tests/evfuzz.js', ['word:evfuzz']],
@@ -63,6 +64,7 @@ const rules = [
   ['hydra-os/modules/numbers/', ['numbers', 'basic', 'forth', 'hylang', 'c', 'layout']],
   ['hydra-os/modules/play/', ['sound', 'layout']],
   ['hydra-os/modules/sha/', ['word:sha', 'hylang', 'layout']],    // (SHA-256: hylang's seal)
+  ['hydra-os/modules/hybase/', ['word:hybase', 'layout']],
   ['hydra-os/modules/unpack/', ['layout']],                       // (The unpack library: packed banks, a game's overlays say)
   ['hydra-os/lib/diskctl.s', ['word:mkfs', 'word:fsck', 'layout']],         // (What programs share: the disk tools, mkfs, fsck and label ...)
   ['hydra-os/lib/regexp/', ['word:grep', 'word:sed', 'layout']],            // (... the regular expressions, grep's and sed's ...)
@@ -92,6 +94,8 @@ const rules = [
   ['hydra-os/sdk/', ['*']],
   // The SD card's files; the built images none: the build makes them from the sources, whose rules run the tests
   // (the tests' ROM is made from obj/, their card is bin/sdcard.img, as the build made them)
+  ['hydra-os/sdcard/bench/hybase.fs', ['word:BENCH_LINES', 'sdcard']],   // (HyBase's for a real card: their tests read the sources)
+  ['hydra-os/sdcard/bench/hycut.fs', ['word:HYCUT', 'sdcard']],
   ['hydra-os/sdcard/', ['sdcard']],
   ['hydra-os/bin/', ['none']],
   // The emulator and its tools: the PC tool's
@@ -107,6 +111,7 @@ const rules = [
   ['hydra-os/pc/hydra9p.js', ['word:p9Tool']],                 // (9P's client for Windows: its test's steps)
   ['hydra-os/pc/hysong.js', ['sound', 'word:hysong']],
   ['hydra-os/pc/png2bmx.js', ['word:toolChecks']],
+  ['hydra-os/pc/hybase.js', ['word:hybaseChanges', 'word:hybaseRest', 'word:hybase']],
   ['hydra-os/pc/gridhost.js', ['word:gridhostcheck', 'word:gridOf']],
   [/^hydra-os\/pc\/package.*\.json$/, ['none']],
   ['hydra-os/pc/', ['pc', 'word:pcHost', 'word:p9Host']],
@@ -188,6 +193,17 @@ const CASES = [
   ['hydra-os/tests/hylang/x.hl', { has: ['hysuite1'], not: [] }],
   ['hydra-os/tests/bmx.js', { has: ['png2bmx', 'surf-pic', 'surf-pic-bad', 'surf-pic-stop', 'surf-pic-more'], not: ['boot', 'surf-code'] }],
   ['hydra-os/pc/png2bmx.js', { has: ['png2bmx'], not: ['boot', 'surf'] }],
+  ['hydra-os/modules/hybase/pages.s', { has: ['hybase', 'hybase-whole', 'hybase-big', 'hybase-damage', 'hybase-cut-again'], not: ['pc', 'sha'] }],
+  ['hydra-os/modules/hybase/ask.s', { has: ['hybase-ask', 'hybase-names', 'hybase-langs', 'hybase-turns', 'hybase-many'], not: ['pc', 'sha'] }],
+  ['hydra-os/modules/hybase/change.s', { has: ['hybase-write', 'hybase-changes1', 'hybase-full', 'hybase-saves', 'hybase-new', 'hybase-bulk', 'hybase-index', 'hybase-trans1'], not: ['pc', 'sha'] }],
+  ['hydra-os/modules/hybase/log.s', { has: ['hybase-log', 'hybase-log1'], not: ['pc', 'sha'] }],
+  ['hydra-os/modules/hybase/write.s', { has: ['hybase-write', 'hybase-changes2', 'hybase-full', 'hybase-saves', 'hybase-cut1', 'hybase-cut2', 'hybase-cut-trans', 'hybase-index'], not: ['pc', 'sha'] }],
+  ['hydra-os/programs/hybase/hybase.s', { has: ['hybase-tool', 'hybase-libs', 'hybase-samples'], not: ['pc', 'sha'] }],
+  ['hydra-os/sdcard/sample/hybase/watch.hl', { has: ['hybase-samples'], not: ['boot', 'hybase-pc'] }],
+  ['hydra-os/sdcard/bench/hybase.fs', { has: ['hybase-bench'], not: ['boot', 'hybase-pc'] }],
+  ['hydra-os/sdcard/bench/hycut.fs', { has: ['hybase-hycut'], not: ['boot', 'hybase-pc'] }],
+  ['hydra-os/tests/hybase.js', { has: ['hybase-pc', 'hybase-check', 'hybase-whole'], not: ['boot', 'pc'] }],
+  ['hydra-os/pc/hybase.js', { has: ['hybase-pc', 'hybase-check', 'hybase'], not: ['boot', 'pc'] }],
   ['hydra-os/tests/numtest.js', { has: ['numbers'], not: ['boot'] }],
   ['hydra-os/programs/edit/edit.s', { has: ['edit', 'rom', 'init'], not: ['basic'] }],
   ['hydra-os/sdk/idml/text.idml', { has: ['textsurf-tour', 'textsurf-tour-code', 'surf-gallery'], not: ['boot', 'surf'] }],

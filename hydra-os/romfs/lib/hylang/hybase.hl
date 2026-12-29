@@ -1,0 +1,74 @@
+; hybase.hl - HyBase's databases (/db, the driver hybase; docs/04-drivers/hybase.md): (use "hybase").  A name here is one of the
+; database's own: "students/ann", "students/ann:grade", "students/grade=90..:name,grade".  Answers are strings (val makes a number
+; of one).  A failure is the system's error; what a transaction did is undone by one.
+;   (db-open "school")                      the database /db/school from now on (or a path: "/n/x")
+;   (db-get "students/ann:grade")           its first answer: a string, or a list if there are many columns; a record, a hash; NIL: none
+;   (db-rows "students/grade=90..:")        all of them, a list each
+;   (db-each f "students/:name")            (f row) for each, as they're read: for more than a list has room for
+;   (db-put "students/ann" #({{:grade 97}}))  those columns changed, or the record made ("": nothing in that one)
+;   (db-drop "students/ann")                it's removed
+;   (db-save (fn {} {...}))                 all that's done in it is saved together, or none of it; its value
+;   (db-do "index students grade")          a line to its ctl
+;   (db-key k)                              a key as it's written in a name; (db-path name) the file it is; (db-close)
+
+(def {db.root db.ask} NIL NIL)
+
+; (An error passes the function it's given to, where = and set! would keep it: so what can fail is given to one)
+(fun {db-open name} {do
+  =(at (if (== (substring name 0 1) "/") name (+ "/db/" name)))
+  =(root (if (exists? at) at (+ "#h/" name)))
+  (db.use root (open (+ root "/ask") :update))})
+(fun {db.use root ask} {do (db-close) (set! {db.root db.ask} root ask) NIL})
+(fun {db-close} {do (if db.ask (close db.ask) NIL) (set! {db.ask db.root} NIL NIL) NIL})
+(fun {db-path name} {+ db.root "/" name})
+(fun {db.again msg code} {if code (error msg code) (error msg)})
+
+(fun {db.put s q} {try (write-to s q) (db.again (str-replace &err "<stream>" q) &code)})
+
+(fun {db-get q} {do
+  (db.put db.ask q)
+  (if (or (contains? q ":") (not (contains? q "/")))
+    (db.one (read-line db.ask))
+    (db.record {} (read-line db.ask)))})
+(fun {db.one line} {if line (db.only (db.row line)) NIL})
+(fun {db.only row} {if (== (len row) 1) (fst row) row})
+(fun {db.record got line} {if line
+  (do
+    =(i (index-of line "="))
+    (db.record (cons (list (to-atom (substring line 0 i)) (db.text (substring line (+ i 1) (- (len line) i 1)))) got) (read-line db.ask)))
+  (hash-create (reverse got))})
+
+(fun {db-rows q} {do (db.put db.ask q) (db.rows {} (read-line db.ask))})
+(fun {db.rows got line} {if line (db.rows (cons (db.row line) got) (read-line db.ask)) (reverse got)})
+
+; (A file of its own: f may ask too)
+(fun {db-each f q} {db.each0 f q (open (db-path "ask") :update)})
+(fun {db.each0 f q s} {db.shut s (try (do (db.put s q) (db.each f s (read-line s))) (do (close s) (db.again &err &code)))})
+(fun {db.shut s v} {do (close s) v})
+(fun {db.each f s line} {if line (do (f (db.row line)) (db.each f s (read-line s))) NIL})
+
+(fun {db.row line} {map db.text (str-split line "\t")})
+(fun {db.text s} {if (contains? s "\\") (str-join (map (fn {p} {str-replace (str-replace p "\\n" "\n") "\\t" "\t"}) (str-split s "\\\\")) "\\") s})
+(fun {db.value v} {str-replace (str-replace (str-replace (+ "" v) "\\" "\\\\") "\n" "\\n") "\t" "\\t"})
+
+(fun {db-put name cols} {do
+  (append-file (db-path name) (str-join (map (fn {c} {+ (str-replace (+ "" c) ":" "") "=" (db.value (cols c)) "\n"}) (hash-keys cols)) ""))
+  NIL})
+(fun {db-drop name} {do (remove (db-path name)) NIL})
+(fun {db-do line} {do (append-file (db-path "ctl") (+ line "\n")) NIL})
+
+(fun {db-save f} {db.save1 f (open (db-path "new") :read)})
+(fun {db.save1 f new} {do
+  =(root db.root) =(ask db.ask)
+  (try (db.back root ask new (do (db.in (+ root "/" (read-line new))) (db.done (f))))
+    (do (db.back root ask new NIL) (db.again &err &code)))})
+(fun {db.in root} {do (set! {db.ask} NIL) (db.use root (open (+ root "/ask") :update))})
+(fun {db.done v} {do (db-do "save") v})
+(fun {db.back root ask new v} {do (db-close) (set! {db.root db.ask} root ask) (close new) v})
+
+; What a name can't have, and what a question uses: % and two hex digits
+(fun {db-key k} {do
+  =(s (+ "" k))
+  (if (or (== s ".") (contains? s "..")) (str-replace s "." "%2E")
+    (str-join (db.key (str-chars s)) ""))})
+(fun {db.key cs} {map (fn {c} {if (or (contains? "%/=:,*" (+ "" c)) (< (char-code c) 32)) (+ "%" (hex (char-code c) 2)) (+ "" c)}) cs})

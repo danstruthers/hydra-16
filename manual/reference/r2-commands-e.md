@@ -466,6 +466,59 @@ Everything that was running stops, as at any reset.
 
 Section 6.7.
 
+## hybase
+
+A program: starts the database driver, and opens or makes a database.
+
+#### Syntax
+
+```text
+hybase [-m] [file [name]]
+```
+
+#### Arguments
+
+*file*
+: A database's file. Without one, the databases that are open are listed.
+
+*name*
+: The database's name, for its folder in `/db`. Without one, it is the file's name, up to its first dot.
+
+`-m`
+: Make the file first: a new database, with no tables. A file that is there already is left alone.
+
+#### Description
+
+The driver, `hybase`, is started if it isn't running, and its files are put at `/db` in the shell's namespace. The
+database's folder there is printed when it is open. A database that is open already is left as it is.
+
+A command typed in HyBASIC's or hylang's shell can't change that shell's namespace. There, type `mount '#h' /db` after
+this one, or put `start hybase` in the card's boot script.
+
+#### Errors
+
+| Message | Cause |
+|---|---|
+| `not found` | There is no such file. `-m` makes one |
+| `already exists` | With `-m`, the file is there. Without it, another database has that name |
+| `busy` | The file is open already, by another name |
+| `invalid argument` | The file isn't a database, or the name can't be a folder's in `/db` |
+
+#### Example
+
+```session
+% hybase -m /sd/0/school.hdb
+/db/school
+% echo table students name:text grade:number >/db/school/ctl
+% echo grade=11 >/db/school/students/ada
+% cat /db/school/students/:
+ada     11
+```
+
+#### See also
+
+`start`, `mount`.
+
 ## hylang
 
 A program: hylang.

@@ -16,6 +16,7 @@ all follow; [servers and drivers](../09-programming/servers.md) is how to write 
 5. [GPIO, I2C and SPI](gpio.md): the VIA's port A, its pins, the I2C bus (`kdev`'s); the SPI devices as files.
 6. [Video](video.md): `vid`: the Vera X's screen, its files, drawing, claiming the chip; and the keyboard and
    the mouse.
+7. [HyBase](hybase.md): `hybase`: databases as folders and files.
 
 ## The drivers at boot
 
@@ -37,6 +38,8 @@ boot script](../03-base/boot.md#hydraoss-boot-script) starts the rest; these are
 (HydraOS's `kdev` is the base's with them added: `hydra-os/modules/kdev`), and so is the Vera X's keyboard and mouse,
 which `kdev` looks at between its calls (`SRV_NAP`), where once a program, `input`, did.  `init` doesn't stay either:
 it becomes the shell.
+
+One more is started only when it's wanted, `start hybase` (or `hybase FILE`, which does it): `#h`, [databases](hybase.md), at `/db`.
 
 `ps` shows them (the tasks in decimal; this is the emulator without a Vera X, so `vid` and the screen's `cons` have ended):
 

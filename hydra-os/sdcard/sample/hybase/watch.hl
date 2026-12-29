@@ -1,0 +1,21 @@
+; watch.hl - what another program writes into a database, shown as it comes, in hylang and HyBase (readings.fs writes it)
+;   /> hylang /sd/0/sample/hybase/watch.hl                      q ends it.  In front: the keys are its
+; The database's log is a file with a line for each record that's saved, and a file is a source of events: :ready
+(use "events")
+(use "hybase")
+(db-open "lab")
+(def {log} (open (db-path "log") :read))
+
+; put readings KEY: its value, and a bar of it (15.0 to 30.0).  lost: more came than were kept for us
+(fun {shown s data} {do
+  =(line (read-line s))
+  (if (starts-with? line "put readings ") (reading (substring line 13 (- (len line) 13))) NIL)})
+(fun {reading key} {do
+  =(value (val (db-get (+ "readings/" key ":value"))))
+  (print (format "{} {} {}" (str-replace (last (str-split key " ")) "%3A" ":") (to-fixed value 1) (str-repeat "#" (truncate (* 3 (- value 14))))))})
+
+(on log :ready shown)
+(on :keys :press (fn {s key} {if (eq key \q) (stop-events) NIL}))
+(run-events)
+(close log)
+(db-close)

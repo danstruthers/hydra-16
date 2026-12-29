@@ -51,7 +51,7 @@ half of the question to divide the class. It's the most important thing this ses
 ```session
 /> sleep 60 &
 /> cat /proc/3/status
-sleep sleep 1 5 3
+sleep sleep 1 2 3
 /> cat /proc/3/regs
 PC=F672 A=06 X=3F Y=03 S=F9 P=34 W=01 U=00 RAM=00 ROM=00
 /> xd /proc/3/mem | head -3
@@ -176,6 +176,7 @@ c/
 either
 events/
 hi
+hybase/
 hylang/
 nsum
 tick
