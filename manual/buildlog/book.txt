@@ -8,8 +8,10 @@
 #! one-page: 00-about*
 00-about.md
 u01-ready.md
-u02-board.md
-u03-chips.md
-u04-memory.md
-u05-switch-on.md
+u02-programming.md
+u03-board.md
+u04-chips.md
+u05-memory.md
+u06-switch-on.md
+u07-vera-x.md
 z1-shifts.md

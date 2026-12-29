@@ -1,6 +1,6 @@
 # Project 4. Your Own Command
 
-> **THIS PROJECT:** Two lessons, after Labs 5 and 6. Manual: sections 8.11 to 8.13, 9.7 and 14.2. You need a Hydra
+> **THIS PROJECT:** Two lessons, after Labs 5 and 6. Manual: sections 10.11 to 10.13, 11.7 and 16.2. You need a Hydra
 > with an SD card. In rc, the shell's language, you'll write a script with arguments, keep it where the shell finds
 > it, and so add a command to your Hydra.
 
@@ -83,7 +83,7 @@ Then make it a command, by copying it into `/bin`. Now it runs by its name, from
 <div class="write l2"></div>
 
 3. ✎ You copied the script to `/bin`. Which directory is it really in? Will it be there tomorrow? Where should it
-   go, so that it is? Sections 9.7 and 14.2 tell you.
+   go, so that it is? Sections 11.7 and 16.2 tell you.
 
 <div class="write l2"></div>
 

@@ -48,5 +48,5 @@ only some of them, name them after `--split`, as in `node manual/build.js compan
 
 **How much paper.** Most lab sheets are four pages, which is two sheets of paper printed on both sides. Labs 3, 13, 14,
 19 to 24 and 26 are five or six pages, or three sheets. A project is four to six pages, and a card is one sheet. Card
-10 prints on one side, to cut out and fold. The whole Companion is 223 pages, or 112 sheets. The Team Build Log is 37
-pages, or 19 sheets, for each Hydra.
+10 prints on one side, to cut out and fold. The whole Companion is 223 pages, or 112 sheets. The Team Build Log is 45
+pages, or 23 sheets, for each Hydra.

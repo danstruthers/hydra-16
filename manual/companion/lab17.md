@@ -1,6 +1,6 @@
 # Lab 17. HyForth: Decisions, Loops and Programs
 
-> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 16. Manual: Chapter 19, sections 19.7 to 19.17.
+> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 16. Manual: Chapter 21, sections 21.7 to 21.17.
 > You need a Hydra.
 
 <p class="fields">Name <span></span> Team <span class="short"></span> Date <span class="short"></span> My first job <span class="short"></span></p>
@@ -98,7 +98,7 @@
 
 <div class="write l2"></div>
 
-5. ✎ **Alone.** The FizzBuzz program in section 19.17 is built from three small words and one loop. Why is that better
+5. ✎ **Alone.** The FizzBuzz program in section 21.17 is built from three small words and one loop. Why is that better
    than one long definition?
 
 <div class="write l2"></div>

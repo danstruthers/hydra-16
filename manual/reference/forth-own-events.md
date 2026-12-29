@@ -50,7 +50,7 @@ A word that has been forgotten, with a `marker`, isn't called.
 
 #### See also
 
-`run-events`, `signal`, `every`, `keys`, `on-note`; section 20.10.
+`run-events`, `signal`, `every`, `keys`, `on-note`; section 22.10.
 
 #### Example
 
@@ -186,7 +186,7 @@ A handler's error is `run-events`' own, unless its source has a handler for `ev-
 
 #### See also
 
-`on-event`, `every`, `await-event`; section 20.10.
+`on-event`, `every`, `await-event`; section 22.10.
 
 ## await-event
 
@@ -251,7 +251,7 @@ close.
 
 #### See also
 
-`sh-open`, `on-event`, `await-event`; section 20.10.
+`sh-open`, `on-event`, `await-event`; section 22.10.
 
 #### Example
 

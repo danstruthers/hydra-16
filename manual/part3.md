@@ -9,9 +9,9 @@ them all just as they're printed, without knowing either language. If you'd rath
 Part Four now and come back. The second chapter of each language shows how to work these same devices from a
 program.
 
-* Chapter 12. How Drivers Work
-* Chapter 13. The Console and the Terminal
-* Chapter 14. Disks and HydraFS
-* Chapter 15. Sound
-* Chapter 16. The Vera X: Screen, Keyboard and Mouse
-* Chapter 17. The Other Devices
+* Chapter 14. How Drivers Work
+* Chapter 15. The Console and the Terminal
+* Chapter 16. Disks and HydraFS
+* Chapter 17. Sound
+* Chapter 18. The Vera X: Screen, Keyboard and Mouse
+* Chapter 19. The Other Devices

@@ -581,7 +581,7 @@ EDIT [line]
 
 #### Description
 
-The program's text is written to a file in `/ram`, and the screen editor, `edit` (Chapter 11), is started on
+The program's text is written to a file in `/ram`, and the screen editor, `edit` (Chapter 13), is started on
 it with the cursor at *line*. With no *line*, the cursor starts at the line of the last error, if there has been
 one.
 
@@ -657,7 +657,7 @@ ENV$(name$)
 
 #### Result
 
-The variable's value. A value is a list of words (section 8.4); they are returned joined with one space between
+The variable's value. A value is a list of words (section 10.4); they are returned joined with one space between
 each. The empty string if there is no such variable.
 
 The two names are the same function.
@@ -666,7 +666,7 @@ The two names are the same function.
 
 The environment is the set of named values a task starts with, copied from the task that started it: for
 HyBASIC, usually a shell, whose variables they are: `path`, `prompt` and the rest. Each is also a file in `/env`
-(section 17.7).
+(section 19.7).
 
 #### Errors
 
@@ -1028,7 +1028,8 @@ the number of significant digits that `DIGITS` has set (12 unless it has been ch
 A large result is a decimal of that many significant digits followed by zeros, and is printed in full. One past 255
 bytes (*x* above about 1,413) is error 6, `overflow`.
 
-For a complex *x*, the principal value, as mathematics defines it (Chapter 18 of the manual): `EXP(a + bi)` is e^*a* (cos *b* + i sin *b*), each part correctly rounded; `EXP(1i)` is cos 1 + i sin 1.
+For a complex *x*, the principal value, as mathematics defines it (Chapter 20 of the manual): `EXP(a + bi)` is e^*a*
+(cos *b* + i sin *b*), each part correctly rounded; `EXP(1i)` is cos 1 + i sin 1.
 
 #### Errors
 

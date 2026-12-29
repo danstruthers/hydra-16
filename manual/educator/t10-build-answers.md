@@ -7,11 +7,12 @@ dates. This topic answers the questions the log does ask, and says what to look 
 there, not ticks, and never the same person's in both. The kit count, the power test, the fault diary and the first
 switch-on's checklist have columns for initials too. In Unit 1, the columns numbered 1 to 4 are the four builders. In
 its practice and parts tables, the initials in a student's column are those of whoever checked them. Each stage ends
-with a line for an adult's initials. The stages are the kit count, each of Unit 2's seven steps, the power test, the
-end of Unit 3, the memory card and the first switch-on. Initial a stage only after you've looked at the work. Topic 7
-assesses each student's part from these columns. If one student's initials are on every row, you know who did the
-soldering, and who didn't. The shift log says the same, week by week, so look at it early enough to put it right. The
-"Seen" column in each student's own logbook, in the Companion, is for your initials when you've read it.
+with a line for an adult's initials. The stages are the kit count, each of Unit 3's seven steps, the power test, the
+end of Unit 4, the memory card, the first switch-on, and Unit 7's soldering and its first stage. Unit 2 has two: the
+ATtiny861's fuses, and the end. Initial a stage only after you've looked at the work. Topic 7 assesses each student's
+part from these columns. If one student's initials are on every row, you know who did the soldering, and who didn't.
+The shift log says the same, week by week, so look at it early enough to put it right. The "Seen" column in each
+student's own logbook, in the Companion, is for your initials when you've read it.
 
 ## Unit 1. Before You Build
 
@@ -63,13 +64,48 @@ answers to each other, so they should know it.
 **The kit count** has no right answer except the kit's own. What matters is that it's done before the iron is on,
 and that anything missing is written down.
 
-**The plan.** The table has twelve sessions, which follow Topic 6's order of work, and two more for faults. Look
-for sessions short enough to be real, of one or two hours each. The total should be somewhere near twenty hours,
-with Step 3 spread over several sessions. If the sockets came fitted, there are fewer sessions, and a shorter total.
-Come back to this table at the end. Comparing "planned" with "took" is
-one of the more useful things the build teaches.
+**The plan.** The table has twelve sessions, which follow Topic 6's order of work, two for the carrier card, and two
+more for faults. Look for sessions short enough to be real, of one or two hours each. The total should be somewhere
+near twenty hours, with Step 3 spread over several sessions. If the sockets came fitted, there are fewer sessions, and
+a shorter total. Come back to this table at the end. Comparing "planned" with "took" is one of the more useful things
+the build teaches.
 
-## Unit 2. Soldering the Main Board
+## Unit 2. Programming the Chips
+
+**Which programmer, and which version?** This is a record, for the day the ROMs are programmed again. What matters is
+that it's filled in.
+
+**What's in the file?** It's 80000 bytes long in hex, and its first two bytes are 78 and D8. The bytes at 00FFC are 00
+and F0. They make the address $F000, because the low half comes first. That's where the processor starts when the Hydra
+is switched on. FF is what a flash chip holds where nothing has been written, so an erased chip is FF everywhere.
+
+**Think like a GAL.** PHI2 is 1 in every row:
+
+| What the processor does | RWB | A15 | A14 | A13 | WOE |
+|---|---|---|---|---|---|
+| Reads the byte at $8000 | 1 | 1 | 0 | 0 | **1** |
+| Writes a byte to $8000 | 0 | 1 | 0 | 0 | 0 |
+| Reads the byte at $A000 | 1 | 1 | 0 | 1 | 0 |
+| Reads the byte at $1FFF | 1 | 0 | 0 | 0 | 0 |
+
+The usual slip is A000. In binary, the A is 1010, so A13 is 1. Only the first row has all five parts right.
+
+**The two TRY THIS boxes in section 4.6.** In WWE, it's `!RWB` in place of `RWB`, so it's 1 for a write: it tells the
+memory cards to take the byte that's on the data lines. RA12 is 0, whatever W0 is, because `!A12` is 0. That's how
+$F000 always shows the start of the chip.
+
+**`DECA`'s chip in U27's socket.** The Hydra wouldn't start. The chip would work out the answers to the wrong
+questions, and send them to the kernel ROM and the memory cards. The good answers add that it would look perfectly
+normal, so only the label would give it away.
+
+**The three fuses.** Initial this only after you've read them on the screen yourself: F1, D4 and FE. If the extended
+one doesn't read back as FE, the chip isn't lost. Program it again with an ISP programmer, through the carrier card's
+J6 (section 7.5).
+
+**A chip that didn't verify.** Most often it's a bad contact, so the first thing to try is to take the chip out, look
+at its legs, and put it in again. A chip that fails twice at the same address is a bad one.
+
+## Unit 3. Soldering the Main Board
 
 The initials are the record. This is what to look at besides.
 
@@ -90,7 +126,7 @@ a first board, these are the typical finds:
 
 A team that lists what it found, and what it did about each, has done this page properly.
 
-## Unit 3. Power, ROMs and Chips
+## Unit 4. Power and Chips
 
 **The four measurements** are one for each student, with their initials under "Measured by". They're the evidence for
 the meter row of Topic 7's rubric.
@@ -106,11 +142,8 @@ there. That's Topic 4's rule for every first power-up. Don't sign it for a test 
 If the +5 V is good but the ±12 V is missing, look at the supply's own rails, or the joints at J11. This fault
 hides, because the Hydra still starts without those rails. They feed only the sound circuit and the slots.
 
-**Which programmer, and when were the images built?** This is a record, for the day the ROMs are programmed again.
-What matters is that it's filled in.
-
 **Who made the VIA, and why does it matter?** U2 must be WDC's W65C22N. The VIA runs at 7.16 MHz all the time, and
-Rockwell's R65C22 is too slow for that (the manual's section 4.5).
+Rockwell's R65C22 is too slow for that (the manual's section 5.5).
 
 **W65C51N or R65C51?** The answer is whatever is fitted in U3. It matters, because a WDC W65C51N needs its own kernel
 ROM, `bios_wdc.bin` (section 4.4).
@@ -118,7 +151,7 @@ ROM, `bios_wdc.bin` (section 4.4).
 **The drawing of J10.** It shows two rows of six pins, with pin 1 at the square pad. The switch goes across pins 11
 and 9, and the reset button across 7 and 5. The LED goes from 12, its longer leg, to 10.
 
-## Unit 4. The Memory Card
+## Unit 5. The Memory Card
 
 **Which memory slot, and why.** Memory slot 0, which is J1. The card there holds the shared RAM as well as the first
 three RAM modules, and the Hydra must have the shared RAM. Cards in memory slots 1 to 3 hold only RAM modules, four
@@ -128,7 +161,7 @@ in that slot does that the others don't.
 **What `RAM modules:` will print.** It prints `03` for one card, which has three modules. With a second card, in memory
 slot 1, it prints `07`. The count is in hex, so all four cards, with fifteen modules, would be `0F`.
 
-## Unit 5. First Switch-On
+## Unit 6. First Switch-On
 
 **The start-up lines.** A board that works, with one memory card, prints these:
 
@@ -140,8 +173,8 @@ POST ok
 RAM modules: 03
 ```
 
-Zeros everywhere, and `SH:S`, mean there are no faults. The manual's section 7.4 explains every field, and section
-5.7 says which chip each one points at.
+Zeros everywhere, and `SH:S`, mean there are no faults. The manual's section 9.4 explains every field, and section
+6.7 says which chip each one points at.
 
 **`date`.** On a new board, it prints `2000-01-01` and a few seconds, because the time chip, U22, hasn't been set yet.
 Once it has been set (Lab 14), it prints the date and time. The CR2032 keeps the clock going while the Hydra is off.
@@ -157,5 +190,22 @@ valuable answer in the build log. Hope for something like "A chip in backwards; 
 every notch before the power went on". Read these answers aloud to next year's class.
 
 **The hardware test.** Every line should say `ok`, with the CPU clock near 7.16 MHz. The SD card is listed if there is
-one, and the I²C bus lists the time chip, at $6F. On a bare Hydra, the slots say "all empty". The manual's section 5.7
+one, and the I²C bus lists the time chip, at $6F. On a bare Hydra, the slots say "all empty". The manual's section 6.7
 shows a whole passing run.
+
+## Unit 7. The Vera X Card
+
+**The slot table** matters most. Two different people's initials belong in every row, and yours goes under stage 1.
+Watch the first one yourself. A card in backwards puts −12 V on one of U1's pins.
+
+**The two resistances.** On the bare card, the meter shows that there's no connection at all. On the finished card, C1
+is charging, so the reading climbs. A reading near zero is a bridge, most often at J2.
+
+**`ls /dev/i2c`.** It lists `ctl`, `42` and `6f`. The 42 is the ATtiny861, and the 6f is the main board's time chip.
+
+**What's after `vera`?** It's the version of the module's own program, so any number is right. The emulator says
+47.0.2. A module bought in 2026 said 48.156.1.
+
+**Why does stage 1 have no chips?** Because it tests the supply, and which way round the card is, while there's nothing
+on the card to damage. A team that says "in case it's backwards" has the main reason. The other half is that a fault
+found now can only be in the card's own wiring.

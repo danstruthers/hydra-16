@@ -1,7 +1,8 @@
 # Lab 5. Talking to the Shell
 
-> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 3. Manual: Chapter 8, sections 8.1 to 8.10. You
-> need a Hydra at its prompt. Type `rc` first, because this lab is typed at rc's `%` prompt. Type `exit` to go back.
+> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 3. Manual: Chapter 10, sections 10.1 to 10.10.
+> You need a Hydra at its prompt. Type `rc` first, because this lab is typed at rc's `%` prompt. Type `exit` to go
+> back.
 
 <p class="fields">Name <span></span> Team <span class="short"></span> Date <span class="short"></span> My first job <span class="short"></span></p>
 
@@ -135,7 +136,7 @@
 
 > **CHALLENGE:** ★ Write one line that lists the names in `/rom/bin`, sorts them backwards with `sort -r`, and shows
 > the first three with `head -3`. What are they? Then write another line that counts the names with an `e` in them.
-> Use `grep e`. A pipeline can join only so many programs (section 8.7). What sets the limit? Use `ps` to work out
+> Use `grep e`. A pipeline can join only so many programs (section 10.7). What sets the limit? Use `ps` to work out
 > yours. And how would you do a job that needs one program more?
 
 </div>

@@ -1,6 +1,6 @@
 # Card 7. The 65C02
 
-Chapter 27 teaches it, and Appendix D has every instruction's opcodes and timings.
+Chapter 29 teaches it, and Appendix D has every instruction's opcodes and timings.
 
 ### The registers
 
@@ -50,7 +50,7 @@ Chapter 27 teaches it, and Appendix D has every instruction's opcodes and timing
 | A is *n* or more (unsigned) | `bcs` |
 | A is less than *n* (unsigned) | `bcc` |
 
-### The addressing modes (section 27.6)
+### The addressing modes (section 29.6)
 
 | Written | The byte it means |
 |---|---|
@@ -63,7 +63,7 @@ Chapter 27 teaches it, and Appendix D has every instruction's opcodes and timing
 | `asl a` | A itself |
 | `bne loop` | None, because it's a branch. It goes up to 128 bytes back, or 127 on |
 
-### A program's skeleton, for `as` (Chapter 28)
+### A program's skeleton, for `as` (Chapter 30)
 
 ```text
 .include "hydra.inc"            ; the system calls' names
@@ -81,13 +81,13 @@ main:       lda #'A'
             rts                 ; the end
 ```
 
-### The tools (Chapters 28 to 30)
+### The tools (Chapters 30 to 32)
 
 | Typed | What it does |
 |---|---|
 | `as name.s`, then `./name` | Assemble the program, then run it |
 | `as -l name.s` | The same, and write a labels file, `name.lbl` |
-| `as -b name.s` | Write only the bytes, with no program header, for HyForth's `sys` (section 28.21) |
+| `as -b name.s` | Write only the bytes, with no program header, for HyForth's `sys` (section 30.21) |
 | `dis name`, `dis -l name.lbl name` | Take a program apart, or the same with the names in its labels file |
 | `db ./name` | Run it in the debugger, an instruction at a time, at the `db>` prompt |
 

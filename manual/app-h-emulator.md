@@ -19,7 +19,7 @@ node hydra-os/sim/run.js [options]
 | `--cycles N` | Stop at cycle N. Without `-i`, the emulator stops at cycle 30,000,000 if you don't give N. That's about 4.2 seconds of the Hydra's time |
 | `--input TEXT` | Keys to type: `\r` or `\n` is <kbd>RETURN</kbd>, `\t` is <kbd>TAB</kbd>, `\w` waits 4 million cycles. It types one key every 40,000 cycles, from cycle 400,000. Put three `\w` before the first key, so that HydraOS's console is running. The emulator's terminal obeys the Hydra's XON and XOFF, so a long input arrives whole. `manual/tools/capture.js` types a script a line at a time, waiting for each prompt |
 | `--paste` | Type `--input`'s keys as fast as the serial line takes them. A key that arrives before the last one is read is lost, as on a real Hydra |
-| `--flow none` | The emulator's terminal ignores the Hydra's XON and XOFF (section 13.6). Without this it obeys them, as a terminal set to XON/XOFF does |
+| `--flow none` | The emulator's terminal ignores the Hydra's XON and XOFF (section 15.6). Without this it obeys them, as a terminal set to XON/XOFF does |
 | `--win32-input` | With `-i` in Windows Terminal, let <kbd>CTRL</kbd>-<kbd>TAB</kbd> and <kbd>CTRL</kbd>-<kbd>SHIFT</kbd>-<kbd>TAB</kbd> reach the Hydra. First remove Windows Terminal's own use of those keys from its settings |
 
 **The hardware:**
@@ -50,7 +50,7 @@ node hydra-os/sim/run.js [options]
 | `--view [PORT]` | With `-i`: the Vera X's screen in a web browser, at http://localhost:8016 (or PORT). With `--smc`, the page's keys and mouse go to the Hydra |
 | `--sound [PORT]` | With `-i`, play the Hydra's sound in a web browser, on the same page as `--view` if there is one. Press the page's **Sound** button. The sound plays about 0.15 seconds late |
 | `--wav FILE` | Record the sound into a WAV file, as the Hydra's time passes |
-| `--fm-straight` | A board with the YM2151's left and right wired straight, not crossed as today's board is (section 15.1). Turn the sound driver's `fmswap` off for it |
+| `--fm-straight` | A board with the YM2151's left and right wired straight, not crossed as today's board is (section 17.1). Turn the sound driver's `fmswap` off for it |
 | `--screen` | After the report, print the text on the Vera X's screen |
 | `--frame-png FILE` | At the end, save a picture of the Vera X's screen (640 by 480) in FILE. With `-i`, FILE is where <kbd>CTRL</kbd>-<kbd>A</kbd> <kbd>P</kbd> saves it |
 
@@ -63,9 +63,9 @@ node hydra-os/sim/run.js [options]
 | `--pc-read-only` | The Hydra can read `/pc`, but not change it |
 | `--pc-log` | List what the Hydra does with `/pc` as it happens |
 | `--pc-damage F,...` | Damage some of `/pc`'s messages on the serial line, to test that they're sent again: `qN` the Nth message from the Hydra, `rN` the Nth reply |
-| `--9p [HOST:]PORT` | With `-i`: a program on your PC (Linux's `mount -t 9p`) can use the emulated Hydra's files through this network port, as with the PC tool (section 9.10); type `exportfs &` at the Hydra first. HOST is the address it listens on (`127.0.0.1` unless you say). `--9p-log` lists the messages |
+| `--9p [HOST:]PORT` | With `-i`: a program on your PC (Linux's `mount -t 9p`) can use the emulated Hydra's files through this network port, as with the PC tool (section 11.10); type `exportfs &` at the Hydra first. HOST is the address it listens on (`127.0.0.1` unless you say). `--9p-log` lists the messages |
 
-**The grid** (section 26.8):
+**The grid** (section 28.8):
 
 | Option | What it does |
 |---|---|
@@ -122,7 +122,7 @@ and takes commands:
 | `w` ADDR[:T] | Stop when ADDR is written (by task T) |
 | `x` | Quit the emulator |
 
-The debugger, `db` (Chapter 30), is for debugging a program. The monitor is for when you need to watch HydraOS
+The debugger, `db` (Chapter 32), is for debugging a program. The monitor is for when you need to watch HydraOS
 itself.
 
 ## H.4 The web emulator
@@ -173,7 +173,7 @@ It needs an administrator's rights, which on Linux and macOS means `sudo`. It re
 and any disk smaller than the image.
 
 **hydrapc.js** is the PC tool. It's a terminal for a real Hydra's serial port, and it also serves a folder on the PC
-as `/pc` (Chapter 5):
+as `/pc` (Chapter 6):
 
 ```text
 node hydra-os/pc/hydrapc.js PORT [FOLDER] [options]
@@ -194,8 +194,8 @@ Don't give the same image to an emulator (`--sd`) while the PC tool has it.
 | `--log` | List the Hydra's requests for `/pc` and `/grid` as they're served, and 9P's messages |
 | `--no-size` | Don't tell the Hydra the window's size |
 | `--win32-input` | As the emulator's (H.1) |
-| `--9p [HOST:]PORT` | Let a 9P program on the PC (Linux's `mount -t 9p`, or `hydra9p.js` below) use the Hydra's files through this network port (section 9.10) |
-| `--no-grid` | Don't let the Hydra use the grid through this PC (section 26.8). Without this it can, at `/grid`. With it, there must be a FOLDER or `--9p` |
+| `--9p [HOST:]PORT` | Let a 9P program on the PC (Linux's `mount -t 9p`, or `hydra9p.js` below) use the Hydra's files through this network port (section 11.10) |
+| `--no-grid` | Don't let the Hydra use the grid through this PC (section 28.8). Without this it can, at `/grid`. With it, there must be a FOLDER or `--9p` |
 
 In the PC tool, <kbd>CTRL</kbd>-<kbd>A</kbd> <kbd>X</kbd> quits, and <kbd>CTRL</kbd>-<kbd>A</kbd> <kbd>L</kbd> turns
 the log on or off. <kbd>CTRL</kbd>-<kbd>A</kbd> <kbd>S</kbd> shows `/pc`'s counts so far: the requests, the frames
@@ -203,7 +203,7 @@ that came damaged, and the replies that had to be sent again. A bad line shows u
 counts too. <kbd>CTRL</kbd>-<kbd>A</kbd> <kbd>CTRL</kbd>-<kbd>A</kbd> sends a <kbd>CTRL</kbd>-<kbd>A</kbd>. The PC
 tool needs the `serialport` package, so run `npm install` in `hydra-os/pc` once.
 
-**hydra9p.js** lets you use the Hydra's files from the PC without Linux (section 9.10). It goes through the PC tool's
+**hydra9p.js** lets you use the Hydra's files from the PC without Linux (section 11.10). It goes through the PC tool's
 `--9p` port or the emulator's, and does one command each time it runs. It needs nothing but Node.js:
 
 ```text
@@ -226,8 +226,8 @@ hydra9p.js ends with status 0 if everything worked, 1 if something didn't (it sa
 the command line is wrong. Only one 9P program can use the port at a time. In PowerShell, copy a file that isn't
 text with `get`, not with `cat` and `>`, which would turn it into text.
 
-**gridhost.js** makes the PC a host of the grid (section 26.8): the Hydra's `textsurf` and `surf` can go through the folders that
-a settings file names. It needs nothing but Node.js:
+**gridhost.js** makes the PC a host of the grid (section 28.8): the Hydra's `textsurf` and `surf` can go through the
+folders that a settings file names. It needs nothing but Node.js:
 
 ```text
 node hydra-os/pc/gridhost.js SETTINGS [--log]
@@ -244,7 +244,7 @@ A name with spaces in it goes in single quotes. Files whose names start with a d
 that Windows' `mklink` makes), are never shown. `--log` prints what visitors ask for. <kbd>CTRL</kbd>-<kbd>C</kbd> ends it. If there's a mistake in the
 file, it says which line, and shows nothing.
 
-**png2bmx.js** makes a picture for the grid's pages (section 26.7). It turns a PNG into a BMX file:
+**png2bmx.js** makes a picture for the grid's pages (section 28.7). It turns a PNG into a BMX file:
 
 ```text
 node hydra-os/pc/png2bmx.js IN.png OUT.bmx [--bpp N] [--width N] [--start N] [--dither]
@@ -259,7 +259,7 @@ node hydra-os/pc/png2bmx.js IN.png OUT.bmx [--bpp N] [--width N] [--start N] [--
 
 A picture can be 640 by 480 dots with 2 or 4 colours, and 320 by 240 with more.
 
-**hysong.js** turns a score (section 15.6) into a ZSM song on the PC, as `play -o` does on the Hydra. It can make a
+**hysong.js** turns a score (section 17.6) into a ZSM song on the PC, as `play -o` does on the Hydra. It can make a
 VGM file too, so that you can hear the song on the PC:
 
 ```text

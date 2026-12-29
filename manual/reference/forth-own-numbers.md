@@ -12,7 +12,7 @@ ndepth   ( -- u )
 
 Leaves, on the data stack, how many numbers are on the number stack.
 
-The **number stack** is the numbers library's own: it holds the Hydra's numbers (Chapter 18), which can be
+The **number stack** is the numbers library's own: it holds the Hydra's numbers (Chapter 20), which can be
 255 bytes long and so can't be cells. With the library loaded, a number typed that a cell can't hold goes there
 by itself: `2/3`, `1.25`, `#xFF`, `2i`, `100000000000000000000`. A number that fits a cell, such as `42`,
 still goes on the data stack, and `s>n` moves it across.
@@ -704,7 +704,7 @@ n.base   ( c-addr u -- ) ( N: x -- )
 #### Description
 
 Print the top number of the number stack, with a space after it, and remove it. `n.` prints in the current
-base. `n.base` prints in the base named by the string, any of Chapter 18's: `s" x"` hex, `s" b"` binary,
+base. `n.base` prints in the base named by the string, any of Chapter 20's: `s" x"` hex, `s" b"` binary,
 `s" o"` octal, a radix such as `s" 16r"`; with a `#` before the radix, the number is printed with that
 prefix.
 
@@ -797,7 +797,7 @@ get-base   ( -- c-addr u )
 
 #### Description
 
-The base in which numbers are read and printed, by name. `set-base` takes any of Chapter 18's base strings,
+The base in which numbers are read and printed, by name. `set-base` takes any of Chapter 20's base strings,
 which go far beyond what the variable `base` can say: `s" x"` and `s" b"`, but also bases with digits of
 their own, and balanced ones. `get-base` leaves the name of the base in force, `d` for decimal.
 
@@ -812,7 +812,7 @@ sets it for both.
 
 #### See also
 
-`base`, `n.base`, `hex`; sections 18.3 to 18.9.
+`base`, `n.base`, `hex`; sections 20.3 to 20.9.
 
 #### Example
 

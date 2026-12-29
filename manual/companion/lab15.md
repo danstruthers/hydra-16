@@ -1,6 +1,6 @@
 # Lab 15. Numbers and Bases
 
-> **THIS LAB:** One lesson, after Labs 1 and 3. Manual: Chapter 18, sections 18.1 to 18.4, and 18.7. You need a Hydra.
+> **THIS LAB:** One lesson, after Labs 1 and 3. Manual: Chapter 20, sections 20.1 to 20.4, and 20.7. You need a Hydra.
 > `calc` does the sums. Put each sum in single quotes, so that the shell leaves its signs alone.
 
 <p class="fields">Name <span></span> Team <span class="short"></span> Date <span class="short"></span> My first job <span class="short"></span></p>
@@ -63,7 +63,7 @@
 | `calc -b x '#xFF + 1'` | |
 
 6. Bases don't stop at 16. ✎ Try `calc -b t 10` and `calc -b z 1000000`. What are these two bases? Which
-   digits does each one use? Section 18.4 tells you.
+   digits does each one use? Section 20.4 tells you.
 
 <div class="write l2"></div>
 
@@ -115,7 +115,7 @@
 
 > **CHALLENGE:** ★ How many digits has 2 to the power 1000? `calc '2^1000'` shows you the number, but counting the
 > digits by eye isn't the best way. `wc -c` counts characters, and it counts the end of the line as one. Then read
-> about **balanced ternary** in section 18.4. Its digits are minus one, zero and plus one. Write 5, 6 and 7 in it by
+> about **balanced ternary** in section 20.4. Its digits are minus one, zero and plus one. Write 5, 6 and 7 in it by
 > hand, and check with `calc -b c`.
 
 </div>

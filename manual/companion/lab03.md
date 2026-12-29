@@ -1,7 +1,7 @@
 # Lab 3. First Steps
 
-> **THIS LAB:** Two lessons, after Lab 2. Manual: Chapter 6. You need a Hydra at its `/>` prompt. If the terminal says `press
-> Enter for a shell`, press <kbd>RETURN</kbd> first.
+> **THIS LAB:** Two lessons, after Lab 2. Manual: Chapter 8. You need a Hydra at its `/>` prompt. If the terminal says
+> `press Enter for a shell`, press <kbd>RETURN</kbd> first.
 
 <p class="fields">Name <span></span> Team <span class="short"></span> Date <span class="short"></span> My first job <span class="short"></span></p>
 
@@ -71,7 +71,7 @@
 
 7. Show your file with `cat`. Then keep it. Make a directory of your own on the SD card, with your name in small
    letters. Copy the file there, and go there with `cd`. This is how Bob does it. Type your own name in place of
-   `bob`, here and in every sheet after this (section 6.12).
+   `bob`, here and in every sheet after this (section 8.12).
 
 ```text
 /> mkdir /sd/0/bob

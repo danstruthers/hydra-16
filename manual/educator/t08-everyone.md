@@ -10,7 +10,7 @@ Don't give them more of the same. Give them something deeper.
 
 * **Every lab's challenge**, in its ★ box, is written to be genuinely harder, not just longer. Some, such as primes
   in HyForth or the Hydra guessing *your* number, will hold a strong student for a lesson.
-* **Send them down a layer.** Finished the HyBASIC labs? Read Chapter 27, and do Lab 24. The quick student in a
+* **Send them down a layer.** Finished the HyBASIC labs? Read Chapter 29, and do Lab 24. The quick student in a
   HyBASIC class who turns up with a working `ASM` block has learned more than six extra BASIC exercises would
   teach.
 * **Send them sideways.** A second language is real stretch, and it can't be done by typing faster. Lab 22's
@@ -34,7 +34,7 @@ Find out which kind of struggle it is. They need different help.
 | **Reading** | Can do it when shown, not from the sheet | Read the step aloud together. The labs' steps are short on purpose. For the manual's reading, set less: each lab's notes in Topic 5 say which sections are essential |
 | **Precision** | "It doesn't work" twenty times a lesson, because of capitals, spaces or the wrong quote | The read-it-aloud habit: "What did you type, exactly? What did it say, exactly?" And Card 1 beside the keyboard |
 | **The idea itself** | Types correctly, can't predict | Go back to the physical model: cards for the stack (Lab 16), a drawn tree for files (Lab 7), students acting the registers (Lab 24) |
-| **Confidence** | Won't press <kbd>RETURN</kbd> without checking with you | Say, and show, that nothing typed can break it. Break things at the projector, on purpose, and reset. The manual's section 6.1 says the same |
+| **Confidence** | Won't press <kbd>RETURN</kbd> without checking with you | Say, and show, that nothing typed can break it. Break things at the projector, on purpose, and reset. The manual's section 8.1 says the same |
 
 For a student well behind, cut the course rather than rush it. Labs 1, 2, 3, 5, 7, 20 and 21, and Project 1, are
 a complete and honourable course on their own.
@@ -43,7 +43,7 @@ a complete and honourable course on their own.
 
 For students of 12 and 13, see the end of Topic 18.
 
-* **Skip nothing in Chapters 7 and 9.** These are the chapters that an older student finds genuinely new. Most
+* **Skip nothing in Chapters 9 and 11.** These are the chapters that an older student finds genuinely new. Most
   have programmed, but few have ever seen how an operating system starts, or what a namespace is.
 * **Two languages, at least**, and Lab 23.
 * **Part Five for everyone.**

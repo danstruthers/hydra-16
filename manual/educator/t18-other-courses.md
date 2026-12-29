@@ -232,8 +232,8 @@ can follow it in week 7.
 or 10 (hylang). Project 10 uses events, so a student who chooses it does step 7 of Lab 22 first. Project 7 has a
 HyBASIC route and a HyForth route, and any two languages include one of them.
 
-**The taster lesson** is in week 10. Spend five minutes on why there are three languages, from Chapter 25's
-opening. Spend thirty on section 6.9's taste of each, typed by everyone, and ten on section 25.5, the game side by
+**The taster lesson** is in week 10. Spend five minutes on why there are three languages, from Chapter 27's
+opening. Spend thirty on section 8.9's taste of each, typed by everyone, and ten on section 27.5, the game side by
 side, at the projector. In the last five, each student writes down a main language and a second, with a reason.
 
 **The start-of-course check**, in week 1, is Topic 16's questions 1.1, 1.2, 1.4, 2.1 and 4.2, before anything is
@@ -350,13 +350,13 @@ the rubric for the tasks that are this shape's own.
 
 | Session | Theme | Read | Do |
 |---|---|---|---|
-| 1 | A small machine, whole | Ch 1, 7, 27 | Labs 4 and 24, with Lab 24's extras. Then trace the reset sequence in section 7.4 against the boot log |
-| 2 | Banked memory, and what protects a task | Sections 7.2 and 7.3; Appendix F; section 17.8 | Map a task's address space by experiment, through `/proc`'s `mem` and `regs`. Explain what keeps one task out of another's RAM, and what doesn't |
-| 3 | Tasks, scheduling and shared state | Ch 7; sections 17.9 and K.2 | Run the samples `race`, `chorus`, `philo` and `prodcons`, and measure the scheduler's time slice. Read `race`'s source, and explain the lost adds and the mutex that stops them |
+| 1 | A small machine, whole | Ch 1, 7, 27 | Labs 4 and 24, with Lab 24's extras. Then trace the reset sequence in section 9.4 against the boot log |
+| 2 | Banked memory, and what protects a task | Sections 9.2 and 9.3; Appendix F; section 19.8 | Map a task's address space by experiment, through `/proc`'s `mem` and `regs`. Explain what keeps one task out of another's RAM, and what doesn't |
+| 3 | Tasks, scheduling and shared state | Ch 7; sections 19.9 and K.2 | Run the samples `race`, `chorus`, `philo` and `prodcons`, and measure the scheduler's time slice. Read `race`'s source, and explain the lost adds and the mutex that stops them |
 | 4 | Names: everything is a file | Ch 9, 12, 17 | Labs 7, 10 and 14 Part B. Build a private namespace, and compare it with Unix mount tables and with Plan 9 |
 | 5 | The machine interface | Ch 28; Appendix K | Lab 25, with its extras. Then write a filter, like the sample `upper`, directly against the system calls |
-| 6 | Seeing inside | Ch 29, 30 | Lab 26, with its extras, and the bug hunt of section 30.8. Then read how `db` is itself only a user of `/proc` (30.11) |
-| 7, if you like | Shared state in assembly | Sections 17.9, K.2 and K.3 | The race of session 3, and its fix, written in assembly |
+| 6 | Seeing inside | Ch 29, 30 | Lab 26, with its extras, and the bug hunt of section 32.8. Then read how `db` is itself only a user of `/proc` (30.11) |
+| 7, if you like | Shared state in assembly | Sections 19.9, K.2 and K.3 | The race of session 3, and its fix, written in assembly |
 | 8, if you like | The essay | | Each student argues their essay's case in five minutes, and answers questions |
 
 **The order.** Session 3 studies the race in `race`'s source, which is C. Writing it in assembly waits for session
@@ -499,5 +499,5 @@ Shapes A, B and D suit them. The year course doesn't: it's for ages 14 to 18.
   through-hole, so they can solder them all. The adult does the alcohol and the first power-up, so change the
   permission letter in Part Four to say so. Younger students solder as well as sixteen-year-olds after the first
   evening. They need more help *reading* the parts.
-* **Leave out** Chapter 7's detail, the namespaces in the second half of Chapter 9, and the manual's Part Five, unless
+* **Leave out** Chapter 9's detail, the namespaces in the second half of Chapter 11, and the manual's Part Five, unless
   a student asks for them. Some will.

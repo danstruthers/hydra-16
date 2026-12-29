@@ -466,7 +466,7 @@ hylang> (primes 30)
 ```
 
 It's short, and it's slow. `(primes 100)` takes a good while, much longer than HyForth's. hylang's numbers can be
-any size, and that costs time on every sum (the manual's section 25.6).
+any size, and that costs time on every sum (the manual's section 27.6).
 
 ## Lab 20. HyBASIC: First Programs
 
@@ -720,7 +720,7 @@ them.
 
 **The guess in step 4.** HyForth needs a library for the screen, `lib facility`, and so does hylang,
 `(use "screen")`. HyBASIC has the words built in. Topic 5's hand-out for this lab sends a HyForth student to
-section 20.4, a hylang student to section 22.5, and a HyBASIC student to section 24.2.
+section 22.4, a hylang student to section 24.5, and a HyBASIC student to section 26.2.
 
 **In HyForth.**
 
@@ -955,7 +955,7 @@ found that way before step 2 asked for it.
 possibilities, and 100 halved seven times is less than 1. That's because 2 to the power 7 is 128, which is more
 than 100. So seven guesses are always enough.
 
-**3.** The lines come from the manual's section 25.5, in the two languages the student didn't type.
+**3.** The lines come from the manual's section 27.5, in the two languages the student didn't type.
 
 **4.** In HyBASIC, for example, change the loop's last line, and add these lines after it:
 
@@ -970,7 +970,7 @@ END IF
 
 
 **5 and 6.** On the manual's Hydra, counting to 10,000 takes HyForth 19 ticks, about a tenth of a second. hylang
-takes about 0.4 seconds, and HyBASIC about 0.7 (the manual's section 25.6). So hylang is about 4 times slower than
+takes about 0.4 seconds, and HyBASIC about 0.7 (the manual's section 27.6). So hylang is about 4 times slower than
 HyForth, and HyBASIC about 7 times. A student's own times may differ a little. Counting to 40,000 takes each language
 about four times as long. hylang does it as four counts of 10,000, as the sheet says. The surprise is HyForth's answer:
 

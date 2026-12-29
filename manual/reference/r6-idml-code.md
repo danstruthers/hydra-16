@@ -357,7 +357,7 @@ The code waits for the host, and its 10 seconds don't run meanwhile. What the ho
 
 #### Example
 
-The page `guests.idml`, on a host that lets visitors write in its `guests` directory (section 26.9):
+The page `guests.idml`, on a host that lets visitors write in its `guests` directory (section 28.9):
 
 <!-- listing samples/grid/guests.idml -->
 

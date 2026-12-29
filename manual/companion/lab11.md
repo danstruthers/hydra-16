@@ -1,7 +1,7 @@
 # Lab 11. Disks
 
-> **THIS LAB:** One lesson, after Lab 7. Manual: Chapter 14. You need a Hydra with an SD card (the emulator has one),
-> and the PC tool with a folder for step 7 (section 5.2).
+> **THIS LAB:** One lesson, after Lab 7. Manual: Chapter 16. You need a Hydra with an SD card (the emulator has one),
+> and the PC tool with a folder for step 7 (section 6.2).
 
 <p class="fields">Name <span></span> Team <span class="short"></span> Date <span class="short"></span> My first job <span class="short"></span></p>
 
@@ -53,7 +53,7 @@
 
    ✎ First, guess. The file holds two bytes. How much less free space will there be after you make it? Then type
    the lines. How many bytes long is the file? How much less free space was there? Why isn't that the same number?
-   Section 14.5 explains it.
+   Section 16.5 explains it.
 
 <div class="write l3"></div>
 
@@ -78,7 +78,7 @@
 
 <div class="write"></div>
 
-7. A card can be lost or broken. So make the week's copy, as in section 6.12. The PC's folder is `/pc`. Use today's
+7. A card can be lost or broken. So make the week's copy, as in section 8.12. The PC's folder is `/pc`. Use today's
    date in place of this one, and your own name in place of `bob`. Each person copies their own directory:
 
 ```text
@@ -111,7 +111,7 @@
 
 <div class="write l2"></div>
 
-5. ✎ Give two ways to move a file from the Hydra to a PC (section 14.7).
+5. ✎ Give two ways to move a file from the Hydra to a PC (section 16.7).
 
 <div class="write l2"></div>
 
@@ -134,7 +134,7 @@
 | ☐ | copy my work to the PC, and get it back | 7 |
 
 > **CHALLENGE:** ★ The storage driver can make another RAM disk while the Hydra is running. Read the `start` and
-> `stop` commands in section 14.4, and work out how. How big a disk can you make? Where does its memory come
+> `stop` commands in section 16.4, and work out how. How big a disk can you make? Where does its memory come
 > from? Watch `free` before and after. Don't forget to stop it.
 
 </div>

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // joints.js - how much soldering a board is: the pads of each part in a layout file (.kicad_pcb), counted, and
-// summed by building step (Chapter 4's steps, as figures.sh colours them).  A through-hole pad is a joint; so is a
+// summed by building step (Chapter 5's steps, as figures.sh colours them).  A through-hole pad is a joint; so is a
 // surface-mount pad.  Holes with no copper (mounting holes) aren't counted.
 //
 // Usage: node manual/tools/joints.js PCB [--steps] [--parts]
@@ -9,7 +9,7 @@
 'use strict';
 const fs = require('fs');
 
-// Chapter 4's steps: the parts of each (as figures.sh has them)
+// Chapter 5's steps: the parts of each (as figures.sh has them)
 const STEPS = [
   ['1 The resistors and resistor networks', 'R1-R31,RN1-RN5'],
   ['2 The ceramic capacitors', 'C1-C16,C23-C50,C52,C57,C58,C60-C64,C66-C71,C73,C74,C76-C78,C81-C94,C96,C98-C101'],

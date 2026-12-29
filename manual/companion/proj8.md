@@ -1,6 +1,6 @@
 # Project 8. A Game: Catch the Stars
 
-> **THIS PROJECT:** Two lessons, after Labs 10, 20 and 21, and one more for the challenge. Manual: sections 23.12,
+> **THIS PROJECT:** Two lessons, after Labs 10, 20 and 21, and one more for the challenge. Manual: sections 25.12,
 > 24.1 and 24.2. You need a Hydra. Any terminal will do, and you don't need a Vera X. In HyBASIC, you'll use
 > `INKEY$`, which reads a key without waiting for one. You'll use `LOCATE`, which puts the cursor anywhere on the
 > screen, and `TIMER` and `RND`. And you'll write a SUB that shares the main program's variables.
@@ -130,10 +130,10 @@ works, and write its owner's initials beside it.
 |---|---|
 | ☐ | Make the last line say "1 star", not "1 stars" |
 | ☐ | Let the arrow keys move the basket too. An arrow key comes from `INKEY$` as two characters: `CHR$(0)`, then `K` for ← or `M` for → |
-| ☐ | Keep the best score in a file, and say when it's been beaten. Section 24.1 shows how |
+| ☐ | Keep the best score in a file, and say when it's been beaten. Section 26.1 shows how |
 | ☐ | Now and then, drop a `+` instead of a `*`. It's worth 5, and falls twice as fast |
-| ☐ | Give the stars, the basket and the score colours of their own, with `COLOR` from section 24.2 |
-| ☐ | Instead of the `BEEP`, play a happy note for a catch and a sad one for a miss, with `SOUND` from section 24.5 |
+| ☐ | Give the stars, the basket and the score colours of their own, with `COLOR` from section 26.2 |
+| ☐ | Instead of the `BEEP`, play a happy note for a catch and a sad one for a miss, with `SOUND` from section 26.5 |
 | ☐ | Add levels. After every 10 stars, print a message, and start the next level faster |
 | ☐ | Make two stars fall at once. You'll need arrays: `DIM SX(2), SY(2)` |
 | ☐ | My own idea: |
@@ -164,7 +164,7 @@ you think fits.
 |---|---|---|---|
 | 4 &nbsp; 3 &nbsp; 2 &nbsp; 1 | 4 &nbsp; 3 &nbsp; 2 &nbsp; 1 | 4 &nbsp; 3 &nbsp; 2 &nbsp; 1 | 4 &nbsp; 3 &nbsp; 2 &nbsp; 1 |
 
-> **CHALLENGE:** ★ With a Vera X, move the game to the bitmap, as in section 24.6. Draw the stars with `CIRCLE` and
+> **CHALLENGE:** ★ With a Vera X, move the game to the bitmap, as in section 26.6. Draw the stars with `CIRCLE` and
 > the basket with `LINE`, in colour. Or make a different game of your own with the same parts. It needs a key read
 > without waiting, a timer, a score, and a SUB for each thing that's drawn. For ideas, play and read
 > `/sd/0/sample/events/snake.bas`.

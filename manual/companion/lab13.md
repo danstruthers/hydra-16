@@ -1,6 +1,6 @@
 # Lab 13. Pictures
 
-> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 3. Manual: Chapter 16, sections 16.1 to 16.4.
+> **THIS LAB:** One lesson, and a second for the extra steps, after Lab 3. Manual: Chapter 18, sections 18.1 to 18.4.
 > You need a Hydra with a Vera X. The web emulator has one unless it's been turned off in Setup. For the terminal
 > emulator, start it with `--vera --view`.
 

@@ -1,7 +1,7 @@
 # Project 6. A Traffic Light
 
-> **THIS PROJECT:** Three lessons, after Lab 14. Manual: sections 17.1 and 17.2. You need a real Hydra, three LEDs,
-> three 2.2K resistors, and wire. The LEDs are red, amber and green. ⚠ Read the caution in section 17.1, and wire
+> **THIS PROJECT:** Three lessons, after Lab 14. Manual: sections 19.1 and 19.2. You need a real Hydra, three LEDs,
+> three 2.2K resistors, and wire. The LEDs are red, amber and green. ⚠ Read the caution in section 19.1, and wire
 > with the power off. You'll run a traffic light from an rc script.
 
 <p class="fields">Name <span></span> Team <span class="short"></span> Started <span class="short"></span> Finished <span class="short"></span></p>
@@ -37,7 +37,7 @@ near the board.
 Each LED is wired from +5 V, through its own resistor, through the LED, to a pin. Red goes to PA2, amber to PA3,
 and green to PA4. Wired this way round, an LED lights when its pin is **0**.
 
-✎ Draw your circuit. Mark the pin numbers of the header, from the table in section 17.1. Mark which way round
+✎ Draw your circuit. Mark the pin numbers of the header, from the table in section 19.1. Mark which way round
 each LED's legs go.
 
 <div class="space s3"></div>
@@ -93,10 +93,10 @@ works, and write its owner's initials beside it.
 |---|---|
 | ☐ | Use the timings and the order of the traffic lights where you live |
 | ☐ | When the script is stopped, some lights stay on. Write `lightsoff`, to put them all out |
-| ☐ | Add a push button on CA1, as in section 17.2. The lights stay green until it's pressed, then go through red |
+| ☐ | Add a push button on CA1, as in section 19.2. The lights stay green until it's pressed, then go through red |
 | ☐ | Add a second set of lights, on PA5, PA6 and PA7, for the road that crosses |
 | ☐ | Run the lights in the background, and control them from the prompt |
-| ☐ | Rewrite it in HyForth or hylang, with that language's pin words. Sections 20.5 and 22.5 have them. Or rewrite it in HyBASIC. It has no pin words, but it can write the pin files with `OPEN` and `PRINT #` |
+| ☐ | Rewrite it in HyForth or hylang, with that language's pin words. Sections 22.5 and 24.5 have them. Or rewrite it in HyBASIC. It has no pin words, but it can write the pin files with `OPEN` and `PRINT #` |
 | ☐ | My own idea: |
 
 ✎ Write your finished script here.

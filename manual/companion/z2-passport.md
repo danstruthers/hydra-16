@@ -14,11 +14,11 @@ beside it teaches it too.
 |---|---|---|---|
 | ☐ | work safely with a soldering iron | Unit 1, and every build session | |
 | ☐ | read a resistor's and a capacitor's value | Unit 1 | |
-| ☐ | make a good solder joint, and tell a bad one | Unit 1's practice, and Unit 2 | |
+| ☐ | make a good solder joint, and tell a bad one | Unit 1's practice, and Unit 3 | |
 | ☐ | repair a bridge, and take out a part | Unit 1's practice | |
-| ☐ | fit a chip the right way round, without bending its legs | Unit 3 | |
-| ☐ | measure a voltage and a resistance | Unit 3's power test | |
-| ☐ | find a fault by changing one thing at a time | Unit 5 | |
+| ☐ | fit a chip the right way round, without bending its legs | Unit 4 | |
+| ☐ | measure a voltage and a resistance | Unit 4's power test | |
+| ☐ | find a fault by changing one thing at a time | Unit 6 | |
 
 ## Using the Hydra
 
@@ -87,6 +87,6 @@ beside it teaches it too.
 
 | | Where | Date | Signed |
 |---|---|---|---|
-| I built a Hydra-16, and it works | Unit 5's first switch-on | | |
+| I built a Hydra-16, and it works | Unit 6's first switch-on | | |
 | I finished the labs of my course | Ask your teacher which they are | | |
 | I finished a project of my own | Any project, seen running and signed | | |

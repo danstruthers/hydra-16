@@ -1,6 +1,6 @@
 # Unit 1. Before You Build
 
-> **THIS STAGE:** Manual: Chapter 3, and section 4.1. Do all of this before you switch the soldering iron on. It
+> **THIS STAGE:** Manual: Chapter 3, and section 5.1. Do all of this before you switch the soldering iron on. It
 > takes two or three lessons, and it saves a week.
 
 <p class="fields">Team <span></span> Hydra <span class="short"></span> Started on <span class="short"></span></p>
@@ -122,6 +122,11 @@ anything missing or extra *before* you start.
 | Memory slots | 4 | | | |
 | The battery holder, and a CR2032 cell for it | 1 | | | |
 | The memory card, ready-made, with its four RAM chips on it | 1 | | | |
+| The Vera X's carrier card, bare | 1 | | | |
+| Its parts to solder, in a bag of their own | 37 | | | |
+| Its chips | 3 | | | |
+| The VERA X module, ready-made | 1 | | | |
+| The module's fixings: 4 standoffs, 4 washers and 8 screws | 16 | | | |
 
 ✎ Missing, extra or damaged:
 
@@ -131,10 +136,11 @@ anything missing or extra *before* you start.
 
 ## The plan
 
-The main board has 2,133 joints, or 997 if its chip sockets came already fitted (Unit 2, Step 3). The memory card comes
-ready-made, so it has none for you to solder. Plan your sessions before you begin, and give each one a clear place to
-stop. Most builds take about twelve sessions of an hour and a half, from the first joint to the first switch-on. Keep
-two more free for finding faults. With the sockets fitted, you'll need fewer.
+The main board has 2,133 joints, or 997 if its chip sockets came already fitted (Unit 3, Step 3). The memory card comes
+ready-made, so it has none for you to solder. The Vera X's carrier card has 163 more. Plan your sessions before you
+begin, and give each one a clear place to stop. Most builds take about twelve sessions of an hour and a half, from the
+first joint to the first switch-on, and two more for the carrier card. Keep two free for finding faults. With the
+sockets fitted, you'll need fewer.
 
 Write who's at the bench, too. Share the sessions out, so that everybody gets the same time with the iron.
 
@@ -152,8 +158,10 @@ Write who's at the bench, too. Share the sessions out, so that everybody gets th
 | 10 | | | | | |
 | 11 | | | | | |
 | 12 | | | | | |
-| 13: faults | | | | | |
-| 14: faults | | | | | |
+| 13: the carrier card | | | | | |
+| 14: the carrier card | | | | | |
+| 15: faults | | | | | |
+| 16: faults | | | | | |
 
 <div class="keep">
 

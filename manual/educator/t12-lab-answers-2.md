@@ -2,7 +2,7 @@
 
 ## Lab 10. Devices Are Files
 
-**1.** Any four, matched to their drivers by the table in section 12.3. For example:
+**1.** Any four, matched to their drivers by the table in section 14.3. For example:
 
 | Names in `/dev` | Whose they are |
 |---|---|
@@ -249,7 +249,7 @@ shared  1024 KB, 128 KB in segments (1), 896 KB free
 Students who count only the white keys guess 61 for the D and 67 for the C above. The numbers go up a semitone at
 a time, black keys too, so an octave is twelve.
 
-**3.** Any five. Section 15.4 has the list. The numbers are General MIDI's, counted from 0.
+**3.** Any five. Section 17.4 has the list. The numbers are General MIDI's, counted from 0.
 
 **4.** `o4` chooses octave 4, where `c` is middle C. `l8` makes notes eighth notes unless they say otherwise. `>`
 goes up an octave, so the last `c` is the C above. The third line played three notes together, C, E and G, one on
@@ -315,7 +315,7 @@ For example, `mode 80x60` is the size of the text, and `bitmap off` says there's
 
 **3.** A blue circle in the middle of the screen, inside a green box, with a yellow line across the box from its
 top left corner to its bottom right. The line passes through the circle's centre, (160, 110). Pen 12 is bright
-blue, 10 bright green and 11 bright yellow. The manual's section 16.4 has the colours, and its Figure 16-2 shows
+blue, 10 bright green and 11 bright yellow. The manual's section 18.4 has the colours, and its Figure 18-2 shows
 the same shapes and a few more. Look for labels on the sketch: `circle`, `box` and `line`, each by its shape.
 
 The line starts at the box's top left. Students who know graphs from mathematics guess the bottom left, because
@@ -414,7 +414,7 @@ forth call - 46 1
 `status` gives the task's name, its state, its parent, the processor time it's had in ticks, and its note group.
 `fd` starts with the task's current directory, and then lists its open files. For a shell, files 0, 1 and 2 are
 the window's keyboard and screen. File 3 is `/proc/1/fd` itself. That's because `cat` runs inside the shell's own
-task (the manual's section 7.5), so the file it's reading is open there while it reads. The state is `call`
+task (the manual's section 9.5), so the file it's reading is open there while it reads. The state is `call`
 because `cat` is asking a driver for that file at that moment.
 
 **7.**

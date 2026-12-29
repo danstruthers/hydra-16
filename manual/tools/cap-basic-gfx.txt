@@ -1,4 +1,4 @@
-## Chapter 24's picture: HyBASIC's graphics (node manual/tools/capture.js manual/tools/cap-basic-gfx.txt)
+## Chapter 26's picture: HyBASIC's graphics (node manual/tools/capture.js manual/tools/cap-basic-gfx.txt)
 #! --vera --rtc
 echo text off >/dev/vid/ctl
 basic
