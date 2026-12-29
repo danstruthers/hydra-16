@@ -52,11 +52,11 @@ const CUT_LINES = banks => [
   ['echo changed $status', 'changed'],
 ];
 const DESIGN = ['table people name:text grade:number town:text note:text', 'index people grade', 'index people town', 'table readings at:number value:number what:text', 'index readings value'];
-function everyBlock(card, m, r, notes) {
+function everyBlock(card, m, r, notes, design) {
   const f = [], disk = Buffer.concat([fs.readFileSync(card.file)], card.blocks * BLOCK), at = n => disk.subarray(n * BLOCK, (n + 1) * BLOCK);
   // What it says after each change: states, and the last state of the first n changes
   const states = [said(Database.create())], after = [0], db = Database.create({ now: () => 0x5000 });
-  [...DESIGN.map(l => d => d.command(l)), ...r.acts].forEach((act, i) => {
+  [...design.map(l => d => d.command(l)), ...r.acts].forEach((act, i) => {
     if (!r.does(() => act(db)) && !act.within && said(db) !== states[states.length - 1]) states.push(said(db));   // (within: not saved yet)
     after.push(states.length - 1);
   });
@@ -99,13 +99,13 @@ function everyBlock(card, m, r, notes) {
   notes.push(saves + ' saves, ' + card.log.length + ' blocks (' + meta + ' the file system\'s), ' + points + ' cuts; ' + end.bytes.length / BLOCK + ' pages; the most saves not yet said to be done: ' + late);
   return f;
 }
-// (also: another suite's name, random changes, and program that does them)
-const cutTest = (n, seed, changes, banks, also = {}) => ({
+// (also: another suite's name, random changes, what makes the tables they're of, and program that does them)
+const cutTest = (n, seed, changes, banks, { design = DESIGN, ...also } = {}) => ({
   name: also.name || 'hybase-cut' + n, jsOnly: 'it reads the emulated card\'s blocks as they\'re written',
   what: 'HyBase and the power cut: a database made and ' + (also.what || 'changed ' + changes + ' times') + ', looked at after every block written, and with that block half written: it\'s what it was before that save, or after it' + banks.replace(/ (.*)/, ' (a cache of $1 bank)'),
   init: 't_rc', cycles: 3000e6,
   get machine() {
-    const r = this.r = (also.random || randomly)(seed, changes), lines = [...DESIGN.map(l => 'c ' + l), ...r.lines];
+    const r = this.r = (also.random || randomly)(seed, changes), lines = [...design.map(l => 'c ' + l), ...r.lines];
     this.data = cardOf(0, 'hybasec' + n, { changes: Buffer.from(lines.map(l => l + '\n').join(''), 'latin1'), 'change.fs': Buffer.from(cutFs(also.fs || CHANGE_FS)) });
     const card = this.card = cardOf(1, 'hybased' + n, {}), write = card.write;
     card.log = [];
@@ -115,10 +115,10 @@ const cutTest = (n, seed, changes, banks, also = {}) => ({
   start(m) { this.m = m; },
   get expect() { return expected(CUT_LINES(banks)).slice(1); },
   check(m) {
-    const f = [], got = iors(this.data), i = this.r.want.findIndex((w, i) => w !== got[i + DESIGN.length] && !(also.random && w && got[i + DESIGN.length]));
-    if (i >= 0 || got.slice(0, DESIGN.length).some(e => e)) f.push('change ' + i + ' of ' + got.length + ' gives ' + got[i + DESIGN.length] + ', not ' + this.r.want[i]);
+    const f = [], got = iors(this.data), i = this.r.want.findIndex((w, i) => w !== got[i + design.length] && !(also.random && w && got[i + design.length]));
+    if (i >= 0 || got.slice(0, design.length).some(e => e)) f.push('change ' + i + ' of ' + got.length + ' gives ' + got[i + design.length] + ', not ' + this.r.want[i]);
     this.notes = [];
-    return f.length ? f : everyBlock(this.card, m, this.r, this.notes);
+    return f.length ? f : everyBlock(this.card, m, this.r, this.notes, design);
   },
 });
 

@@ -196,6 +196,7 @@ const CASES = [
   ['hydra-os/modules/hybase/pages.s', { has: ['hybase', 'hybase-whole', 'hybase-big', 'hybase-damage', 'hybase-cut-again'], not: ['pc', 'sha'] }],
   ['hydra-os/modules/hybase/ask.s', { has: ['hybase-ask', 'hybase-names', 'hybase-langs', 'hybase-turns', 'hybase-many'], not: ['pc', 'sha'] }],
   ['hydra-os/modules/hybase/change.s', { has: ['hybase-write', 'hybase-changes1', 'hybase-full', 'hybase-saves', 'hybase-new', 'hybase-bulk', 'hybase-index', 'hybase-trans1'], not: ['pc', 'sha'] }],
+  ['hydra-os/modules/hybase/link.s', { has: ['hybase-linked', 'hybase-links1', 'hybase-links2', 'hybase-links-trans', 'hybase-links-cut', 'hybase-links-ask', 'hybase-links-full', 'hybase-links-big', 'hybase-links-jobs'], not: ['pc', 'sha'] }],
   ['hydra-os/modules/hybase/log.s', { has: ['hybase-log', 'hybase-log1'], not: ['pc', 'sha'] }],
   ['hydra-os/modules/hybase/write.s', { has: ['hybase-write', 'hybase-changes2', 'hybase-full', 'hybase-saves', 'hybase-cut1', 'hybase-cut2', 'hybase-cut-trans', 'hybase-index'], not: ['pc', 'sha'] }],
   ['hydra-os/programs/hybase/hybase.s', { has: ['hybase-tool', 'hybase-libs', 'hybase-samples'], not: ['pc', 'sha'] }],

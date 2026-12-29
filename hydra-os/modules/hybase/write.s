@@ -72,6 +72,7 @@ w_leaf:     .res        1                                   ;   the leaves' leve
 nrec:       .res        256                                 ; A record's new cell ...
 nrc_off:    .res        COLS_MAX                            ;   and its columns' places in it (0: nothing)
 n_key:      .res        1                                   ; <> 0: its key is skey's, not the old one's
+rb_on:      .res        1                                   ; <> 0: it's rec's but for column job_col, which is lv (rb_record: a table made anew)
 npos:       .res        1
 nend:       .res        1
 job_fit:    .res        1                                   ; An index being made (ix_slice; change.s's job)
@@ -1733,8 +1734,15 @@ roots_copy:
             bpl         :-
             rts
 
-; Database db's file has the pages it has now as it's saved.  Modifies .A, .X
+; Database db's file has the pages it has now as it's saved, and the row IDs given.  Modifies .A, .X
 pages_kept:
+            jsr         ids_at
+:
+            lda         db_ids,X
+            sta         db_sids,X
+            dex
+            dey
+            bpl         :-
             lda         db
             asl
             tax
@@ -1742,6 +1750,16 @@ pages_kept:
             sta         db_spages,X
             lda         db_pages + 1,X
             sta         db_spages + 1,X
+            rts
+
+; .X = the last of database db's 4 bytes, .Y = 3.  Modifies .A
+ids_at:
+            lda         db
+            asl
+            asl
+            ora         #3
+            tax
+            ldy         #3
             rts
 
 ; Is database db on a card?  OUT: C = 0, .A = its disk's letter; C = 1: no (a RAM disk's writes go at once)
@@ -1850,6 +1868,10 @@ db_new:
             asl
             asl
             tax
+            stz         db_ids,X
+            stz         db_ids + 1,X
+            stz         db_ids + 2,X
+            stz         db_ids + 3,X
             lda         #$FF                                ; (The first's generation is 0)
             sta         db_gen,X
             sta         db_gen + 1,X
@@ -1952,6 +1974,17 @@ hdr_make:
             sta         win + PH_PAGES
             lda         db_pages + 1,X
             sta         win + PH_PAGES + 1
+            jsr         ids_at                              ; The last row ID given: with one, it's a file that a driver without links mustn't write
+:
+            lda         db_ids,X
+            sta         win + PH_IDS,Y
+            beq         :+
+            lda         #2
+            sta         win + PH_FORMAT
+:
+            dex
+            dey
+            bpl         :--
             jsr         roots_at
             ldy         #TREES * 2 - 1
 :
@@ -1969,8 +2002,15 @@ hdr_make:
             rts
 
 ; What's been done to database db since it was saved is undone: its pages are free, and its file has those it had.  (Its roots as they
-; were saved are there still.)  Modifies all but db
+; were saved are there still.) The row IDs it gave are to be given again.  Modifies all but db
 db_undo:
+            jsr         ids_at
+:
+            lda         db_sids,X
+            sta         db_ids,X
+            dex
+            dey
+            bpl         :-
             lda         chg
             bne         :+
             rts
@@ -2025,8 +2065,19 @@ db_undo:
 ; Records
 
 ; Nrec, nrc_off = rec's record with what the draft at dp has (dp + 1 = 0: with nothing new), a version later, its time now; its
-; key as it was first written, or (n_key) skey's.  OUT: C = 0; or C = 1, .A = E_TOOBIG
+; key as it was first written, or (n_key) skey's; its row ID, if its table has them, the one it had, or (a_old = 0) the next.
+; Or (rb_on) rec's record as it is, but for column job_col: lv, of lv_n bytes (0: nothing).  OUT: C = 0; or C = 1, .A = E_TOOBIG, E_NOSPC
 nrec_make:
+            lda         rb_on
+            beq         :++
+            ldx         #RC_VALUES - 1
+:
+            lda         rec,X
+            sta         nrec,X
+            dex
+            bne         :-
+            bra         @values
+:
             jsr         TIME
             MOVR        nrec + RC_TIME, r0
             MOVR        nrec + RC_TIME + 2, r1
@@ -2037,6 +2088,7 @@ nrec_make:
             lda         rec + RC_VERSION + 1
             adc         #0
             sta         nrec + RC_VERSION + 1
+@values:
             lda         #RC_VALUES
             sta         npos
             sta         nend
@@ -2049,6 +2101,16 @@ nrec_make:
 @column:
             ldx         ac
             stz         nrc_off,X
+            lda         rb_on
+            beq         :+
+            cpx         job_col
+            bne         @old
+            jmp         @lv
+:
+            cpx         tb_id
+            bne         :+
+            jmp         @id
+:
             lda         dp + 1
             beq         @old
             txa                                             ; In the draft?
@@ -2107,6 +2169,7 @@ nrec_make:
             cmp         t2
             bcc         @big
 :
+@fits:
             clc
             lda         npos
             tax
@@ -2146,7 +2209,27 @@ nrec_make:
             lda         nend
             sta         nrec
             clc
+@done:
             rts
+
+@lv:
+            LDR         vp, lv
+            ldy         lv_n
+            sty         t2
+            bne         :+
+            jmp         @nothing
+:
+            jmp         @fits
+
+@id:
+            lda         a_old
+            beq         :+
+            jmp         @old
+:
+            jsr         id_next
+            bcs         @done
+            LDR         vp, lv
+            jmp         @put
 
 @big:
             lda         #E_TOOBIG
@@ -2245,11 +2328,17 @@ rec_apply:
             LDR         nc, nrec
             lda         nrec
             sta         nc_n
-            jmp         t_put
-
+            jsr         t_put
+            bcs         @done
+            lda         a_old                               ; (A new one: its row ID is given)
+            bne         @ok
+            lda         tb_id
+            bmi         @ok
+            jsr         id_took
 @ok:
             clc
             rts
+.assert NONE & $80, error, "rec_apply: a table with no row IDs"
 
 ; .A = the most bytes a key, or a value with an index, has in column .X: a text's length is one more
 key_most:
@@ -2319,7 +2408,8 @@ ix_cell:
             sta         vp + 1
             rts
 
-; Some more of the work on column col's index, whose tree (tb_tree) isn't in the design yet: looked at, if each of the table's records'
+; Some more of the job (job_kind).  A table made anew: rb_record has each of its records.  Else column col's index, whose tree (tb_tree) isn't
+; in the design yet: looked at, if each of the table's records'
 ; value has room in one (job_fit <> 0), or put in it.  From the first, or (job_has <> 0) from the one whose key is job_key.  OUT: C = 0:
 ; that was the last; or C = 1, .A = E_AGAIN: there are more; or the error (E_TOOBIG: a value too long for one)
 ix_slice:
@@ -2343,7 +2433,9 @@ ix_slice:
 @record:
             bcs         @failed
             jsr         rec_load
-            bcs         @end
+            bcc         :+
+            jmp         @end
+:
             lda         job_n                               ; (One at least)
             beq         :+
             jsr         TICKS
@@ -2353,6 +2445,10 @@ ix_slice:
             bcs         @part
 :
             inc         job_n
+            lda         job_kind
+            beq         :+
+            jmp         @anew
+:
             ldx         col
             ldy         rc_off,X
             beq         @next
@@ -2401,6 +2497,14 @@ ix_slice:
             cmp         #1                                  ; (.A = 0: that was the last)
 @done:
             rts
+
+@anew:
+            jsr         ix_keep
+            jsr         rb_record
+            bcs         @done
+            jsr         ix_rest
+            jsr         table_tree
+            jmp         @next
 
 @big:
             lda         #E_TOOBIG

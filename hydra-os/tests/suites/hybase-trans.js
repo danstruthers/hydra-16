@@ -13,8 +13,8 @@ const hydrafs = require('../../../base/tools/hydrafs.js');
 
 // ---- Random changes, some of them in transactions: b begins one, s saves it, u closes it (so what's not saved since is undone).
 // randomly's, with lines for those put in; act.within: it isn't saved yet
-function inGroups(seed, n) {
-  const r = randomly(seed, n), { next, upTo, one } = dice(seed + 1000), lines = [], acts = [], want = [];
+function inGroups(seed, n, random = randomly) {
+  const r = random(seed, n), { next, upTo, one } = dice(seed + 1000), lines = [], acts = [], want = [];
   let i = 0, left = 0, on = false;                          // (left: the changes till what's next)
   const add = (line, act, within) => { lines.push(line + ' now'); act.within = within; act.mark = line; acts.push(act); want.push(0); };
   const turn = () => {
@@ -98,10 +98,10 @@ const logTest = (seed, changes) => ({
     return f;
   },
 });
-const randomTest = (n, seed, changes, banks) => ({
-  name: 'hybase-trans' + n, what: 'HyBase: ' + changes + ' random changes, most of them in transactions, some saved and some not, against the PC\'s tool: the same errors, records and versions, and the file sound' + banks.replace(/ (.*)/, ' (a cache of $1 bank)'),
+const randomTest = (n, seed, changes, banks, also = {}) => ({
+  name: also.name || 'hybase-trans' + n, what: 'HyBase: ' + changes + ' random changes' + (also.what || '') + ', most of them in transactions, some saved and some not, against the PC\'s tool: the same errors, records and versions, and the file sound' + banks.replace(/ (.*)/, ' (a cache of $1 bank)'),
   init: 't_rc', cycles: 3000e6,
-  get machine() { const r = this.r = inGroups(seed, changes); this.card = cardOf(0, 'hybaset' + n, { 'w.hdb': r.start, changes: say(r), 'change.fs': Buffer.from(TRANS_FS) }); return { sd: [this.card], input: typed(LINES(banks)) }; },
+  get machine() { const r = this.r = inGroups(seed, changes, also.random); this.card = cardOf(0, 'hybaset' + n, { 'w.hdb': r.start, changes: say(r), 'change.fs': Buffer.from(TRANS_FS) }); return { sd: [this.card], input: typed(LINES(banks)) }; },
   get expect() { return expected(LINES(banks)).slice(1); },
   check() {
     const marks = c => this.r.acts.filter(a => a.mark === c).length;
@@ -119,10 +119,10 @@ const AGAIN_FS = TRANS_FS.replace('0= if to e', '0= if dup -560 = if 1 to io the
     ': again ( -- ) io tv 0= and if 0 to io cv @ close-file drop s" close w" tell s" open w /sd/1/w.hdb" tell', '  s" /db/w/ctl" r/w open-file throw cv ! then ;', ': note ('].join('\n'));
 // (Of every 11 writes to it the last 1 to 4)
 const OFTEN = () => { let w = 0; return op => op === 'w' && w++ % 11 >= 10 - Math.floor(w / 11) % 6 % 4 ? 'refuse' : 0; };
-const spoiltTest = (name, seed, changes, error, fs, blocks, fault, what, banks = '') => ({
+const spoiltTest = (name, seed, changes, error, fs, blocks, fault, what, banks = '', random = randomly) => ({
   name: 'hybase-trans-' + name, what: 'HyBase: random changes in transactions ' + what + ': one that can\'t be done spoils its transaction, which can\'t be saved, and nothing of it is left', init: 't_rc', cycles: 3000e6,
   get machine() {
-    const r = this.r = inGroups(seed, changes);
+    const r = this.r = inGroups(seed, changes, random);
     this.card = cardOf(0, 'hybaset' + name, { changes: say(r), 'change.fs': Buffer.from(fs) });
     this.other = cardOf(1, 'hybaseu' + name, { 'w.hdb': r.start }, blocks);
     if (fault) this.other.fault = fault();
@@ -207,7 +207,7 @@ const IX = [
   [['echo index people name >/db/m/ctl &', 'sleep 2', 'kill $apid', 'wait', 'echo grade=10 >>/db/m/people/7', 'cat /db/m/people/7:grade', 'echo index edges n >/db/m/ctl', 'tail -1 /db/m/ctl'], '10\necho: write error: already exists\nindex people grade'],
   // (Lines after an index's in one write.)  In a transaction: seen there when it's made; given up half way, it's spoiled
   [['cat /sd/0/more >/db/m/ctl', 'cat /db/m/notes/:', '{', 'cat', 'echo a=x >/db/m/1001/notes/2', 'echo index notes b >/db/m/1001/ctl', 'echo index notes a >/db/m/1001/ctl', 'cat /db/m/1001/notes/a=x: /db/m/notes/a=x:', 'echo save >/db/m/1001/ctl',
-    'echo index people name >/db/m/1001/ctl &', 'sleep 30', 'echo a=y >/db/m/1001/notes/3', 'echo save >/db/m/1001/ctl', 'cat /db/m/1001/ctl', 'kill -i $apid', 'sleep 1', 'echo a=y >/db/m/1001/notes/3', 'echo save >/db/m/1001/ctl', '} </db/m/new', 'cat /db/m/notes/:', 'cat /db/m/ctl'], '1001\n2\tx\t\nrc: write error: busy\necho: write error: busy\ntable edges n:number\ntable notes id:number a:text b:text\nindex notes a\nindex notes b\ntable people id:number name:text town:text grade:number\nindex people town\nindex people grade\nrc: write error: interrupted\necho: write error: interrupted\n2\tx\t\ntable edges n:number\ntable notes id:number a:text b:text\nindex notes a\nindex notes b\ntable people id:number name:text town:text grade:number\nindex people town\nindex people grade'],
+    'echo index people name >/db/m/1001/ctl &', 'sleep 30', 'echo a=y >/db/m/1001/notes/3', 'echo save >/db/m/1001/ctl', 'cat /db/m/1001/ctl', 'kill -i $apid', 'sleep 1', 'echo a=y >/db/m/1001/notes/3', 'echo save >/db/m/1001/ctl', '} </db/m/new', 'cat /db/m/notes/:', 'cat /db/m/ctl'], '1001\n2\tx\t\nrc: /db/m/1001/notes/3: busy\necho: write error: busy\ntable edges n:number\ntable notes id:number a:text b:text\nindex notes a\nindex notes b\ntable people id:number name:text town:text grade:number\nindex people town\nindex people grade\nrc: write error: interrupted\necho: write error: interrupted\n2\tx\t\ntable edges n:number\ntable notes id:number a:text b:text\nindex notes a\nindex notes b\ntable people id:number name:text town:text grade:number\nindex people town\nindex people grade'],
   // new closed in the middle of it; a line that doesn't end
   [['{', 'cat', 'echo index people name >/db/m/1002/ctl &', 'sleep 6', '} </db/m/new', 'wait', 'echo -n index notes id >/db/m/ctl', 'echo -n drop notes a >/db/m/ctl', 'echo -n index notes a >/db/m/ctl', 'tail -2 /db/m/ctl', 'echo close m >/db/ctl', 'ls /db'], '1002\nrc: write error: already exists\nindex people town\nindex people grade\nctl'],
 ];
@@ -262,6 +262,7 @@ const LOG_FILES = {
 const LOG_LINES = [['start hybase; mount \'#h\' /db; echo open s /sd/0/s.hdb >/db/ctl', null], ...LOG.map(([, says], i) => ['rc /sd/0/n' + i, says])];
 
 module.exports = {
+  inGroups, randomTest, spoiltTest, TRANS_FS,
   tests: [
     {
       name: 'hybase-index', what: 'HyBase: an index made of 5,000 records while others ask and are answered; nobody else changes the database meanwhile; given up, or in a transaction',

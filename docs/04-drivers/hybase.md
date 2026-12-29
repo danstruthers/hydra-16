@@ -20,10 +20,11 @@ the whole design, and the file's format.
 8. [Transactions](#transactions)
 9. [`log`: what's changed](#log-whats-changed)
 10. [Tables, columns and indexes](#tables-columns-and-indexes)
-11. [In a program: the libraries](#in-a-program-the-libraries)
-12. [Views, layers, and the PC](#views-layers-and-the-pc)
-13. [On your board: how fast, and the power cut](#on-your-board-how-fast-and-the-power-cut)
-14. [How it works](#how-it-works)
+11. [Links between tables](#links-between-tables)
+12. [In a program: the libraries](#in-a-program-the-libraries)
+13. [Views, layers, and the PC](#views-layers-and-the-pc)
+14. [On your board: how fast, and the power cut](#on-your-board-how-fast-and-the-power-cut)
+15. [How it works](#how-it-works)
 
 ---
 
@@ -293,7 +294,8 @@ A database's `ctl` takes a command a line, each done, and saved, as its line end
 | `column TABLE NAME:KIND` | A column more, at the end, with nothing in it |
 | `index TABLE COLUMN` | An index of a column, made from the records there |
 | `drop TABLE` | The table, its records and its indexes, gone |
-| `drop TABLE COLUMN` | A column's index, gone (the column stays) |
+| `link TABLE COLUMN ../TABLE`, `... cascade` | The column's values are [links](#links-between-tables) to the other table's records |
+| `drop TABLE COLUMN` | A column's index, gone, or the link it is (the column stays) |
 
 * **What `ctl` reads as is what it takes**, so `cat /db/school/ctl >/db/other/ctl` makes the same tables in another database.  A command that's
   refused is its write's error, with those before it done and those after it not.
@@ -302,6 +304,48 @@ A database's `ctl` takes a command a line, each done, and saved, as its line end
 * **An index of a big table takes a while** (5,000 records, 44 s; 183 on a 1.8), a piece at a time: others are answered meanwhile, as if it weren't there
   yet, and can't change the database (`busy`).  Interrupted (Ctrl-C), it's undone; in a transaction, that spoils it.  `echo -n` leaves the line
   without its end, and then it's made at the file's close, all at once.
+
+---
+
+## Links between tables
+
+A column can be a link to another table: its value is then the path of a record there, from the folder it's read in.
+
+```
+% echo link marks student ../students cascade >/db/school/ctl
+% cd /db/school/marks
+% cat 7
+id=7
+student=../students/ada
+mark=9.5
+% cat `{cat 7:student}
+name=ada
+surname=Lovelace
+grade=11
+```
+
+* **`link TABLE COLUMN ../OTHER`** turns the column's values, the keys of the other table's records, into links.  If one is nobody's key,
+  it's refused (`not found`) and nothing changes.  The column is of the same kind as the other table's key, and isn't its own table's key.
+  A table can link to itself, and two to each other.
+* **Renaming a record breaks no link.**  With `mv ada adah`, Ada's marks read `../students/adah` at once, and nothing in `marks` was written.
+* **Written**, it's a path as it was read, with any number of `../`, or the key alone: `echo student=ada >>7`.  One to nobody is
+  refused (`not found`); one with nothing in it isn't (`student=`).
+* **In a question** it's the key: `marks/student=ada` has Ada's marks, by an index that the link brings with it.  No ranges there, nor `*`.
+* **Removing a record that's linked to** is refused: `directory not empty`.  With **`cascade`** the records that link to it are
+  removed too, and those that link to them by a cascading link, all in one save.  If one that would stay has a link to any of them, nothing's removed.
+  The same `link` command again, with `cascade` or without, changes only that.
+* **`drop marks student`** makes the values keys again.  A table that's linked to can't be dropped (`directory not empty`).
+
+What the file keeps isn't the key but the other record's **row ID**, a number that never changes and is never given again.  A table that's
+linked to has one for each record.  It's in no list, but can be asked for: `students/ada:#` is Ada's, say 17, and `students/#=17` the folder
+with the record that has it.  In a shell, a name that begins with `#` is a device's, so there it's `'./#=17'`.
+
+* **A link of a big table takes a while**, as an index does, and others are answered meanwhile: 5,000 records, 27 s (82 on a 1.8), and 18 s
+  (53) more to give 5,000 records row IDs.  To drop it takes 16 s (47).
+* **A removal takes 1,536 records at most** with it that have row IDs (`too big`).
+* **A copy keeps its links**: `cp -r` gives folders of text files whose paths are right there too.  In a question's folder bound somewhere else, `..`
+  is that place's; use the key after the last `/`.
+* **A driver from before links** says of a database that has them that it isn't one (`invalid argument`).
 
 ---
 
@@ -439,6 +483,9 @@ every fifth one with 500 records in it.  Turn the power off at any moment, on ag
 | A value | 54 ms | 212 ms |
 | A value in a column with an index | 90 ms | 380 ms |
 | A record removed; made (one index) | 67 ms; 72 ms | 285 ms; 295 ms |
+| [A link](#links-between-tables) | 106 ms | 432 ms |
+
+Read on `ask`, a link takes 15 ms (56), for the search that finds the other record's key.
 
 By an index, each record is a page of its own to read: 550 of them took 4.8 s (19.6).  So an index is for finding a few among
 many; for a tenth of the table, its order costs about half of reading everything.

@@ -590,7 +590,7 @@ The user's answers (28 December 2026):
 ---
 
 <a id="links"></a>
-### **18. Links between tables** (agreed 29 December 2026; step 1, the PC's tool, built the same day)
+### **18. Links between tables** (agreed 29 December 2026; steps 1 and 2, the PC's tool and the driver, built the same day)
 
 Foreign keys as relative links: each reads as the path of the record it's to, with that record's key.
 
@@ -642,7 +642,7 @@ link marks student ../students cascade
 | Written `ada` | The same: a value that doesn't begin `../` is the key itself |
 | `marks/student=ada` | Ada's marks, by the index.  In a condition it's the key, as a path's `/` can't be in a name.  Only `=` and one key: for a range, `student.name=a*` |
 | `students/ada:#` | Ada's row ID: `17` |
-| `students/#=17` | The folder of the record with that row ID, so `students/#=17:name` is its key now.  For a program that keeps a reference of its own through renames |
+| `students/#=17` | The folder of the record with that row ID, so `students/#=17:name` is its key now.  For a program that keeps a reference of its own through renames.  (From inside the folder it's `./#=17`: the kernel takes a name that begins with `#` for a device's) |
 | `ask`, given `../students/ada:grade` | The answer: it takes a link as it was read |
 
 * **The key in the path is escaped** as in any name (`../students/half%2Fday`), and a backslash in it is `%5C`, so it opens as it is, whether it was
@@ -696,16 +696,36 @@ at every record the others leave.
 * **The design's records** (tree 0) get a fifth column: `+` for a link that cascades or `-`, then the target's name.  The link's own values are numbers, the IDs.
 * **A database with no links is the same file**, byte for byte.
 
-#### **Costs** (estimates)
+#### **Costs**
 
-Some 3K of code, of the 11.9K left in the module's two banks, and 1K of its RAM.  A link read: one search, in the `#` index, for the key.  Followed to another column: a second
-one.  A link written: a search in the target's table, and its index's cell, as any index's (a value 90 ms, not 54).  A record made in a table that's linked to: some 90 ms, not 72.
-Removing one: a search for each column that links to its table.
+*Measured*, in 5,000 records (in brackets, a 1.8):
+
+| | |
+| :-- | :-- |
+| A link read on `ask` | 15 ms (56): the record, then a search in the `#` index for the key |
+| 5,000 links read, a line each | 10.4 s (25.7); 5,000 names, 5.6 (15.8) |
+| A link written | 106 ms (432): a search in the target's table, and the index's two cells.  A name, 48 (183) |
+| A record made in a table with a link and row IDs | 103 ms (433), for its two indexes |
+| `link`, the target 62 records | 27 s (82) |
+| 5,000 records given row IDs, for a link from a table of 3 | 18 s (53) |
+| `drop` of the link | 16 s (47) |
+| A record removed with 46 that link to it | 1.0 s (3.5); if those have row IDs too, 1.9 (7.5) |
+
+4.4K of code, not the 3K estimated, and 3.3K of RAM.  The module has 24.7K of its 32K now: 1.7K free in its first bank, 5.7K in its second.
 
 #### **The steps**
 
 1. **The PC's tool** (built, 2026-12-29): `link` and `cascade`, row IDs, both ways of writing a link, the checks, following, `check`; the 10,000 random changes again, with links.
-2. **The driver**: declaring, reading, writing, keeping true.  The same random changes on both; the power-cut and full-disk tests again.
+2. **The driver** (built, 2026-12-29): declaring, reading, writing, keeping true.  The same random changes on both; the power-cut and full-disk tests again.
+   *It is* (the tests in `hybase-links.js`, on both boards).  Some 31,000 random changes of tables with links from 22 sequences, in transactions and out of
+   them, with a cache of 8 banks and of 1, gave the errors, the records, the versions and the row IDs that the PC's tool gives; 500 random questions, its answers; and
+   `tar`, its files.  The power cut at 4,769 places in 345 saves left the database before the save or after it.  On a full disk, 414 of 1,500 changes were refused and
+   changed nothing.  The driver broken on purpose in twelve ways failed a test each time but one, where what was taken out turned out to be a safeguard alone.
+   *How it's made:* a link declared or dropped makes its table anew, beside the old one, a slice at a time, and it's put in the design at the end; so given up (Ctrl-C) it leaves nothing.
+   In a transaction all of it is tried first, so what can't be done spoils nothing.  A removal finds all that would go, then looks whether anything that
+   stays links to any of it, and only then removes.  What's to go is noted in a RAM bank, 1,536 records with row IDs at most (`E_TOOBIG`).
+   *Changed:* while a transaction has a link or an index being made, a file of its tree isn't opened to write (`E_BUSY`); before, the write was refused.
+   *Found:* the PC's tool let a text into a column of numbers (its `put`, called by a program).
 3. **Following**, in values and in conditions; random questions as the PC's tool answers them.
 4. **The libraries, samples and documents**: `grades.bas` with two tables; the books' chapter, if it's written by then.
 

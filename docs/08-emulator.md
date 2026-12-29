@@ -479,9 +479,9 @@ A name is what it will be under `/db/school` on the Hydra ([the plan](design/pla
 `students/ann` is a record, `students/grade=90..` the keys of those at 90 or above, `students/:` the whole table.  Put quotes
 round a name with a `*` in it.  The key `half/day` is `half%2Fday` in a name.
 
-**Links** between tables are this tool's alone so far: the driver on the Hydra says that a file with links isn't a database it knows.
+**Links** between tables are [as on the Hydra](04-drivers/hybase.md#links-between-tables):
 `link marks student ../students cascade` makes the column `student` of `marks` a link.  Its values are then records of `students`, read as
-`../students/ann`, and `marks/:student.name,student.grade` follows them.  With `cascade`, removing a student removes her marks too; without it, that's
+`../students/ann`, and `marks/:student.name,student.grade` follows them (this tool's alone so far: the driver doesn't take a `.` in a column's name yet).  With `cascade`, removing a student removes her marks too; without it, that's
 refused while she has any ([the plan](design/plans/HYBASE.md#links)).
 
 ---

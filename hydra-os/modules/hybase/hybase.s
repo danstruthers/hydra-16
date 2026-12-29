@@ -2,7 +2,7 @@
 ; hybase - HyBase, the database driver (docs/design/plans/HYBASE.md): #h, for binding at /db.  A database is a file on
 ; a disk, and a folder tree here, whose names are questions.  Not started at boot: start hybase [BANKS] (the RAM banks
 ; its cache has, 1 to 15: 8 unless it says).  A module of two banks: this file is its first (the requests, the names,
-; the text), pages.s its second (the file's pages and trees).
+; the text), pages.s its second (the file's pages and trees).  Links between tables are link.s's, in both.
 ;
 ;   ctl                     open NAME FILE, close NAME; reads as the opens that would make it so
 ;   NAME/                   a database.  With a spec (mount '#h' /n/x NAME), that one alone
@@ -13,11 +13,13 @@
 ;       COLUMN=VALUE,...    a question: a folder of the records it's true of (=A..B, =A.., =..B, =START*, =: any).  A name
 ;                           in it is as one in the table's, and in another's is "and"
 ;       COLUMN=VALUE:COLUMN,...   those records' values, a line each (:COLUMN,... alone, all the table's)
+;                           A link's column reads as ../TABLE/KEY, and is asked about by the key.  KEY:# is a row ID, #=ID its record
+;                           (a table's that has links to it: link.s)
 ;     new                   (not listed) a transaction: read, it begins one, and is its number, N; closed, what wasn't saved is undone
 ;     log                   (nor this) what's changed since it was opened, a line a record, and waits for the next (log.s)
 ;     N/                    (nor this) the database as the transaction has it: a tree like NAME/.  A line, save, to its ctl saves
 ;     ask                   questions on a file kept open: a name from the table on written, its answer read
-; Written to (change.s, write.s): NAME/ctl, a command a line (table, column, index, drop); a record, a line a column; its
+; Written to (change.s, write.s): NAME/ctl, a command a line (table, column, index, link, drop); a record, a line a column; its
 ; values, a line of them; a record made (CREATE), renamed (WSTAT) or removed.  Each is saved as the file closes, or not at all.
 ;
 ; It isn't on srvlib, as its tree isn't a fixed one: it takes every request itself (serve).  An open file (a fid) is
@@ -81,6 +83,8 @@ db_name:    .res        DBS * 16
 db_file:    .res        DBS * PATH_SIZE                     ; The file, as open said it
 db_stat:    .res        DBS * 16                            ; Its time (4), and what it is: device, instance, qid (6)
 db_roots:   .res        2 * DBS * TREES * 2                 ; As it was saved; and all four again, as a change has them
+db_ids:     .res        DBS * 4                             ; The last row ID it gave (link.s) ...
+db_sids:    .res        DBS * 4                             ; and as it was saved
 view:       .res        1                                   ; <> 0: a routine's about the second
 t_own:      .res        DBS                                 ; The file whose change goes on, its fid + 1 (0: none's) ...
 t_num:      .res        DBS * 2                             ;   its number, a transaction's (0: it isn't one) ...
@@ -115,6 +119,7 @@ o_draft:    .res        1                                   ;   and its number)
 making:     .res        1                                   ; (c_open: <> 0, its file's to be made)
 q_db:       .res        1                                   ;   its database ...
 q_view:     .res        1                                   ;   <> 0: as the change going on has it ...
+q_deep:     .res        1                                   ; how many parts it has after its table (a link's path starts there) ...
 q_ncols:    .res        1                                   ;   and a : name's columns
 q_cols:     .res        COLS_MAX
 q_nc:       .res        1                                   ;   its conditions ...
@@ -137,9 +142,13 @@ tb_db:      .res        1                                   ; Whose (NONE: none)
 tb_epoch:   .res        1
 tb_name:    .res        16
 tb_n:       .res        1                                   ;   its columns ...
-tb_kind:    .res        COLS_MAX
+tb_kind:    .res        COLS_MAX                            ; what their values are (a link's: numbers) ...
 tb_tree:    .res        COLS_MAX                            ;   their trees (the first's the table's; 0: none) ...
-tb_cols:    .res        COLS_MAX * 16                       ;   and names
+tb_cols:    .res        COLS_MAX * 16                       ; names ...
+tb_dkind:   .res        COLS_MAX                            ; kinds as they were declared (a link's: its keys') ...
+tb_lk:      .res        COLS_MAX                            ; and, of a link (LK_*; 0: it isn't one) ...
+tb_to:      .res        COLS_MAX * 16                       ; the table it's to
+tb_id:      .res        1                                   ; The column with its row IDs (NONE: it has none; nobody links to it)
 ; ---- A record, and a key
 kinds:      .res        2                                   ; A tree's keys' parts' kinds
 skey:       .res        2 * (KEY_MAX + 1) + 4               ; The key looked for
@@ -170,6 +179,7 @@ pieces:     .res        1                                   ; How many of them t
 w_most:     .res        1                                   ;   and the last one's bytes, high byte
 nbuf:       .res        NBUF_SIZE                           ; A number's text
 v_end:      .res        1                                   ; put_value's: a text's last byte, in rec
+esc_too:    .res        1                                   ; must_escape's: one more that it says yes to (0: none)
 nlen:       .res        2
 ename:      .res        ENAME_SIZE                          ; A name in a folder
 elen:       .res        1
@@ -510,7 +520,15 @@ r_opens:                                                    ; (Its draft's flags
             lda         t_own,X                             ; (Another's changing it)
             beq         :+
             lda         q_view
+            beq         @busy
+            lda         job_db                              ; (Nor what's being made anew here)
+            dec
+            cmp         q_db
             bne         :+
+            lda         q_kind
+            cmp         #Q_CTL
+            beq         :+
+@busy:
             jmp         t_busy
 
 @noperm:
@@ -1363,6 +1381,10 @@ col_name:
 put_value:
             lda         rc_off,X
             beq         @done
+            ldy         tb_lk,X
+            beq         :+
+            jmp         put_link
+:
             ldy         tb_kind,X
             cpy         #KIND_NUMBER
             beq         @number
@@ -1595,6 +1617,8 @@ num_text:
             lda         #>rec
             adc         #0
             sta         r0 + 1
+; The number at r0, so
+num_at:
             LDR         r2, nbuf
             LDR         r3, NBUF_SIZE
             stz         r4
@@ -1624,6 +1648,8 @@ text_record:
             ldx         col
             cpx         tb_n
             beq         @end
+            cpx         tb_id                               ; (Its row ID isn't shown, unless it's asked for)
+            beq         @next
             lda         rc_off,X
             beq         @next
             jsr         put_col
@@ -1796,7 +1822,12 @@ walk_at:
 ; Rec's key, as a name has it: escaped, all of it
 put_key:
             jsr         key_text
-            bcs         @bad
+            bcc         put_name
+            sta         w_err
+            rts
+
+; The t1 bytes at s, as a name has them.  Modifies .A, .Y
+put_name:
             ldy         #0
 @byte:
             cpy         t1
@@ -1822,8 +1853,6 @@ put_key:
             iny
             bra         @byte
 
-@bad:
-            sta         w_err
 @done:
             rts
 
@@ -1841,7 +1870,11 @@ key_text:
 @number:
             lda         #RC_VALUES
             jsr         num_text
-            bcs         @done
+            bcc         key_num
+            rts
+
+; Num_text's, or num_at's, as a key's text: s, t1.  OUT: C = 0; or C = 1, .A = E_TOOBIG
+key_num:
             LDR         s, nbuf
             lda         nlen
             sta         t1
@@ -1853,7 +1886,6 @@ key_text:
 
 @ok:
             clc
-@done:
             rts
 
 ; The databases' ctl: open NAME FILE, a line each
@@ -1943,12 +1975,14 @@ text_new:
             ora         #'0'
             jmp         put
 
-; A database's ctl: the commands that would make its tables
+; A database's ctl: the commands that would make its tables, each one's indexes after it; and its links, after all of them
 text_ctl:
             stz         tname                               ; (Before the first)
 @table:
             jsr         table_after
-            bcs         @end
+            bcc         :+
+            jmp         @end
+:
             lda         #<s_table                           ; table NAME COLUMN:KIND ...
             ldx         #>s_table
             jsr         puts
@@ -1959,6 +1993,9 @@ text_ctl:
             jsr         puts
             stz         col
 @column:
+            ldx         col
+            cpx         tb_id
+            beq         @shown
             lda         #' '
             jsr         put
             ldx         col
@@ -1966,7 +2003,7 @@ text_ctl:
             lda         #':'
             jsr         put
             ldy         col
-            lda         tb_kind,Y
+            lda         tb_dkind,Y
             beq         :+
             lda         #<s_number
             ldx         #>s_number
@@ -1976,6 +2013,7 @@ text_ctl:
             ldx         #>s_text
 :
             jsr         puts
+@shown:
             inc         col
             lda         col
             cmp         tb_n
@@ -1987,11 +2025,25 @@ text_ctl:
 @index:
             ldx         col
             cpx         tb_n
-            bcs         @table
+            bcc         :+
+            jmp         @table
+:
+            cpx         tb_id                               ; (A row ID's, and a link's own, are made with them)
+            beq         @next
+            lda         tb_lk,X
+            bne         @next
             lda         tb_tree,X
             beq         @next
             lda         #<s_index
             ldx         #>s_index
+            jsr         @of
+            lda         #LF
+            jsr         put
+@next:
+            inc         col
+            bra         @index
+
+@of:                                                        ; .A/.X, the table's name, column col's
             jsr         puts
             lda         #' '
             jsr         put
@@ -2001,15 +2053,50 @@ text_ctl:
             lda         #' '
             jsr         put
             ldx         col
-            jsr         put_col
-            lda         #LF
-            jsr         put
-@next:
-            inc         col
-            bra         @index
+            jmp         put_col
 
 @end:
-            cmp         #1                                  ; (.A = 0: there are no more; C = 1: an error)
+            tax                                             ; (.A = 0: there are no more; else an error)
+            bne         @last
+            stz         tname
+@links:
+            jsr         table_after
+            bcs         @last
+            stz         col
+@link:                                                      ; link NAME COLUMN ../TO [cascade]
+            inc         col
+            ldx         col
+            cpx         tb_n
+            bcs         @links
+            lda         tb_lk,X
+            beq         @link
+            lda         #<s_link
+            ldx         #>s_link
+            jsr         @of
+            lda         #' '
+            jsr         put
+            lda         #<s_up
+            ldx         #>s_up
+            jsr         puts
+            ldx         col
+            jsr         to_at
+            jsr         puts
+            ldx         col
+            lda         tb_lk,X
+            cmp         #LK_CASCADES
+            bne         :+
+            lda         #' '
+            jsr         put
+            lda         #<s_cascade
+            ldx         #>s_cascade
+            jsr         puts
+:
+            lda         #LF
+            jsr         put
+            bra         @link
+
+@last:
+            cmp         #1
             rts
 
 ; ****************************************************************************
@@ -2393,6 +2480,8 @@ must_escape:
             beq         @yes
             cmp         #'%'
             beq         @yes
+            cmp         esc_too
+            beq         @yes
             cmp         #'*'
             beq         @star
             cmp         #'.'
@@ -2764,6 +2853,7 @@ parse:
             stz         q_kind                              ; (Q_ROOT)
             stz         q_nc
             stz         q_new
+            stz         q_deep
             stz         b_n
             stz         b_n + 1
             lda         #NONE
@@ -2856,6 +2946,7 @@ parse:
 @done:
             rts
 :
+            inc         q_deep
             jsr         columns                             ; A : and columns after it?  (Off it, if so)
             bcs         @done
             jsr         conds                               ; Conditions?
@@ -3029,6 +3120,17 @@ conds:
 
 @value:
             stx         b_end
+            ldy         col
+            lda         tb_lk,Y                             ; (A link's: one key, or nothing)
+            beq         :+
+            lda         b_dots
+            bne         @bad
+            cpx         b_at
+            beq         :+
+            lda         word - 1,X
+            cmp         #'*'
+            beq         @bad
+:
             ldy         q_nc
             lda         col
             sta         c_col,Y
@@ -3073,7 +3175,9 @@ conds:
 
 @equal:
             jsr         c_low                               ; One value: the least and the greatest
-            bcs         @done
+            bcc         :+
+            rts
+:
             ldy         q_nc
             lda         c_llo,Y
             sta         c_hlo,Y
@@ -3161,6 +3265,12 @@ c_value:
             bcs         @big
 @room:
             ldx         col
+            lda         tb_lk,X
+            beq         :+
+            jsr         c_link
+            bcc         @add
+            rts
+:
             lda         tb_kind,X
             cmp         #KIND_NUMBER
             beq         @number
@@ -3194,8 +3304,40 @@ c_value:
             NUMCALL     NUM_PARSE
             bcc         @add
             cmp         #NE_NOTNUM
-            beq         @bad
-            bra         @big
+            beq         :+
+            lda         #E_TOOBIG
+            sec
+            rts
+:
+            lda         #E_INVAL
+            rts                                             ; (C = 1)
+
+; A link's key, .Y bytes at nbuf, for column col: at d, the row ID of its record, or (there's no such record) one that nothing has.
+; OUT: C = 0, .A = its bytes; or C = 1, .A = the error
+c_link:
+            ldx         col
+            sty         r1
+            stz         r1 + 1
+            LDR         r0, nbuf
+            jsr         link_key
+            bcs         @done
+            lda         eq
+            bne         :+
+            stz         lv
+            lda         #1
+            sta         lv_n
+:
+            ldy         lv_n
+:
+            dey
+            lda         lv,Y
+            sta         (d),Y
+            tya
+            bne         :-
+            lda         lv_n
+            clc
+@done:
+            rts
 
 ; .X/.A = the place the next value goes, .Y = q_nc
 c_place:
@@ -3252,14 +3394,19 @@ columns:
             iny
             lda         word,Y
             bne         @column
-:                                                           ; (Nothing after it: all of them)
-            ldx         q_ncols
+            ldx         #0                                  ; (Nothing after it: all of them, but the row ID)
+            ldy         #0
+:
+            cpx         tb_id
+            beq         :+
             txa
-            sta         q_cols,X
+            sta         q_cols,Y
+            iny
+:
             inx
-            stx         q_ncols
             cpx         tb_n
-            bne         :-
+            bne         :--
+            sty         q_ncols
 @none:
             clc
             rts
@@ -3379,9 +3526,11 @@ hexbyte:
             sec
             rts
 
-@digit:                                                     ; .A = the digit there; C = 1: it isn't one
+@digit:
             lda         word,X
             inx
+; .A = what the hex digit .A says; C = 1: it isn't one.  Keeps .X, .Y
+hexval:
             sec
             sbc         #'0'
             cmp         #10
@@ -3606,6 +3755,7 @@ table_load:
 @load:
             lda         #NONE
             sta         tb_db
+            sta         tb_id
             lda         wlen
             beq         @none
             cmp         #NAME_MAX + 1
@@ -3633,13 +3783,19 @@ table_load:
             bcc         :+
             tax
             bne         @done
+@after:
             jmp         @end                                ; (The design's last)
+
+@bad:
+            lda         #E_IO
+            sec
+            rts
 :
             ldy         skey                                ; Another table's?
 :
             lda         rec + RC_VALUES,Y
             cmp         skey,Y
-            bne         @end
+            bne         @after
             dey
             bne         :-
             ldx         tb_n
@@ -3669,6 +3825,12 @@ table_load:
             iny
             bra         :-
 :
+            lda         (d)                                 ; (Is it the row IDs'?)
+            cmp         #ID_NAME
+            bne         :+
+            lda         tb_n
+            sta         tb_id
+:
             ldy         tb_n                                ;   its kind ...
             ldx         rc_off + 2
             beq         @bad
@@ -3676,7 +3838,8 @@ table_load:
             cmp         #KIND_NUMBER + 1
             bcs         @bad
             sta         tb_kind,Y
-            lda         #0                                  ;   and its tree
+            sta         tb_dkind,Y
+            lda         #0                                  ; its tree ...
             ldx         rc_off + 3
             beq         :+
             lda         rec,X
@@ -3684,14 +3847,11 @@ table_load:
             bcs         @bad
 :
             sta         tb_tree,Y
+            jsr         design_link                         ; and what it's a link to
+            bcs         @bad
             inc         tb_n
             FAR2        t_next
             jmp         @column
-
-@bad:
-            lda         #E_IO
-            sec
-            rts
 
 @end:
             lda         tb_n
@@ -3699,12 +3859,67 @@ table_load:
             jmp         @none
 :
             lda         tb_tree                             ; (A table has a tree)
-            beq         @bad
+            bne         :+
+            jmp         @bad
+:
+            FAR2        links_known
+            bcs         :+
             jsr         tb_whose
             sta         tb_db
             lda         epoch
             sta         tb_epoch
             clc
+:
+            rts
+
+; What table_load's column .Y is a link to, if it's one.  OUT: C = 1: it isn't right.  Modifies .A, .X, .Y, d, t1
+design_link:
+            lda         #0
+            sta         tb_lk,Y
+            ldx         rc_off + 4
+            beq         @ok
+            lda         rec,X
+            cmp         #NAME_MAX + 2
+            bcs         @done
+            sta         t1
+            cmp         #2
+            bcc         @bad
+            lda         #KIND_NUMBER
+            sta         tb_kind,Y
+            lda         rec + 1,X
+            sec
+            sbc         #'+'
+            beq         :+
+            lda         #LK_KEEPS ^ LK_CASCADES
+:
+            eor         #LK_CASCADES
+            sta         tb_lk,Y
+            phx
+            tya
+            tax
+            jsr         to_at
+            sta         d
+            stx         d + 1
+            plx
+            ldy         #0
+:
+            dec         t1
+            beq         :+
+            lda         rec + 2,X
+            sta         (d),Y
+            inx
+            iny
+            bra         :-
+:
+            lda         #0
+            sta         (d),Y
+@ok:
+            clc
+@done:
+            rts
+
+@bad:
+            sec
             rts
 
 ; .A = what tb_db is for database db's: with bit 7, as the change going on has it.  Modifies nothing else
@@ -3817,6 +4032,19 @@ r_write:
 ask:
             jsr         f_name                              ; d, .Y: after its database's name and the /
             ldx         #0
+@up:                                                        ; (A link, as it was read: ../ is the database's folder, however many)
+            lda         cbuf,X
+            cmp         #'.'
+            bne         @byte
+            cmp         cbuf + 1,X
+            bne         @byte
+            lda         cbuf + 2,X
+            cmp         #'/'
+            bne         @byte
+            inx
+            inx
+            inx
+            bne         @up
 @byte:
             lda         cbuf,X
             beq         @end
@@ -4156,6 +4384,7 @@ changed:
             lda         #NONE
             sta         cur_fid
             sta         tb_db
+            sta         lt_whose
             jsr         text_none
             rts
 
@@ -4425,11 +4654,14 @@ s_close:    .byte       "close", 0
 s_make:     .byte       "make", 0
 s_table:    .byte       "table", 0
 s_index:    .byte       "index", 0
+s_link:     .byte       "link", 0
+s_cascade:  .byte       "cascade", 0
+s_up:       .byte       "../", 0
 s_text:     .byte       "text", 0
 s_number:   .byte       "number", 0
 
 .data
-design_kinds: .byte     KIND_TEXT, KIND_TEXT, KIND_NUMBER, KIND_NUMBER ; (In RAM: both banks look)
+design_kinds: .byte     KIND_TEXT, KIND_TEXT, KIND_NUMBER, KIND_NUMBER, KIND_TEXT ; (In RAM: both banks look)
 DESIGN_N    = * - design_kinds
 
 .include "numlib.s"
