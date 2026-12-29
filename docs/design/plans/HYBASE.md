@@ -466,7 +466,7 @@ budgets met.  **HyBase is useful from here**: databases made on the PC, read on 
 ones among them, were answered as the PC's tool answers them, on both boards.  With 5,000 records of 40 bytes: a value by its key on
 `ask` 11 ms (41 on a 1.8), by its name 15 (49), the table read through 9 s (26).  That last took 12.5 s at first: whole numbers up to
 65,535 are now made text here, not by the library, and a text's bytes go in a run, not one by one.  By an index each record is a page
-of its own: 550 of them, 4.8 s (20).  A value asked for as another program searches the whole table waits 125 ms at the worst (570).
+of its own: 550 of them, 4.8 s (20).  A value asked for as another program searches the whole table waits 65 ms at the worst (425), a turn being 8 pages at most.
 A question has 16 conditions at most.  Used: 10K of the module's 32K.
 
 **Step 4: writing.**  The map of pages in use.  Records made, changed, renamed, removed; tables, columns and indexes through `ctl`; pages split and

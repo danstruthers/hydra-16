@@ -425,7 +425,7 @@ every fifth one with 500 records in it.  Turn the power off at any moment, on ag
   change, from its trees' branches.
 * **It asks the storage driver for pages while it's being asked itself.**  While it waits for the card its other
   clients wait too.  A search gives way after 128 records, or 16 pages read, and goes on from there once whoever was waiting has
-  been answered: a value asked for as another program searches a whole table waited 125 ms at the worst (570 on a 1.8).
+  been answered: a value asked for as another program searches a whole table waited 65 ms at the worst (425 on a 1.8).
 
 | With 5,000 records of 40 bytes, the page not in the cache | 2.0A | 1.8 |
 | :--- | --: | --: |
