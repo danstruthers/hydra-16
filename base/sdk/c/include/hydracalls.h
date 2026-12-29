@@ -365,7 +365,7 @@
 #define HY_QT_COMPRESS          0x20      /* Qid types: a compressed file (its bytes are read and written as any file's: the kernel unpacks and packs) */
 #define HY_QT_FILE              0x00
 #define HY_DM_DIR               0x80      /* A mode's high byte: a directory */
-#define HY_DM_COMPRESS          0x20      /* A mode's high byte: a compressed file */
+#define HY_DM_COMPRESS          0x20      /* A mode's high byte: a compressed file; a directory: the files and directories made in it are */
 #define HY_DM_APPEND            0x40      /* A mode's high byte: append-only (writes go to the end) */
 #define HY_TASK_INBOX           0x0200    /* A server's copy of the request it's serving (RQ_*) */
 #define HY_TASK_PATH            0x02C0    /* A server's copy of the name a request names (PATH_MAX + 1 bytes) */
@@ -387,10 +387,11 @@
 #define HY_RQ_EVENT             28        /* Request: the server's event count as it took it (after E_AGAIN, the client waits for a change) */
 #define HY_RQ_SIZE              32
 #define HY_RF_NONBLOCK          0x01      /* Request flags: answer E_AGAIN rather than wait */
-#define HY_RF_PACKED            0x04      /* Request flags: a compressed file's packed bytes (its server answered the open with QT_COMPRESS): piece n's from offset n * PIECE_SIZE; out: RQ_PERM its form (PF_*), RQ_COUNT its length unpacked */
+#define HY_RF_PACKED            0x04      /* Request flags: a compressed file's packed bytes (its server answered the open with QT_COMPRESS): piece n's from offset n * PIECE_SIZE; out: RQ_PERM its form (PF_*), RQ_COUNT its length unpacked.  A write: a piece whole, a block a request, in order (one request for a piece of zeros), these two in */
 #define HY_PIECE_SIZE           4096      /* A compressed file's piece, unpacked */
 #define HY_PF_PACKED            0x80      /* A piece's form: packed (else as it is) */
 #define HY_PF_MAP               0x40      /* HydraFS's, in a file's entry: it has a map of its pieces */
+#define HY_PF_PLACE             0x30      /* And there, of a file with one piece: its first block in the file, * 2 */
 #define HY_PF_BLOCKS            0x0F      /* A piece's form: its blocks of 512 bytes (0: none, its bytes all zeros) */
 #define HY_R_OPEN               1         /* Requests */
 #define HY_R_CREATE             2

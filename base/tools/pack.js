@@ -9,7 +9,7 @@
 //                                                                   has come, u.rest the bytes after it
 //   packPiece(bytes)            1 to 4,096 bytes, on their own (nothing before them to go back to): what a file's piece is
 //                               on a disk (hydrafs.js).  As few as this form can: every way to cut them up is weighed
-//   unpackPiece(bytes, n)       the n they were (bytes past their end are let be: a piece fills whole blocks)
+//   unpackPiece(bytes, n)       the n they were, or the first n (bytes past their end are let be: a piece fills whole blocks)
 // The packer looks harder for matches than the Hydra's: its streams are a little shorter, and quicker to unpack.
 // ****************************************************************************
 'use strict';
@@ -24,8 +24,9 @@ const CRC = new Uint16Array(256).map((_, i) => {
 const crc16 = (crc, bytes) => { for (const b of bytes) crc = ((crc << 8) & 0xffff) ^ CRC[(crc >> 8) ^ b]; return crc; };
 const fail = (code, msg) => { throw Object.assign(new Error(msg), { code }); };
 
-// The packed bytes at `bytes`, unpacked into ring from op to end.  OUT: how many there were
-function decode(ring, op, end, bytes) {
+// The packed bytes at `bytes`, unpacked into ring from op to end (cut: the last match may go past it: there are more).
+// OUT: how many there were
+function decode(ring, op, end, bytes, cut = false) {
   let ip = 0, flags = 0;
   for (let items = 0; op < end; items++) {
     if (items % 8 === 0) flags = bytes[ip++];
@@ -37,7 +38,7 @@ function decode(ring, op, end, bytes) {
     let n = (bytes[ip + 1] >> 4) + MATCH_MIN;
     ip += 2;
     if (n === 18) n += bytes[ip++];
-    if (!(ip <= bytes.length) || op + n > end) fail('EIO', 'the bytes are damaged');
+    if (!(ip <= bytes.length) || (op + n > end && !cut)) fail('EIO', 'the bytes are damaged');
     for (let k = 0; k < n; k++) ring[op++] = ring[mp + k];
   }
   if (ip > bytes.length) fail('EIO', 'the bytes are damaged');
@@ -81,7 +82,7 @@ function packPiece(b) {
 
 function unpackPiece(bytes, n) {
   const ring = Buffer.alloc(RING + 512);
-  decode(ring, 0, n, bytes);
+  decode(ring, 0, n, bytes, n < RING);
   return Buffer.from(ring.subarray(0, n));
 }
 

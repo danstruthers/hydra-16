@@ -78,7 +78,7 @@ HFS_SB_ROOT         = 64        ; The root directory's entry
 HFS_SB_LABEL        = 128       ; The volume label, zero-terminated
 HFS_E_NAME          = 0         ; A directory entry: its name, 32 bytes, zero-terminated (0 first: a free entry)
 HFS_E_MODE          = 32        ; HFS_M_*
-HFS_E_PACK          = 33        ; A compressed file's: PF_*, its one piece's form, or PF_MAP (hfs/packed.s)
+HFS_E_PACK          = 33        ; A compressed file's: PF_*, its one piece's form and place, or PF_MAP (hfs/packed.s)
 HFS_E_QVER          = 34        ; The qid's version, then its id
 HFS_E_QID           = 36
 HFS_E_SIZE          = 40        ; The size in bytes (up to 4 GB)
@@ -89,7 +89,7 @@ HFS_E_EXTBLK        = 60        ; The first extent block, for the rest (0 = none
 HFS_EXT_SIZE        = 6
 HFS_M_DIR           = $80       ; Mode: a directory
 HFS_M_APPEND        = $40       ;   append-only
-HFS_M_PACKED        = $20       ;   compressed (a file)
+HFS_M_PACKED        = $20       ;   compressed (a file; a directory: what's made in it is)
 HFS_M_RO            = $01       ;   read-only
 HFS_X_NEXT          = 0         ; An extent block: the next one (0 = the last) ...
 HFS_X_COUNT         = 4         ;   its extents used (0-84) ...
@@ -116,6 +116,8 @@ HFS_HF_WRITTEN      = $01       ; An open file's HFS_H_FLAGS: written since it w
 HFS_HF_DIRTY        = $80       ;   stamp); its entry (its size) changed since it was last written
 HFS_FMT_FULL        = $01       ; HFS_FMT_OPT: the whole free map written (-f) ...
 HFS_FMT_PART        = $02       ;   a partition made for it, if the card hasn't one (-p)
+HFS_REGION          = 128       ; A compressed file's blocks: a region, its first the map's
+HFS_REACH_MIN       = 9         ;   and the clusters past its last that it gets as a hole, at least (fewer: as they are)
 HFS_PMAP_SIZE       = 64        ; The part of a compressed file's map that's kept: 16 pieces, 4 bytes each
 HFS_CK_WINDOW       = 65536     ; The check: the clusters a pass covers (8 KB of bitmap, 256 MB of disk) ...
 HFS_CK_DEPTH_MAX    = 24        ;   the directories deep it walks ...
@@ -290,6 +292,21 @@ HFS_PFID:   .res        1                                   ;   the file ($FF: n
 HFS_PWIN:   .res        2                                   ;   and which 16 (a piece's offset >> 16)
 HFS_PPOS:   .res        4                                   ; A piece's start, kept ...
 HFS_PO:     .res        2                                   ;   and the place in it a request's from
+HFS_PN:     .res        1                                   ; A piece being written: its blocks ...
+HFS_PK:     .res        1                                   ;   the one this request has ...
+HFS_PNUM:   .res        3                                   ;   and its number
+HFS_PI:     .res        3                                   ; A piece's number, or blocks being moved
+HFS_PCNT:   .res        3                                   ; How many pieces a file has
+HFS_BFID:   .res        1                                   ; The file whose free blocks are known ($FF: none) ...
+HFS_BREG:   .res        2                                   ;   of this region of it ...
+HFS_BM:     .res        HFS_REGION / 8                      ;   a bit each (1: a piece's, or the map's) ...
+HFS_BTOP:   .res        2                                   ;   its last region ...
+HFS_BFREE:  .res        3                                   ;   and how many are free in all of them
+HFS_BANY:   .res        1                                   ; HFS_SCAN_MAP: $FF: the last region's wanted ...
+HFS_BR:     .res        2                                   ;   and a piece's region
+HFS_BI:     .res        1                                   ; A block in HFS_BM ...
+HFS_BN:     .res        1                                   ;   and how many
+HFS_V3:     .res        1                                   ; <> 0: the superblock's to say version 3 (HFS_NEED_V3)
 ; The check (check.s)
 HFS_CK_DEPTH: .res      1                                   ; How many directories deep its walk is
 HFS_CK_MASK: .res       1                                   ; A cluster's bit; or the bits of a map byte that are
@@ -342,6 +359,9 @@ HFS_H_LRECL: .res       HFS_MAX_OPEN                        ; A directory being 
 HFS_H_LRECH: .res       HFS_MAX_OPEN                        ;   should start at (0: not known), and the entry that is
 HFS_H_LENTL: .res       HFS_MAX_OPEN
 HFS_H_LENTH: .res       HFS_MAX_OPEN
+HFS_H_PL0:  .res        HFS_MAX_OPEN                        ; The place of the piece being written: its first block in
+HFS_H_PL1:  .res        HFS_MAX_OPEN                        ;   the file (packed.s)
+HFS_H_PL2:  .res        HFS_MAX_OPEN
 HFS_FILES:  .res        HFS_MAX_OPEN * HFS_ENTRY_SIZE
 HFS_ENT:    .res        HFS_ENTRY_SIZE                      ; The entry a walk is at
 HFS_STAT:   .res        SR_SIZE                             ; A stat record; a label; a line
@@ -363,8 +383,10 @@ hfs_init:
             stz         HFS_MSTATE
             stz         HFS_SBDIRTY
             stz         HFS_WZERO
+            stz         HFS_V3
             lda         #$FF
             sta         HFS_PFID
+            sta         HFS_BFID
             sta         HFS_CK_CARD
             ldx         #HFS_MAX_OPEN - 1
 :

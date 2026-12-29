@@ -1,7 +1,8 @@
 ; ****************************************************************************
 ; ls [-ld] [name ...] - each name: a directory's entries (its stat records, read whole), or a file's own record;
 ; none: the current directory (.).  A line an entry: its name, and a / after a directory's.  -l: its mode, device
-; and instance, length, time and name ("d-rwxrwxrwx fr      512 2000-01-01 00:00 lib"); -d: a directory itself,
+; and instance, length, time and name ("d-rwxrwxrwx fr      512 2000-01-01 00:00 lib"; a z after the d, or the -: a
+; compressed file, or a directory whose files are); -d: a directory itself,
 ; not its entries.  A name that isn't there is said ("ls: name: why"), and ls ends with code 1.
 
 .include "hydra.inc"
@@ -99,7 +100,9 @@ one:
 line:
             lda         tl_flags
             and         #F_L
-            beq         @name
+            bne         :+
+            jmp         @name
+:
             ldy         #SR_QTYPE                           ; -l: its mode: d (a directory), a (append-only), or -
             lda         (rec),Y
             and         #QT_DIR
@@ -119,7 +122,18 @@ line:
             lda         #'-'
 @type:
             jsr         tl_putc
-            lda         #'-'
+            ldy         #SR_QTYPE                           ; ... z (compressed: a file, or a directory's), or -
+            lda         (rec),Y
+            and         #QT_COMPRESS
+            bne         :+
+            ldy         #SR_MODE + 1
+            lda         (rec),Y
+            and         #DM_COMPRESS
+:
+            beq         :+
+            lda         #'z' ^ '-'
+:
+            eor         #'-'
             jsr         tl_putc
             ldy         #SR_MODE                            ; ... rwxrwxrwx (its low 9 bits)
             lda         (rec),Y

@@ -65,7 +65,7 @@ const COMPRESS_LINES = [
   ['r=/rom/README; cd /ram; {compress <$r; compress <$r} >z; {compress -d; compress -d >b} <z >a; cmp a $r; cmp b $r; e; cd /pc', ''],
   ['echo hello | compress -d; e; compress -d <cut >/dev/null; e; compress -d <bad >/dev/null; e',
     'compress: not a compressed stream\n1\ncompress: the stream is damaged, or its end is missing\n1\ncompress: the stream is damaged, or its end is missing\n1'],
-  ['compress x; e; compress -x; e; compress <text | head -1 >/dev/null; e', 'usage: compress [-d] <in >out\nusage\nusage: compress [-d] <in >out\nusage\n'],
+  ['compress -r; e; compress -x x; e; compress <text | head -1 >/dev/null; e', 'usage: compress [-d] <in >out, or compress [-d] name ...\nusage\nusage: compress [-d] <in >out, or compress [-d] name ...\nusage\n'],
   ['{sleep 100 | compress >/ram/k}&', null],
   ['sleep 1; slay compress sleep; sleep 1; compress -d </ram/k; e; ls -l /ram/k | wc -l', '\n      1'],
 ];

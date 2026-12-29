@@ -96,7 +96,7 @@ BANK_FLUSH      = $F8BA       ; .A = the banks the code cache may have from now 
 ; ---- file: Files (phase 2)
 OPEN            = $F8C0       ; r0 = a path; .A = the mode (O_READ, O_WRITE, O_RDWR; | O_TRUNC, O_NONBLOCK, O_COMPRESS)
                               ; -> .A = an fd
-CREATE          = $F8C3       ; r0 = a path; .A = the mode; .X = the new file's mode, high byte (DM_DIR: a directory)
+CREATE          = $F8C3       ; r0 = a path; .A = the mode; .X = the new file's mode, high byte (DM_DIR: a directory; DM_COMPRESS: a compressed file)
                               ; -> .A = an fd
 CLOSE           = $F8C6       ; .A = an fd
 READ            = $F8C9       ; .A = an fd; r0 = a buffer; r1 = a count
@@ -414,7 +414,7 @@ QT_DIR          = $80         ; Qid types: a directory
 QT_COMPRESS     = $20         ; Qid types: a compressed file (its bytes are read and written as any file's: the kernel unpacks and packs)
 QT_FILE         = $00         
 DM_DIR          = $80         ; A mode's high byte: a directory
-DM_COMPRESS     = $20         ; A mode's high byte: a compressed file
+DM_COMPRESS     = $20         ; A mode's high byte: a compressed file; a directory: the files and directories made in it are
 DM_APPEND       = $40         ; A mode's high byte: append-only (writes go to the end)
 TASK_INBOX      = $0200       ; A server's copy of the request it's serving (RQ_*)
 TASK_PATH       = $02C0       ; A server's copy of the name a request names (PATH_MAX + 1 bytes)
@@ -436,10 +436,11 @@ RQ_SPEC         = 20          ; Request: the mount's spec (8, zero-padded)
 RQ_EVENT        = 28          ; Request: the server's event count as it took it (after E_AGAIN, the client waits for a change)
 RQ_SIZE         = 32          
 RF_NONBLOCK     = $01         ; Request flags: answer E_AGAIN rather than wait
-RF_PACKED       = $04         ; Request flags: a compressed file's packed bytes (its server answered the open with QT_COMPRESS): piece n's from offset n * PIECE_SIZE; out: RQ_PERM its form (PF_*), RQ_COUNT its length unpacked
+RF_PACKED       = $04         ; Request flags: a compressed file's packed bytes (its server answered the open with QT_COMPRESS): piece n's from offset n * PIECE_SIZE; out: RQ_PERM its form (PF_*), RQ_COUNT its length unpacked.  A write: a piece whole, a block a request, in order (one request for a piece of zeros), these two in
 PIECE_SIZE      = 4096        ; A compressed file's piece, unpacked
 PF_PACKED       = $80         ; A piece's form: packed (else as it is)
 PF_MAP          = $40         ; HydraFS's, in a file's entry: it has a map of its pieces
+PF_PLACE        = $30         ; And there, of a file with one piece: its first block in the file, * 2
 PF_BLOCKS       = $0F         ; A piece's form: its blocks of 512 bytes (0: none, its bytes all zeros)
 R_OPEN          = 1           ; Requests
 R_CREATE        = 2           

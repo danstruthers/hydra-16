@@ -382,8 +382,7 @@ K_SEG_MAP:
             rts
 
 ; SEGINFO: the shared RAM.  OUT: .A = the banks segments can have (the good chips'); .X = those segments have, and the
-; compressed streams (pack.s); r0 =
-; the segments in use (bit = segment).  Quick looks at the kernel task's tables; its scratch, TA_SCRATCH
+; compressed streams and files (pack.s, pieces.s); r0 = the segments in use (bit = segment).  Quick looks at the kernel task's tables; its scratch, TA_SCRATCH
 K_SEGINFO:
             stz         r0
             stz         r0 + 1
@@ -416,16 +415,32 @@ K_SEGINFO:
 @next:
             dex
             bpl         @seg
-            ldx         #2 * CH_MAX - 1                     ; The streams' (K_CH_ZIN, K_CH_ZOUT)
-@stream:
+            ldx         #2 * CH_MAX - 1                     ; The streams' (K_CH_ZIN, K_CH_ZOUT), the files': one that
+@stream:                                                    ;   several channels have, once
             php
             sei
             K0_GET      {K_CH_ZIN,X}
             plp
             cmp         #0
+            beq         @nobank
+            sta         K_TMP
+            phx
+:
+            inx
+            cpx         #2 * CH_MAX
             beq         :+
+            php
+            sei
+            K0_GET      {K_CH_ZIN,X}
+            plp
+            cmp         K_TMP
+            bne         :-
+            bra         :++
+:
             inc         TA_SCRATCH
 :
+            plx
+@nobank:
             dex
             bpl         @stream
             php                                             ; The good chips' banks: SEG_IDS / 4 each

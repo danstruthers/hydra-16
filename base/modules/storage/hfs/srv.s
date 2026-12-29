@@ -173,12 +173,15 @@ HFS_DISKS_OPENED:
             rts
 
 ; An open's answer: fid .A, and its qid type (the entry at HFS_FP's: QT_DIR for a directory, QT_COMPRESS for a
-; compressed file: its reads come with RF_PACKED).  OUT: C = 0
+; compressed file: its reads and writes come with RF_PACKED).  OUT: C = 0
 HFS_OPENED:
             sta         TASK_INBOX + RQ_FID
             ldy         #HFS_E_MODE
             lda         (HFS_FP),Y
             and         #HFS_M_DIR | HFS_M_PACKED           ; (QT_DIR, QT_COMPRESS)
+            bpl         :+
+            and         #HFS_M_DIR                          ; (A directory's mark isn't its own bytes')
+:
             sta         TASK_INBOX + RQ_PERM
             clc
             rts
@@ -288,8 +291,8 @@ HFS_TAKE_SLOT:
             bcs         @done
             lda         HFS_ENT + HFS_E_MODE                ;   not a directory ...
             bmi         @isdir
-            and         #HFS_M_RO | HFS_M_PACKED            ;   nor a read-only file, nor (till they can be written:
-            bne         @perm                               ;   COMPRESS.md, step 3) a compressed one
+            and         #HFS_M_RO                           ;   nor a read-only file
+            bne         @perm
             lda         SD_OP
             and         #O_TRUNC
             beq         HFS_TAKE_NEW
@@ -318,6 +321,7 @@ HFS_TAKE_NEW:
             bcs         @done
             lda         #$FF                                ; (No map of its pieces yet)
             sta         HFS_PFID
+            sta         HFS_BFID
             lda         HFS_CARD
             sta         HFS_H_CARD,X
             lda         SD_OP
@@ -799,8 +803,11 @@ HFS_REC:
             lda         (HFS_PTR),Y
             pha
             and         #HFS_M_DIR | HFS_M_APPEND | HFS_M_PACKED ; Its qid's type, and its mode's high byte
-            sta         HFS_STAT + SR_QTYPE
             sta         HFS_STAT + SR_MODE + 1
+            bpl         :+
+            and         #<~HFS_M_PACKED                     ; (A directory's mark: only in its mode)
+:
+            sta         HFS_STAT + SR_QTYPE
             ldy         #HFS_E_QVER
             lda         (HFS_PTR),Y
             sta         HFS_STAT + SR_QVERS

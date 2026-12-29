@@ -266,25 +266,7 @@ main:
             EXPECT_A    0, "the card's twin of it"
             jsr         close2
 
-; ---- What can't be done to it yet, and what can
-            OPEN_       s_mixz, O_RDWR
-            EXPECT_ERR  E_PERM, "opened to be written: E_PERM"
-            OPEN_       s_mixz, O_WRITE | O_TRUNC
-            EXPECT_ERR  E_PERM, "O_TRUNC: E_PERM"
-            LDR         r0, s_mixz
-            lda         #O_WRITE
-            ldx         #0
-            jsr         CREATE
-            EXPECT_ERR  E_PERM, "CREATE over it: E_PERM"
-            jsr         norec
-            stz         rec + SR_LENGTH
-            stz         rec + SR_LENGTH + 1
-            stz         rec + SR_LENGTH + 2
-            stz         rec + SR_LENGTH + 3
-            LDR         r0, s_mixz
-            LDR         r1, rec
-            jsr         WSTAT
-            EXPECT_ERR  E_PERM, "a length: E_PERM"
+; ---- Its mode (written: t_zwrite)
             jsr         norec
             lda         #<$1B6                              ; (rw for all)
             sta         rec + SR_MODE

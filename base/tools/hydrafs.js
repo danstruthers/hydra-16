@@ -17,14 +17,16 @@
 //   mkdir IMAGE PATH            make a directory (and any missing ones above it)
 //   rm IMAGE PATH               remove a file, or an empty directory
 //   import IMAGE [-z] FOLDER [PATH]  copy a whole PC folder tree in (to PATH, default the root); -z: compressed
-//   compress IMAGE [-d] PATH    compress a file; -d: make it plain again
+//   compress IMAGE [-d] PATH    compress a file; -d: make it plain again.  A directory: all that's in it, and what's
+//                               made in it from now on
 //   check IMAGE                 check the free map against the files (lost or doubly used clusters), and the compressed
 //                               files' pieces
 // Paths on the card start at its root: /games/star.frt (the Hydra sees it as /sd/N/games/star.frt); the
 // first / can be left out (in Git Bash, leave it out: it turns /games into a Windows path).
 //
 // A compressed file reads, and is written, as any other here (a write packs the whole of it again); its size is its
-// bytes', unpacked.  A card with one on it is version 3, which an older HydraOS doesn't read.
+// bytes', unpacked.  A card with one on it is version 3, which an older HydraOS doesn't read.  A directory can be marked as
+// compressed: the files and directories made in it are.
 //
 // A card with a partition table has its HydraFS in its partition of type PART_TYPE ($7F), which the other
 // commands find, as the Hydra does.
@@ -46,11 +48,12 @@ const ENTRY = 64, NAME_MAX = 31, MAP_BITS = BLOCK * 8, EXT_PER_BLOCK = 84, EXT_M
 const MAGIC = 'HYDRAFS1', VERSION_FULL = 1, VERSION = 2, VERSION_PACKED = 3, ROOT_LOC = { block: 0, off: 64 };
 const MODE_DIR = 0x80, MODE_APPEND = 0x40, MODE_PACKED = 0x20, MODE_RO = 0x01;
 // A compressed file (MODE_PACKED): pieces of 4K, each packed on its own and in blocks of its own, or as it is if that
-// takes no more.  A piece's form: its blocks (0: none, its bytes all zeros), and F_PACKED.  With one piece, it's the
-// file's first blocks, and its form is in the entry; with more, the entry has F_MAP, and every MAP_GAP'th block of the
-// file, from its first, is kept for the map: block k * MAP_GAP has pieces k * MAP_GAP to k * MAP_GAP + MAP_GAP - 1, 4
-// bytes each: the piece's first block in the file (3), and its form
-const PIECE = 4096, F_PACKED = 0x80, F_MAP = 0x40, F_BLOCKS = 0x0F, MAP_GAP = BLOCK / 4;
+// takes no more.  A piece's form: its blocks (0: none, its bytes all zeros), and F_PACKED.  With one piece, its form is in
+// the entry, with where it is, block 0 or 8 of the file's (F_PLACE: that * 2); with more, the entry has F_MAP, and every
+// MAP_GAP'th block of the file, from its first, is kept for the map: block k * MAP_GAP has pieces k * MAP_GAP to
+// k * MAP_GAP + MAP_GAP - 1, 4 bytes each: the piece's first block in the file (3), and its form.  A file cut short has the
+// pieces it had: what's past its end, in one of them or in the map, means nothing
+const PIECE = 4096, F_PACKED = 0x80, F_MAP = 0x40, F_PLACE = 0x30, F_BLOCKS = 0x0F, MAP_GAP = BLOCK / 4;
 const mapAt = n => Math.floor(n / MAP_GAP) * MAP_GAP * BLOCK + n % MAP_GAP * 4;   // (Piece n's place in the map)
 const PART_TYPE = 0x7F, PART_FAT32 = 0x0C, PART_ALIGN = 2048;
 // A hole: an extent whose first cluster is HOLE: its clusters read as zeros, and aren't the card's
@@ -325,7 +328,7 @@ class Volume {
   }
   // A compressed file's piece n: where it is ({ block: its first in the file, form }), and its bytes
   piece(e, n) {
-    if (!(e.form & F_MAP)) return { block: 0, form: e.form };
+    if (!(e.form & F_MAP)) return { block: (e.form & F_PLACE) >> 1, form: e.form & ~F_PLACE };
     const m = this.readRaw(e, mapAt(n), 4);
     return { block: m.readUIntLE(0, 3), form: m[3] };
   }
@@ -349,9 +352,16 @@ class Volume {
     this.touch(e);
     this.writeEntry(e);
   }
-  // A file made compressed, or plain, its bytes the same
+  // A file made compressed, or plain, its bytes the same; a directory, all in it, and what's made in it
   setPacked(e, on) {
-    if (e.isDir) throw fail(e.name + ' is a directory', 'EISDIR');
+    if (e.isDir) {
+      if (on) this.packedVersion();
+      e.mode = on ? e.mode | MODE_PACKED : e.mode & ~MODE_PACKED;
+      this.touch(e);
+      this.writeEntry(e);
+      for (const x of [...this.entries(e)]) if (!x.free) this.setPacked(x, on);
+      return;
+    }
     if (e.packed === !!on) return;
     const data = this.read(e);
     if (on) { this.writePacked(e, data); return; }
@@ -514,6 +524,7 @@ class Volume {
       e = new Entry(Buffer.alloc(ENTRY), { block: b, off: pos % BLOCK });
     } else this.touch(dir), this.writeEntry(dir);
     e.buf.fill(0);
+    if (dir.mode & MODE_PACKED) { mode |= MODE_PACKED; this.packedVersion(); }
     e.name = name; e.mode = mode; e.qid = this.nextQid(); e.stamp = this.nextStamp();
     this.writeEntry(e);
     return e;
@@ -617,7 +628,7 @@ function parts(p) {
 // ---- the command line
 function main(argv) {
   const [cmd, image, ...args] = argv;
-  const usage = () => { console.error(fs.readFileSync(__filename, 'utf8').split('\n').slice(4, 22).map(l => l.slice(3)).join('\n')); process.exit(1); };
+  const usage = () => { console.error(fs.readFileSync(__filename, 'utf8').split('\n').slice(4, 23).map(l => l.slice(3)).join('\n')); process.exit(1); };
   if (!cmd || !image) usage();
   if (cmd === 'mkfs') {
     const q = args.includes('-q'), pi = args.indexOf('-p'), fat = pi < 0 ? -1 : +args[pi + 1];

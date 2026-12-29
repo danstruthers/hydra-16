@@ -203,11 +203,26 @@ HFS_SB_SAVE:
             V_TO_SB     HFS_SB_NEXT_QID, HFS_V_QID
             V_TO_SB     HFS_SB_STAMP, HFS_V_STAMP
             V_TO_SB     HFS_SB_MAPINIT, HFS_V_MINIT
+            lda         HFS_V3
+            beq         :+
+            stz         HFS_V3
+            lda         #HFS_VERSION_PACKED
+            ldy         #HFS_SB_VERSION
+            sta         (HFS_PTR),Y
+:
             jsr         HFS_META_CHANGED
             clc
 
 @done:
             rts
+
+; Something compressed is about to be on the disk: its superblock says version 3 from now on (an older HydraOS won't take
+; it), before anything does.  OUT: as HFS_SB_SAVE's
+HFS_NEED_V3:
+            lda         #1
+            sta         HFS_V3
+            sta         HFS_SBDIRTY
+            bra         HFS_SB_SAVE
 
 ; Card HFS_CARD's superblock (block 0) into the metadata buffer, and HFS_PTR -> it.
 ; OUT: C = 0; or C = 1, .A = a card error.  Modifies: .A, .X, .Y
@@ -373,9 +388,11 @@ HFS_SYNC:
 @done:
             rts
 
-; Empty the entry at HFS_FP: size 0, no extents.  Modifies: .A, .Y
+; Empty the entry at HFS_FP: size 0, no extents (and no pieces).  Modifies: .A, .Y
 HFS_EMPTY:
             lda         #0
+            ldy         #HFS_E_PACK
+            sta         (HFS_FP),Y
             ldy         #HFS_E_SIZE + 3
 :
             sta         (HFS_FP),Y
@@ -1525,6 +1542,10 @@ HFS_WRITE_REQ:
             jsr         HFS_REQ_ARGS
             ldy         #HFS_E_MODE
             lda         (HFS_FP),Y
+            bit         #HFS_M_PACKED
+            beq         :+
+            jmp         HFS_PIECE_WRITE                     ; (A block of a piece: packed.s)
+:
             and         #HFS_M_APPEND
             beq         @where
             ldy         #HFS_E_SIZE                         ; Append-only: at its end, wherever the fid is
@@ -1709,11 +1730,11 @@ HFS_W_RANGE:
             rts
 
 ; R_CREATE: make a file or directory (its name: HFS_NAME's, "/N/dir/name") and open it; a file that's there
-; already is emptied and opened instead, as in Plan 9.  Its mode: RQ_PERM (DM_DIR, DM_APPEND: HFS_M_DIR,
-; HFS_M_APPEND)
+; already is emptied and opened instead, as in Plan 9.  Its mode: RQ_PERM (DM_DIR, DM_APPEND, DM_COMPRESS: HFS_M_DIR,
+; HFS_M_APPEND, HFS_M_PACKED).  In a directory marked with HFS_M_PACKED, it's compressed whatever that says
 HFS_CREATE_REQ:
             lda         TASK_INBOX + RQ_PERM
-            and         #HFS_M_DIR | HFS_M_APPEND
+            and         #HFS_M_DIR | HFS_M_APPEND | HFS_M_PACKED
             sta         HFS_PERM                            ; The new file's mode
             jsr         HFS_NAME
             bcc         HFS_CREATE
@@ -1774,6 +1795,8 @@ HFS_CREATE:
             bcs         @done
             lda         HFS_ENT + HFS_E_MODE
             bpl         @not_found                          ; (Not a directory)
+            and         #HFS_M_PACKED                       ; (Its mark)
+            tsb         HFS_PERM
             ldx         #4                                  ; HFS_DLOC = the directory's place
 :
             lda         HFS_LOC,X
@@ -1810,8 +1833,9 @@ HFS_CREATE:
 @done:
             rts
 
-; The name is there already: a file, made again as a file, is emptied and opened.  A directory, or a file
-; where a directory was asked for, can't be (E_EXIST)
+; The name is there already: a file, made again as a file, is emptied and opened; and it's compressed from here on, if a new
+; one would be (but not while it's open: that would change under whoever has it).  A directory, or a file where a directory
+; was asked for, can't be (E_EXIST)
 HFS_CREATE_OLD:
             ldx         #4
 :
@@ -1827,8 +1851,21 @@ HFS_CREATE_OLD:
             ora         HFS_PERM
             bmi         @exists                             ; (HFS_M_DIR, in either)
             lda         HFS_ENT + HFS_E_MODE
-            and         #HFS_M_RO | HFS_M_PACKED            ; (A compressed one: till they can be written)
+            bit         #HFS_M_RO
             bne         @read_only
+            and         #HFS_M_PACKED
+            bne         :+
+            lda         HFS_PERM
+            and         #HFS_M_PACKED
+            beq         :+
+            ldx         #0
+            jsr         HFS_SLOT_FIND
+            bcc         :+
+            jsr         HFS_NEED_V3
+            bcs         @done
+            lda         #HFS_M_PACKED
+            tsb         HFS_ENT + HFS_E_MODE
+:
             jsr         HFS_TRUNCATE
             bcs         @done
             lda         SD_OP                               ; (It's empty already)
@@ -1918,6 +1955,9 @@ HFS_CREATE_NEW:
             sta         HFS_NEWE + HFS_E_STAMP,X
             dex
             bpl         :-
+            lda         HFS_PERM
+            and         #HFS_M_PACKED
+            sta         HFS_V3
             jsr         HFS_SB_SAVE                         ; (The counters first: a qid is never used twice)
             bcc         :+
             jmp         @fail
@@ -2080,7 +2120,8 @@ HFS_REMOVE_AT:
 
 ; R_WSTAT: a stat record (the client's: RQ_BUF) changes the file: its name (SR_NAME: in its directory, where the
 ; new name mustn't be yet; a 0 first byte keeps it), and its mode (SR_MODE: no w bits, read-only; DM_APPEND,
-; append-only; a directory stays one; $FFFF keeps it), and its length (SR_LENGTH: a file's; $FFFFFFFF keeps it).
+; append-only; a directory stays one, and gets DM_COMPRESS or loses it, but a file keeps what it is; $FFFF keeps it), and its
+; length (SR_LENGTH: a file's; $FFFFFFFF keeps it).
 ; The record's other fields are left alone.
 HFS_WSTAT_REQ:
             jsr         HFS_FID_CHECK
@@ -2268,6 +2309,21 @@ HFS_WSTAT_SET:
             ldy         #HFS_E_MODE
             lda         (HFS_FP),Y
             and         #HFS_M_DIR | HFS_M_PACKED
+            bpl         :+
+            lda         HFS_STAT + SR_MODE + 1              ; (A directory: its mark is the record's)
+            and         #HFS_M_PACKED
+            beq         @unmarked
+            lda         HFS_T4
+            pha
+            jsr         HFS_NEED_V3
+            ply
+            bcs         @done
+            sty         HFS_T4
+            lda         #HFS_M_PACKED
+@unmarked:
+            ora         #HFS_M_DIR
+            ldy         #HFS_E_MODE
+:
             ora         HFS_T4
             sta         (HFS_FP),Y
 
@@ -2275,9 +2331,12 @@ HFS_WSTAT_SET:
             jsr         HFS_TOUCH
             jmp         HFS_ENT_PUT
 
+@done:
+            rts
+
 ; The length, unless the record's is $FFFFFFFF: a file's (not a directory's, nor a read-only one's) made that, as
 ; Plan 9's wstat does: longer, with zeros after its end (HFS_EXTEND, as a write past it would); or shorter
-; (HFS_SHRINK).  OUT: C = 0; or C = 1, .A = error
+; (HFS_SHRINK; a compressed one, HFS_PIECE_CUT).  OUT: C = 0; or C = 1, .A = error
 HFS_WSTAT_LEN:
             lda         HFS_STAT + SR_LENGTH
             and         HFS_STAT + SR_LENGTH + 1
@@ -2289,8 +2348,12 @@ HFS_WSTAT_LEN:
             lda         (HFS_FP),Y
             bit         #HFS_M_DIR
             bne         @dir
-            and         #HFS_M_RO | HFS_M_PACKED            ; (A compressed one: till they can be written)
+            bit         #HFS_M_RO
             bne         @ro
+            and         #HFS_M_PACKED
+            beq         :+
+            jmp         HFS_PIECE_CUT
+:
             ldy         #HFS_E_SIZE                         ; Shorter than it is?
             ldx         #0
             sec
@@ -2325,12 +2388,9 @@ HFS_WSTAT_LEN:
             sec
             rts
 
-; The file at HFS_FP cut to the record's length: its size first (the entry written), then its clusters past the
-; new end freed, from its last extent back.  Each extent goes out of the list (an extent block left empty, out of
-; the chain) or is cut short before its clusters are freed, so a crash leaves lost clusters, never ones in use
-; twice.  OUT: C = 0; or C = 1, .A = error
-HFS_SHRINK:
-            ldy         #HFS_E_SIZE                         ; The size
+; The file at HFS_FP: its size, the record's length, on the disk.  OUT: C = 0; or C = 1, .A = a disk error
+HFS_CUT_SIZE:
+            ldy         #HFS_E_SIZE
             ldx         #0
 :
             lda         HFS_STAT + SR_LENGTH,X
@@ -2339,7 +2399,14 @@ HFS_SHRINK:
             inx
             cpx         #4
             bne         :-
-            jsr         HFS_ENT_PUT
+            jmp         HFS_ENT_PUT
+
+; The file at HFS_FP cut to the record's length: its size first (the entry written), then its clusters past the
+; new end freed, from its last extent back.  Each extent goes out of the list (an extent block left empty, out of
+; the chain) or is cut short before its clusters are freed, so a crash leaves lost clusters, never ones in use
+; twice.  OUT: C = 0; or C = 1, .A = error
+HFS_SHRINK:
+            jsr         HFS_CUT_SIZE                        ; The size
             bcc         :+
             rts
 :
@@ -2366,6 +2433,7 @@ HFS_SHRINK:
             ror         HFS_KEEP
             dex
             bne         :-
+HFS_CUT_KEEP:                                               ; (Its first HFS_KEEP clusters kept)
             ldx         #3                                  ; HFS_TOTAL = the clusters the extents have
 :
             stz         HFS_TOTAL,X

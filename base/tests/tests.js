@@ -13,6 +13,7 @@ const BIOS_JS_ONLY = 'its BIOS ROM is bytes made here, and the danlang emulator 
 const TINYOS_JS_ONLY = 'its prompt is its own, and the danlang emulator waits for HydraOS\'s';
 const hydrafs = require('../tools/hydrafs.js');
 const { card, imageCard } = require('./lib/cards.js');
+const { noted, everyWrite } = require('./lib/pieces-cut.js');
 const { unpack } = require('../tools/pack.js');
 const images = require('../tools/images.js'), ROOT = require('path').join(__dirname, '..');
 const bios20 = () => images.bios(ROOT, images.built(ROOT), '2.0A');   // (A 2.0A board's BIOS ROM, for the chip the tests' machines have)
@@ -114,6 +115,32 @@ function piecesCard() {
   v.writeRaw(bad, block * 512, Buffer.alloc((form & 15) * 512));
   v.close();
   return [imageCard(0, f, 16384)];
+}
+
+// The zwrite test's cards: 0 with text, and far and far.z, the same 800,000 bytes, among holes; 1 of version 2, empty; 2 with
+// room for little.  (HYDRA_ZSEED=N: other writes)
+const ZWRITE_SEED = +(process.env.HYDRA_ZSEED || 0xACE1);
+function zwriteCards() {
+  fs.mkdirSync(CARD_DIR, { recursive: true });
+  hydrafs.setNow(0x1000);
+  const at = i => path.join(CARD_DIR, 'zwrite' + i + '.img');
+  hydrafs.mkfs(at(0), 8, 'ZWRITE', undefined, true);
+  let v = new hydrafs.Volume(at(0));
+  const text = lines(800);
+  for (let i = 0; i < 60; i++) v.put('gap' + i, Buffer.alloc(4096 * (1 + i % 3), i));
+  for (let i = 0; i < 60; i += 2) v.remove('gap' + i);
+  const far = Buffer.concat(Array.from({ length: 200 }, (_, i) => Buffer.concat([Buffer.from('Part ' + i + '\n'), i % 9 ? text.subarray(i * 100, i * 100 + 3900) : noise(3900)], 4000)));
+  v.put('text', text.subarray(0, 24000));
+  v.put('seed', Buffer.from([ZWRITE_SEED & 255, ZWRITE_SEED >> 8, 200]));
+  v.put('far', far);
+  v.put('far.z', far, undefined, true);
+  v.close();
+  hydrafs.mkfs(at(1), 8, 'TWO', undefined, true);
+  hydrafs.mkfs(at(2), 8, 'FULL', undefined, true);
+  v = new hydrafs.Volume(at(2));
+  v.put('fill', Buffer.alloc(8 * 0x100000 - 400000, 1));
+  v.close();
+  return [0, 1, 2].map(i => noted(imageCard(i, at(i), 16384)));
 }
 
 // The load test's card: hello.txt, and in bin the test RAM programs as built (tests/ram: obj/tests/NAME.hyx): t_ram,
@@ -465,7 +492,7 @@ module.exports = {
       },
     },
     {
-      name: 'pieces', what: 'compressed files (docs/design/plans/COMPRESS.md, step 2): read from start to end, in pieces of all sizes, from anywhere, against the same files plain; a buffer in the window; none, 1, 4,096, 4,097 bytes, zeros, noise; a map in two parts; the ROM disk\'s; its stat, its bank, no memory; what can\'t be done to it yet; a damaged piece; the time it takes',
+      name: 'pieces', what: 'compressed files (docs/design/plans/COMPRESS.md, step 2): read from start to end, in pieces of all sizes, from anywhere, against the same files plain; a buffer in the window; none, 1, 4,096, 4,097 bytes, zeros, noise; a map in two parts; the ROM disk\'s; its stat, its bank, no memory; a mode set; a damaged piece; the time it takes',
       init: 't_pieces', modules: ['storage'], romfs: PIECES_ROM, cycles: 900e6,
       get machine() { this.cards = piecesCard(); return { sd: this.cards }; },
       budgets: [{ what: 'a compressed file, 16K of text read from a card (512 a READ), a byte', from: '<pz', to: 'pz>', minus: ['<b0', 'b0>'],
@@ -477,6 +504,31 @@ module.exports = {
         if (v.tryWalk('zeros.z')) f.push('zeros.z is still there');
         if (!v.walk('k4.z').packed) f.push('k4.z isn\'t compressed any more');
         v.close();
+        return f;
+      },
+    },
+    {
+      name: 'zwrite', what: 'compressed files written (docs/design/plans/COMPRESS.md, step 3): 200 writes, lengths and reads done to a file and its plain twin; writes all over a long one; a far end; two fds, one bank; append-only; directories whose files are compressed; a version 2 card made version 3; a full card; the time it takes; and the cards as they were after each block written: sound, every piece there',
+      init: 't_zwrite', modules: ['storage'], cycles: 4000e6,
+      get machine() { this.cards = zwriteCards(); return { sd: this.cards }; },
+      budgets: [{ what: 'a compressed file, 16K of text written to a card (512 a WRITE), a byte', from: '<zw', to: 'zw>', minus: ['<rd', 'rd>'],
+        per: 16384, max: o => o.clock === 2 ? 220 : 350 }],
+      check() {
+        const f = [];
+        this.notes = [];
+        this.cards.forEach((c, i) => {
+          f.push(...everyWrite(c, this.notes).map(x => 'card ' + i + ': ' + x));
+          c.save();
+          const v = new hydrafs.Volume(c.file);
+          for (const p of v.check()) f.push('card ' + i + ': ' + p);
+          if (v.version !== 3) f.push('card ' + i + ' is version ' + v.version);
+          if (!i) for (const [n, z] of [['p', 'p.z'], ['far', 'far.z'], ['gap', 'gap.z']]) {
+            const p = v.walk(n), q = v.walk(z);
+            if (p.packed || !q.packed) f.push(z + ' isn\'t compressed, or ' + n + ' is');
+            if (!v.read(p).equals(v.read(q))) f.push(n + ' and ' + z + ' differ');
+          }
+          v.close();
+        });
         return f;
       },
     },

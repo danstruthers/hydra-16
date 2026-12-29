@@ -114,16 +114,23 @@ A server that knows nothing of this never sees anything new, so no other driver 
 `RF_PACKED` from there on gives its packed bytes, at most 512 a request, and with them its form (`RQ_PERM`: packed or not, and
 its blocks of 512) and its length unpacked (`RQ_COUNT`).  `/pc`'s server on the PC needs no more than that.
 
-**In the kernel** (`kernel/pieces.s`, BIOS page 11): a shared bank for each compressed file being read, from its first `READ` to
-its close: the piece in hand (4K), and its packed bytes (3.5K: with eight blocks it isn't packed).  A `STAT`, which opens the
-file too, takes none.
+A piece is written with `WRITE`s of `RF_PACKED`: 512 bytes each, in order, from offset *n* x 4096 on, each with the piece's form and
+its length.  The last one makes it the file's.  A piece of zeros is one request, with no bytes of its own.
 
-*Step 3's:* two opens of one file share its bank, so a reader sees what a writer has written, and two writers don't undo each
-other.  A write changes the piece in the bank; it's packed and written when another piece is wanted, or at the close.  (The piece,
-its packed bytes and the packer's 2K table don't fit in one bank: a second one while it packs.)
+**In the kernel** (`kernel/pieces.s`, BIOS page 11): a shared bank for each compressed file, from its first `READ` or `WRITE` to its
+last close: the piece in hand (4K), and its packed bytes.  Every channel open on the file, whoever's, has the same bank (it's found by
+the file's device, instance and qid), so a reader sees what a writer has written, and two writers don't undo each other.  A `STAT`,
+which opens the file too, takes none; its length counts what's in the bank.
+
+A write changes the piece in the bank; it's packed and written when another piece is wanted, or at a writer's close.  It's packed
+only if that takes 6 blocks or fewer (3K, what the bank has room for beside the piece and the packer's table) and fewer than it has
+plain.  Else it's written as it is.
 
 * **So up to 4K is kept back until the close**, where a card now keeps back 512 bytes.
 * **A `WRITE` of 0 bytes writes it now.**  A program that has to know (HyBase) uses that.
+* **An error in writing a piece** (a full disk) is the `WRITE`'s that sent it, and every one's after it till a writer closes, whose
+  `CLOSE` has it too.  What was in the bank is dropped, and the file is as it was.
+* **A length set shorter** is the server's work; **longer**, the kernel's: it writes a zero at the new end.
 * A line added to a log, opened and closed each time, costs a piece unpacked and packed: about 0.2 s at 3.58 MHz.
 
 **On the disk** (`hfs/packed.s`; `HYDRAFS.md` has the bytes): the file's length in its entry is its real one, so `ls`, `EOF` and
@@ -136,12 +143,16 @@ bytes a piece, its first block and its form.  A piece of zeros has no block.  A 
 
 * **A piece written again goes to a free place, and then its map entry is changed**, one block.  So if the power goes, the old
   piece or the new one is there, whole.
-* **The free places** are worked out from the map when a file is first overwritten; nothing more is kept on the disk.
+* **The free places** are worked out from the map when a file is first overwritten; nothing more is kept on the disk.  A piece goes
+  in the *region* (128 blocks, the first one the map's) that the last one did, or the next; a new one starts at the end when fewer
+  than about one block in eight is free.  A file of one piece is at block 0 or at block 8, whichever the old one isn't.
+* **A file cut shorter** keeps its clusters up to the last region with a piece in it.
 * **A disk with a marked file is version 3**, which an older HydraOS refuses, rather than showing packed bytes as the file.
 * **No limit but HydraFS's own**, 4 GB.  (A map with byte lengths would have made it 32 MB.)
 
-**Measured** (step 2): text read from a card, 512 bytes a `READ`, unpacking and all: 99 cycles a byte on a 1.8 board, 65 on a
+**Measured**: text read from a card, 512 bytes a `READ`, unpacking and all: 99 cycles a byte on a 1.8 board, 65 on a
 2.0A (36K/s and 109K/s).  A plain file's budget is 290 and 110: fewer blocks come from the card.
+Text written, 512 a `WRITE`: 259 cycles a byte on a 1.8 board, 159 on a 2.0A (14K/s and 45K/s).
 
 ---
 
@@ -176,11 +187,16 @@ LZ4); each still costs its 6 bytes, so `compress` gathers what comes for a momen
 | | |
 | :-- | :-- |
 | `compress notes.txt` | The file marked and packed; `compress -d` undoes it |
-| `compress /sd/0/old` | A folder: all that's in it, and all that's put there later |
+| `compress /sd/0/old` | A folder: all that's in it, and all that's put there later; `compress -d` undoes that too |
 | `compress <big >/dev/ser` | With no names, a filter: a stream out; `compress -d` a stream in |
 | `bind -z /dev/ser /dev/zser` | Whatever's opened by that name is compressed, for programs that know nothing of it |
 | `cp big /pc` | Packed on the line, by itself; the PC has an ordinary file |
-| `ls -l` | A `z` by a compressed file; its real length |
+| `ls -l` | A `z` by a compressed file, and by a marked folder (`-zrw-rw-rw-`, `dzrwxrwxrwx`); its real length |
+
+As built (step 3): `compress NAME` copies the file to `compress.tmp` beside it, and that takes its name; one that's compressed already is
+left as it is, and nothing is said.  A **marked folder** marks each folder made in it.  A file made in it (`CREATE`) is compressed, and a
+plain one there written over by a `CREATE` becomes so, unless something has it open.  `O_TRUNC`, and a plain file renamed in the
+folder, change nothing: a file is what it is till it's made again.  So in a marked folder `compress -d` of one file is refused.
 
 On the PC: `hydrapc.js` serves `/pc` so, `hydrafs.js` reads and writes marked files, and a new `compress.js` does a stream.
 
@@ -209,7 +225,9 @@ HyBase is being worked on in another session, on its branch; this step waits for
    Of the ROM disk's, the documents, the manual pages, the help and the assembler's include files are compressed (52K saved,
    of the 113K that all of /lib would).  The languages' libraries and what a shell reads as it starts aren't: HyForth's `hydra.fs` took more than its budget
    of 300 ticks on a 1.8 board.
-3. **Writing to a disk**: pieces written again, folders, `compress` on names, `fsck`, power cuts tried as HyBase's are.
+3. **Writing to a disk**: pieces written again, folders, `compress` on names, power cuts tried as HyBase's are.  **Built, 29 December
+   2026.**  `fsck` counts a compressed file's clusters as any other's, and doesn't look in its pieces: the PC's `hydrafs.js check` does, and
+   a damaged one is `E_IO` as it's read.
 4. **`/pc`**, both ways.
 5. **`bind -z`**, and the languages' open words.
 6. **HyBase**, with its session.
@@ -222,5 +240,5 @@ Each is tested on both emulated boards before the next.  The books are the other
 
 * **Step 3 is the hard one**: HydraFS's writing is where a mistake loses files.  It has the most tests, and only marked files use
   the new code.
-* **HydraFS's bank** has some 2.6K free for step 3's code.  The driver's first bank has 8K, if that isn't enough.
+* **HydraFS's bank** is full (99%) with step 3's code.  The driver's first bank has 6K: `hfs/check.s` can go there.
 * **An older HydraOS** can't read a disk once it has a marked file.
