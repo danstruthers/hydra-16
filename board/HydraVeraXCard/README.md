@@ -1,7 +1,8 @@
 # The Hydra Vera X card
 
-*Rev 0.1, 2026-11-30.  Drawn, routed and checked in KiCad 9; **not yet made or tried**.  Read [Before you order
-boards](#before-you-order-boards) first.*
+*Rev 0.1, 2026-11-30.  Drawn, routed and checked in KiCad 9.  **Made** (Gerbers of 2026-12-01) **and working** on a 1.8C
+Hydra since 2026-12-17, its picture and its keyboard; not yet tried on a 2.0A board.  Read [Before you order
+boards](#before-you-order-boards) before you order more.*
 
 A slot card for the Hydra-16's **slot 0** that carries Joe Burks's **VERA X 6.1** video module and the Commander X16's
 keyboard and mouse controller (its **SMC**, an ATtiny861 running `x16-smc`).  It is the "carrier card to come" in

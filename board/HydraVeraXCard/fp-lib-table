@@ -1,0 +1,4 @@
+(fp_lib_table
+  (version 7)
+  (lib (name "HydraVeraXCard")(type "KiCad")(uri "${KIPRJMOD}/HydraVeraXCard.pretty")(options "")(descr "The Hydra Vera X card's own footprints"))
+)

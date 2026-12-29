@@ -1,0 +1,4 @@
+(sym_lib_table
+  (version 7)
+  (lib (name "HydraVeraXCard")(type "KiCad")(uri "${KIPRJMOD}/HydraVeraXCard.kicad_sym")(options "")(descr "The Hydra Vera X card's own symbols"))
+)
