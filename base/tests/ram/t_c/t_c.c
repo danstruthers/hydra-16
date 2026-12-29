@@ -25,6 +25,8 @@
 extern int base_n;                                      /* (data.c's, t_ckid's too) */
 static int failed;
 static volatile unsigned char got;
+#define MANY 40
+static char* many[MANY + 3];
 
 static void check (int good, const char* what)
 {
@@ -103,6 +105,20 @@ static void tasks (void)
     i = hy_spawn (SELF, exec, 0);
     check (i > 0 && hy_wait (i, msg) == 1 && strcmp (msg, "done") == 0, "hy_exec");
     check (hy_spawn ("/nosuch", end, 0) < 0 && errno == ENOENT, "hy_spawn: no such program");
+    many[0] = "t_c";                                        /* (MANY arguments of 31 characters: 1286 bytes) */
+    many[1] = "many";
+    for (i = 2; i < MANY + 2; ++i) {
+        many[i] = "an argument of 31 characters...";
+    }
+    i = hy_spawn (SELF, many, 0);
+    check (i > 0 && hy_wait (i, msg) == 1 && strcmp (msg, "many done") == 0, "hy_spawn, a long list");
+    many[1] = "exec";
+    i = hy_spawn (SELF, many, 0);
+    check (i > 0 && hy_wait (i, msg) == 1 && strcmp (msg, "many done") == 0, "hy_exec, a long list");
+    for (i = 2; i < MANY + 2; ++i) {
+        many[i] = "an argument of a hundred and three characters, forty of which are more than a program can be given ....";
+    }
+    check (hy_spawn (SELF, many, 0) < 0 && errno == ERANGE, "hy_spawn: too long a list");
 
     i = hy_sem_new (1, 0);
     check (i >= 0 && hy_sem_try (i) == 0 && hy_sem_try (i) < 0 && errno == EAGAIN && hy_sem_wait (i, 3) < 0
@@ -169,6 +185,33 @@ static void memory (void)
            && strcmp (s, "again, call 2") == 0, "its other entry, its data kept, printf in the program that called it");
 }
 
+/* Given MANY arguments after its first: "exec", EXEC of itself with "many" and them; "many", each one looked at, with the
+** heap taken to its end and written, and the C stack used, both of which are below them */
+static void many_args (char* argv[])
+{
+    unsigned char i;
+    char* p;
+    size_t n;
+
+    if (strcmp (argv[1], "exec") == 0) {
+        argv[1] = "many";
+        hy_exec (SELF, argv);
+        hy_exits ("no exec");
+    }
+    n = _heapmaxavail ();
+    p = malloc (n);
+    if (p == 0) {
+        hy_exits ("no memory");
+    }
+    memset (p, 0xEE, n);
+    for (i = 2; i < MANY + 2; ++i) {
+        if (strcmp (argv[i], "an argument of 31 characters...") != 0) {
+            hy_exits ("not its arguments");
+        }
+    }
+    hy_exits (argv[i] == 0 ? "many done" : "no end");
+}
+
 int main (int argc, char* argv[])
 {
     static char* end[] = { "t_c", "end", 0 };
@@ -179,6 +222,9 @@ int main (int argc, char* argv[])
     if (argc == 2 && strcmp (argv[1], "exec") == 0) {
         hy_exec (SELF, end);
         return 99;
+    }
+    if (argc == MANY + 2) {
+        many_args (argv);
     }
     check (argc == 3 && strcmp (argv[0], "t_c") == 0 && strcmp (argv[1], "a") == 0 && strcmp (argv[2], "bc") == 0,
            "arguments");

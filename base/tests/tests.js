@@ -136,7 +136,7 @@ function cCard() {
   v.close();
   return [imageCard(0, f, 16384)];
 }
-const C_CHECKS = 31;                                          // (t_c's)
+const C_CHECKS = 34;                                          // (t_c's)
 
 // The test runner (sim/test.js) run with args, its output slow to go (lib/slowout.js), and its tests' processes'.  OUT:
 // what's wrong: its status not 0, or its last line not `last`
@@ -250,6 +250,10 @@ module.exports = {
     {
       name: 'exec', what: 'EXEC: its errors (the caller goes on), a program replaced in its task (its parent\'s WAIT gets the new one\'s status), the fds kept, the old note handler gone',
       init: 't_exec', modules: ['t_child'], cycles: 30e6,
+    },
+    {
+      name: 'args', what: 'long argument lists, to ARGS_LONG bytes, by SPAWN and by EXEC (the list moved up, down or not at all): each whole in the new program\'s own memory, its break past it, TASKREAD\'s copy cut to fit; one too long, or a program with no room for it, refused, and the caller goes on',
+      init: 't_args', modules: ['t_argc', 't_argf'], cycles: 60e6,
     },
     {
       name: 'drvstart', what: 'DRIVER_START: a driver started after the boot, its device there as the call ends, its arguments (a boot driver\'s none); its errors (not there, a program, the arguments, its init\'s, no task) and its task free again; an init that goes on (SRV_NAP), its naps their length though it\'s called as they begin, and one that never ends',

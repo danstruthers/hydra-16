@@ -3,6 +3,7 @@
 
             .import     __MAIN_START__, __DATA_LOAD__, __DATA_RUN__, __DATA_SIZE__
             .import     __BSS_RUN__, __BSS_SIZE__
+            .import     __MAIN_SIZE__, __RAMTOP__, __STACKMIN__
 
 .macro      C_HEADER    top, main
             .segment    "HEADER"
@@ -20,7 +21,10 @@
             .word       __BSS_SIZE__                        ; HX_BSS_LEN
             .word       top                                 ; HX_TOP
             .word       main                                ; HX_MAIN
-            .word       0, 0, 0                             ; HX_SERVE, HX_IRQ, HX_STOP
+            .word       0, 0                                ; HX_SERVE, HX_IRQ
+            .word       __RAMTOP__ * (__MAIN_START__ + __MAIN_SIZE__ + __STACKMIN__ = __RAMTOP__) ; HX_ARGTOP: the
+                                                            ;   stack's top, if there's nothing between it and MAIN
+                                                            ;   (0: swapped parts there, as a game has: no long list)
             .byte       0                                   ; HX_DEVICE
             .byte       1                                   ; HX_BANKS
             .word       1                                   ; HX_VERSION

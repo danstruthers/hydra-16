@@ -109,7 +109,7 @@ xargs
 | `test expression` | Is it so?  Its status says: none, or `false`: `if(test -f notes) ...`.  Files: `-e -f -d -s -w`, `a -nt b`, `a -ot b`; words: `a = b`, `a != b`, `-z`, `-n`; whole numbers of 32 bits: `-eq -ne -lt -le -gt -ge`; `!`, `-a`, `-o`, `'(' ')'` |
 | `seq [-w] [first [step]] last` | The numbers from first (1) to last, a line each: ``for(i in `{seq 10}) ...``.  `-w`: as wide as each other, with zeros |
 | `basename name [ending]`, `basename -d name` | A path's last part, without the ending; `-d`: the directory's part |
-| `xargs [-n N] command [argument ...]` | The command run with fd 0's lines as arguments, as many each time as there's room for (176 bytes), or N; `{}` says where they go.  Its status is the last failing command's |
+| `xargs [-n N] command [argument ...]` | The command run with fd 0's lines as arguments, as many each time as there's room for (1,024 bytes), or N; `{}` says where they go.  Its status is the last failing command's |
 
 rc gives a program no empty words: `test -z $x` with nothing in `x` is `test -z`, which is so; any other question of
 nothing isn't.

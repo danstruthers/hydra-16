@@ -9,6 +9,10 @@ What each release of HydraOS brought, the newest first.  A release is a tag in G
   Before, the shell stayed where it was.
 * **`rm -r` keeps to its own tree**: it says and keeps a disk's root and anything mounted or bound, named or met on the
   way.  Before, `rm -r *` in `/` emptied the SD card and the RAM disks.
+* **Long lists of arguments**: `rm *.txt`, `cp` or `grep` with hundreds of names.  A command run at the prompt takes
+  about 5,000 characters of them, and one with a task of its own (in a pipeline or the background, a C program) 4,096.
+  Before, a program's arguments could be 175 characters in all, and more was `args too long`.  (`hylang`, which has no
+  memory to spare, still takes 175.)  This is in the BIOS ROM as well as the paged ROM.
 * **HyBASIC's `SLEEP` with an event on** always sees a key typed before it.  Before, about one time in 256 it waited for
   another, or for the event.
 

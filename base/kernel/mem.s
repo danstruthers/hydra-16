@@ -18,7 +18,8 @@
 
 ; ****************************************************************************
 ; A task's start (from K_TASK_START and K_DRIVER_MAIN, in the new task): its break at its module's top (a RAM
-; program's: set as it loaded, load.s), nothing given out.  Modifies .A, .X, .Y, r3
+; program's: set as it loaded, load.s), or past the arguments if a long list of them is there (load.s: l_place);
+; nothing given out.  OUT: r0 = its arguments.  Modifies .A, .X, .Y, r3
 K_MEM_START:
             lda         TA_MODBANK
             inc         a
@@ -51,6 +52,43 @@ K_MEM_START:
             stz         TK_RFRAME + 1
             stz         TK_RNOTE
             stz         TK_RMAX
+            lda         L_ARGS                              ; Its arguments: where SPAWN (or EXEC) put them
+            sta         r0
+            sta         r3
+            ldx         L_ARGS + 1
+            stx         r0 + 1
+            stx         r3 + 1
+            cmp         TA_BRK                              ; At its break?  Then that's past them: the empty one's 0
+            bne         @done
+            cpx         TA_BRK + 1
+            bne         @done
+            ldy         #0
+@arg:
+            lda         (r3),Y
+            beq         @end
+@char:
+            iny
+            bne         :+
+            inc         r3 + 1
+:
+            lda         (r3),Y
+            bne         @char
+            iny
+            bne         @arg
+            inc         r3 + 1
+            bra         @arg
+
+@end:
+            tya
+            sec
+            adc         r3
+            sta         TA_BRK
+            sta         TA_BRKMIN
+            lda         r3 + 1
+            adc         #0
+            sta         TA_BRK + 1
+            sta         TA_BRKMIN + 1
+@done:
             rts
 
 ; ****************************************************************************

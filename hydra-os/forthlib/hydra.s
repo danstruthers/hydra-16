@@ -376,31 +376,39 @@ segbankstore:                                               ; ( seg n -- ior ): 
 
             HEADER      "argc", 0
 argc:                                                       ; ( -- n ): forth's arguments (forth file.fs a b: 3, the
-            jsr         argl_first                           ;   file's name the first); at the console, 0
-            stz         cnt
+            jsr         argl_first                          ;   file's name the first); at the console, 0
+            stz         tmp
+            stz         tmp + 1
 @arg:
             bcs         @push
-            inc         cnt
+            inc         tmp
+            bne         :+
+            inc         tmp + 1
+:
             jsr         argl_next
             bra         @arg
 @push:
-            lda         cnt
-            ldy         #0
+            lda         tmp
+            ldy         tmp + 1
             PUSHAY
             rts
 
             HEADER      "arg", 0
 arg:                                                        ; ( n -- c-addr u ): argument n (0: the file's name); past
             lda         dhi,x                               ;   the last, 0 0
-            bne         @none
+            sta         tmp + 1
             lda         dlo,x
-            sta         cnt
+            sta         tmp
             jsr         argl_first
 @find:
             bcs         @none
-            lda         cnt
+            lda         tmp
+            bne         :+
+            lda         tmp + 1
             beq         @found
-            dec         cnt
+            dec         tmp + 1
+:
+            dec         tmp
             jsr         argl_next
             bra         @find
 @found:

@@ -359,6 +359,10 @@ K_TASK_SETUP:
             sta         TA_FD + FD_MAX / 2 + I
             .endrepeat
             stz         TA_ARGS                             ; (No arguments: SPAWN's come after)
+            lda         #<TA_ARGS                           ; (There: K_MEM_START's)
+            sta         L_ARGS
+            lda         #>TA_ARGS
+            sta         L_ARGS + 1
             stz         T_REGISTER                          ; ---- Back (a moment)
             plp
             stz         K_PTR                               ; Its directory: / (K_CWD + 128 * it; a program's is then
@@ -601,11 +605,7 @@ K_TASK_GO:
 K_TASK_MAIN:
             FARCALL     K_TASK_DATA
 K_TASK_START:
-            FARCALL     K_MEM_START                         ; (Its break, its maps: mem.s)
-            lda         #<TA_ARGS
-            sta         r0
-            lda         #>TA_ARGS
-            sta         r0 + 1
+            FARCALL     K_MEM_START                         ; (Its break, its maps, r0: mem.s)
             jsr         @entry
             stz         r0
             stz         r0 + 1
@@ -655,11 +655,7 @@ K_DRIVER_MAIN:
             lda         #W_RES                              ; (Fast, whoever started it)
             sta         W_REGISTER
             FARCALL     K_TASK_DATA
-            FARCALL     K_MEM_START                         ; (Its break, its maps: mem.s)
-            lda         #<TA_ARGS
-            sta         r0
-            lda         #>TA_ARGS
-            sta         r0 + 1
+            FARCALL     K_MEM_START                         ; (Its break, its maps, r0: mem.s)
             jsr         @entry
             bcs         @failed
             sei
@@ -1289,7 +1285,7 @@ K_EXEC:
                                                             ;   program: the old one's frames gone
             txs
             sta         TA_MODBANK
-            ldx         L_AT                                ; (Its header's page: K_EXEC_PREP's)
+            ldx         L_ARGLEN                            ; (Its header's page: K_EXEC_PREP's)
             stx         TA_MODBASE
             cmp         #$FF                                ; Its bank at $A000 (a RAM program: bank 0's)
             bne         :+

@@ -49,10 +49,10 @@ main:
             lda         #1
             jmp         EXITS
 :
-            lda         #<(__BSS_RUN__ + __BSS_SIZE__)      ; The globals after the BSS, then the value stack
-            sta         gbase
-            lda         #>(__BSS_RUN__ + __BSS_SIZE__)
-            sta         gbase + 1
+            stz         r0                                  ; The globals from its break (past the BSS, and past its
+            stz         r0 + 1                              ;   arguments, if a long list of them is there), then the
+            jsr         BREAK                               ;   value stack
+            MOVW        gbase, r0
             clc
             lda         gbase
             adc         #<GLOB_MAX
