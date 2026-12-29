@@ -12,14 +12,21 @@
 //   ls IMAGE [-l] [PATH]        a directory's entries ("name size", "name/" for a directory), as the
 //                               Hydra's text directory read gives them; or one file's.  -l: with each
 //                               one's stamp as a date and time, as the Hydra's ls -l shows it
-//   put IMAGE FILE PATH         copy a PC file in (PATH: the new name, or a directory to put it in)
+//   put IMAGE [-z] FILE PATH    copy a PC file in (PATH: the new name, or a directory to put it in); -z: compressed
 //   get IMAGE PATH FILE         copy a file out to the PC
 //   mkdir IMAGE PATH            make a directory (and any missing ones above it)
 //   rm IMAGE PATH               remove a file, or an empty directory
-//   import IMAGE FOLDER [PATH]  copy a whole PC folder tree in (to PATH, default the root)
-//   check IMAGE                 check the free map against the files (lost or doubly used clusters)
+//   import IMAGE [-z] FOLDER [PATH]  copy a whole PC folder tree in (to PATH, default the root); -z: compressed
+//   compress IMAGE [-d] PATH    compress a file; -d: make it plain again.  A directory: all that's in it, and what's
+//                               made in it from now on
+//   check IMAGE                 check the free map against the files (lost or doubly used clusters), and the compressed
+//                               files' pieces
 // Paths on the card start at its root: /games/star.frt (the Hydra sees it as /sd/N/games/star.frt); the
 // first / can be left out (in Git Bash, leave it out: it turns /games into a Windows path).
+//
+// A compressed file reads, and is written, as any other here (a write packs the whole of it again); its size is its
+// bytes', unpacked.  A card with one on it is version 3, which an older HydraOS doesn't read.  A directory can be marked as
+// compressed: the files and directories made in it are.
 //
 // A card with a partition table has its HydraFS in its partition of type PART_TYPE ($7F), which the other
 // commands find, as the Hydra does.
@@ -34,11 +41,20 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
+const { packPiece, unpackPiece } = require('./pack.js');
 
 const BLOCK = 512, CLUSTER_SHIFT = 3;                        // (A card's clusters: 4K.  A volume's own are its superblock's, 1K-4K)
 const ENTRY = 64, NAME_MAX = 31, MAP_BITS = BLOCK * 8, EXT_PER_BLOCK = 84, EXT_MAX = 0xFFFF;
-const MAGIC = 'HYDRAFS1', VERSION_FULL = 1, VERSION = 2, ROOT_LOC = { block: 0, off: 64 };
-const MODE_DIR = 0x80, MODE_APPEND = 0x40, MODE_RO = 0x01;
+const MAGIC = 'HYDRAFS1', VERSION_FULL = 1, VERSION = 2, VERSION_PACKED = 3, ROOT_LOC = { block: 0, off: 64 };
+const MODE_DIR = 0x80, MODE_APPEND = 0x40, MODE_PACKED = 0x20, MODE_RO = 0x01;
+// A compressed file (MODE_PACKED): pieces of 4K, each packed on its own and in blocks of its own, or as it is if that
+// takes no more.  A piece's form: its blocks (0: none, its bytes all zeros), and F_PACKED.  With one piece, its form is in
+// the entry, with where it is, block 0 or 8 of the file's (F_PLACE: that * 2); with more, the entry has F_MAP, and every
+// MAP_GAP'th block of the file, from its first, is kept for the map: block k * MAP_GAP has pieces k * MAP_GAP to
+// k * MAP_GAP + MAP_GAP - 1, 4 bytes each: the piece's first block in the file (3), and its form.  A file cut short has the
+// pieces it had: what's past its end, in one of them or in the map, means nothing
+const PIECE = 4096, F_PACKED = 0x80, F_MAP = 0x40, F_PLACE = 0x30, F_BLOCKS = 0x0F, MAP_GAP = BLOCK / 4;
+const mapAt = n => Math.floor(n / MAP_GAP) * MAP_GAP * BLOCK + n % MAP_GAP * 4;   // (Piece n's place in the map)
 const PART_TYPE = 0x7F, PART_FAT32 = 0x0C, PART_ALIGN = 2048;
 // A hole: an extent whose first cluster is HOLE: its clusters read as zeros, and aren't the card's
 const HOLE = 0xFFFFFFFF, isHole = x => x.start === HOLE;
@@ -78,6 +94,29 @@ function mbrMake(parts) {
   return b0;
 }
 
+// A compressed file's blocks, its bytes `data`: { form: its entry's, raw: them, in a row }
+function pieces(data) {
+  const list = [], many = data.length > PIECE;
+  let at = many ? 1 : 0;                                             // (The next free block)
+  for (let pos = 0; pos < data.length; pos += PIECE) {
+    const plain = data.subarray(pos, pos + PIECE), all = Math.ceil(plain.length / BLOCK);
+    let bytes = plain, form = all;
+    if (!plain.some(x => x)) form = 0;
+    else { const p = packPiece(plain), n = Math.ceil(p.length / BLOCK); if (n < all) { bytes = p; form = F_PACKED | n; } }
+    const n = form & F_BLOCKS;
+    if (many && n && (at % MAP_GAP === 0 || at % MAP_GAP + n > MAP_GAP)) at = Math.ceil(at / MAP_GAP) * MAP_GAP + 1;
+    list.push({ block: n ? at : 0, form, bytes });
+    at += n;
+  }
+  const map = many ? Math.floor((list.length - 1) / MAP_GAP) * MAP_GAP + 1 : 0;   // (The map's end)
+  const raw = Buffer.alloc(Math.max(at, map) * BLOCK);
+  list.forEach((p, i) => {
+    if (p.form) raw.set(p.bytes, p.block * BLOCK);
+    if (many) raw.writeUInt32LE(p.block + p.form * 0x1000000, mapAt(i));
+  });
+  return { form: many ? F_MAP : list.length ? list[0].form : 0, raw };
+}
+
 // A directory entry (64 bytes, at loc: its block and offset)
 class Entry {
   constructor(buf, loc) { this.buf = buf; this.loc = loc; }
@@ -86,6 +125,8 @@ class Entry {
   get free() { return this.buf[0] === 0; }
   get mode() { return this.buf[32]; } set mode(v) { this.buf[32] = v; }
   get isDir() { return (this.mode & MODE_DIR) !== 0; }
+  get packed() { return !this.isDir && (this.mode & MODE_PACKED) !== 0; }
+  get form() { return this.buf[33]; } set form(v) { this.buf[33] = v; }
   get qver() { return this.buf.readUInt16LE(34); } set qver(v) { this.buf.writeUInt16LE(v & 0xFFFF, 34); }
   get qid() { return this.buf.readUInt32LE(36); } set qid(v) { this.buf.writeUInt32LE(v >>> 0, 36); }
   get size() { return this.buf.readUInt32LE(40); } set size(v) { this.buf.writeUInt32LE(v >>> 0, 40); }
@@ -144,7 +185,7 @@ class Volume {
     const part = this.sb.toString('latin1', 0, 8) !== MAGIC && (mbrParts(this.sb) || []).find(p => p.type === PART_TYPE);
     if (part) { this.base = part.start; this.sb = this.readBlock(0); }
     if (this.sb.toString('latin1', 0, 8) !== MAGIC) throw new Error((this.card ? 'the card' : file) + ' isn\'t a HydraFS image');
-    if (this.sb[8] < VERSION_FULL || this.sb[8] > VERSION || this.sb[9] < 1 || this.sb[9] > 3) throw new Error('HydraFS version ' + this.sb[8] + ' isn\'t supported');
+    if (this.sb[8] < VERSION_FULL || this.sb[8] > VERSION_PACKED || this.sb[9] < 1 || this.sb[9] > 3) throw new Error('HydraFS version ' + this.sb[8] + ' isn\'t supported');
     this.cblocks = 1 << this.sb[9]; this.cluster = BLOCK * this.cblocks;   // (Its clusters: blocks, bytes)
     this.map = new Map();                                            // Free map blocks read so far
   }
@@ -158,7 +199,12 @@ class Volume {
   get mapStart() { return this.sb.readUInt32LE(16); }
   get mapBlocks() { return this.sb.readUInt32LE(20); }
   get version() { return this.sb[8]; }
-  // The free map's blocks written (version 2: the rest read as all free; version 1: all of them)
+  // It has a compressed file on it, or is about to
+  packedVersion() {
+    if (this.version === VERSION_FULL) this.sb.writeUInt32LE(this.mapBlocks, 44);
+    this.sb[8] = VERSION_PACKED;
+  }
+  // The free map's blocks written (version 2 and on: the rest read as all free; version 1: all of them)
   get mapInit() { return this.version === VERSION_FULL ? this.mapBlocks : this.sb.readUInt32LE(44); }
   set mapInit(n) { this.sb.writeUInt32LE(n, 44); }
   get dataStart() { return this.sb.readUInt32LE(24); }
@@ -274,7 +320,59 @@ class Volume {
   }
 
   read(e, pos = 0, len = e.size - pos) {
-    const out = Buffer.alloc(Math.max(0, Math.min(len, e.size - pos))), list = this.extents(e);
+    const want = Math.max(0, Math.min(len, e.size - pos));
+    if (!e.packed) return this.readRaw(e, pos, want);
+    const out = [];
+    for (let n = Math.floor(pos / PIECE); n * PIECE < pos + want; n++) out.push(this.readPiece(e, n));
+    return Buffer.from(Buffer.concat(out).subarray(pos % PIECE, pos % PIECE + want));
+  }
+  // A compressed file's piece n: where it is ({ block: its first in the file, form }), and its bytes
+  piece(e, n) {
+    if (!(e.form & F_MAP)) return { block: (e.form & F_PLACE) >> 1, form: e.form & ~F_PLACE };
+    const m = this.readRaw(e, mapAt(n), 4);
+    return { block: m.readUIntLE(0, 3), form: m[3] };
+  }
+  readPiece(e, n) {
+    const len = Math.min(PIECE, e.size - n * PIECE), { block, form } = this.piece(e, n), blocks = form & F_BLOCKS;
+    if (!blocks) return Buffer.alloc(len);
+    const b = this.readRaw(e, block * BLOCK, blocks * BLOCK);
+    if (form & F_PACKED) return unpackPiece(b, len);
+    if (blocks * BLOCK < len) throw fail(e.name + ': piece ' + n + ' is damaged', 'EIO');
+    return Buffer.from(b.subarray(0, len));
+  }
+  // A compressed file's bytes made `data`, all of them
+  writePacked(e, data) {
+    const { form, raw } = pieces(data);
+    this.packedVersion();
+    this.empty(e);
+    e.mode |= MODE_PACKED;
+    e.form = form;
+    if (raw.length) this.writeRaw(e, 0, raw);
+    e.size = data.length;
+    this.touch(e);
+    this.writeEntry(e);
+  }
+  // A file made compressed, or plain, its bytes the same; a directory, all in it, and what's made in it
+  setPacked(e, on) {
+    if (e.isDir) {
+      if (on) this.packedVersion();
+      e.mode = on ? e.mode | MODE_PACKED : e.mode & ~MODE_PACKED;
+      this.touch(e);
+      this.writeEntry(e);
+      for (const x of [...this.entries(e)]) if (!x.free) this.setPacked(x, on);
+      return;
+    }
+    if (e.packed === !!on) return;
+    const data = this.read(e);
+    if (on) { this.writePacked(e, data); return; }
+    this.empty(e);
+    e.mode &= ~MODE_PACKED;
+    if (data.length) this.write(e, 0, data);
+    else { this.touch(e); this.writeEntry(e); }
+  }
+  // The bytes in a file's clusters, whatever they are
+  readRaw(e, pos, len) {
+    const out = Buffer.alloc(len), list = this.extents(e);
     for (let done = 0; done < out.length; ) {
       const p = pos + done, off = p % BLOCK, n = Math.min(BLOCK - off, out.length - done);
       const b = this.fileBlock(e, p, list);
@@ -308,7 +406,20 @@ class Volume {
   // Write data at pos (growing the file: its last extent if the next cluster is free, else new extents; past
   // the end, zeros before it, written: this tool makes no holes; one it writes into gets its clusters)
   write(e, pos, data) {
+    if (e.packed) {
+      const was = this.read(e), all = Buffer.alloc(Math.max(was.length, pos + data.length));
+      was.copy(all);
+      data.copy(all, pos);
+      this.writePacked(e, all);
+      return;
+    }
     if (pos > e.size) { data = Buffer.concat([Buffer.alloc(pos - e.size), data]); pos = e.size; }
+    this.writeRaw(e, pos, data);
+    if (pos + data.length > e.size) e.size = pos + data.length;
+    this.touch(e);
+    this.writeEntry(e);
+  }
+  writeRaw(e, pos, data) {
     const end = pos + data.length;
     const list = this.unhole(this.extents(e), Math.floor(pos / this.cluster), Math.ceil(end / this.cluster));
     let have = list.reduce((s, x) => s + x.len, 0), need = Math.ceil(end / this.cluster);
@@ -329,20 +440,26 @@ class Volume {
       this.writeBlock(b, buf);
       done += n;
     }
-    if (end > e.size) e.size = end;
-    this.touch(e);
-    this.writeEntry(e);
   }
-  truncate(e) {
+  // A file's clusters given back, and nothing in it (a compressed one's still that); truncate: its entry written too
+  empty(e) {
     for (const x of this.extents(e)) if (!isHole(x)) this.release(x.start, x.len);
     this.setExtents(e, []);
-    e.size = 0;
+    e.size = 0; e.form = 0;
+  }
+  truncate(e) {
+    this.empty(e);
     this.touch(e);
     this.writeEntry(e);
   }
   // A file's length set: cut (the clusters past its new end given back), or longer (zeros written to its new end,
   // 64K at a time)
   resize(e, len) {
+    if (e.packed) {
+      const all = Buffer.alloc(len);
+      if (len !== e.size) { this.read(e).copy(all); this.writePacked(e, all); }
+      return;
+    }
     while (e.size < len) this.write(e, e.size, Buffer.alloc(Math.min(len - e.size, 65536)));
     if (len >= e.size) return;
     const keep = Math.ceil(len / this.cluster), list = [];
@@ -407,6 +524,7 @@ class Volume {
       e = new Entry(Buffer.alloc(ENTRY), { block: b, off: pos % BLOCK });
     } else this.touch(dir), this.writeEntry(dir);
     e.buf.fill(0);
+    if (dir.mode & MODE_PACKED) { mode |= MODE_PACKED; this.packedVersion(); }
     e.name = name; e.mode = mode; e.qid = this.nextQid(); e.stamp = this.nextStamp();
     this.writeEntry(e);
     return e;
@@ -433,8 +551,9 @@ class Volume {
     }
     return e;
   }
-  // Put data in a file (made, or emptied if it's there): p is its path, or a directory to put `name` in
-  put(p, data, name) {
+  // Put data in a file (made, or emptied if it's there): p is its path, or a directory to put `name` in; packed:
+  // compressed (one that's there stays as it was)
+  put(p, data, name, packed = false) {
     let dir, file;
     const target = this.tryWalk(p);
     if (target && target.isDir) { dir = target; file = name; }
@@ -442,7 +561,8 @@ class Volume {
     let e = this.lookup(dir, file);
     if (e && e.isDir) throw new Error(file + ' is a directory');
     if (e) this.truncate(e); else e = this.create(dir, file, 0);
-    if (data.length) this.write(e, 0, data);
+    if (packed || e.packed) this.writePacked(e, data);
+    else if (data.length) this.write(e, 0, data);
     return e;
   }
   tryWalk(p) { try { return this.walk(p); } catch { return null; } }
@@ -450,6 +570,24 @@ class Volume {
   list(e, long = false) {
     const line = x => (x.isDir ? x.name + '/' : x.name + ' ' + x.size) + (long ? ' ' + stampText(x.stamp) : '');
     return (e.isDir ? this.entries(e).filter(x => !x.free).map(line) : [line(e)]).join('\r\n') + '\r\n';
+  }
+  // A compressed file's pieces: each in the file's blocks, in no other's and not in the map's, and good
+  checkPieces(e, blocks, p, problems) {
+    const used = new Set(), pieces = Math.ceil(e.size / PIECE);
+    if (e.size > PIECE && !(e.form & F_MAP)) { problems.push(p + ': no map of its pieces'); return; }
+    if (e.form & F_MAP) for (let n = 0; n < pieces; n += MAP_GAP) used.add(n);
+    for (const b of used) if (b >= blocks) { problems.push(p + ': its map is past its end'); return; }
+    for (let n = 0; n < pieces; n++) {
+      const { block, form } = this.piece(e, n), count = form & F_BLOCKS;
+      let bad = '';
+      for (let b = block; b < block + count; b++) {
+        if (b >= blocks) bad = 'past its end';
+        else if (used.has(b)) bad = 'on another';
+        used.add(b);
+      }
+      if (!bad) try { this.readPiece(e, n); } catch { bad = 'damaged'; }
+      if (bad) problems.push(p + ': piece ' + n + ' is ' + bad);
+    }
   }
   // Check the free map against the files: every cluster in use is in the map once, and nothing else is
   check() {
@@ -463,7 +601,8 @@ class Volume {
       for (const x of this.extents(e)) if (!isHole(x)) for (let c = x.start; c < x.start + x.len; c++) claim(c, p);
       for (const b of this.extentBlocks(e)) claim((b - this.dataStart) / this.cblocks, p + ' (extents)');
       const clusters = this.extents(e).reduce((s, x) => s + x.len, 0);
-      if (clusters * this.cluster < e.size) problems.push(p + ': ' + e.size + ' bytes in ' + clusters + ' clusters');
+      if (e.packed) this.checkPieces(e, clusters * this.cblocks, p, problems);
+      else if (clusters * this.cluster < e.size) problems.push(p + ': ' + e.size + ' bytes in ' + clusters + ' clusters');
       if (e.isDir) for (const x of this.entries(e)) if (!x.free) visit(x, (p === '/' ? '' : p) + '/' + x.name);
     };
     visit(this.root, '/');
@@ -489,7 +628,7 @@ function parts(p) {
 // ---- the command line
 function main(argv) {
   const [cmd, image, ...args] = argv;
-  const usage = () => { console.error(fs.readFileSync(__filename, 'utf8').split('\n').slice(4, 19).map(l => l.slice(3)).join('\n')); process.exit(1); };
+  const usage = () => { console.error(fs.readFileSync(__filename, 'utf8').split('\n').slice(4, 23).map(l => l.slice(3)).join('\n')); process.exit(1); };
   if (!cmd || !image) usage();
   if (cmd === 'mkfs') {
     const q = args.includes('-q'), pi = args.indexOf('-p'), fat = pi < 0 ? -1 : +args[pi + 1];
@@ -506,18 +645,22 @@ function main(argv) {
           v.mapInit + ' of ' + v.mapBlocks + ' blocks written');
         break;
       case 'ls': { const l = args[0] === '-l', p = args[l ? 1 : 0]; process.stdout.write(v.list(v.walk(p || '/'), l)); break; }
-      case 'put': if (args.length < 2) usage(); v.put(args[1], fs.readFileSync(args[0]), path.basename(args[0])); break;
+      case 'put': { const z = args[0] === '-z'; if (z) args.shift(); if (args.length < 2) usage();
+        v.put(args[1], fs.readFileSync(args[0]), path.basename(args[0]), z); break; }
+      case 'compress': { const d = args[0] === '-d'; if (d) args.shift(); if (!args[0]) usage(); v.setPacked(v.walk(args[0]), !d); break; }
       case 'get': { if (args.length < 2) usage(); const e = v.walk(args[0]); if (e.isDir) throw new Error(args[0] + ' is a directory');
         fs.writeFileSync(args[1], v.read(e)); break; }
       case 'mkdir': if (!args[0]) usage(); v.mkdir(args[0]); break;
       case 'rm': if (!args[0]) usage(); v.remove(args[0]); break;
       case 'import': {
+        const z = args[0] === '-z';
+        if (z) args.shift();
         if (!args[0]) usage();
         const copy = (from, to) => {
           v.mkdir(to);
           for (const d of fs.readdirSync(from, { withFileTypes: true })) {
             const src = path.join(from, d.name), dst = to.replace(/\/$/, '') + '/' + d.name;
-            if (d.isDirectory()) copy(src, dst); else if (d.isFile()) v.put(dst, fs.readFileSync(src));
+            if (d.isDirectory()) copy(src, dst); else if (d.isFile()) v.put(dst, fs.readFileSync(src), undefined, z);
           }
         };
         copy(args[0], args[1] || '/');
@@ -534,4 +677,4 @@ function cli(argv) {
   try { main(argv); } catch (e) { console.error('hydrafs: ' + e.message); process.exit(1); }
 }
 if (require.main === module) cli(process.argv.slice(2));
-module.exports = { cli, mkfs, Volume, MODE_DIR, MODE_APPEND, MODE_RO, PART_TYPE, mbrParts, mbrMake, stampText, HOLE, setNow };
+module.exports = { cli, mkfs, Volume, pieces, MODE_DIR, MODE_APPEND, MODE_PACKED, MODE_RO, PART_TYPE, mbrParts, mbrMake, stampText, HOLE, setNow };

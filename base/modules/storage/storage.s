@@ -2721,7 +2721,7 @@ c_start:
             sta         d_blocks,X
             stz         d_blocks + 2,X
             stz         d_blocks + 3,X
-            FAR2        hfs_format_ram                      ; An empty HydraFS on it
+            jsr         hfs_format_ram                      ; An empty HydraFS on it
 @done:
             rts
 
@@ -2786,14 +2786,14 @@ c_format:                                                   ; (Each: the block k
             jsr         blk_flush                           ;   its file's)
             lda         z:srv_id
             sta         dk
-            FAR2        hfs_format
+            jsr         hfs_format
             rts
 
 c_label:
             jsr         blk_flush
             lda         z:srv_id
             sta         dk
-            FAR2        hfs_label
+            jsr         hfs_label
             rts
 
 c_check:

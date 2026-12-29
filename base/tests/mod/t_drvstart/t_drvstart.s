@@ -169,6 +169,11 @@ main:
             LDR         r0, s_nnaps
             jsr         rdargs
             beq         @napped
+            inc         n                                   ; (A little longer each time round, or the calls can keep
+            ldx         n                                   ;   step with the tick, and the naps never end)
+:
+            dex
+            bne         :-
             jsr         TICKS
             sec
             sbc         t0

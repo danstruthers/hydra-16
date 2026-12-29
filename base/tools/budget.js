@@ -35,7 +35,8 @@ function report(root, built = {}) {
     ' (jump table ' + size('JUMPTABLE') / 3 + ' slots)');
   line(1, 'resident: the core, the boot', size('KCODE', 'KRODATA'), PAGE_ROOM);
   for (const [p, what] of [[2, 'tasks, semaphores'], [3, 'task information, memory, the clock'], [4, 'files'], [5, 'environments, SPAWN and the loader'],
-    [6, 'namespaces'], [7, 'POST, the debugger'], [8, 'bank programs: RUN, the code cache'], [9, 'bank programs: the loader']])
+    [6, 'namespaces'], [7, 'POST, the debugger'], [8, 'bank programs: RUN, the code cache'], [9, 'bank programs: the loader'],
+    [10, 'compressed streams']])
     line(p, what, size('KCODE_P' + p, 'KRODATA_P' + p), PAGE_ROOM);
   const mods = (title, set, dir) => {
     const names = Object.keys(set || {}).sort();

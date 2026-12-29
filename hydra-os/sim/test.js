@@ -55,7 +55,7 @@ function imageOf(t) {
   };
   const mods = [...sys.map(n => ({ file: n, data: bin('modules', n) })), ...own.map(n => ({ file: n, data: own_(n) }))];
   const hw = hwtest(), disk = addons.romDisk(), rf = t.romDisk ? t.romDisk(disk) : disk;
-  const h = crypto.createHash('sha1').update(imageTools()).update(JSON.stringify([t.init, mods.map(x => [x.file, x.data.length]), rf.map(f => [f.path, f.data.length]), hw ? hw.length : -1]));
+  const h = crypto.createHash('sha1').update(imageTools()).update(JSON.stringify([t.init, mods.map(x => [x.file, x.data.length]), rf.map(f => [f.path, f.data.length, !!f.packed]), hw ? hw.length : -1]));
   for (const x of [...mods.map(x => x.data), ...(hw ? [hw] : []), ...rf.map(f => f.data)]) h.update(x);
   const file = path.join(ROOT, 'obj', 'imgcache', h.digest('hex') + '.bin');
   if (fs.existsSync(file)) { hydrafs.setNow(0); return fs.readFileSync(file); }   // (As the ROM disk's making leaves hydrafs: its stamps 0)

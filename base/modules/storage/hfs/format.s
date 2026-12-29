@@ -1,9 +1,10 @@
 ; ****************************************************************************
-; Making a HydraFS on a disk, and its label (in hfs.s: the storage driver's second bank), ported from the old OS's
-; fs/hfs_format.s: "format" and "label" on #d/N/ctl (storage.s's c_format, c_label: hfs_format, hfs_label), and
-; a RAM disk's quick format as it starts (hfs_format_ram).
+; Making a HydraFS on a disk, and its label (in hfs.s, but in the storage driver's first bank: the second's full, and this is
+; seldom run; HydraFS's own routines through FAR2), ported from the old OS's fs/hfs_format.s: "format" and "label" on
+; #d/N/ctl (storage.s's c_format, c_label: hfs_format, hfs_label), and a RAM disk's quick format as it starts
+; (hfs_format_ram).
 
-.segment "CODE2"
+.segment "CODE"
 
 HFS_S_MAGIC:    .byte   "HYDRAFS1"
 
@@ -13,20 +14,20 @@ HFS_S_MAGIC:    .byte   "HYDRAFS1"
 
 hfs_format:
             lda         SD_DEV                              ; (Its names forgotten: names.s)
-            jsr         HFS_NAMES_FORGET
+            FAR2        HFS_NAMES_FORGET
             jsr         HFS_CTL_TEXT
             jmp         HFS_FORMAT
 
 hfs_label:
             lda         SD_DEV
-            jsr         HFS_NAMES_FORGET
+            FAR2        HFS_NAMES_FORGET
             jsr         HFS_CTL_TEXT
             jmp         HFS_LABEL
 
 ; RAM disk SD_DEV, just started (storage.s's c_start): a quick format, labelled RAM or SRAM
 hfs_format_ram:
             lda         SD_DEV
-            jsr         HFS_NAMES_FORGET
+            FAR2        HFS_NAMES_FORGET
             ldx         #SR_SIZE - 1
 :
             stz         HFS_STAT,X
@@ -122,18 +123,18 @@ HFS_FORMAT_GO:
 :
             lda         #HFS_CSHIFT_RAM
 :
-            jsr         HFS_SHIFT_SET
+            FAR2        HFS_SHIFT_SET
             lda         SD_DEV
             sta         HFS_CARD
-            jsr         HFS_RO_DISK                         ; (Not the ROM disk)
+            FAR2        HFS_RO_DISK                         ; (Not the ROM disk)
             bcc         :+
             jmp         @done
 :
-            FAR1        disk_start                          ; (A card not started yet: now)
+            jsr         disk_start                          ; (A card not started yet: now)
             bcc         :+
             jmp         @done
 :
-            jsr         hfs_forget
+            FAR2        hfs_forget
             jsr         HFS_PART_SETUP                      ; Where it goes (HFS_V_BASE), SD_LBA = its blocks
             bcc         :+
             jmp         @done
@@ -175,7 +176,7 @@ HFS_FORMAT_GO:
             sta         HFS_T4 + 3
             ldx         #HFS_T4 - HFS_C
             ldy         HFS_SHIFT
-            jsr         HFS_SHR
+            FAR2        HFS_SHR
             clc                                             ; HFS_N4 = the map's blocks: (that + 4095) / 4096
             lda         HFS_T4
             adc         #<4095
@@ -191,7 +192,7 @@ HFS_FORMAT_GO:
             sta         HFS_N4 + 3
             ldx         #HFS_N4 - HFS_C
             ldy         #12
-            jsr         HFS_SHR
+            FAR2        HFS_SHR
             clc                                             ; HFS_D = the data area's first block: after them
             lda         HFS_N4
             adc         #1
@@ -223,21 +224,24 @@ HFS_FORMAT_GO:
 @far4:
             ldx         #0
             ldy         HFS_SHIFT
-            jsr         HFS_SHR
+            FAR2        HFS_SHR
             lda         HFS_C + 3                           ; (2 at least)
             ora         HFS_C + 2
             ora         HFS_C + 1
             bne         :+
             lda         HFS_C
             cmp         #2
-            bcc         @too_small
+            bcs         :+
+            jmp         @too_small
 :
             stz         SD_LBA                              ; Block 0 cleared first: no half-made HydraFS
             stz         SD_LBA + 1
             stz         SD_LBA + 2
             stz         SD_LBA + 3
-            jsr         HFS_META_NEW
-            bcs         @done
+            FAR2        HFS_META_NEW
+            bcc         :+
+            jmp         @done
+:
             lda         HFS_FMT_OPT                         ; A quick format: no free map written
             and         #HFS_FMT_FULL
             beq         @super
@@ -247,7 +251,7 @@ HFS_FORMAT_GO:
             sta         HFS_T4,X
             dex
             bpl         :-
-            jsr         HFS_PG_START
+            FAR2        HFS_PG_START
 
 @map:                                                       ; The free map, from block 1: all free
             lda         HFS_N4
@@ -263,9 +267,9 @@ HFS_FORMAT_GO:
             bne         :+
             inc         SD_LBA + 3
 :
-            jsr         HFS_META_NEW                        ; (It writes the one before)
+            FAR2        HFS_META_NEW                        ; (It writes the one before)
             bcs         @done
-            jsr         HFS_PG_TICK
+            FAR2        HFS_PG_TICK
             sec
             lda         HFS_N4
             sbc         #1
@@ -290,14 +294,15 @@ HFS_FORMAT_GO:
             jsr         HFS_FORMAT_SB
             bcs         @done
             clc
-            jsr         HFS_DROP                            ; (The cache may hold the card's old blocks)
+            FAR2        HFS_DROP                            ; (The cache may hold the card's old blocks)
             bcs         @done
             lda         #0
             clc
 
 @done:
-            jsr         HFS_PG_END                          ; (Keeps .A and C)
-            jmp         HFS_FINISH
+            FAR2        HFS_PG_END                          ; (Keeps .A and C)
+            FAR2        HFS_FINISH
+            rts
 
 ; The new superblock: the numbers HFS_FORMAT worked out (HFS_C clusters, HFS_N4 = the map's blocks, which
 ; it has counted down to 0 again, so it's worked out again; HFS_D = the data area), an empty root, the label.
@@ -319,11 +324,11 @@ HFS_FORMAT_SB:
             stz         SD_LBA + 1
             stz         SD_LBA + 2
             stz         SD_LBA + 3
-            jsr         HFS_META_NEW                        ; (It writes the map's last block)
+            FAR2        HFS_META_NEW                        ; (It writes the map's last block)
             bcs         @done
             stz         HFS_OFS
             stz         HFS_OFS + 1
-            jsr         HFS_META_AT
+            FAR2        HFS_META_AT
             ldy         #7
 :
             lda         HFS_S_MAGIC,Y
@@ -548,7 +553,7 @@ HFS_LABEL_PUT:
             lda         #HFS_SB_LABEL
             sta         HFS_OFS
             stz         HFS_OFS + 1
-            jsr         HFS_META_AT
+            FAR2        HFS_META_AT
             ldy         #HFS_NAME_MAX
 :
             lda         HFS_STAT,Y
@@ -562,19 +567,20 @@ HFS_LABEL:
             jsr         HFS_LABEL_CUT
             lda         SD_DEV
             sta         HFS_CARD
-            jsr         HFS_RO_DISK                         ; (Not the ROM disk)
+            FAR2        HFS_RO_DISK                         ; (Not the ROM disk)
             bcs         @done
-            jsr         HFS_VOLUME
+            FAR2        HFS_VOLUME
             bcs         @done
-            jsr         HFS_SB_GET
+            FAR2        HFS_SB_GET
             bcs         @done
             jsr         HFS_LABEL_PUT
-            jsr         HFS_META_CHANGED
+            FAR2        HFS_META_CHANGED
             lda         #0
             clc
 
 @done:
-            jmp         HFS_FINISH
+            FAR2        HFS_FINISH
+            rts
 
 ; ****************************************************************************
 ; Partitions (docs/design/plans/HYDRAFS.md): a card's HydraFS partition, found in its partition table (block 0),
@@ -665,18 +671,24 @@ HFS_PART_SETUP:
             stz         SD_LBA + 1
             stz         SD_LBA + 2
             stz         SD_LBA + 3
-            jsr         SD_CACHE_LOAD
-            bcs         @done
+            FAR2        SD_CACHE_LOAD
+            bcc         :+
+            jmp         @done
+:
             jsr         HFS_PART_FIND
             bcc         @part
             lda         HFS_FMT_OPT
             and         #HFS_FMT_PART
-            beq         @whole
+            bne         :+
+            jmp         @whole
+:
             jsr         HFS_PART_MAKE
-            bcs         @done
+            bcc         :+
+            jmp         @done
+:
 
 @part:
-            jsr         HFS_BASE_X                          ; The base: the partition's first block ...
+            FAR2        HFS_BASE_X                          ; The base: the partition's first block ...
             ldy         #MBR_P_START
 :
             lda         (HFS_PTR),Y
@@ -694,7 +706,7 @@ HFS_PART_SETUP:
             cpy         #MBR_P_BLOCKS + 4
             bne         :-
             jsr         HFS_DISK_SIZE                       ; SD_LBA = the disk's blocks after the base
-            jsr         HFS_BASE_X
+            FAR2        HFS_BASE_X
             sec
             lda         SD_LBA
             sbc         HFS_V_BASE,X
@@ -928,7 +940,7 @@ HFS_PART_MAKE:
             sta         SD_BUF
             lda         SD_CACHE + 1
             sta         SD_BUF + 1
-            jsr         SD_WRITE_BLOCK
+            FAR2        SD_WRITE_BLOCK
             bcs         @done
             jmp         HFS_PART_FIND
 
@@ -937,7 +949,8 @@ HFS_PART_MAKE:
             sec
 
 @done:
-            jmp         HFS_DROP                            ; (The cache's block 0 may differ from the card's)
+            FAR2        HFS_DROP                            ; (The cache's block 0 may differ from the card's)
+            rts
 
 HFS_PART_CHS:   .byte   $FE, $FF, $FF, HFS_PART_TYPE, $FE, $FF, $FF
 
@@ -947,7 +960,7 @@ HFS_PART_CHS:   .byte   $FE, $FF, $FF, HFS_PART_TYPE, $FE, $FF, $FF
 
 ; Card HFS_CARD's HydraFS starts at block 0 (until HFS_PART_SETUP finds otherwise).  Modifies: .A, .X, .Y
 HFS_BASE_ZERO:
-            jsr         HFS_BASE_X
+            FAR2        HFS_BASE_X
             ldy         #4
 :
             stz         HFS_V_BASE,X
@@ -958,7 +971,7 @@ HFS_BASE_ZERO:
 
 ; SD_LBA = disk HFS_CARD's size in blocks (storage.s's d_blocks).  Modifies: .A, .X, .Y
 HFS_DISK_SIZE:
-            jsr         HFS_CARD_X
+            FAR2        HFS_CARD_X
             ldy         #0
 :
             lda         d_blocks,X

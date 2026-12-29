@@ -111,6 +111,8 @@ BOOT:
             ldx         #CH_MAX - 1                         ; No channels, no devices
 :
             stz         K_CH_REFS,X
+            stz         K_CH_ZIN,X                          ; (Nor compressed streams)
+            stz         K_CH_ZOUT,X
             dex
             bpl         :-
             ldx         #DEV_MAX - 1

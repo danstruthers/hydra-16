@@ -198,10 +198,11 @@ const HYBUDGET_LINES = [['(list :t0 (tl 100))', '{:t0 :done}'], ['(list :t1 (tl 
   ['(list :s0 (sg 10))', '{:s0 NIL}'], ['(list :s1 (sg 60))', '{:s1 NIL}'], ['(list :we (run-events))', '{:we NIL}'],
   ['(list :e0 (sg 10) (run-events))', '{:e0 NIL NIL}'], ['(list :e1 (sg 60) (run-events))', '{:e1 NIL NIL}'],
   ['(list :kw (num? (clock)))', '{:kw T}'], ['(list :k0 (dotimes {i 1} (clock)))', '{:k0 NIL}'], ['(list :k1 (dotimes {i 21} (clock)))', '{:k1 NIL}'],
-  // (A closed scope of 50 names, a page's having some 180; a run in one)
+  // (A closed scope of 50 names, a page's having some 180, twice: what the system does now and then is 600 cycles a
+  // name of one, and 300 of two, and more of them come to a collection; a run in one)
   ['(def {nms} {+ - * / def fun fn if do let and or while each dotimes eval read list cons join head tail take drop len})', 'NIL'],
   ['(def {nms} (join nms {fst snd last map filter min max sum eq cmp not zero? abs sort try error 1+ 1- in? nth repr}))', 'NIL'],
-  ['(list :n0 (nil? (last      nms)))', '{:n0 NIL}'], ['(list :n1 (nil? (new-scope nms)))', '{:n1 NIL}'], ['(def {sc} (new-scope nms))', 'NIL'],
+  ['(list :n0 (dotimes {i 2} (last      nms)))', '{:n0 NIL}'], ['(list :n1 (dotimes {i 2} (new-scope nms)))', '{:n1 NIL}'], ['(def {sc} (new-scope nms))', 'NIL'],
   ['(list :wr (dotimes {i 9} (sc {(+ 1 2)})))', '{:wr NIL}'],   // (Untimed, for the same as :w2: the collection these come to, here)
   ['(list :r0 (dotimes {i 1} (sc {(+ 1 2)})))', '{:r0 NIL}'], ['(list :r1 (dotimes {i 201} (sc {(+ 1 2)})))', '{:r1 NIL}']];
 const hyBudget = (what, k0, k1, per, max) => ({ what, from: HYBUDGET_LINES[k1][0], to: '=> ' + HYBUDGET_LINES[k1][1],
@@ -573,7 +574,7 @@ module.exports = {
       budgets: [hyBudget('hylang, a parameter looked up', 5, 6, 5000, 300), hyBudget('hylang, a call of a function of two arguments', 3, 4, 500, 4000),
         hyBudget('hylang, a tail loop\'s step', 0, 1, 1000, 6500), hyBudget('hylang, map with a function of one argument, an item', 8, 9, 990, 4000),
         hyBudget('hylang, an event signalled', 14, 15, 50, 19500), hyBudget('hylang, an event signalled and given to its handler', 17, 18, 50, 47000), hyBudget('hylang, (clock)', 20, 21, 20, 16000),
-        hyBudget('hylang, a closed scope made, a name', 24, 25, 47, 4500), hyBudget('hylang, a run in a closed scope', 28, 29, 200, 15000)],   // (200: over 20, what the system does now and then, 50,000 cycles of it, told more than the run)
+        hyBudget('hylang, a closed scope made, a name', 24, 25, 94, 4500), hyBudget('hylang, a run in a closed scope', 28, 29, 200, 15000)],   // (200: over 20, what the system does now and then, 50,000 cycles of it, told more than the run)
     },
     {
       name: 'hyread', what: 'hylang reading files and source: read-lines on a file past 8K (CR LF lines, its last with no end) and one past 16K (LF lines, empty ones, a CR inside, its last ended by a CR alone), every line as the file has it (it read a file past 8K as heap memory); a line past a string\'s 8,184 bytes an error, the file closed (twenty times, then another read), read-file\'s past 8K an error, an empty file NIL, a directory and a file not there errors; a large source loaded (32K: comments, long names, long strings, the reader\'s text refilled in each), its definitions right, and 16K of comments, each timed a byte',
