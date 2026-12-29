@@ -28,7 +28,7 @@ The events themselves are [EVENTS.md](EVENTS.md)'s.
 ### **What it costs**
 
 Cycles for each event, on a 2.0A board; a 1.8D's are the same to about 5%, at half the speed.  In brackets, how many times
-quicker than before (below 1: slower).  `node sim/measure/evbench.js` measures them, and `sdcard/bench/events.*` run on a board too.
+quicker than before (below 1: slower).  **hylang's column is as it was before [its core went native](EVENTNATIVE.md)**, the next day.  `node sim/measure/evbench.js` measures them, and `sdcard/bench/events.*` run on a board too.
 
 | | hylang | HyForth | HyBASIC |
 | :--- | ---: | ---: | ---: |
@@ -93,9 +93,8 @@ Notes, `await` and `start`, and a run inside a handler aren't in the random prog
 
 ### **Left to decide**
 
-1. **hylang's events in native code.**  An event there costs some 42,000 cycles (6 ms at 7.16 MHz), 25 times HyForth's, and nearly
-   all of it is the library's own hylang.  A native `events.step` would be the one large gain left; it needs room that hylang's
-   banks don't have today.
+1. **hylang's events in native code**: done the day after, [EVENTNATIVE.md](EVENTNATIVE.md): an event in 17,700 cycles, not 41,900.  (This said
+   that hylang's banks had no room for it: they had.)
 2. **More than one timer in HyBASIC.**  QuickBASIC has one; `ON TIMER(n, s)` would be the Hydra's own.
 3. **HyForth's timers past 65 seconds**: their milliseconds are one cell.
 4. **The library already loaded** when hylang starts, in its snapshot: 1.5 s less for a program that uses events, and some of every

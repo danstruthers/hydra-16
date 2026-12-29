@@ -858,7 +858,8 @@ q_compare:
 @stop:
             rts
 :
-            jmp         q_printed                           ; (Else as they print)
+            FARN        7, q_printed                            ; (Else as they print)
+            rts
 
 ; IN: .A, .X = a list.  OUT: C = 1 if it's empty (NIL, ())
 q_empty:
@@ -919,6 +920,8 @@ q_skip      = q_a2                                          ;   the bytes still 
 .assert     q_bka = q_lb + 2 && q_b2 = q_a2 + 2, error, "qf_from is q_lb and q_bka, q_skip q_a2 and q_b2"
 QF_LEAST    = 256                                           ; (A window smaller than this isn't worth it)
 
+; (In the seventh bank: the second has no room for it)
+.segment "CODE7"
 q_printed:
             lda         cap_over                            ; (A capture's that's open: as it was, after)
             pha
@@ -1025,8 +1028,10 @@ q_print:
             stz         cap_over
             pla
             ldy         #0
-            jmp         print_val
+            FARN        2, print_val
+            rts
 
+.segment "CODE2"
 ; A byte out (q_byte: out_byte's) that the capture bank has no room for: q_printed's, or lost: the capture that's open, the
 ; innermost, has run out.  Modifies: .A, .X
 cap_full:

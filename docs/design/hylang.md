@@ -414,10 +414,10 @@ The plan has it whole; in short:
   its path and the args), its status 0, 1 after an error (on stderr), or `(exit n)`'s.
 * **The module**: hylang is one program of eight banks (a module's most): the evaluator, its
   special forms, the dispatch and the built-ins that run the machine in the first; the reader, the printer, the
-  list built-ins, equality and order in the second; the numbers (and `fn`, the type tests, `error`,
+  list built-ins, the events' core, equality and order in the second; the numbers (and `fn`, the type tests, `error`,
   `prompt` and `pause`, and the closed scopes) in the third; strings, hashes and the errors' messages in the fourth; streams, the system library and the
   Hydra's built-ins (`hydrabi.inc`) in the fifth; the collector and the bytecode machine's compiler in the sixth;
-  the machine in the seventh; its native code's translator and templates, the built-ins' names, and the scopes' limits, in
+  the machine in the seventh; its native code's translator and templates, the built-ins' names (and `to-sym`, `to-atom`, `gensym`), and the scopes' limits, in
   the eighth.  What every bank calls
   is in the task's RAM (the heap, the
   output, the evaluation stack): the most of that code is kept in the fourth bank and copied to the RAM as hylang

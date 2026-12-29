@@ -55,15 +55,50 @@ const like = list => (m, out) => {
 const END = ['% echo end\nend\n%'];                          // (The last line of those that have such a check)
 
 // evcost's: the benchmarks run (sdcard/bench/events.*), and the most cycles each event may take: about a sixth more than it
-// did (2026-12-28; sim/measure/evbench.js measures them all), so that a change that slows one is seen
+// did (2026-12-28, hylang 2026-12-29; sim/measure/evbench.js measures them all), so that a change that slows one is seen
 const COST = {
-  hylang: { burst: 49000, unasked: 40500, wide: 105000, timed: 111000 },
+  hylang: { burst: 21200, unasked: 10700, wide: 42700, timed: 52000, waits: 120000 },
   forth: { round: 2900, burst: 1850, wide: 6600, chain: 2000 },
   basic: { round: 4200, burst: 5750, wide: 6050, chain: 3550 }
 };
 const EXT = { hylang: 'hl', forth: 'fs', basic: 'bas' };
 
 const TEXT = 'Every byte of it comes, in order.\n'.repeat(120);
+
+// What evtables says, and evtablesg
+const TABLES = [
+  'turns: {{:a 0} {:b 1} {:a 2} {:b 3} {:a 4}}',
+  'inside: {{:in 1} {:b 3} :out {:in 2} :out {:a 4}}',
+  'own: {{:go 1} {:go 2} {:too 2} {:go 5} {:too 5} :back {:too 1}}',
+  'error inside: {{:caught "inner"} {:data 7} {:next 7}}',
+  'stopped: {0 {:second 0} 1 {:second 1} 2 {:second 2}}',
+  'the rest: {3 {:second 3}}',
+  'stopped inside: {9 {:second 9} 1 {:second 1} 2 {:second 2} :stopped-in}',
+  'and then: {3 {:second 3} 4 {:second 4}}',
+  'three 0: {1 2 3 1 2 3 NIL NIL}',
+  'three 1: {1 2 3 2 3 NIL NIL}',
+  'three 2: {1 3 1 3 NIL NIL}',
+  'three 3: {1 2 3 2 3 NIL NIL}',
+  'three 4: {1 2 3 :default 1 2 3 NIL NIL}',
+  'three 5: {1 2 3 3 NIL NIL}',
+  'three 6: {1 2 3 "three" 1 2 3 "three"}',
+  'changed: {:a :b}',
+  'sources: {{:to NIL} 1 1 1 {:to NIL} 2 2 2 {:to NIL} 3 3 3 {:to NIL} 4 4 4 {:to NIL} 5 5 {:to NIL} 6 6 {:to NIL} 7 7 {:to NIL} 8 8 {:to NIL} 9 9 {:to NIL} 10 10 {:to NIL} 11 {:to NIL} 12 12 12 {:to NIL} 13 13 13}',
+  'events: {"\\"n\\"" ":n" "7" "7" "7" "7" "\\"m\\""}',
+  'none: NIL',
+  'timers: {0 1 2 3 :every 4 :mid :new 5 6 :every 8 9 :every}',
+  'a while: T {:soon}',
+  'a timer\'s error: {{T :time "late" :io}}',
+  'nothing: NIL',
+  'its own {6 "s"}',
+  'scope: {{:a 4} {:own {6 "s"}}}',
+  'a copy: NIL',
+  'the first: {{:a 1}}',
+  'thawed: {{:c 3}}',
+  'Error: That isn\'t an events table (new-events)',
+  'tables done'
+].join('\n') + '\n';
+const GC = ['{1 "one"}', '{1 "two"}', '{:z "none"}', '{:b "one" "more"}', '{1 1}', '1', '{1 3}', '3', '{:soon "er"}', ':tick', ':tick', ...Array(5).fill('T T T'), 'gc done'].join('\n') + '\n';
 
 module.exports = {
   tests: [
@@ -74,6 +109,15 @@ module.exports = {
       own('turns.hl', 'turns.fs', 'turns.bas'),
       [['hylang turns.hl', pause(8) + 'k'], ['forth turns.fs', pause(6) + 'k'], ['basic turns.bas', pause(4) + '\x1bOP'], ['echo end']],
       { cycles: 2000e6, expect: ['go\nover T T 1\n', 'go\nover-1 -1 1 \n', 'go\nover-1 -1  1 \n'] }),
+    at('evtables', 'hylang\'s events, where native code that changes its lists in place could go wrong: two tables by turns, one\'s run inside the other\'s, the same table\'s in its own, an error in it; stopped, with more to come; handlers taken away and put on while their event\'s given; sources and events of every kind, what\'s equal the same one; timers in their order, one made and some cancelled in others, every\'s turns, one 11 days off; a timer\'s error; a table signalled in from a closed scope, copied, thawed',
+      own('tables.hl'), [['hylang tables.hl', pause(20)], ['echo end']], { cycles: 1200e6, expect: [TABLES] }),
+    { name: 'evtablesg', what: 'the events\' native code with a collection before every allocation (what hylang -g sets, once the library\'s there: poked): an event\'s handlers, one taken away, its default; what waits thinned while a round\'s given, as a page does it; timers; and that a wait\'s the look\'s, asleep',
+      init: 't_rc', cycles: 5000e6, expect: [GC],
+      get machine() {
+        const gc = /^al ([0-9A-F]{6}) \.gc_stress\s*$/m.exec(fs.readFileSync(path.join(HERE, 'obj', 'modules', 'hylang', 'hylang.lbl'), 'latin1'));
+        if (!gc) throw new Error('hylang.lbl: no gc_stress');
+        return { sd: hylangCard('evtablesg', { 'gc.hl': '(def {gc-on} ' + parseInt(gc[1], 16) + ')\n' + program('gc.hl') }), input: '\u0101cd /sd/0\r\u0101hylang gc.hl\r' + pause(60) + '\u0101echo end\r' };
+      } },
     at('evready', 'HyForth\'s events of files (ev-ready, ev-buf) and sh-open: a command\'s lines as they come, a timer meanwhile; await-event for one, its time over, its data, its end; three commands\' output at once, every byte; two handlers of one file, and taken away; the stack as it was',
       { ...own('ready.fs'), text: TEXT }, [['forth ready.fs'], ['echo end']],
       { cycles: 600e6, expect: ['<one\n><two\n>end\ntimer: -1 0 \n200 ms: 0 0 \nthen: -1 late\nand: -1 0 \nsums: 17490 ' +
@@ -134,7 +178,7 @@ module.exports = {
         ['hylang', 'stopwatch.hl', pause(12) + ' ' + pause(4) + 'l' + pause(1) + ' ' + pause(1) + 'q'],
         ['hylang', 'jobs.hl', ''],
         ['hylang', 'react.hl 2', pause(6) + ('x' + pause(1)).repeat(20) + 'q\r'],
-        ['hylang', 'primes.hl 1000', pause(4) + 'p'],
+        ['hylang', 'primes.hl 2000', pause(4) + 'p'],
         ['forth', 'metro.fs', pause(10) + '+' + pause(5) + '3' + pause(5) + ' ' + pause(1) + 'q'],
         ['forth', 'stamp.fs', ''],
         ['basic', 'lights.bas', pause(4) + '\x1bOP' + pause(12) + '\x1b[21~'],
@@ -142,7 +186,7 @@ module.exports = {
       ].map(([l, f, keys]) => '\u0101' + l + ' /sd/0/sample/events/' + f + '; echo ended\r' + keys).join('') + '\u0101echo end\r' },
       expect: END,
       check: like([/lap 1: \d\.\d\n[\d. ]*= \d\.\d\nended/, /2: quick\n[^]*?3: between\n[^]*?1: slow\n[^]*?3: last\n[^]*?0 left\nall done\nended/,
-        /1: wait for it \.\.\.\n[^]*?2: wait for it \.\.\.\n[^]*?(?:none|the best of \d: \d+ ms)\nended/, /the last one: \d+\n[^]*?168 primes up to 1000\nended/,
+        /1: wait for it \.\.\.\n[^]*?2: wait for it \.\.\.\n[^]*?(?:none|the best of \d: \d+ ms)\nended/, /the last one: \d+\n[^]*?303 primes up to 2000\nended/,
         /ONE tick tick tick[^]*?110 a minute[^]*?ONE tick tick \n[^]*?\nended/, /0\.\d{3} \| one\.+\n1\.\d{3} \| two\.+\n3\.\d{3} \| three\.*\n[^]*?status 0\n[^]*?ended/,
         /green[^]*?\(wait\)[^]*?yellow\n[^]*?red *\n *walk on\n[^]*?walk off\n[^]*?Crossed: 1 \nended/, /The end\.  Stars: \d+ \nended/])
     },

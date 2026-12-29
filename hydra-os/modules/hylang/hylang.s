@@ -37,6 +37,7 @@ HL_DATA4        = 1             ; (The RAM code in DATA4: hylang.cfg)
 .include "prompt.inc"
 .include "builtins.inc"
 .include "lists.inc"
+.include "events.inc"
 .include "eqcmp.inc"
 .include "valout.inc"
 .include "nums.inc"

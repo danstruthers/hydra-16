@@ -132,7 +132,7 @@ function hylang(progs) {
     cancel: a => `(cancel k${a.timer})`, stop: () => '(stop-events)', error: () => '(error "E" :io)', run: () => '(go)' };
   const out = ['(use "events")', '(def {js} NIL)', '(fun {jot x} {do (set! {js} (cons x js)) NIL})', '(def {k0 k1 k2 k3 k4 c0 c1 c2 c3 c4} NIL NIL NIL NIL NIL 0 0 0 0 0)',
     '(def {h0 h1 h2 h3 h4 h5 h6} NIL NIL NIL NIL NIL NIL NIL)',
-    '(fun {go} {do (try (run-events) {jot -1}) (set! {events.timers} NIL)})'];
+    '(fun {go} {do (try (run-events) {jot -1}) (events.set events.own 4 NIL)})'];
   progs.forEach((p, i) => {
     p.handlers.forEach((d, h) => out.push(`(set! {h${h}} (fn {s d} {do (jot (+ ${h * 1000} (* s 100) d)) ${d.map(a => say[a.do](a)).join(' ')} NIL}))`));
     out.push('(set! {js k0 k1 k2} NIL NIL NIL NIL)', ...p.lines.map(l => say[l.do](l)), `(do (write "p ${i}:") (each {j (reverse js)} (write " " j)) (print ""))`, '(clear-events)');
