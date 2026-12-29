@@ -382,7 +382,10 @@ The engineer's, under WORLD-MODEL.md's section 8, and not asked: listed so they 
   - **First letters still late on the Vera X**: **done** 2026-12-27 (branch vidlate, built/2026-12-27-vidlate.md).
     The scheduler didn't see vid, called by the console for the UI, as the foreground's; a key at that keyboard woke
     nobody, so a line's Enter waited up to 4 ticks; and kdev's bus, the console, vid and the game's own work were
-    each made cheaper. No first letter in the game's tests is over D17 there, on either board.
+    each made cheaper. One first letter of 780 in the game's tests is over D17 on a 1.8D (the next item); none on a 2.0A.
+  - **"Attack the rat" late in a fight, on a 1.8D with the Vera X** (found by vidlate's last merge): dq0fightcmd fails
+    there (SCREEN=1), its first letter at 811,076 cycles (D17: 720,000); 3 of 16 late over the lag sweep, the worst the
+    same. main before vidlate failed it too, at 992,060. The level maker grows the next level's caves meanwhile.
   - **Two kinds of line over D17 on a 1.8D, timed by no test** (found by vidlate; on the serial port too, seed 3):
     - **going down or up the stairs**: 618,000 to 1,020,000 cycles to "You start up the stairway." (the world's path
       search comes before its first words);
