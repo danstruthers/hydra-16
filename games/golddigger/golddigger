@@ -1,0 +1,15 @@
+#!/bin/forth
+\ golddigger - Gold Digger, a dig-and-trap game for the Vera X and its keyboard (its files: games/lib/golddigger).
+\ Run it by its name (/sd/0/games/golddigger), or "forth /sd/0/games/golddigger".
+.( Gold Digger: loading )
+: gd-load ( -- )  \ gd.fs, from the first card that has it
+  s" /sd/0/games/lib/golddigger/gd.fs" 2dup r/o open-file 0= if close-file drop included exit then drop 2drop
+  s" /sd/1/games/lib/golddigger/gd.fs" 2dup r/o open-file 0= if close-file drop included exit then drop 2drop
+  s" /sd/2/games/lib/golddigger/gd.fs" 2dup r/o open-file 0= if close-file drop included exit then drop 2drop
+  s" /games/lib/golddigger/gd.fs" included ;
+gd-load
+gd-play
+\ The keys typed while it ran, read before the shell has them
+require facility.fl
+: gd-drain ( -- ) begin key? while key drop repeat ; gd-drain
+bye

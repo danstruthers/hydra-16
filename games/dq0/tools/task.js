@@ -16,8 +16,10 @@ const DQ0 = path.join(__dirname, '..');
 
 // Dingus Quest Zero's generated files, before its tasks and their make.js files (dq0build.js's generate: the hub's
 // numbers for the other languages, from the C headers as cc65 sees them, and the records' header, games/dq0/hubgen.js;
-// its phrase table, games/dq0/saidgen.js), cc65 as the C target has it
+// its phrase table, games/dq0/saidgen.js), cc65 as the C target has it; and Gold Digger's files for the SD card
+// (games/golddigger/pack.js: its HyForth without the comments, into obj/games/golddigger)
 function generate(kit, say = () => {}) {
+  require('../../golddigger/pack.js').pack(kit.at('obj', 'games', 'golddigger'));   // (Gold Digger's HyForth, packed for the card)
   const home = kit.cc65Home(), own = d => fs.existsSync(path.join(home, d)) ? ['-I', path.join(home, d)] : [];
   return require('./dq0build.js').generate({ say, cc65: { bin: kit.CC65, flags: ['-t', 'none', '--cpu', '65C02',
     '-I', kit.at('sdk', 'c', 'include'), '-I', path.join(GAMES, 'lib', 'c', 'include'), '-I', kit.atBase('sdk', 'c', 'include'), ...own('include'), '-I', DQ0, '-I', kit.at('obj', 'gen')] } });
