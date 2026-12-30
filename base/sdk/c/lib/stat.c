@@ -2,7 +2,7 @@
 ** stat.c - stat() and fstat(): a file's stat record (STAT, FSTAT: its server's; HydraFS gives the length, the mode
 ** and the time of the last change) as a struct stat.  st_mode: S_IREAD, S_IWRITE (it has w bits), S_IFDIR (a
 ** directory: hydra.h); st_size; st_mtim (and st_ctim, st_atim: the same); st_ino (its qid's path, the low 16 bits),
-** st_dev (its device letter).  _hy_fromrec makes one from any stat record (dirent.c's hy_dirstat).
+** st_dev (its device letter, and in the high byte its instance: no two disks the same).  _hy_fromrec makes one from any stat record (dirent.c's hy_dirstat).
 */
 
 #include <sys/stat.h>
@@ -20,7 +20,7 @@ void __fastcall__ _hy_fromrec (const unsigned char* rec, struct stat* st)
     unsigned long stamp = *(const unsigned long*) (rec + HY_SR_MTIME);
 
     memset (st, 0, sizeof *st);
-    st->st_dev = rec[HY_SR_DEV];
+    st->st_dev = *(const unsigned*) (rec + HY_SR_DEV);  /* (HY_SR_INST: the byte after it) */
     st->st_ino = *(const unsigned*) (rec + HY_SR_QPATH);
     st->st_mode = S_IREAD | ((rec[HY_SR_MODE] & 0x92) ? S_IWRITE : 0) |
         ((rec[HY_SR_MODE + 1] & HY_DM_DIR) ? S_IFDIR : 0);
