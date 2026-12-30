@@ -1396,10 +1396,13 @@ d_row:
 ; record's own.  OUT: C = 0; or C = 1, .A = E_INVAL, E_TOOBIG
 v_take:
             ldx         col
-            cpx         tb_id                               ; (A row ID is nobody's to write)
-            bne         :+
+            bmi         :+                                  ; (What a link leads to is written where it is ...)
+            cpx         tb_id                               ; (... and a row ID is nobody's to write)
+            bne         :++
+:
             lda         #E_INVAL
-            rts                                             ; (C = 1)
+            sec
+            rts
 :
             lda         tb_lk,X
             beq         :+

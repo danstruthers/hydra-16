@@ -12,9 +12,13 @@ COLS_MAX        = 32                                        ; A table's columns
 KEY_MAX         = 63                                        ; A key's bytes (a text's without its length)
 REC_MAX         = 240                                       ; A record's cell, all of it
 ID_NAME         = '#'                                       ; The name of the column that has a table's row IDs (link.s)
+LINKS_MAX       = 4                                         ; The links a question's name follows (follow.s), at most
 DEPTH_MAX       = 8                                         ; A tree's levels: more is a damaged file
 CONDS_MAX       = 16                                        ; A name's conditions ...
 BOUNDS          = 512                                       ;   and all their values' bytes
+FP_COL          = COLS_MAX                                  ; Tb_*'s column that stands for one followed links lead to ...
+FP_MAX          = COLS_MAX + CONDS_MAX                      ; which a question has so many of ...
+FOLLOW          = $80                                       ; each in q_cols and c_col as this and its number
 LAST_SIZE       = 2 * (KEY_MAX + 1)                         ; An index's cell: a value and a key
 IX_TICKS        = 12                                        ; An index is made so long at a time (60 ms)
 LOOKS           = 128                                       ; What a request may look at: so many records ...
@@ -98,7 +102,7 @@ JOB_LINK        = 2                                         ; a column's keys ma
 JOB_KEYS        = 3                                         ; or a link's made keys again
 
 ; ---- Zero page.  All of it is below $70: the numbers library uses $70-$7F, and isn't asked to keep them
-.globalzp   db, tree, pg, sl, cp, kp, vp, pn, lev, slot, depth, parts, trec, eq, t1, t2, cr, rk, rkn, col, i, s, d, fid, dp, lp
+.globalzp   db, tree, pg, sl, cp, kp, vp, pn, lev, slot, depth, parts, trec, eq, t1, t2, cr, rk, rkn, col, i, s, d, fid, dp, lp, lz
 
 .globalzp   hyx2_to, hyx2_a                                 ; The trampolines between the banks (hyx2.inc)
 .global     hyx2_far1, hyx2_far2
@@ -141,4 +145,8 @@ JOB_KEYS        = 3                                         ; or a link's made k
 .global id_key, lt_at, links_known, links_good, linked_to, rm_linked, id_next, id_took, rb_record, lt_whose, lt_n, lt_kind, lt_id, lv, lv_n
 .global db_ids, db_sids, tb_id, tb_dkind, tb_lk, tb_to, tb_db, tb_epoch, q_deep, esc_too, vbuf, vsize, d_len, s_up
 .global puts, put, put_name, num_at, key_num, int_text, hexval, w_err, v_text, s_link, s_cascade
+.global to_at2, dw_find, dw_col, dc_next, cell_col, id_four, id_find, rec_find, walk_save, walk_rest, id4, lt_name, lt_tree, lt_ix, tl_ix
+
+; ---- follow.s's
+.global fp_make, follow, fp_n, fp_col
 .global job_db, job_kind, job_col, job_tree, job_tb, lj_to

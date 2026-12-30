@@ -97,6 +97,46 @@ function linkQuestions(db, seed, n) {
   }
   return out;
 }
+// Questions that follow links, one to four of them: values and conditions, with columns of the table's own, all along; and wrong ones (a column
+// that's no link followed, five links, none of that name)
+function followed(db, seed, n) {
+  const { next, upTo, one } = dice(seed), out = [], linking = [...db.tables.values()].filter(t => t.columns.some(c => c.link)), short = v => plain(v).length < 12;
+  const way = t => {                                        // One's name: [name, { path, column }], or a wrong one: [name]
+    const most = next() < 0.6 ? 1 : 1 + upTo(LINKS_MAX), wrong = next() < 0.015, path = [], names = [];
+    for (let k = 0; ; k++) {
+      const links = t.columns.filter(c => c.link), c = k < most && links.length ? one(links) : one(t.columns);
+      path.push(t.columns.indexOf(c)); names.push(c.name);
+      if (k >= most || !c.link || k && next() < 0.1) return wrong ? [names.join('.') + one(['.', '.none', '.name.name', '..name', 'x', '.#.#'])] : [names.join('.'), { path, column: c }];
+      t = db.table(c.link);
+    }
+  };
+  while (out.length < n) {
+    const t = one(linking), rows = [...db.records(t.name)], r = one(rows);
+    const condition = () => {
+      const [name, i] = next() < 0.75 ? way(t) : (([k, c]) => [c.name, { path: [k], column: c }])(one([...t.columns.entries()])), v = i ? db.valueAt(t, next() < 0.6 ? r : one(rows), i) : null, c = i && i.column;
+      if (v === null) return name + '=';
+      const s = escapeName(plain(c.link ? db.keyOf(c.link, v) : v)).replace(/^\.|\.$/g, '%2E');
+      return name + '=' + (c.link ? s : one([s, s + '..', '..' + s, s + '..' + s, () => c.kind || !short(v) ? '' : escapeName(plain(v).slice(0, 1)) + '*'].map(f => typeof f === 'string' ? () => f : f))());
+    };
+    const conds = () => Array.from({ length: 1 + upTo(3) }, condition).join(one([',', '/'])), columns = () => ':' + Array.from({ length: 1 + upTo(5) }, () => next() < 0.7 ? way(t)[0] : one(t.columns).name).join(','), key = () => escapeName(plain((next() < 0.7 ? r : one(rows)).values[0]));
+    const q = t.name + '/' + one([() => key() + columns(), () => key() + columns(), columns, conds, () => conds() + columns(), () => conds() + '/' + columns(), () => conds() + '/' + key(), () => conds() + '/' + key() + columns()])();
+    if (q.length <= 118) out.push(q);
+  }
+  return out;
+}
+const LINKS_MAX = 5;                                          // (One more than a question may follow)
+// A database's questions asked on ask, all in one run: made once, as what it holds is asked for more than once
+const asks = (made, questions) => { let r; return () => { if (!r) { const db = made(); db.save(); r = { db, asked: questions(db) }; } return r; }; };
+const FOLLOWED = asks(() => {                                 // (With every link there can be: what's nobody's key is taken out first)
+  const { db } = linked(51, 900);
+  for (const [t, c, to] of CAN) {
+    const i = db.table(t).columns.findIndex(x => x.name === c);
+    if (db.table(t).columns[i].link) continue;
+    for (const { values: r } of [...db.records(t)]) if (r[i] !== null && !db.get(to, r[i])) db.put(t, r[0], { [c]: null }, true);
+    db.command('link ' + t + ' ' + c + ' ../' + to);
+  }
+  return db;
+}, db => followed(db, 52, 600));
 const ASKED = (() => { let r; return () => { if (!r) { const { db } = linked(31, 700); db.save(); r = { db, asked: linkQuestions(db, 32, 500) }; } return r; }; })();
 const ASK_LINES = [
   ['start hybase; mount \'#h\' /db; echo open q /sd/0/q.hdb >/db/ctl; cd /db; tar cf /sd/0/q.tar q; forth </sd/0/ask.fs', null],
@@ -135,6 +175,34 @@ const SHELL = [
   ['echo link prizes who students >/db/s/ctl; echo link prizes who ../none >/db/s/ctl', 'echo: write error: invalid argument\necho: write error: not found']
 ];
 
+// Links followed, by the shell: section 18's examples; a view; the change that a transaction has made, there alone; what's refused; and, in Forth, a question
+// asked again when what the link's to has changed, and is another
+const LONG = '\\\\' + 'long'.repeat(56), X8 = 'l.t,l.t,l.t,l.t,l.t,l.t,l.t,l.l.l.l.t';
+const WAY = [
+  ...SHELL.slice(0, 2),
+  ['echo link marks student ../students cascade >/db/s/ctl; echo link prizes who ../students >/db/s/ctl; cat /sd/0/more >/db/s/ctl', null],
+  ['cd /db/s/marks; cat 7:student.surname; cat :id,student.surname,mark; cat student=ada:mark,student.surname', 'Lovelace\n7\tLovelace\t9.5\n8\tLovelace\t7\n9\tBoth\t4\n10\t\t3\n9.5\tLovelace\n7\tLovelace'],
+  ['ls student.grade=11..,mark=9..; ls \'student.surname=B*\' student.grade=; cat student.name=half%2Fday:id,student,student.#', '7\n9\n7\n8\n9\n9\t../students/half%2Fday\t3'],
+  ['ls -l student.grade=11 student.grade=11/7:student.surname; cat student.grade=9/7', '--rw-rw-rw- h-       41 2000-01-01 00:00 7\n--rw-rw-rw- h-       39 2000-01-01 00:00 8\n--rw-rw-rw- h-        9 2000-01-01 00:00 student.grade=11/7:student.surname\ncat: student.grade=9/7: not found'],
+  ['bind /db/s/marks/student.grade=10.. /n/high; ls /n/high; cat /n/high/8:student.surname /n/high/9:student.surname', '7\n8\nLovelace\ncat: /n/high/9:student.surname: not found'],
+  ['{cat; cd /db/s/1001/marks; echo grade=12 >../students/ada; cat student.grade=12:id /db/s/marks/7:student.grade} </db/s/new', '1001\n7\n8\n11'],
+  // Read, not written, nor an index's; and names that lead nowhere
+  ['cd /db/s/marks; echo x >7:student.surname; echo 7 x >:id,student.surname; echo student.surname=x >>7', 'echo: write error: invalid argument\necho: write error: invalid argument\necho: write error: invalid argument'],
+  ['echo index marks student.name >/db/s/ctl; echo column marks a.b:text >/db/s/ctl; cat 7:student. 7:.name', 'echo: write error: invalid argument\necho: write error: invalid argument\ncat: 7:student.: invalid argument\ncat: 7:.name: invalid argument'],
+  ['cat 7:mark.x 7:student.x 7:student.name.x 7:student..name 7:student.#.x student.grade=x: student.name', 'cat: 7:mark.x: invalid argument\ncat: 7:student.x: invalid argument\ncat: 7:student.name.x: invalid argument\ncat: 7:student..name: invalid argument\ncat: 7:student.#.x: invalid argument\ncat: student.grade=x:: invalid argument\ncat: student.name: not found'],
+  // The longest value; four links, not five; and as many columns as a name has room for
+  ['cat /sd/0/x >/db/s/x/:; echo link x l ../x >/db/s/ctl; cd ../x; cat b:l.t; cat b:l.l.l.l.t b:l.l.l.l.l.t; cat l.l=a:', LONG + '\n' + LONG + '\ncat: b:l.l.l.l.l.t: invalid argument\na\t../x/a\t' + LONG + '\nb\t../x/a\tshort\nc\t../x/b\t'],
+  ['c=\'' + X8 + '\'; cat a:l.l:; cat c:$c,$c,k; ls -l c:$c,$c,k', 'cat: a:l.l:: invalid argument\n' + 'short\t'.repeat(7) + LONG + '\t' + 'short\t'.repeat(7) + LONG + '\tc\n--rw-rw-rw- h-      540 2000-01-01 00:00 c:' + X8 + ',' + X8 + ',k'],
+  // (Its first condition isn't an index's, however many columns there are)
+  ['cd /db/s/wide; echo l=ada >w; echo link wide l ../students >../ctl; cat l.grade=11:k,l.surname', 'w\tLovelace'],
+  ['cd /; forth </sd/0/again.fs', 'Lovelace\t11\nLovelace\t11\nKing\t11\nBoth\t9'],
+  ['echo again $status', 'again'],
+];
+const AGAIN = ['lib hydra lib shell', 'create b 300 allot  variable h', ': q  s" marks/7:student.surname,student.grade" h @ write-file throw  b 300 h @ read-file throw  b swap type ;',
+  's" /db/s/ask" r/w open-file throw h !', 'q', ': to-ada  s" echo surname=King >>/db/s/students/ada" sh drop ;', ': to-half  s" echo half/day >/db/s/marks/7:student" sh drop ;',
+  'q to-ada q to-half q', 'bye'].map(l => l + '\n').join('');
+const wayFiles = { ctl: CTL, ...PUT, more: 'table x k:text l:text t:text\ntable wide k:text l:text c:number d:number e:number f:number g:number h:number i:number\n', x: 'a\ta\t' + LONG + '\nb\ta\tshort\nc\tb\t\n', 'again.fs': AGAIN };
+
 // The same done by the PC's tool
 function shellDid() {
   const db = Database.create({ now: () => 0x5000 }), n = s => numref.parse(s);
@@ -165,6 +233,9 @@ function big() {
 const MOVED = [2101, 3777, 4100, 2268, 4999], TIMED = [
   ['a link to 62 records declared', 40, 120, 'echo link people town ../towns cascade >/db/m/ctl', d => d.command('link people town ../towns cascade')],
   ['5,000 links read', 15, 40, 'cat ' + PEOPLE + ':id,town >/dev/null'],
+  ['5,000 followed, for a column of each', 13, 34, 'cat ' + PEOPLE + ':id,town.at >/dev/null'],
+  ['5,000 followed, for three', 17, 42, 'cat ' + PEOPLE + ':id,town.at,town.name,town.# >/dev/null'],
+  ['a question of what 5,000 lead to', 10, 28, 'cat ' + PEOPLE + 'town.at=1000..:id'],
   ['five links written', 1.5, 5, 'for(i in ' + MOVED.join(' ') + ') echo ../towns/town-7 >' + PEOPLE + '$i^:town', d => MOVED.forEach(k => d.put('people', BigInt(k), { town: 'town-7' }, true))],
   ['a record removed with 46 that link to it', 2, 6, 'rm /db/m/towns/town-9', d => d.remove('towns', 'town-9')],
   ['5,000 records given row IDs', 27, 80, 'echo link notes who ../people >/db/m/ctl', d => d.command('link notes who ../people')],
@@ -213,6 +284,19 @@ module.exports = {
       get machine() { const { db, asked } = ASKED(); this.card = cardOf(0, 'hybasela', { 'q.hdb': db.file(), 'ask.fs': Buffer.from(ASK_FS), questions: Buffer.from(asked.join('\n') + '\n', 'latin1') }); return { sd: [this.card], input: typed(ASK_LINES) }; },
       get expect() { return expected(ASK_LINES).slice(1); },
       check() { const { db, asked } = ASKED(); this.card.save(); const v = new hydrafs.Volume(this.card.file); const f = answersWrong(db, asked, v.read(v.walk('answers')), []); tarWrong('q', db, v.read(v.walk('q.tar')), f); return f; },
+    },
+    {
+      name: 'hybase-follow-ask', what: 'HyBase\'s links followed in questions: 600 random ones, values and conditions one to four links along and wrong ones, on ask, as the PC\'s tool answers them',
+      init: 't_rc', cycles: 3000e6,
+      get machine() { const { db, asked } = FOLLOWED(); this.card = cardOf(0, 'hybaself', { 'q.hdb': db.file(), 'ask.fs': Buffer.from(ASK_FS), questions: Buffer.from(asked.join('\n') + '\n', 'latin1') }); return { sd: [this.card], input: typed(ASK_LINES) }; },
+      get expect() { return expected(ASK_LINES).slice(1); },
+      check() { const { db, asked } = FOLLOWED(); this.card.save(); const v = new hydrafs.Volume(this.card.file); return answersWrong(db, asked, v.read(v.walk('answers')), []); },
+    },
+    {
+      name: 'hybase-followed', what: 'HyBase\'s links followed, by the shell: values, conditions, a view, a transaction, what\'s refused, a value as long as can be; and asked again after what they lead to has changed',
+      init: 't_rc', cycles: 900e6,
+      get machine() { this.card = cardOf(0, 'hybaselg', Object.fromEntries(Object.entries(wayFiles).map(([n, t]) => [n, Buffer.from(t)]))); return { sd: [this.card], input: typed(WAY) }; },
+      get expect() { return expected(WAY).slice(1); },
     },
     {
       name: 'hybase-links-full', what: 'HyBase\'s links: random changes on a card with room for some of them: "disk full" changes nothing, links and what goes with a record too',

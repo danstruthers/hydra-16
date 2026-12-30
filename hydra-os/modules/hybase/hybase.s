@@ -121,7 +121,8 @@ q_db:       .res        1                                   ;   its database ...
 q_view:     .res        1                                   ;   <> 0: as the change going on has it ...
 q_deep:     .res        1                                   ; how many parts it has after its table (a link's path starts there) ...
 q_ncols:    .res        1                                   ;   and a : name's columns
-q_cols:     .res        COLS_MAX
+q_cols:     .res        COLS_MAX                            ;     (FOLLOW + n: one that links lead to: follow.s)
+q_col:      .res        1                                   ; (col_path's)
 q_nc:       .res        1                                   ;   its conditions ...
 c_col:      .res        CONDS_MAX                           ;     each one's column ...
 c_flags:    .res        CONDS_MAX                           ;     what it has ...
@@ -142,18 +143,18 @@ tb_db:      .res        1                                   ; Whose (NONE: none)
 tb_epoch:   .res        1
 tb_name:    .res        16
 tb_n:       .res        1                                   ;   its columns ...
-tb_kind:    .res        COLS_MAX                            ; what their values are (a link's: numbers) ...
+tb_kind:    .res        COLS_MAX + 1                        ; what their values are (a link's: numbers; and FP_COL's) ...
 tb_tree:    .res        COLS_MAX                            ;   their trees (the first's the table's; 0: none) ...
 tb_cols:    .res        COLS_MAX * 16                       ; names ...
-tb_dkind:   .res        COLS_MAX                            ; kinds as they were declared (a link's: its keys') ...
-tb_lk:      .res        COLS_MAX                            ; and, of a link (LK_*; 0: it isn't one) ...
-tb_to:      .res        COLS_MAX * 16                       ; the table it's to
+tb_dkind:   .res        COLS_MAX + 1                        ; kinds as they were declared (a link's: its keys') ...
+tb_lk:      .res        COLS_MAX + 1                        ; and, of a link (LK_*; 0: it isn't one) ...
+tb_to:      .res        (COLS_MAX + 1) * 16                 ; the table it's to
 tb_id:      .res        1                                   ; The column with its row IDs (NONE: it has none; nobody links to it)
 ; ---- A record, and a key
 kinds:      .res        2                                   ; A tree's keys' parts' kinds
 skey:       .res        2 * (KEY_MAX + 1) + 4               ; The key looked for
 rec:        .res        256                                 ; The record's cell
-rc_off:     .res        COLS_MAX                            ;   and its columns' places in it
+rc_off:     .res        COLS_MAX + 1                        ;   and its columns' places in it
 a_has:      .res        1                                   ; A walk (ask.s): <> 0, it goes on after last ...
 last:       .res        LAST_SIZE                           ;   the last cell it looked at: a key, or an index's ...
 last_n:     .res        1                                   ;   and its bytes
@@ -179,6 +180,8 @@ pieces:     .res        1                                   ; How many of them t
 w_most:     .res        1                                   ;   and the last one's bytes, high byte
 nbuf:       .res        NBUF_SIZE                           ; A number's text
 v_end:      .res        1                                   ; put_value's: a text's last byte, in rec
+f_n:        .res        1                                   ; put_column's: a value's bytes ...
+f_from:     .res        2                                   ;   and where they were
 esc_too:    .res        1                                   ; must_escape's: one more that it says yes to (0: none)
 nlen:       .res        2
 ename:      .res        ENAME_SIZE                          ; A name in a folder
@@ -1680,7 +1683,7 @@ text_values:
             jsr         put
 :
             ldx         q_cols,Y
-            jsr         put_value
+            jsr         put_column
             inc         col
             bra         @column
 
@@ -1688,6 +1691,43 @@ text_values:
             lda         #LF
             jsr         put
             clc
+            rts
+
+; Rec's column .X as text, as q_cols has it: one that links lead to is in rec while it's put, where the first column's
+put_column:
+            txa
+            bmi         :+
+            jmp         put_value
+:
+            and         #<~FOLLOW
+            tax
+            FAR2        follow
+            bcs         @bad
+            tay
+            beq         @done
+            sty         f_n
+            MOVR        f_from, vp
+            jsr         @swap
+            ldx         #RC_VALUES
+            stx         rc_off + FP_COL
+            ldx         #FP_COL
+            jsr         put_value
+            MOVR        vp, f_from
+            ldy         f_n
+@swap:
+            dey
+            lda         (vp),Y
+            ldx         rec + RC_VALUES,Y
+            sta         rec + RC_VALUES,Y
+            txa
+            sta         (vp),Y
+            tya
+            bne         @swap
+@done:
+            rts
+
+@bad:
+            sta         w_err
             rts
 
 ; Many records': their values, or (Q_KEYS) their keys, a line each.  Made from the line that the last one read of begins
@@ -2726,9 +2766,14 @@ path_hash:
             cpy         q_ncols
             beq         @done
             lda         q_cols,Y
+            pha
             FAR2        crc_add
+            pla
+            bpl         :+
+            jsr         way_crc
+:
             iny
-            bra         :-
+            bra         :--
 
 @question:                                                  ; (A folder that's a question: the name's own, not one in a
             cmp         q_kind                              ;   database's folder)
@@ -2749,6 +2794,28 @@ path_hash:
             iny
             pla
             bne         :-
+@done:
+            rts
+
+; Into cr: each column on the way of the one that q_cols has as .A.  Keeps .Y
+way_crc:
+            and         #<~FOLLOW
+@column:
+            tax
+            phx
+            lda         fp_col,X
+            pha
+            FAR2        crc_add
+            pla
+            plx
+            inc                                             ; (NONE: it's past the last)
+            beq         @done
+            txa
+            clc
+            adc         #FP_MAX
+            bcs         @done
+            cmp         #FP_MAX * (LINKS_MAX + 1)
+            bcc         @column
 @done:
             rts
 
@@ -2854,6 +2921,7 @@ parse:
             stz         q_nc
             stz         q_new
             stz         q_deep
+            stz         fp_n
             stz         b_n
             stz         b_n + 1
             lda         #NONE
@@ -3081,7 +3149,7 @@ conds:
             lda         q_nc
             cmp         #CONDS_MAX
             bcs         @big
-            jsr         col_find
+            jsr         col_path
             bcs         @done
             lda         word,X
             cmp         #'='
@@ -3132,7 +3200,7 @@ conds:
             beq         @bad
 :
             ldy         q_nc
-            lda         col
+            lda         q_col
             sta         c_col,Y
             lda         #0
             sta         c_flags,Y
@@ -3413,7 +3481,7 @@ columns:
 
 @column:
             sty         i                                   ; The one that starts here: which is it?
-            jsr         col_find
+            jsr         col_path
             bcs         @done
             lda         word,X
             cmp         #'='
@@ -3421,7 +3489,7 @@ columns:
             ldy         q_ncols
             cpy         #COLS_MAX
             bcs         @bad
-            lda         col
+            lda         q_col
             sta         q_cols,Y
             inc         q_ncols
             lda         word,X
@@ -3437,7 +3505,28 @@ columns:
 @done:
             rts
 
-; col = the column whose name starts at word + i, to its end, a , or an = (word + .X).  OUT: C = 1, .A = E_INVAL: none
+; q_col = the column whose name starts at word + i, or that links lead to by it (LINK.COLUMN, to four of them), to its end, a , or an = (word + .X); col = it, or
+; FP_COL.  OUT: C = 0; or C = 1, .A = E_INVAL: there's none; or a disk's error
+col_path:
+            jsr         col_find
+            bcs         :++
+            lda         word,X
+            cmp         #'.'
+            clc
+            bne         :+
+            FAR2        fp_make
+            bcs         :++
+            ldy         #FP_COL
+            sty         col
+            sta         q_col
+            rts
+:
+            lda         col
+            sta         q_col
+:
+            rts
+
+; col = the column whose name starts at word + i, to its end, a ., a , or an = (word + .X).  OUT: C = 1, .A = E_INVAL: none
 col_find:
             stz         col
 @try:
@@ -3460,6 +3549,8 @@ col_find:
 
 @end:
             lda         word,X
+            beq         @is
+            cmp         #'.'
             beq         @is
             cmp         #','
             beq         @is

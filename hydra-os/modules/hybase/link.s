@@ -42,7 +42,7 @@ lt_kind:    .res        COLS_MAX                            ; and their kinds, a
 lt_tree:    .res        1                                   ; its tree ...
 lt_id:      .res        1                                   ; its column # (0: it has none) ...
 lt_ix:      .res        1                                   ; and that one's index
-tl_ix:      .res        COLS_MAX                            ; For each of tb_*'s links, the index of what it's to
+tl_ix:      .res        COLS_MAX + 1                        ; For each of tb_*'s links, the index of what it's to
 lv:         .res        KEY_MAX + 2                         ; A value found: a row ID, or a key ...
 lv_n:       .res        1                                   ; and its bytes (0: nothing)
 id4:        .res        4                                   ; A row ID, as four bytes
@@ -87,8 +87,9 @@ to_at:
             asl
             asl
             asl
+            rol         t2                                  ; (FP_COL is 32: 10 bits)
             asl
-            rol         t2                                  ; (COLS_MAX is 32: 9 bits)
+            rol         t2
             clc
             adc         #<tb_to
             pha
@@ -373,40 +374,22 @@ lt_load:
             lda         #NONE
             sta         lt_whose
             stz         lt_tree
-            jsr         design_walk
-            ldy         #0                                  ; Its first column's record: the first after "NAME/"
+            ldy         #NONE
 :
+            iny
             lda         (lz),Y
             sta         lt_name,Y
-            beq         :+
-            sta         skey + 1,Y
-            iny
-            bra         :-
-:
-            lda         #'/'
-            sta         skey + 1,Y
-            iny
-            sty         skey
+            bne         :-
             stz         lt_n
             stz         lt_id
             stz         lt_ix
-            jsr         t_find
+            jsr         dw_find
 @column:
             bcc         :+
             rts
 :
-            jsr         t_cell
+            jsr         dw_col
             bcs         @last
-            jsr         cell_key
-            ldy         skey                                ; Another table's?
-:
-            lda         (vp),Y
-            cmp         skey,Y
-            bne         @end
-            dey
-            bne         :-
-            ldx         #KIND_TEXT
-            jsr         val_past
             ldx         lt_n
             cpx         #COLS_MAX
             bcs         @bad
@@ -446,10 +429,9 @@ lt_load:
             jsr         t_next
             bra         @column
 
-@last:                                                      ; (.A = 0: the design's last)
+@last:                                                      ; (.A = 0: its last)
             tax
             bne         @done
-@end:
             lda         #E_NOENT
             ldx         lt_n
             beq         @done
@@ -477,6 +459,46 @@ design_walk:
             lda         #1
             sta         trec
             sta         parts
+            rts
+
+; The design's walk to before the columns of the table called what's at lz: the first after "NAME/".  OUT: as t_find
+dw_find:
+            jsr         design_walk
+            ldy         #0
+:
+            lda         (lz),Y
+            beq         :+
+            sta         skey + 1,Y
+            iny
+            bra         :-
+:
+            lda         #'/'
+            sta         skey + 1,Y
+            iny
+            sty         skey
+            jmp         t_find
+
+; Its next column: vp = its name in its cell, cp.  OUT: C = 0; or C = 1: .A = 0, there are no more; else the error
+dw_col:
+            jsr         t_cell
+            bcs         @done
+            jsr         cell_key
+            ldy         skey                                ; Another table's?
+:
+            lda         (vp),Y
+            cmp         skey,Y
+            bne         @none
+            dey
+            bne         :-
+            ldx         #KIND_TEXT
+            jsr         val_past
+            clc
+@done:
+            rts
+
+@none:
+            lda         #0
+            sec
             rts
 
 ; vp = the key of the record's cell at cp
@@ -670,19 +692,9 @@ id_key:
             plx
             lda         tl_ix,X
             sta         tree
-            stz         trec
-            lda         #2
-            sta         parts
-            lda         #KIND_NUMBER
-            sta         kinds
             lda         tb_dkind,X
             sta         kinds + 1
-            jsr         id_skey
-            bcs         @done
-            jsr         t_find
-            bcs         @done
-            LDR         kp, skey
-            jsr         id_cell
+            jsr         id_find
             bcs         @none
             jsr         lv_take
             clc
@@ -701,6 +713,22 @@ id_key:
 :
             sec
             bra         @done
+
+; The row ID at vp looked for in tree, an index of them whose records' keys are of kind kinds + 1.  OUT: as id_cell
+id_find:
+            stz         trec
+            lda         #2
+            sta         parts
+            lda         #KIND_NUMBER
+            sta         kinds
+            jsr         id_skey
+            bcs         :+
+            jsr         t_find
+            bcs         :+
+            LDR         kp, skey
+            jmp         id_cell
+:
+            rts
 
 ; Lv = the .A bytes at vp.  Modifies .A, .Y
 lv_take:
@@ -723,6 +751,7 @@ key_id:
             beq         @ok
             jsr         t_cell
             bcs         @done
+            LDR         kp, lt_kind
             lda         lt_id
             beq         @longest
             jsr         cell_col
@@ -754,23 +783,25 @@ key_id:
 lt_find:
             lda         lt_tree
             sta         tree
+            lda         lt_kind
+            sta         kinds
+; Tree's, whose keys are of kind kinds
+rec_find:
             lda         #1
             sta         trec
             sta         parts
-            lda         lt_kind
-            sta         kinds
             jmp         t_find
 
-; Vp = column .A of the record's cell at cp, of the table in lt_*.  OUT: C = 1: there's nothing in it.  Modifies .A, .X, .Y, t1
+; Vp = column .A of the record's cell at cp, its table's columns' kinds at kp.  OUT: C = 1: there's nothing in it.  Modifies .A, .X, .Y, t1
 cell_col:
             sta         lk
             stz         lc
             jsr         cell_key
 @column:
-            ldx         lc
-            cpx         lk
+            ldy         lc
+            cpy         lk
             beq         @here
-            lda         lt_kind,X
+            lda         (kp),Y
             tax
             jsr         val_past
             jsr         dc_more

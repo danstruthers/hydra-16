@@ -590,7 +590,7 @@ The user's answers (28 December 2026):
 ---
 
 <a id="links"></a>
-### **18. Links between tables** (agreed 29 December 2026; steps 1 and 2, the PC's tool and the driver, built the same day)
+### **18. Links between tables** (agreed 29 December 2026; steps 1 to 3, the PC's tool, the driver, and following, built the same day)
 
 Foreign keys as relative links: each reads as the path of the record it's to, with that record's key.
 
@@ -680,7 +680,7 @@ marks/student.grade=11..,mark=9..                a folder: the marks of 9 and mo
 ```
 
 This is the join that [section 16](#later) left for later, for the case that's nearly always wanted, with no new language: a `.` can't be in a
-column's name.  Each record's link is two searches, by the ID and then the key, mostly in the cache (*estimated*: 2 to 4 ms a line on a 2.0A, 8 to 16 on a 1.8, and a page
+column's name.  Each record's link is two searches, by the ID and then the key, mostly in the cache (*measured*: 1 to 2 ms on a 2.0A, 2 to 4 on a 1.8, less than was estimated, and a page
 read more, 7 and 31 ms, for each that isn't).  A followed column can be read and asked about, four links along at most, not written; a condition on one looks
 at every record the others leave.
 
@@ -704,6 +704,9 @@ at every record the others leave.
 | :-- | :-- |
 | A link read on `ask` | 15 ms (56): the record, then a search in the `#` index for the key |
 | 5,000 links read, a line each | 10.4 s (25.7); 5,000 names, 5.6 (15.8) |
+| 5,000 read, a line each with a column that a link leads to | 9.2 s (23.3); with three of the same record, 11.8 (28.7); without, 4.5 (13.7) |
+| 5,000 asked about by one (`town.at=1000..`) | 7.2 s (19.3) |
+| A link followed on `ask` | 5.3 ms (11); a column of the record's own, 3.5 (7.1) |
 | A link written | 106 ms (432): a search in the target's table, and the index's two cells.  A name, 48 (183) |
 | A record made in a table with a link and row IDs | 103 ms (433), for its two indexes |
 | `link`, the target 62 records | 27 s (82) |
@@ -711,7 +714,7 @@ at every record the others leave.
 | `drop` of the link | 16 s (47) |
 | A record removed with 46 that link to it | 1.0 s (3.5); if those have row IDs too, 1.9 (7.5) |
 
-4.4K of code, not the 3K estimated, and 3.3K of RAM.  The module has 24.7K of its 32K now: 1.7K free in its first bank, 5.7K in its second.
+4.4K of code, not the 3K estimated, and 3.3K of RAM; following, 1K and 2.9K more.  The module has 25.7K of its 32K now: 1.5K free in its first bank, 4.8K in its second.
 
 #### **The steps**
 
@@ -726,7 +729,13 @@ at every record the others leave.
    stays links to any of it, and only then removes.  What's to go is noted in a RAM bank, 1,536 records with row IDs at most (`E_TOOBIG`).
    *Changed:* while a transaction has a link or an index being made, a file of its tree isn't opened to write (`E_BUSY`); before, the write was refused.
    *Found:* the PC's tool let a text into a column of numbers (its `put`, called by a program).
-3. **Following**, in values and in conditions; random questions as the PC's tool answers them.
+3. **Following** (built, 2026-12-29), in values and in conditions; random questions as the PC's tool answers them.
+   *It is* (`hybase-follow-ask`, `hybase-followed`).  1,700 random questions, up to four links along, gave the PC's tool's answers on both boards, and ten ways of breaking
+   the driver on purpose failed a test each.
+   *How it's made* (`follow.s`): a name with links on it is made into a path as the question's taken apart, for each link the trees to look in and the column there, so
+   a record's value is two searches a link, and no design is read again.  The last four records found are kept, till the question's taken apart again,
+   as it is after any change: a line with three columns of one student looks for the student once.  Finding one counts as two of the 128 records a request may look
+   at, so others still have their turn.
 4. **The libraries, samples and documents**: `grades.bas` with two tables; the books' chapter, if it's written by then.
 
 #### **Decided**

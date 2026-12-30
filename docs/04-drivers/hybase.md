@@ -336,6 +336,26 @@ grade=11
   The same `link` command again, with `cascade` or without, changes only that.
 * **`drop marks student`** makes the values keys again.  A table that's linked to can't be dropped (`directory not empty`).
 
+**A question can follow a link**: `student.surname` is a column of the record that the link in `student` is to.
+
+```
+% cat 7:student.surname
+Lovelace
+% cat student.grade=11..,mark=9..:id,student.surname,mark
+7	Lovelace	9.5
+% ls student.grade=11
+7
+8
+```
+
+* **It's a column like the others**, in what's asked for and in a condition, with ranges and `*` too, up to four links along
+  (`student.team.captain.name`).  If there's nothing in a link on the way, it's nothing.
+* **It's only read**: `>7:student.surname` is `invalid argument`.  Write it where it is, or by the link: ``echo surname=King >>`{cat 7:student}``.
+* **A condition on one looks at every record** that the others leave, as no index has it.  So with `mark=9..,student.grade=11` and an index of `mark` only
+  the marks of 9 and more are looked at: put the condition with the index first.
+* **It costs about a millisecond a record** more than a column of the table's own (2 on a 1.8), and several columns of one record are looked for once.
+  5,000 records with a followed column each are read in 9.2 s, and without in 4.5 (23 and 14).
+
 What the file keeps isn't the key but the other record's **row ID**, a number that never changes and is never given again.  A table that's
 linked to has one for each record.  It's in no list, but can be asked for: `students/ada:#` is Ada's, say 17, and `students/#=17` the folder
 with the record that has it.  In a shell, a name that begins with `#` is a device's, so there it's `'./#=17'`.
