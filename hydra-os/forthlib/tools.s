@@ -900,10 +900,6 @@ see:                                                      ; ( "name" -- ): its d
             bne         :+
             jmp         @lit
 :
-            cmp         #OP_INX
-            bne         :+
-            jmp         @if
-:
             cmp         #OP_BIT_ZP                          ; (A loop's Ctrl-C poll: not shown)
             bne         @code
             ldy         #1
@@ -915,6 +911,10 @@ see:                                                      ; ( "name" -- ): its d
 @code:
             jsr         lit_joined                          ; A literal and a word joined (the optimizer's)?
             bcc         @adv
+            jsr         test_at                             ; A test, then its jmp (IF's, the optimizer's too)?
+            bcs         :+
+            jmp         @if
+:
             jsr         inline_at                           ; An inline word's code?  Or a byte
             bcc         @adv
             lda         #'$'
@@ -1097,17 +1097,9 @@ see:                                                      ; ( "name" -- ): its d
 @code_j:
             jmp         @code
 
-@if:
-            ldy         #6                                  ; inx, lda dlo-1,x, ora dhi-1,x, bne +3, then jmp
-:
-            lda         (w3),y
-            cmp         see_if,y
-            bne         @code_j
-            dey
-            bpl         :-
-            lda         w3                                  ; (Its jmp: as if it were here)
+@if:                                                        ; (.A the test's length; its jmp: as if it were here)
             clc
-            adc         #7
+            adc         w3
             sta         w3
             bcc         :+
             inc         w3 + 1
@@ -1228,6 +1220,82 @@ lit_joined:
             pla
             clc
             rts
+
+; Is the code at w3 a test, then a jmp (IF's, WHILE's, UNTIL's: the core's cmp_tpl, the optimizer's tests joined
+; with them too)?  C = 0: the words before the branch out (a literal's, the test's, then 0= for a branch the other
+; way), .A the test's length; or C = 1
+test_at:
+            LDR         w, cmp_tpl
+            stz         tmp3                                ; (The test's number)
+@entry:
+            lda         #$40
+            sta         tmp2
+            jsr         tpl_at
+            bcs         @next
+            tay
+            lda         (w3),y
+            cmp         #JMP_OP
+            beq         @found
+@next:
+            lda         (w)
+            sec
+            adc         w
+            sta         w
+            bcc         :+
+            inc         w + 1
+:
+            inc         tmp3
+            lda         tmp3
+            cmp         #CT_N
+            bne         @entry
+            sec
+            rts
+@found:
+            phy                                             ; (Its length ...
+            lda         tmp2                                ;   bit 7: the other way ...
+            pha
+            lda         tmp3                                ;   and the test)
+            pha
+            cmp         #CT_LEQ
+            bcc         :+
+            lda         tmp
+            ldy         tmp + 1
+            PUSHAY
+            jsr         lit_out
+:
+            pla                                             ; Its words: s_tests' string for it
+            tay
+            LDR         w, s_tests
+@str:
+            dey
+            bmi         @say
+@skip:
+            lda         (w)
+            inc         w
+            bne         :+
+            inc         w + 1
+:
+            cmp         #0
+            bne         @skip
+            bra         @str
+@say:
+            lda         (w)
+            beq         :+
+            jsr         type_z
+            jsr         space
+:
+            pla
+            bpl         :+
+            LDR         w, s_zeq
+            jsr         type_z
+:
+            pla
+            clc
+            rts
+
+s_tests:    .byte       0, "0<", 0, "=", 0, "<", 0, ">", 0, "u<", 0, "u>", 0, "=", 0, "<", 0, ">", 0, "u<", 0, "u>", 0
+            .byte       "and", 0, "and", 0
+s_zeq:      .byte       "0= ", 0
 
 ; Does the code at w3 match the template at w (the core's: its length, then its bytes; $FC and $FD the literal's low
 ; and high bytes, taken into tmp and tmp + 1; $FE, $FF its + 1's)?  C = 0 yes, .A its length; or C = 1.  tmp2 bit 6:
@@ -1533,7 +1601,6 @@ see_text:   .word       s_squote, s_dotq, s_cquote, s_abortq, s_does, s_do, s_qd
             .word       s_value, s_marker, s_squote, s_cquote, s_abortq, s_does
 see_after:  .byte       $80, $80, $80, $80, 3, 0, 5, 9, 9, $7F, $7F, $7F, $81, $81, $81, 2
 see_lit:    .byte       OP_DEX, OP_LDA_IMM, 0, OP_STA_ZPX, dlo, OP_LDA_IMM, 0, OP_STA_ZPX, dhi
-see_if:     .byte       OP_INX, OP_LDA_ZPX, dlo - 1, OP_ORA_ZPX, dhi - 1, OP_BNE, 3
 s_squote:   .byte       "s", $22, 0
 s_dotq:     .byte       ".", $22, 0
 s_cquote:   .byte       "c", $22, 0

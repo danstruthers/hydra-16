@@ -487,6 +487,21 @@ zless:
             bmi         true_tos
             bra         zero_tos
 
+; <>'s, U>'s and 0<>'s (the Core Extension library's headers jump here: so the optimizer knows them, cmp_xts)
+notequal:
+            jsr         equal
+            jmp         invert
+
+ugreater:
+            jsr         swap
+            jmp         uless
+
+znotequal:
+            lda         dlo,x
+            ora         dhi,x
+            bne         true_tos
+            bra         zero_tos
+
 ; ---- Memory
 
             HEADERI     "@", fetch

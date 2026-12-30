@@ -83,7 +83,24 @@ OP_CMP_ABS      = $CD
 OP_INC_ZPX      = $F6
 OP_DEC_ZPX      = $D6
 OP_INC_ABS      = $EE
-PK_LIT          = $80           ; The peephole's kinds (pp_kind): a literal; else a test (cmp_tpl's)
+PK_LIT          = $80           ; The peephole's kinds (pp_kind): a literal; else a test (cmp_tpl's): CT_*
+CT_MASK         = $3F
+CT_INV          = $40
+CT_NZ           = 0             ; (IF's own: the top not 0)
+CT_ZLT          = 1
+CT_EQ           = 2             ; (The comparisons of two, CT_EQ to CT_UGT ...
+CT_LT           = 3
+CT_GT           = 4
+CT_ULT          = 5
+CT_UGT          = 6
+CT_LEQ          = 7             ;   and in the same order, the top a literal's)
+CT_LLT          = 8
+CT_LGT          = 9
+CT_LULT         = 10
+CT_LUGT         = 11
+CT_LAND         = 12            ; (A literal's AND, and one whose high byte is 0)
+CT_LAND0        = 13
+CT_N            = 14            ;   (how many)
 
 ; ****************************************************************************
 ; The headers: HEADER "NAME", flags before a word's code (its label after); HEADERI "NAME", label[, F_COMPILE] for

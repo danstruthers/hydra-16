@@ -157,22 +157,14 @@ LIT_LEN     = * - lit_tpl - 1
             .byte       RTS_OP
 lit_code    = lit_tpl + 1
 
-; The top's test, then jmp: the jmp's address pushed (an orig, or for a dest: resolve it)
+; The top's test, then jmp: the jmp's address pushed (an orig, or for a dest: resolve it).  A test just compiled (a
+; comparison, 0=, a literal's AND: the peephole's) joined with it: the two as one test and branch (cmp_tpl's)
 comp_test:
-            lda         #OP_INX
-            jsr         ccomma_a
-            lda         #OP_LDA_ZPX
-            jsr         ccomma_a
-            lda         #dlo - 1
-            jsr         ccomma_a
-            lda         #OP_ORA_ZPX
-            jsr         ccomma_a
-            lda         #dhi - 1
-            jsr         ccomma_a
-            lda         #OP_BNE
-            jsr         ccomma_a
-            lda         #3
-            jsr         ccomma_a
+            jsr         pp_test
+            bcc         :+
+            lda         #CT_NZ                              ; (inx; lda dlo-1,x; ora dhi-1,x; bne +3)
+:
+            jsr         cmp_emit
 ; jmp, its address to come: pushes the address's place (an orig)
 comp_fwd:
             lda         #JMP_OP
@@ -361,7 +353,7 @@ opt_word:
             sta         w2
             lda         #>fetch
             sta         w2 + 1
-            bra         @join
+            jmp         @join
 @const:
             ldy         #LIT_LEN                            ; A literal, then rts?
 :
@@ -388,7 +380,76 @@ opt_word:
             rts
 @no_pla:
             pla
-@no:
+@no:                                                        ; A test (cmp_xts': the Core Extension library's known
+            stz         tmp2 + 1                            ;   by the jmp at its xt, tmp2)?  Called, and the
+            lda         (w2)                                ;   peephole's for an IF after it
+            cmp         #JMP_OP
+            bne         :+
+            ldy         #1
+            lda         (w2),y
+            sta         tmp2
+            iny
+            lda         (w2),y
+            sta         tmp2 + 1
+:
+            ldy         #0
+@test:
+            lda         cmp_xts,y
+            cmp         w2
+            bne         :+
+            lda         cmp_xts + 1,y
+            cmp         w2 + 1
+            beq         @is
+:
+            cpy         #CMP_EXT
+            bcc         :+
+            lda         cmp_xts,y
+            cmp         tmp2
+            bne         :+
+            lda         cmp_xts + 1,y
+            cmp         tmp2 + 1
+            beq         @is
+:
+            iny
+            iny
+            cpy         #CMP_N * 2
+            bne         @test
+            bra         @join
+@is:
+            tya
+            lsr
+            tay
+            lda         cmp_kinds,y
+            sta         tmp2
+            jsr         pp_here
+            bne         @mark
+            lda         tmp2
+            ldy         pp_kind
+            bmi         @after_lit
+            and         #CT_MASK                            ; A test before it (0= or 0<> after it): the same test,
+            bne         @mark                               ;   the other way for 0=
+            tya
+            eor         tmp2
+            bra         @kind
+@after_lit:
+            and         #CT_MASK                            ; A literal before a comparison of two: the two as one,
+            cmp         #CT_EQ                              ;   the comparison with the literal
+            bcc         @mark
+            lda         tmp2
+            adc         #CT_LEQ - CT_EQ - 1                 ; (C = 1)
+            bra         @kind
+@mark:
+            jsr         pp_mark
+            lda         tmp2
+@kind:
+            pha
+            lda         w2
+            ldy         w2 + 1
+            jsr         comp_jsr
+            pla
+            jsr         pp_set
+            clc
+            rts
 @join:                                                      ; A literal just compiled, and a word of lit_tab's: the
             jsr         pp_here                             ;   two as one, its template's code
             bne         @none
@@ -442,11 +503,93 @@ opt_word:
             jsr         pp_rewind
             stz         tmp2
             jsr         tpl_emit
+            lda         w2                                  ; (A literal's AND: a test, for an IF after it)
+            cmp         #<and_
+            bne         @done
+            lda         w2 + 1
+            cmp         #>and_
+            bne         @done
+            lda         #CT_LAND
+            ldy         pp_val + 1
+            bne         :+
+            lda         #CT_LAND0
+:
+            jsr         pp_set
+@done:
             clc
             rts
 @none:
             sec
             rts
+
+; C = 0: what was just compiled is a test (pp_kind, cmp_tpl's), and HERE is back at its start, .A the test; or C = 1
+pp_test:
+            jsr         pp_here
+            bne         @no
+            lda         pp_kind
+            bmi         @no
+            pha
+            jsr         pp_rewind
+            pla
+            clc
+            rts
+@no:
+            sec
+            rts
+
+; The test .A (cmp_tpl's: CT_*, and CT_INV) compiled, a branch past the jmp after it if it's true
+cmp_emit:
+            sta         tmp2
+            and         #CT_MASK
+            sta         tmp3
+            LDR         w3, cmp_tpl
+:
+            lda         tmp3
+            beq         :+
+            dec         tmp3
+            lda         (w3)
+            sec
+            adc         w3
+            sta         w3
+            bcc         :-
+            inc         w3 + 1
+            bra         :-
+:
+            jmp         tpl_emit
+
+; The tests (opt_word's): the words compiled as calls (cmp_xts: the core's, then from CMP_EXT the Core Extension
+; library's, known by the jmp at their xt), each one's test (cmp_kinds); and the tests, each one's code, a branch on
+; its end past the jmp after it when it's true (cmp_tpl, tpl_emit's: CT_INV that branch the other way, 0= after it)
+cmp_xts:    .word       zequal, zless, equal, less, greater, uless
+CMP_EXT     = * - cmp_xts
+            .word       znotequal, notequal, ugreater
+CMP_N       = (* - cmp_xts) / 2
+cmp_kinds:  .byte       CT_NZ | CT_INV, CT_ZLT, CT_EQ, CT_LT, CT_GT, CT_ULT, CT_NZ, CT_EQ | CT_INV, CT_UGT
+cmp_tpl:    .byte       7, OP_INX, OP_LDA_ZPX, dlo - 1, OP_ORA_ZPX, dhi - 1, OP_BNE, 3
+            .byte       5, OP_INX, OP_LDA_ZPX, dhi - 1, OP_BMI, 3
+            .byte       14, OP_INX, OP_INX, OP_LDA_ZPX, dlo - 2, OP_CMP_ZPX, dlo - 1, OP_BNE, 4
+            .byte       OP_LDA_ZPX, dhi - 2, OP_CMP_ZPX, dhi - 1, OP_BEQ, 3
+            .byte       16, OP_INX, OP_INX, OP_LDA_ZPX, dlo - 1, OP_CMP_ZPX, dlo - 2, OP_LDA_ZPX, dhi - 1
+            .byte       OP_SBC_ZPX, dhi - 2, OP_BVC, 2, OP_EOR_IMM, $80, OP_BMI, 3
+            .byte       16, OP_INX, OP_INX, OP_LDA_ZPX, dlo - 2, OP_CMP_ZPX, dlo - 1, OP_LDA_ZPX, dhi - 2
+            .byte       OP_SBC_ZPX, dhi - 1, OP_BVC, 2, OP_EOR_IMM, $80, OP_BMI, 3
+            .byte       12, OP_INX, OP_INX, OP_LDA_ZPX, dlo - 1, OP_CMP_ZPX, dlo - 2, OP_LDA_ZPX, dhi - 1
+            .byte       OP_SBC_ZPX, dhi - 2, OP_BCC, 3
+            .byte       12, OP_INX, OP_INX, OP_LDA_ZPX, dlo - 2, OP_CMP_ZPX, dlo - 1, OP_LDA_ZPX, dhi - 2
+            .byte       OP_SBC_ZPX, dhi - 1, OP_BCC, 3
+            .byte       13, OP_INX, OP_LDA_ZPX, dlo - 1, OP_CMP_IMM, $FC, OP_BNE, 4
+            .byte       OP_LDA_ZPX, dhi - 1, OP_CMP_IMM, $FD, OP_BEQ, 3
+            .byte       15, OP_INX, OP_LDA_ZPX, dlo - 1, OP_CMP_IMM, $FC, OP_LDA_ZPX, dhi - 1, OP_SBC_IMM, $FD
+            .byte       OP_BVC, 2, OP_EOR_IMM, $80, OP_BMI, 3
+            .byte       15, OP_INX, OP_LDA_IMM, $FC, OP_CMP_ZPX, dlo - 1, OP_LDA_IMM, $FD, OP_SBC_ZPX, dhi - 1
+            .byte       OP_BVC, 2, OP_EOR_IMM, $80, OP_BMI, 3
+            .byte       11, OP_INX, OP_LDA_ZPX, dlo - 1, OP_CMP_IMM, $FC, OP_LDA_ZPX, dhi - 1, OP_SBC_IMM, $FD
+            .byte       OP_BCC, 3
+            .byte       11, OP_INX, OP_LDA_IMM, $FC, OP_CMP_ZPX, dlo - 1, OP_LDA_IMM, $FD, OP_SBC_ZPX, dhi - 1
+            .byte       OP_BCC, 3
+            .byte       13, OP_INX, OP_LDA_ZPX, dlo - 1, OP_AND_IMM, $FC, OP_BNE, 4
+            .byte       OP_LDA_ZPX, dhi - 1, OP_AND_IMM, $FD, OP_BNE, 3
+            .byte       7, OP_INX, OP_LDA_ZPX, dlo - 1, OP_AND_IMM, $FC, OP_BNE, 3
 
 ; The words joined with a literal before them (opt_word's), each one's code with the literal in it: its xt, the
 ; length of its code (LT_HI0: only a literal whose high byte is 0), then the code (tpl_emit's: $FC-$FF the literal's
@@ -854,8 +997,18 @@ begin:
 
             HEADERC     "until", F_IMMEDIATE
 until:                                                      ; ( dest -- )
+            jsr         pp_test                             ; (A test just compiled: the poll before it, then the
+            bcs         :+                                  ;   two as one: comp_test's)
+            pha
+            jsr         comp_poll
+            pla
+            jsr         cmp_emit
+            jsr         comp_fwd
+            bra         @to
+:
             jsr         comp_poll
             jsr         comp_test
+@to:
             jmp         resolve_to                          ; (Its jmp: to dest)
 
 ; AGAIN's (the Core Extension library's header), REPEAT's
