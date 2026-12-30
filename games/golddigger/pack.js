@@ -61,7 +61,8 @@ function packText(text) {
 function pack(dir) {
   fs.mkdirSync(dir, { recursive: true });
   for (const f of FILES) fs.writeFileSync(path.join(dir, f), packText(fs.readFileSync(path.join(__dirname, f), 'latin1')), 'latin1');
-  for (const f of COPY) fs.copyFileSync(path.join(__dirname, f), path.join(dir, f));
+  for (const f of COPY)   // (LF line ends, whatever the checkout's: the card the same on every machine, the script's #! line clean)
+    fs.writeFileSync(path.join(dir, f), fs.readFileSync(path.join(__dirname, f), 'latin1').replace(/\r\n/g, '\n'), 'latin1');
   return FILES.concat(COPY);
 }
 
