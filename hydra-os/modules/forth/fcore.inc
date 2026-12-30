@@ -775,7 +775,8 @@ charplus:
             jmp         oneplus
 
             HEADER      "here", 0
-here_:
+here_:                                                      ; (A place a branch may go to: nothing to join, pp_none)
+            stz         pp_at + 1
             lda         here
             ldy         here + 1
             PUSHAY

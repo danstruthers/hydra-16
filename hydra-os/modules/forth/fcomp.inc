@@ -67,30 +67,95 @@ comp_jmp:
             pla
             jmp         comma_ay
 
-; A literal: .A/.Y pushed
+; A literal: .A/.Y pushed (lit_tpl), the peephole's (PK_LIT) for the word after it
 comp_lit:
+            sta         pp_val
+            sty         pp_val + 1
+            jsr         pp_mark
+            LDR         w3, lit_tpl
+            stz         tmp2
+            jsr         tpl_emit
+            lda         #PK_LIT
+; The peephole (opt_word's): what was compiled from pp_start to HERE is .A (pp_kind), to be joined with what comes
+; next, while HERE is still just past it (pp_at; not optimizing: nothing)
+pp_set:
+            sta         pp_kind
+            lda         opt_off
+            bne         pp_none
+            lda         here
+            sta         pp_at
+            lda         here + 1
+            sta         pp_at + 1
+            rts
+
+; HERE back to where the peephole's thing begins, and it forgotten
+pp_rewind:
+            lda         pp_start
+            sta         here
+            lda         pp_start + 1
+            sta         here + 1
+; Nothing to join (HERE taken as a place to branch to: BEGIN, THEN, a LOOP's LEAVEs, HERE; a definition begun)
+pp_none:
+            stz         pp_at + 1
+            rts
+
+; pp_start = HERE.  Keeps .A, .Y
+pp_mark:
             pha
+            lda         here
+            sta         pp_start
+            lda         here + 1
+            sta         pp_start + 1
+            pla
+            rts
+
+; Z = 1: the peephole has something (pp_kind), HERE just past it
+pp_here:
+            lda         pp_at
+            cmp         here
+            bne         :+
+            lda         pp_at + 1
+            cmp         here + 1
+:
+            rts
+
+; The template at w3 compiled: its length (bits 0-4), then its bytes; $FC-$FF among them are the literal's (pp_val:
+; its low byte and high, then its + 1's).  tmp2 bit 6: its branch, at its end, the other way (bit 5 of its opcode,
+; the next-to-last byte).  Keeps .X
+tpl_emit:
+            lda         (w3)
+            and         #$1F
+            sta         tmp3
+            dec
+            sta         tmp3 + 1
+            ldy         #0
+@byte:
+            iny
+            lda         (w3),y
+            cmp         #$FC
+            bcc         :+
             phy
-            lda         #OP_DEX
-            jsr         ccomma_a
-            lda         #OP_LDA_IMM
-            jsr         ccomma_a
+            tay
+            lda         pp_val - $FC,y
             ply
-            pla
-            phy
+:
+            bit         tmp2
+            bvc         :+
+            cpy         tmp3 + 1
+            bne         :+
+            eor         #$20
+:
             jsr         ccomma_a
-            lda         #OP_STA_ZPX
-            jsr         ccomma_a
-            lda         #dlo
-            jsr         ccomma_a
-            lda         #OP_LDA_IMM
-            jsr         ccomma_a
-            pla
-            jsr         ccomma_a
-            lda         #OP_STA_ZPX
-            jsr         ccomma_a
-            lda         #dhi
-            jmp         ccomma_a
+            cpy         tmp3
+            bne         @byte
+            rts
+
+; A literal's code (its bytes $FC, $FD: comp_lit's), then rts: a constant's (opt_word's lit_code: the template's
+; bytes)
+lit_tpl:    .byte       LIT_LEN, OP_DEX, OP_LDA_IMM, $FC, OP_STA_ZPX, dlo, OP_LDA_IMM, $FD, OP_STA_ZPX, dhi
+LIT_LEN     = * - lit_tpl - 1
+            .byte       RTS_OP
+lit_code    = lit_tpl + 1
 
 ; The top's test, then jmp: the jmp's address pushed (an orig, or for a dest: resolve it)
 comp_test:
@@ -117,8 +182,9 @@ comp_fwd:
             tay
             jmp         comma_ay
 
-; Resolve an orig (on top): its jmp to HERE
+; Resolve an orig (on top): its jmp to HERE (a place branched to: nothing to join, pp_none)
 resolve:
+            stz         pp_at + 1
             lda         dlo,x
             sta         w
             lda         dhi,x
@@ -221,14 +287,27 @@ comp_hdr:
             sta         w + 1
             jsr         hdr_xt
 @hdr:
+            lda         opt_off                             ; (A better way, if there is one: opt_word's)
+            bne         :+
+            jsr         opt_word
+            bcs         :+
+            rts
+:
             bit         cnt                                 ; (hdr_xt: cnt its flags)
             bvs         @call                               ; (F_HIDDEN: as called)
             lda         cnt
             and         #F_INLINE
             beq         @call
             lda         tmp                                 ; (0: called, a compile-only word's)
-            beq         @call
-            ldy         #0                                  ; Its code, but its rts
+            bne         copy_w2
+@call:
+            lda         w2
+            ldy         w2 + 1
+            jmp         comp_jsr
+
+; tmp bytes of code at w2 compiled (an inline word's, but its rts)
+copy_w2:
+            ldy         #0
 :
             cpy         tmp
             beq         @done
@@ -238,10 +317,171 @@ comp_hdr:
             bra         :-
 @done:
             rts
-@call:
+
+; ---- The optimizer: a word compiled a better way than its call (or its code copied), as opt_word finds one
+
+; The word whose xt is w2 compiled a better way, if there is one: C = 0; or C = 1, nothing done.  A word made by
+; CREATE (a VARIABLE's too) is the literal of its body's address; a constant (a word whose code is a literal, then
+; rts) its literal; a VALUE its cell fetched
+opt_word:
+            lda         (w2)
+            cmp         #JSR_OP
+            bne         @const
+            ldy         #1                                  ; (The jsr's address: tmp2)
+            lda         (w2),y
+            sta         tmp2
+            iny
+            lda         (w2),y
+            sta         tmp2 + 1
+            clc                                             ; (The body's address: .A/.Y)
             lda         w2
-            ldy         w2 + 1
-            jmp         comp_jsr
+            adc         #3
+            pha
+            lda         w2 + 1
+            adc         #0
+            tay
+            lda         tmp2
+            cmp         #<dovar
+            bne         @value
+            lda         tmp2 + 1
+            cmp         #>dovar
+            bne         @value
+            pla
+            bra         @lit
+@value:
+            lda         tmp2
+            cmp         #<dovalue
+            bne         @no_pla
+            lda         tmp2 + 1
+            cmp         #>dovalue
+            bne         @no_pla
+            pla
+            jsr         comp_lit                            ; (Its body's address, joined with @)
+            lda         #<fetch
+            sta         w2
+            lda         #>fetch
+            sta         w2 + 1
+            bra         @join
+@const:
+            ldy         #LIT_LEN                            ; A literal, then rts?
+:
+            cpy         #2
+            beq         :+
+            cpy         #6
+            beq         :+
+            lda         (w2),y
+            cmp         lit_code,y
+            bne         @no
+:
+            dey
+            bpl         :--
+            ldy         #6
+            lda         (w2),y
+            tay
+            phy
+            ldy         #2
+            lda         (w2),y
+            ply
+@lit:
+            jsr         comp_lit
+            clc
+            rts
+@no_pla:
+            pla
+@no:
+@join:                                                      ; A literal just compiled, and a word of lit_tab's: the
+            jsr         pp_here                             ;   two as one, its template's code
+            bne         @none
+            lda         pp_kind
+            cmp         #PK_LIT
+            bne         @none
+            clc                                             ; (The literal + 1, for a cell's high byte)
+            lda         pp_val
+            adc         #1
+            sta         pp_val + 2
+            lda         pp_val + 1
+            adc         #0
+            sta         pp_val + 3
+            LDR         w3, lit_tab
+@entry:
+            ldy         #1
+            lda         (w3)
+            ora         (w3),y
+            beq         @none
+            lda         (w3)
+            cmp         w2
+            bne         @next
+            lda         (w3),y
+            cmp         w2 + 1
+            bne         @next
+            iny
+            lda         (w3),y                              ; (LT_HI0: only a literal whose high byte is 0)
+            bpl         @take
+            lda         pp_val + 1
+            beq         @take
+@next:
+            ldy         #2
+            lda         (w3),y
+            and         #$1F
+            sec
+            adc         #2
+            adc         w3
+            sta         w3
+            bcc         @entry
+            inc         w3 + 1
+            bra         @entry
+@take:
+            inc         w3
+            bne         :+
+            inc         w3 + 1
+:
+            inc         w3
+            bne         :+
+            inc         w3 + 1
+:
+            jsr         pp_rewind
+            stz         tmp2
+            jsr         tpl_emit
+            clc
+            rts
+@none:
+            sec
+            rts
+
+; The words joined with a literal before them (opt_word's), each one's code with the literal in it: its xt, the
+; length of its code (LT_HI0: only a literal whose high byte is 0), then the code (tpl_emit's: $FC-$FF the literal's
+; low byte and high, then its + 1's).  A literal is an address for @ c@ ! c! +!, a number for + - and or xor
+LT_HI0      = $80
+lit_tab:    .word       fetch                               ; dex; lda a; sta dlo,x; lda a+1; sta dhi,x
+            .byte       11, OP_DEX, OP_LDA_ABS, $FC, $FD, OP_STA_ZPX, dlo, OP_LDA_ABS, $FE, $FF, OP_STA_ZPX, dhi
+            .word       cfetch                              ; dex; lda a; sta dlo,x; stz dhi,x
+            .byte       8, OP_DEX, OP_LDA_ABS, $FC, $FD, OP_STA_ZPX, dlo, OP_STZ_ZPX, dhi
+            .word       store                               ; lda dlo,x; sta a; lda dhi,x; sta a+1; inx
+            .byte       11, OP_LDA_ZPX, dlo, OP_STA_ABS, $FC, $FD, OP_LDA_ZPX, dhi, OP_STA_ABS, $FE, $FF, OP_INX
+            .word       cstore                              ; lda dlo,x; sta a; inx
+            .byte       6, OP_LDA_ZPX, dlo, OP_STA_ABS, $FC, $FD, OP_INX
+            .word       plusstore                           ; clc; lda dlo,x; adc a; sta a; lda dhi,x; adc a+1; sta a+1; inx
+            .byte       18, OP_CLC, OP_LDA_ZPX, dlo, OP_ADC_ABS, $FC, $FD, OP_STA_ABS, $FC, $FD
+            .byte       OP_LDA_ZPX, dhi, OP_ADC_ABS, $FE, $FF, OP_STA_ABS, $FE, $FF, OP_INX
+            .word       plus                                ; clc; lda dlo,x; adc #n; sta dlo,x; bcc +2; inc dhi,x
+            .byte       11 | LT_HI0, OP_CLC, OP_LDA_ZPX, dlo, OP_ADC_IMM, $FC, OP_STA_ZPX, dlo, OP_BCC, 2, OP_INC_ZPX, dhi
+            .word       plus                                ; clc; lda dlo,x; adc #lo; sta dlo,x; lda dhi,x; adc #hi; sta dhi,x
+            .byte       13, OP_CLC, OP_LDA_ZPX, dlo, OP_ADC_IMM, $FC, OP_STA_ZPX, dlo
+            .byte       OP_LDA_ZPX, dhi, OP_ADC_IMM, $FD, OP_STA_ZPX, dhi
+            .word       minus                               ; sec; lda dlo,x; sbc #n; sta dlo,x; bcs +2; dec dhi,x
+            .byte       11 | LT_HI0, OP_SEC, OP_LDA_ZPX, dlo, OP_SBC_IMM, $FC, OP_STA_ZPX, dlo, OP_BCS, 2, OP_DEC_ZPX, dhi
+            .word       minus
+            .byte       13, OP_SEC, OP_LDA_ZPX, dlo, OP_SBC_IMM, $FC, OP_STA_ZPX, dlo
+            .byte       OP_LDA_ZPX, dhi, OP_SBC_IMM, $FD, OP_STA_ZPX, dhi
+            .word       and_                                ; lda dlo,x; and #n; sta dlo,x; stz dhi,x
+            .byte       8 | LT_HI0, OP_LDA_ZPX, dlo, OP_AND_IMM, $FC, OP_STA_ZPX, dlo, OP_STZ_ZPX, dhi
+            .word       and_
+            .byte       12, OP_LDA_ZPX, dlo, OP_AND_IMM, $FC, OP_STA_ZPX, dlo, OP_LDA_ZPX, dhi, OP_AND_IMM, $FD, OP_STA_ZPX, dhi
+            .word       or_
+            .byte       12, OP_LDA_ZPX, dlo, OP_ORA_IMM, $FC, OP_STA_ZPX, dlo, OP_LDA_ZPX, dhi, OP_ORA_IMM, $FD, OP_STA_ZPX, dhi
+            .word       xor_
+            .byte       12, OP_LDA_ZPX, dlo, OP_EOR_IMM, $FC, OP_STA_ZPX, dlo, OP_LDA_ZPX, dhi, OP_EOR_IMM, $FD, OP_STA_ZPX, dhi
+            .word       0
 
 ; The header at w: w2 its xt, cnt its flags and length, tmp its code's length (F_INLINE), .Y the xt's offset in
 ; the header (F_INLINE: its byte before it), w kept
@@ -362,6 +602,7 @@ reveal:
 ; bank, the code's address), then HERE the bank's (CM_CODE) till code_end.  A bank more when this one has less than
 ; CB_ROOM left; none to be had (or CB_MAX taken, or code-banks off): the code at HERE, as ever.  Keeps .X
 code_begin:
+            stz         pp_at + 1                           ; (Nothing to join yet)
             lda         cb_off
             bne         @done
             lda         chere + 1                           ; (0: no bank yet)

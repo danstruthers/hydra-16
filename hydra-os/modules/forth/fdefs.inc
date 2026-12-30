@@ -60,6 +60,30 @@ OP_BVS          = $70
 OP_PLA          = $68
 OP_BIT_ZP       = $24
 OP_BPL          = $10
+OP_BMI          = $30           ; (And the optimizer's: fcomp.inc's opt_word)
+OP_BVC          = $50
+OP_BCC          = $90
+OP_BCS          = $B0
+OP_BEQ          = $F0
+OP_CLC          = $18
+OP_SEC          = $38
+OP_LDA_ABS      = $AD
+OP_STA_ABS      = $8D
+OP_STZ_ZPX      = $74
+OP_ADC_ABS      = $6D
+OP_ADC_IMM      = $69
+OP_SBC_IMM      = $E9
+OP_SBC_ZPX      = $F5
+OP_AND_IMM      = $29
+OP_ORA_IMM      = $09
+OP_EOR_IMM      = $49
+OP_CMP_IMM      = $C9
+OP_CMP_ZPX      = $D5
+OP_CMP_ABS      = $CD
+OP_INC_ZPX      = $F6
+OP_DEC_ZPX      = $D6
+OP_INC_ABS      = $EE
+PK_LIT          = $80           ; The peephole's kinds (pp_kind): a literal; else a test (cmp_tpl's)
 
 ; ****************************************************************************
 ; The headers: HEADER "NAME", flags before a word's code (its label after); HEADERI "NAME", label[, F_COMPILE] for
