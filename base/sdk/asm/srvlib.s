@@ -46,7 +46,7 @@
 ;                   request's device (RQ_DEV) chooses the tree.  Without it, the one tree is srv_tree
 ; srvlib gives: srv_serve; the fids (srv_fid_entry, srv_fid_mode, srv_fid_aux: a byte the handler may keep: a node
 ; under a dynamic child starts with its id); srv_wait_add and srv_wake_all (wait masks); the text helpers.  It
-; answers what it doesn't know with E_NOSYS.
+; answers what it doesn't know with E_NOSYS, and a CREATE or a REMOVE with E_ROFS.
 ;
 ; It uses: its zero page (srv_*), r0-r3, and these calls: SRV_TAKE, SRV_REPLY, CLIENT_READ, CLIENT_WRITE, WAKE.
 
@@ -126,13 +126,21 @@ srv_serve:
             ldx         #SRV_NREQ - 1
 :
             cmp         srv_reqs,X
-            beq         :+
+            beq         @known
             dex
             bpl         :-
-            lda         #E_NOSYS
+            ldx         #E_NOSYS
+            cmp         #R_CREATE                           ; (Its tree is what it is: nothing's made or removed in it)
+            beq         @rofs
+            cmp         #R_REMOVE
+            bne         :+
+@rofs:
+            ldx         #E_ROFS
+:
+            txa
             sec
             bra         @reply
-:
+@known:
             txa
             asl
             tax

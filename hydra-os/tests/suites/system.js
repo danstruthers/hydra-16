@@ -282,7 +282,7 @@ const CLOCK_LINES = [
   ["echo 2023-02-29 12:00:00 >/dev/time; echo junk >/dev/time; date x", [
     "echo: write error: invalid argument",
     "echo: write error: invalid argument",
-    "usage: date [-n | trim [N]]",
+    "usage: date [-n | [YYYY-MM-DD] [hh:mm[:ss]] | trim [N]]",
   ].join('\n')],
   ["echo 2024-02-29 12:00:00 >/dev/time; date -n; touch /ram/f; ls -l /ram/f","76252320",true],
 ];
@@ -307,7 +307,7 @@ const CHIP_LINES = [
   ["cat /dev/rtc; date","stopped\n2000-01-01 00:0",true],
   ["date trim; date trim -5; date trim; date trim +127; date trim; date trim 0; date trim; date trim 23","0\n-5\n127\n0"],
   ["echo subaddress 2 >/dev/i2c/ctl; date trim; cat /dev/i2c/ctl; echo subaddress 0 >/dev/i2c/ctl","23\nspeed 40\nsubaddress 2"],
-  ["date trim 128; date trim -; date trim 5 6; date -n trim; date trims", Array(5).fill("usage: date [-n | trim [N]]").join('\n')],
+  ["date trim 128; date trim -; date trim 5 6; date -n trim; date trims", Array(5).fill("usage: date [-n | [YYYY-MM-DD] [hh:mm[:ss]] | trim [N]]").join('\n')],
   ["echo 2026-12-22 23:59:58 >/dev/time; cat /dev/rtc; sleep 3; date","running\n2026-12-23 00:00:0",true],
 ];
 

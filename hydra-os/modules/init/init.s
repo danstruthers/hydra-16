@@ -16,6 +16,7 @@
 ;     its namespace built again (the devices the script started);
 ;   * the boot's only: the windows' chrome (/lib/windows's lines written to #c/wctl, a card's before the ROM's), the
 ;     tasks listed, and hello run and waited for;
+;   * $home (cd's): /sd/0, or with no card there /ram;
 ;   * then the shell, in its place (EXEC: the task, its fds, its namespace, its environment and its note group
 ;     are the shell's): /lib/shell's line, if there is one (its program and arguments: /bin/forth -l, HyForth as a
 ;     shell; a card's /lib/shell, or the shared RAM disk's, /sram/lib/shell), else rc -l.  The shell's -l builds its
@@ -476,6 +477,7 @@ have_console:
 ; ****************************************************************************
 ; The shell, in init's place: /lib/shell's, or rc -l; if neither starts, init ends, a second on
 shell:
+            jsr         home
             jsr         shell_line
             LDR         r0, shline
             lda         shargs
@@ -503,6 +505,34 @@ shell:
             stz         r0 + 1
             lda         #1
             jmp         EXITS
+
+; $home, where cd goes: the card in slot 0, if there is one, or the shell's own area of the RAM disk; one that's set
+; already (the boot script's) stays
+home:
+            LDR         r0, s_home
+            LDR         r1, msg
+            LDR         r2, 32
+            stz         r3
+            stz         r3 + 1
+            lda         #$FF
+            jsr         ENV_GET
+            bcc         @done
+            LDR         r0, s_card
+            LDR         r1, wbuf
+            jsr         STAT
+            LDR         r1, s_card
+            LDR         r2, S_CARD_LEN
+            bcc         :+
+            LDR         r1, s_ram
+            LDR         r2, S_RAM_LEN
+:
+            LDR         r0, s_home
+            stz         r3
+            stz         r3 + 1
+            lda         #$FF
+            jmp         ENV_PUT
+@done:
+            rts
 
 ; The shell (shline, shargs): /lib/shell's first line's words, or, with no /lib/shell or none in it, rc -l
 shell_line:
@@ -853,6 +883,11 @@ notes:
 s_cons:     .byte       "/cons", 0
 s_window:   .byte       "window", 0
 s_console:  .byte       "console", 0
+s_home:     .byte       "home", 0
+s_card:     .byte       "/sd/0", 0
+S_CARD_LEN  = * - s_card - 1
+s_ram:      .byte       "/ram", 0
+S_RAM_LEN   = * - s_ram - 1
 s_cctl:     .byte       "#c/consctl", 0
 s_kctl:     .byte       "#k/consctl", 0
 s_wait:     .byte       "wait"
