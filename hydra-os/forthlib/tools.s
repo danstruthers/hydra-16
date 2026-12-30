@@ -848,8 +848,20 @@ see_code:
 s_seecode:  .byte       "(see-code)"
 S_SEECODE_LEN = * - s_seecode
 
+            HEADER      "optimizing", 0
+optimizing:                                                 ; ( flag -- ): false, words compiled from now on as they
+            ldy         #0                                  ;   are (each one called, or its code copied); true, a
+            lda         dlo,x                               ;   better way where there is one (as at the start: the
+            ora         dhi,x                               ;   core's opt_word)
+            bne         :+
+            iny
+:
+            sty         opt_off
+            inx
+            rts
+
             HEADER      "see", 0
-see:                                                        ; ( "name" -- ): its definition: a word's name for a call
+see:                                                      ; ( "name" -- ): its definition: a word's name for a call
             jsr         name_hdr                            ;   (or the address), a literal's number, a branch's and
             jsr         hdr_asm                             ;   IF's address, a string's text, an inline word's name
             bcc         :+                                  ;   for its code (or the bytes); to the rts past every
@@ -879,7 +891,9 @@ see:                                                        ; ( "name" -- ): its
             cmp         #RTS_OP
             beq         @rts
             cmp         #JSR_OP
-            beq         @jsr
+            bne         :+
+            jmp         @jsr
+:
             cmp         #JMP_OP
             bne         :+
             jmp         @jmp
@@ -887,10 +901,6 @@ see:                                                        ; ( "name" -- ): its
             cmp         #OP_DEX
             bne         :+
             jmp         @lit
-:
-            cmp         #OP_INX
-            bne         :+
-            jmp         @if
 :
             cmp         #OP_BIT_ZP                          ; (A loop's Ctrl-C poll: not shown)
             bne         @code
@@ -901,6 +911,14 @@ see:                                                        ; ( "name" -- ): its
             lda         #7
             bra         @adv
 @code:
+            jsr         loop_at                             ; LOOP's code?
+            bcc         @adv
+            jsr         lit_joined                          ; A literal and a word joined (the optimizer's)?
+            bcc         @adv
+            jsr         test_at                             ; A test, then its jmp (IF's, the optimizer's too)?
+            bcs         :+
+            jmp         @if
+:
             jsr         inline_at                           ; An inline word's code?  Or a byte
             bcc         @adv
             lda         #'$'
@@ -1077,31 +1095,15 @@ see:                                                        ; ( "name" -- ): its
             ldy         #2
             lda         (w3),y
             sta         dlo,x
-            lda         w3                                  ; (HOLD's use w3)
-            pha
-            lda         w3 + 1
-            pha
-            jsr         dot
-            pla
-            sta         w3 + 1
-            pla
-            sta         w3
+            jsr         lit_out
             lda         #9
             jmp         @adv
 @code_j:
             jmp         @code
 
-@if:
-            ldy         #6                                  ; inx, lda dlo-1,x, ora dhi-1,x, bne +3, then jmp
-:
-            lda         (w3),y
-            cmp         see_if,y
-            bne         @code_j
-            dey
-            bpl         :-
-            lda         w3                                  ; (Its jmp: as if it were here)
+@if:                                                        ; (.A the test's length; its jmp: as if it were here)
             clc
-            adc         #7
+            adc         w3
             sta         w3
             bcc         :+
             inc         w3 + 1
@@ -1159,6 +1161,294 @@ see:                                                        ; ( "name" -- ): its
             sta         w
             ply
             jmp         hdr_out
+
+; Is the code at w3 a literal joined with a word (the core's lit_tab: the optimizer's)?  C = 0: the literal (or its
+; word's name) out, then the word's (none for a VALUE's fetch: its name says it), .A the code's length; or C = 1
+lit_joined:
+            LDR         w, lit_tab
+@entry:
+            ldy         #1
+            lda         (w),y
+            pha
+            lda         (w)
+            pha
+            ora         (w),y
+            beq         @none
+            clc
+            lda         w
+            adc         #2
+            sta         w
+            bcc         :+
+            inc         w + 1
+:
+            stz         tmp2
+            jsr         tpl_at
+            bcc         @found
+            pla
+            pla
+            lda         (w)
+            and         #$1F
+            sec
+            adc         w
+            sta         w
+            bcc         @entry
+            inc         w + 1
+            bra         @entry
+@none:
+            pla
+            pla
+            sec
+            rts
+@found:
+            pha                                             ; (Its length)
+            lda         tmp
+            ldy         tmp + 1
+            PUSHAY
+            jsr         lit_out
+            ply                                             ; (C = 1: a VALUE's)
+            pla
+            sta         p1
+            pla
+            sta         p1 + 1
+            phy
+            bcc         :+
+            lda         p1
+            cmp         #<fetch
+            bne         :+
+            lda         p1 + 1
+            cmp         #>fetch
+            beq         :++
+:
+            jsr         xt_out
+:
+            pla
+            clc
+            rts
+
+; C = 0: LOOP's code (fcomp.inc's loop_tpl, its jmp and UNLOOP) or I's at w3, shown, .A its length; or C = 1
+loop_at:
+            ldy         #0
+            LDR         w, s_loop
+            lda         (w3)
+            cmp         #OP_INC_ABS
+            beq         @op
+            cmp         #OP_DEX
+            bne         @no
+            iny
+            LDR         w, s_i
+@op:
+            iny                                 ; (Its operand: loop_i?)
+            lda         (w3),y
+            cmp         #<loop_i
+            bne         @no
+            iny
+            lda         (w3),y
+            cmp         #>loop_i
+            bne         @no
+            phy
+            jsr         type_z
+            jsr         space
+            pla
+            cmp         #3
+            lda         #LOOP_LEN + 6
+            bcc         :+
+            lda         #i_end - i
+:
+            clc
+            rts
+@no:
+            sec
+            rts
+
+; Is the code at w3 a test, then a jmp (IF's, WHILE's, UNTIL's: the core's cmp_tpl, the optimizer's tests joined
+; with them too)?  C = 0: the words before the branch out (a literal's, the test's, then 0= for a branch the other
+; way), .A the test's length; or C = 1
+test_at:
+            LDR         w, cmp_tpl
+            stz         tmp3                                ; (The test's number)
+@entry:
+            lda         #$40
+            sta         tmp2
+            jsr         tpl_at
+            bcs         @next
+            tay
+            lda         (w3),y
+            cmp         #JMP_OP
+            beq         @found
+@next:
+            lda         (w)
+            sec
+            adc         w
+            sta         w
+            bcc         :+
+            inc         w + 1
+:
+            inc         tmp3
+            lda         tmp3
+            cmp         #CT_N
+            bne         @entry
+            sec
+            rts
+@found:
+            phy                                             ; (Its length ...
+            lda         tmp2                                ;   bit 7: the other way ...
+            pha
+            lda         tmp3                                ;   and the test)
+            pha
+            cmp         #CT_LEQ
+            bcc         :+
+            lda         tmp
+            ldy         tmp + 1
+            PUSHAY
+            jsr         lit_out
+:
+            pla                                             ; Its words: s_tests' string for it
+            tay
+            LDR         w, s_tests
+@str:
+            dey
+            bmi         @say
+@skip:
+            lda         (w)
+            inc         w
+            bne         :+
+            inc         w + 1
+:
+            cmp         #0
+            bne         @skip
+            bra         @str
+@say:
+            lda         (w)
+            beq         :+
+            jsr         type_z
+            jsr         space
+:
+            pla
+            bpl         :+
+            LDR         w, s_zeq
+            jsr         type_z
+:
+            pla
+            clc
+            rts
+
+s_tests:    .byte       0, "0<", 0, "=", 0, "<", 0, ">", 0, "u<", 0, "u>", 0, "=", 0, "<", 0, ">", 0, "u<", 0, "u>", 0
+            .byte       "and", 0, "and", 0
+s_zeq:      .byte       "0= ", 0
+
+; Does the code at w3 match the template at w (the core's: its length, then its bytes; $FC and $FD the literal's low
+; and high bytes, taken into tmp and tmp + 1; $FE, $FF its + 1's)?  C = 0 yes, .A its length; or C = 1.  tmp2 bit 6:
+; its last branch may go either way (bit 5 of the next-to-last byte), and if it's the other, tmp2 bit 7 set.  Keeps w3
+tpl_at:
+            sec
+            lda         w3
+            sbc         #1
+            sta         p1
+            lda         w3 + 1
+            sbc         #0
+            sta         p1 + 1
+            stz         tmp + 1
+            lda         (w)
+            and         #$1F
+            sta         cnt
+            tay
+@byte:
+            lda         (w),y
+            cmp         #$FC
+            bcc         @fixed
+            bne         :+
+            lda         (p1),y
+            sta         tmp
+            bra         @next
+:
+            cmp         #$FD
+            bne         @next
+            lda         (p1),y
+            sta         tmp + 1
+            bra         @next
+@fixed:
+            eor         (p1),y
+            beq         @next
+            cmp         #$20
+            bne         @no
+            bit         tmp2
+            bvc         @no
+            iny
+            cpy         cnt
+            php
+            dey
+            plp
+            bne         @no
+            lda         #$80
+            tsb         tmp2
+@next:
+            dey
+            bne         @byte
+            lda         cnt
+            clc
+            rts
+@no:
+            sec
+            rts
+
+; The literal on top out (dropped): the name of the word made by CREATE whose body it's the address of (the
+; optimizer compiles a VARIABLE so), or of the VALUE's (C = 1); or the number.  Keeps w3
+lit_out:
+            sec
+            lda         dlo,x
+            sbc         #3
+            sta         p1
+            lda         dhi,x
+            sbc         #0
+            sta         p1 + 1
+            cmp         #>DICT_END                          ; (The dictionary's: nothing read in the I/O page)
+            bcs         @number
+            lda         (p1)
+            cmp         #JSR_OP
+            bne         @number
+            ldy         #2
+            lda         (p1),y
+            sta         tmp + 1
+            dey
+            lda         (p1),y
+            sta         tmp
+            cmp         #<dovar
+            bne         @value
+            lda         tmp + 1
+            cmp         #>dovar
+            bne         @number
+            jsr         @name
+            clc
+            rts
+@value:
+            cmp         #<dovalue
+            bne         @number
+            lda         tmp + 1
+            cmp         #>dovalue
+            bne         @number
+            jsr         @name
+            sec
+            rts
+@name:                                                      ; (Not found: the number, and back to lit_out's caller)
+            jsr         xt_name
+            bcs         :+
+            inx
+            jmp         hdr_out
+:
+            pla
+            pla
+@number:
+            lda         w3                                  ; (HOLD's use w3)
+            pha
+            lda         w3 + 1
+            pha
+            jsr         dot
+            pla
+            sta         w3 + 1
+            pla
+            sta         w3
+            clc
+            rts
 
 ; The xt p1 out: its word's name, or $ and the address
 xt_out:
@@ -1344,13 +1634,12 @@ inline_at:
             clc
             rts
 
-see_xt:     .word       xsquote, xdotq, xcquote, xabortq, do_does, xdo, xqdo, xloop, xploop, dovar, dovalue
+see_xt:     .word       xsquote, xdotq, xcquote, xabortq, do_does, xdo, xqdo, xploop, dovar, dovalue
             .word       domarker, xsquote_p, xcquote_p, xabortq_p, do_does_far, 0
-see_text:   .word       s_squote, s_dotq, s_cquote, s_abortq, s_does, s_do, s_qdo, s_loop, s_ploop, s_create
+see_text:   .word       s_squote, s_dotq, s_cquote, s_abortq, s_does, s_do, s_qdo, s_ploop, s_create
             .word       s_value, s_marker, s_squote, s_cquote, s_abortq, s_does
-see_after:  .byte       $80, $80, $80, $80, 3, 0, 5, 9, 9, $7F, $7F, $7F, $81, $81, $81, 2
+see_after:  .byte       $80, $80, $80, $80, 3, 0, 5, 8, $7F, $7F, $7F, $81, $81, $81, 2
 see_lit:    .byte       OP_DEX, OP_LDA_IMM, 0, OP_STA_ZPX, dlo, OP_LDA_IMM, 0, OP_STA_ZPX, dhi
-see_if:     .byte       OP_INX, OP_LDA_ZPX, dlo - 1, OP_ORA_ZPX, dhi - 1, OP_BNE, 3
 s_squote:   .byte       "s", $22, 0
 s_dotq:     .byte       ".", $22, 0
 s_cquote:   .byte       "c", $22, 0
@@ -1359,6 +1648,7 @@ s_does:     .byte       "does>", 0
 s_do:       .byte       "do", 0
 s_qdo:      .byte       "?do", 0
 s_loop:     .byte       "loop", 0
+s_i:        .byte       "i", 0
 s_ploop:    .byte       "+loop", 0
 s_create:   .byte       "create", 0
 s_value:    .byte       "value", 0

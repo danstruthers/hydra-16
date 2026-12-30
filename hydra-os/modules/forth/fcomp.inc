@@ -2,9 +2,9 @@
 ; fcomp.inc - forth's compiler: headers, definitions, control flow and the defining words (included by forth.s).
 ;   A definition is 65C02 code: `jsr xt` for each word (or an F_INLINE word's code itself), a literal as
 ; `dex; lda #lo; sta dlo,x; lda #hi; sta dhi,x`, IF and UNTIL as `inx; lda dlo-1,x; ora dhi-1,x; bne +3; jmp target`,
-; ELSE, AGAIN and REPEAT as `jmp`, ; as `rts`.  DO's parameters are on the return stack: the limit, then the index
-; less it, with its sign bit flipped (so +LOOP's crossing of the limit is an overflow); LOOP is `jsr xloop; bvs +3;
-; jmp body` and the four `pla`s of UNLOOP after it, where LEAVE goes.  The control-flow stack is the data stack.
+; ELSE, AGAIN and REPEAT as `jmp`, ; as `rts`.  The innermost DO's index and limit are loop_i and loop_lim, an outer
+; loop's kept on the return stack; LOOP is loop_tpl's code (the index on one, and a branch past the jmp at the limit),
+; then `jmp body` and `jsr unloop` after it, where LEAVE goes.  The control-flow stack is the data stack.
 ;   Code banks: a colon definition's code (:NONAME's too) is in one of the task's RAM banks (BANKS_ALLOC'd, 8K each,
 ; CB_MAX of them at most), and the dictionary has its header and a stub, its xt: `jsr far_enter`, the bank, the
 ; code's address.  far_enter selects the bank at $8000, and the bank before is selected again as the code returns; a
@@ -67,47 +67,104 @@ comp_jmp:
             pla
             jmp         comma_ay
 
-; A literal: .A/.Y pushed
+; A literal: .A/.Y pushed (lit_tpl), the peephole's (PK_LIT) for the word after it
 comp_lit:
-            pha
-            phy
-            lda         #OP_DEX
-            jsr         ccomma_a
-            lda         #OP_LDA_IMM
-            jsr         ccomma_a
-            ply
-            pla
-            phy
-            jsr         ccomma_a
-            lda         #OP_STA_ZPX
-            jsr         ccomma_a
-            lda         #dlo
-            jsr         ccomma_a
-            lda         #OP_LDA_IMM
-            jsr         ccomma_a
-            pla
-            jsr         ccomma_a
-            lda         #OP_STA_ZPX
-            jsr         ccomma_a
-            lda         #dhi
-            jmp         ccomma_a
+            sta         pp_val
+            sty         pp_val + 1
+            jsr         pp_mark
+            LDR         w3, lit_tpl
+            stz         tmp2
+            jsr         tpl_emit
+            lda         #PK_LIT
+; The peephole (opt_word's): what was compiled from pp_start to HERE is .A (pp_kind), to be joined with what comes
+; next, while HERE is still just past it (pp_at; not optimizing: nothing)
+pp_set:
+            sta         pp_kind
+            lda         opt_off
+            bne         pp_none
+            lda         here
+            sta         pp_at
+            lda         here + 1
+            sta         pp_at + 1
+            rts
 
-; The top's test, then jmp: the jmp's address pushed (an orig, or for a dest: resolve it)
+; HERE back to where the peephole's thing begins, and it forgotten
+pp_rewind:
+            lda         pp_start
+            sta         here
+            lda         pp_start + 1
+            sta         here + 1
+; Nothing to join (HERE taken as a place to branch to: BEGIN, THEN, a LOOP's LEAVEs, HERE; a definition begun)
+pp_none:
+            stz         pp_at + 1
+            rts
+
+; pp_start = HERE.  Keeps .A, .Y
+pp_mark:
+            pha
+            lda         here
+            sta         pp_start
+            lda         here + 1
+            sta         pp_start + 1
+            pla
+            rts
+
+; Z = 1: the peephole has something (pp_kind), HERE just past it
+pp_here:
+            lda         pp_at
+            cmp         here
+            bne         :+
+            lda         pp_at + 1
+            cmp         here + 1
+:
+            rts
+
+; The template at w3 compiled: its length (bits 0-4), then its bytes; $FC-$FF among them are the literal's (pp_val:
+; its low byte and high, then its + 1's).  tmp2 bit 6: its branch, at its end, the other way (bit 5 of its opcode,
+; the next-to-last byte).  Keeps .X
+tpl_emit:
+            lda         (w3)
+            and         #$1F
+            sta         tmp3
+            dec
+            sta         tmp3 + 1
+            ldy         #0
+@byte:
+            iny
+            lda         (w3),y
+            cmp         #$FC
+            bcc         :+
+            phy
+            tay
+            lda         pp_val - $FC,y
+            ply
+:
+            bit         tmp2
+            bvc         :+
+            cpy         tmp3 + 1
+            bne         :+
+            eor         #$20
+:
+            jsr         ccomma_a
+            cpy         tmp3
+            bne         @byte
+            rts
+
+; A literal's code (its bytes $FC, $FD: comp_lit's), then rts: a constant's (opt_word's lit_code: the template's
+; bytes)
+lit_tpl:    .byte       LIT_LEN, OP_DEX, OP_LDA_IMM, $FC, OP_STA_ZPX, dlo, OP_LDA_IMM, $FD, OP_STA_ZPX, dhi
+LIT_LEN     = * - lit_tpl - 1
+            .byte       RTS_OP
+lit_code    = lit_tpl + 1
+
+; The top's test, then jmp: the jmp's address pushed (an orig, or for a dest: resolve it).  A test just compiled (a
+; comparison, 0=, a literal's AND: the peephole's) joined with it: the two as one test and branch (cmp_tpl's)
 comp_test:
-            lda         #OP_INX
-            jsr         ccomma_a
-            lda         #OP_LDA_ZPX
-            jsr         ccomma_a
-            lda         #dlo - 1
-            jsr         ccomma_a
-            lda         #OP_ORA_ZPX
-            jsr         ccomma_a
-            lda         #dhi - 1
-            jsr         ccomma_a
-            lda         #OP_BNE
-            jsr         ccomma_a
-            lda         #3
-            jsr         ccomma_a
+            jsr         pp_test
+            bcc         :+
+            lda         #CT_NZ                              ; (inx; lda dlo-1,x; ora dhi-1,x; bne +3)
+:
+            jsr         cmp_emit
 ; jmp, its address to come: pushes the address's place (an orig)
 comp_fwd:
             lda         #JMP_OP
@@ -117,8 +174,9 @@ comp_fwd:
             tay
             jmp         comma_ay
 
-; Resolve an orig (on top): its jmp to HERE
+; Resolve an orig (on top): its jmp to HERE (a place branched to: nothing to join, pp_none)
 resolve:
+            stz         pp_at + 1
             lda         dlo,x
             sta         w
             lda         dhi,x
@@ -221,14 +279,27 @@ comp_hdr:
             sta         w + 1
             jsr         hdr_xt
 @hdr:
+            lda         opt_off                             ; (A better way, if there is one: opt_word's)
+            bne         :+
+            jsr         opt_word
+            bcs         :+
+            rts
+:
             bit         cnt                                 ; (hdr_xt: cnt its flags)
             bvs         @call                               ; (F_HIDDEN: as called)
             lda         cnt
             and         #F_INLINE
             beq         @call
             lda         tmp                                 ; (0: called, a compile-only word's)
-            beq         @call
-            ldy         #0                                  ; Its code, but its rts
+            bne         copy_w2
+@call:
+            lda         w2
+            ldy         w2 + 1
+            jmp         comp_jsr
+
+; tmp bytes of code at w2 compiled (an inline word's, but its rts)
+copy_w2:
+            ldy         #0
 :
             cpy         tmp
             beq         @done
@@ -238,10 +309,322 @@ comp_hdr:
             bra         :-
 @done:
             rts
-@call:
+
+; ---- The optimizer: a word compiled a better way than its call (or its code copied), as opt_word finds one
+
+; The word whose xt is w2 compiled a better way, if there is one: C = 0; or C = 1, nothing done.  A word made by
+; CREATE (a VARIABLE's too) is the literal of its body's address; a constant (a word whose code is a literal, then
+; rts) its literal; a VALUE its cell fetched
+opt_word:
+            lda         (w2)
+            cmp         #JSR_OP
+            bne         @const
+            ldy         #1                                  ; (The jsr's address: tmp2)
+            lda         (w2),y
+            sta         tmp2
+            iny
+            lda         (w2),y
+            sta         tmp2 + 1
+            clc                                             ; (The body's address: .A/.Y)
+            lda         w2
+            adc         #3
+            pha
+            lda         w2 + 1
+            adc         #0
+            tay
+            lda         tmp2
+            cmp         #<dovar
+            bne         @value
+            lda         tmp2 + 1
+            cmp         #>dovar
+            bne         @value
+            pla
+            bra         @lit
+@value:
+            lda         tmp2
+            cmp         #<dovalue
+            bne         @no_pla
+            lda         tmp2 + 1
+            cmp         #>dovalue
+            bne         @no_pla
+            pla
+            jsr         comp_lit                            ; (Its body's address, joined with @)
+            lda         #<fetch
+            sta         w2
+            lda         #>fetch
+            sta         w2 + 1
+            jmp         @join
+@const:
+            ldy         #LIT_LEN                            ; A literal, then rts?
+:
+            cpy         #2
+            beq         :+
+            cpy         #6
+            beq         :+
+            lda         (w2),y
+            cmp         lit_code,y
+            bne         @no
+:
+            dey
+            bpl         :--
+            ldy         #6
+            lda         (w2),y
+            tay
+            phy
+            ldy         #2
+            lda         (w2),y
+            ply
+@lit:
+            jsr         comp_lit
+            clc
+            rts
+@no_pla:
+            pla
+@no:                                                        ; A test (cmp_xts': the Core Extension library's known
+            stz         tmp2 + 1                            ;   by the jmp at its xt, tmp2)?  Called, and the
+            lda         (w2)                                ;   peephole's for an IF after it
+            cmp         #JMP_OP
+            bne         :+
+            ldy         #1
+            lda         (w2),y
+            sta         tmp2
+            iny
+            lda         (w2),y
+            sta         tmp2 + 1
+:
+            ldy         #0
+@test:
+            lda         cmp_xts,y
+            cmp         w2
+            bne         :+
+            lda         cmp_xts + 1,y
+            cmp         w2 + 1
+            beq         @is
+:
+            cpy         #CMP_EXT
+            bcc         :+
+            lda         cmp_xts,y
+            cmp         tmp2
+            bne         :+
+            lda         cmp_xts + 1,y
+            cmp         tmp2 + 1
+            beq         @is
+:
+            iny
+            iny
+            cpy         #CMP_N * 2
+            bne         @test
+            bra         @join
+@is:
+            tya
+            lsr
+            tay
+            lda         cmp_kinds,y
+            sta         tmp2
+            jsr         pp_here
+            bne         @mark
+            lda         tmp2
+            ldy         pp_kind
+            bmi         @after_lit
+            and         #CT_MASK                            ; A test before it (0= or 0<> after it): the same test,
+            bne         @mark                               ;   the other way for 0=
+            tya
+            eor         tmp2
+            bra         @kind
+@after_lit:
+            and         #CT_MASK                            ; A literal before a comparison of two: the two as one,
+            cmp         #CT_EQ                              ;   the comparison with the literal
+            bcc         @mark
+            lda         tmp2
+            adc         #CT_LEQ - CT_EQ - 1                 ; (C = 1)
+            bra         @kind
+@mark:
+            jsr         pp_mark
+            lda         tmp2
+@kind:
+            pha
             lda         w2
             ldy         w2 + 1
-            jmp         comp_jsr
+            jsr         comp_jsr
+            pla
+            jsr         pp_set
+            clc
+            rts
+@join:                                                      ; A literal just compiled, and a word of lit_tab's: the
+            jsr         pp_here                             ;   two as one, its template's code
+            bne         @none
+            lda         pp_kind
+            cmp         #PK_LIT
+            bne         @none
+            clc                                             ; (The literal + 1, for a cell's high byte)
+            lda         pp_val
+            adc         #1
+            sta         pp_val + 2
+            lda         pp_val + 1
+            adc         #0
+            sta         pp_val + 3
+            LDR         w3, lit_tab
+@entry:
+            ldy         #1
+            lda         (w3)
+            ora         (w3),y
+            beq         @none
+            lda         (w3)
+            cmp         w2
+            bne         @next
+            lda         (w3),y
+            cmp         w2 + 1
+            bne         @next
+            iny
+            lda         (w3),y                              ; (LT_HI0: only a literal whose high byte is 0)
+            bpl         @take
+            lda         pp_val + 1
+            beq         @take
+@next:
+            ldy         #2
+            lda         (w3),y
+            and         #$1F
+            sec
+            adc         #2
+            adc         w3
+            sta         w3
+            bcc         @entry
+            inc         w3 + 1
+            bra         @entry
+@take:
+            inc         w3
+            bne         :+
+            inc         w3 + 1
+:
+            inc         w3
+            bne         :+
+            inc         w3 + 1
+:
+            jsr         pp_rewind
+            stz         tmp2
+            jsr         tpl_emit
+            lda         w2                                  ; (A literal's AND: a test, for an IF after it)
+            cmp         #<and_
+            bne         @done
+            lda         w2 + 1
+            cmp         #>and_
+            bne         @done
+            lda         #CT_LAND
+            ldy         pp_val + 1
+            bne         :+
+            lda         #CT_LAND0
+:
+            jsr         pp_set
+@done:
+            clc
+            rts
+@none:
+            sec
+            rts
+
+; C = 0: what was just compiled is a test (pp_kind, cmp_tpl's), and HERE is back at its start, .A the test; or C = 1
+pp_test:
+            jsr         pp_here
+            bne         @no
+            lda         pp_kind
+            bmi         @no
+            pha
+            jsr         pp_rewind
+            pla
+            clc
+            rts
+@no:
+            sec
+            rts
+
+; The test .A (cmp_tpl's: CT_*, and CT_INV) compiled, a branch past the jmp after it if it's true
+cmp_emit:
+            sta         tmp2
+            and         #CT_MASK
+            sta         tmp3
+            LDR         w3, cmp_tpl
+:
+            lda         tmp3
+            beq         :+
+            dec         tmp3
+            lda         (w3)
+            sec
+            adc         w3
+            sta         w3
+            bcc         :-
+            inc         w3 + 1
+            bra         :-
+:
+            jmp         tpl_emit
+
+; The tests (opt_word's): the words compiled as calls (cmp_xts: the core's, then from CMP_EXT the Core Extension
+; library's, known by the jmp at their xt), each one's test (cmp_kinds); and the tests, each one's code, a branch on
+; its end past the jmp after it when it's true (cmp_tpl, tpl_emit's: CT_INV that branch the other way, 0= after it)
+cmp_xts:    .word       zequal, zless, equal, less, greater, uless
+CMP_EXT     = * - cmp_xts
+            .word       znotequal, notequal, ugreater
+CMP_N       = (* - cmp_xts) / 2
+cmp_kinds:  .byte       CT_NZ | CT_INV, CT_ZLT, CT_EQ, CT_LT, CT_GT, CT_ULT, CT_NZ, CT_EQ | CT_INV, CT_UGT
+cmp_tpl:    .byte       7, OP_INX, OP_LDA_ZPX, dlo - 1, OP_ORA_ZPX, dhi - 1, OP_BNE, 3
+            .byte       5, OP_INX, OP_LDA_ZPX, dhi - 1, OP_BMI, 3
+            .byte       14, OP_INX, OP_INX, OP_LDA_ZPX, dlo - 2, OP_CMP_ZPX, dlo - 1, OP_BNE, 4
+            .byte       OP_LDA_ZPX, dhi - 2, OP_CMP_ZPX, dhi - 1, OP_BEQ, 3
+            .byte       16, OP_INX, OP_INX, OP_LDA_ZPX, dlo - 1, OP_CMP_ZPX, dlo - 2, OP_LDA_ZPX, dhi - 1
+            .byte       OP_SBC_ZPX, dhi - 2, OP_BVC, 2, OP_EOR_IMM, $80, OP_BMI, 3
+            .byte       16, OP_INX, OP_INX, OP_LDA_ZPX, dlo - 2, OP_CMP_ZPX, dlo - 1, OP_LDA_ZPX, dhi - 2
+            .byte       OP_SBC_ZPX, dhi - 1, OP_BVC, 2, OP_EOR_IMM, $80, OP_BMI, 3
+            .byte       12, OP_INX, OP_INX, OP_LDA_ZPX, dlo - 1, OP_CMP_ZPX, dlo - 2, OP_LDA_ZPX, dhi - 1
+            .byte       OP_SBC_ZPX, dhi - 2, OP_BCC, 3
+            .byte       12, OP_INX, OP_INX, OP_LDA_ZPX, dlo - 2, OP_CMP_ZPX, dlo - 1, OP_LDA_ZPX, dhi - 2
+            .byte       OP_SBC_ZPX, dhi - 1, OP_BCC, 3
+            .byte       13, OP_INX, OP_LDA_ZPX, dlo - 1, OP_CMP_IMM, $FC, OP_BNE, 4
+            .byte       OP_LDA_ZPX, dhi - 1, OP_CMP_IMM, $FD, OP_BEQ, 3
+            .byte       15, OP_INX, OP_LDA_ZPX, dlo - 1, OP_CMP_IMM, $FC, OP_LDA_ZPX, dhi - 1, OP_SBC_IMM, $FD
+            .byte       OP_BVC, 2, OP_EOR_IMM, $80, OP_BMI, 3
+            .byte       15, OP_INX, OP_LDA_IMM, $FC, OP_CMP_ZPX, dlo - 1, OP_LDA_IMM, $FD, OP_SBC_ZPX, dhi - 1
+            .byte       OP_BVC, 2, OP_EOR_IMM, $80, OP_BMI, 3
+            .byte       11, OP_INX, OP_LDA_ZPX, dlo - 1, OP_CMP_IMM, $FC, OP_LDA_ZPX, dhi - 1, OP_SBC_IMM, $FD
+            .byte       OP_BCC, 3
+            .byte       11, OP_INX, OP_LDA_IMM, $FC, OP_CMP_ZPX, dlo - 1, OP_LDA_IMM, $FD, OP_SBC_ZPX, dhi - 1
+            .byte       OP_BCC, 3
+            .byte       13, OP_INX, OP_LDA_ZPX, dlo - 1, OP_AND_IMM, $FC, OP_BNE, 4
+            .byte       OP_LDA_ZPX, dhi - 1, OP_AND_IMM, $FD, OP_BNE, 3
+            .byte       7, OP_INX, OP_LDA_ZPX, dlo - 1, OP_AND_IMM, $FC, OP_BNE, 3
+
+; The words joined with a literal before them (opt_word's), each one's code with the literal in it: its xt, the
+; length of its code (LT_HI0: only a literal whose high byte is 0), then the code (tpl_emit's: $FC-$FF the literal's
+; low byte and high, then its + 1's).  A literal is an address for @ c@ ! c! +!, a number for + - and or xor
+LT_HI0      = $80
+lit_tab:    .word       fetch                               ; dex; lda a; sta dlo,x; lda a+1; sta dhi,x
+            .byte       11, OP_DEX, OP_LDA_ABS, $FC, $FD, OP_STA_ZPX, dlo, OP_LDA_ABS, $FE, $FF, OP_STA_ZPX, dhi
+            .word       cfetch                              ; dex; lda a; sta dlo,x; stz dhi,x
+            .byte       8, OP_DEX, OP_LDA_ABS, $FC, $FD, OP_STA_ZPX, dlo, OP_STZ_ZPX, dhi
+            .word       store                               ; lda dlo,x; sta a; lda dhi,x; sta a+1; inx
+            .byte       11, OP_LDA_ZPX, dlo, OP_STA_ABS, $FC, $FD, OP_LDA_ZPX, dhi, OP_STA_ABS, $FE, $FF, OP_INX
+            .word       cstore                              ; lda dlo,x; sta a; inx
+            .byte       6, OP_LDA_ZPX, dlo, OP_STA_ABS, $FC, $FD, OP_INX
+            .word       plusstore                           ; clc; lda dlo,x; adc a; sta a; lda dhi,x; adc a+1; sta a+1; inx
+            .byte       18, OP_CLC, OP_LDA_ZPX, dlo, OP_ADC_ABS, $FC, $FD, OP_STA_ABS, $FC, $FD
+            .byte       OP_LDA_ZPX, dhi, OP_ADC_ABS, $FE, $FF, OP_STA_ABS, $FE, $FF, OP_INX
+            .word       plus                                ; clc; lda dlo,x; adc #n; sta dlo,x; bcc +2; inc dhi,x
+            .byte       11 | LT_HI0, OP_CLC, OP_LDA_ZPX, dlo, OP_ADC_IMM, $FC, OP_STA_ZPX, dlo, OP_BCC, 2, OP_INC_ZPX, dhi
+            .word       plus                                ; clc; lda dlo,x; adc #lo; sta dlo,x; lda dhi,x; adc #hi; sta dhi,x
+            .byte       13, OP_CLC, OP_LDA_ZPX, dlo, OP_ADC_IMM, $FC, OP_STA_ZPX, dlo
+            .byte       OP_LDA_ZPX, dhi, OP_ADC_IMM, $FD, OP_STA_ZPX, dhi
+            .word       minus                               ; sec; lda dlo,x; sbc #n; sta dlo,x; bcs +2; dec dhi,x
+            .byte       11 | LT_HI0, OP_SEC, OP_LDA_ZPX, dlo, OP_SBC_IMM, $FC, OP_STA_ZPX, dlo, OP_BCS, 2, OP_DEC_ZPX, dhi
+            .word       minus
+            .byte       13, OP_SEC, OP_LDA_ZPX, dlo, OP_SBC_IMM, $FC, OP_STA_ZPX, dlo
+            .byte       OP_LDA_ZPX, dhi, OP_SBC_IMM, $FD, OP_STA_ZPX, dhi
+            .word       and_                                ; lda dlo,x; and #n; sta dlo,x; stz dhi,x
+            .byte       8 | LT_HI0, OP_LDA_ZPX, dlo, OP_AND_IMM, $FC, OP_STA_ZPX, dlo, OP_STZ_ZPX, dhi
+            .word       and_
+            .byte       12, OP_LDA_ZPX, dlo, OP_AND_IMM, $FC, OP_STA_ZPX, dlo, OP_LDA_ZPX, dhi, OP_AND_IMM, $FD, OP_STA_ZPX, dhi
+            .word       or_
+            .byte       12, OP_LDA_ZPX, dlo, OP_ORA_IMM, $FC, OP_STA_ZPX, dlo, OP_LDA_ZPX, dhi, OP_ORA_IMM, $FD, OP_STA_ZPX, dhi
+            .word       xor_
+            .byte       12, OP_LDA_ZPX, dlo, OP_EOR_IMM, $FC, OP_STA_ZPX, dlo, OP_LDA_ZPX, dhi, OP_EOR_IMM, $FD, OP_STA_ZPX, dhi
+            .word       0
 
 ; The header at w: w2 its xt, cnt its flags and length, tmp its code's length (F_INLINE), .Y the xt's offset in
 ; the header (F_INLINE: its byte before it), w kept
@@ -362,6 +745,7 @@ reveal:
 ; bank, the code's address), then HERE the bank's (CM_CODE) till code_end.  A bank more when this one has less than
 ; CB_ROOM left; none to be had (or CB_MAX taken, or code-banks off): the code at HERE, as ever.  Keeps .X
 code_begin:
+            stz         pp_at + 1                           ; (Nothing to join yet)
             lda         cb_off
             bne         @done
             lda         chere + 1                           ; (0: no bank yet)
@@ -613,14 +997,24 @@ begin:
 
             HEADERC     "until", F_IMMEDIATE
 until:                                                      ; ( dest -- )
+            jsr         pp_test                             ; (A test just compiled: the poll before it, then the
+            bcs         :+                                  ;   two as one: comp_test's)
+            pha
+            jsr         comp_poll
+            pla
+            jsr         cmp_emit
+            jsr         comp_fwd
+            bra         @to
+:
             jsr         comp_poll
             jsr         comp_test
+@to:
             jmp         resolve_to                          ; (Its jmp: to dest)
 
 ; AGAIN's (the Core Extension library's header), REPEAT's
 again:
             jsr         comp_poll
-again_jmp:                                                  ; ( dest -- ): jmp dest (LOOP's: xloop polls)
+again_jmp:                                                  ; ( dest -- ): jmp dest (+LOOP's: xploop polls)
             lda         dlo,x
             ldy         dhi,x
             inx
@@ -696,20 +1090,23 @@ leave_jmp:                                                  ; jmp, to the loop's
 
             HEADERC     "loop", F_IMMEDIATE
 loop:
-            lda         #<xloop
-            ldy         #>xloop
+            jsr         comp_poll                           ; (loop_tpl's code, then jmp dest)
+            LDR         w2, loop_tpl
+            lda         #LOOP_LEN
+            sta         tmp
+            jsr         copy_w2
             bra         loop_end
 
             HEADERC     "+loop", F_IMMEDIATE
 plusloop:
-            lda         #<xploop
+            lda         #<xploop                            ; (jsr xploop; bvs +3; jmp dest)
             ldy         #>xploop
-loop_end:                                                   ; ( leaves dest -- ): jsr .A/.Y; bvs +3; jmp dest;
-            jsr         comp_jsr                            ;   the LEAVEs here; UNLOOP
+            jsr         comp_jsr
             lda         #OP_BVS
             jsr         ccomma_a
             lda         #3
             jsr         ccomma_a
+loop_end:                                                   ; ( leaves dest -- ): jmp dest; the LEAVEs here; UNLOOP
             jsr         again_jmp
 :
             lda         leaves                              ; Each LEAVE's jmp: here
@@ -727,18 +1124,22 @@ loop_end:                                                   ; ( leaves dest -- )
             jsr         code_put
             bra         :-
 :
-            ldy         #4                                  ; UNLOOP
-:
-            lda         #OP_PLA
-            jsr         ccomma_a
-            dey
-            bne         :-
+            lda         #<unloop                            ; UNLOOP
+            ldy         #>unloop
+            jsr         comp_jsr
             lda         dlo,x                               ; The outer loop's LEAVEs again
             sta         leaves
             lda         dhi,x
             sta         leaves + 1
             inx
             rts
+
+; LOOP's code (after its poll), then jmp dest: the index (loop_i) on one, and past the jmp when it's the limit
+loop_tpl:   .byte       OP_INC_ABS, <loop_i, >loop_i, OP_BNE, 3, OP_INC_ABS, <(loop_i + 1), >(loop_i + 1)
+            .byte       OP_LDA_ABS, <loop_i, >loop_i, OP_CMP_ABS, <loop_lim, >loop_lim, OP_BNE, 8
+            .byte       OP_LDA_ABS, <(loop_i + 1), >(loop_i + 1), OP_CMP_ABS, <(loop_lim + 1), >(loop_lim + 1)
+            .byte       OP_BEQ, 3
+.assert     * - loop_tpl = LOOP_LEN, error, "LOOP_LEN"
 
 ; ?DO's: as DO's; then Z = 1 if they're equal (the loop skipped: its LEAVE)
 xqdo:
@@ -751,26 +1152,29 @@ xqdo:
             cmp         dhi + 1,x
             bne         xdo
             stz         cnt
-; DO's: ( limit index -- ) R: ( -- limit index-limit^$8000 )
+; DO's: ( limit index -- ) R: ( -- limit' index' ): the loop's index and limit (loop_i, loop_lim: the innermost
+; loop's), the outer loop's kept under the return address till UNLOOP
 xdo:
             pla
             sta         tmp
             pla
             sta         tmp + 1
-            lda         dhi + 1,x
+            lda         loop_lim + 1
             pha
-            lda         dlo + 1,x
+            lda         loop_lim
             pha
-            sec
+            lda         loop_i + 1
+            pha
+            lda         loop_i
+            pha
             lda         dlo,x
-            sbc         dlo + 1,x
-            tay
+            sta         loop_i
             lda         dhi,x
-            sbc         dhi + 1,x
-            eor         #$80
-            pha
-            tya
-            pha
+            sta         loop_i + 1
+            lda         dlo + 1,x
+            sta         loop_lim
+            lda         dhi + 1,x
+            sta         loop_lim + 1
             inx
             inx
             lda         tmp + 1
@@ -780,81 +1184,74 @@ xdo:
             lda         cnt                                 ; (?DO's flag)
             rts
 
-; LOOP's: the index on one (V = 1: its limit crossed); Ctrl-C (or a note) first
-xloop:
-            bit         intr
-            bpl         :+
-            jsr         intr_check
-:
-            stx         xsave
-            tsx
-            clc
-            lda         $0103,x
-            adc         #1
-            sta         $0103,x
-            lda         $0104,x
-            adc         #0
-            sta         $0104,x
-            ldx         xsave
-            rts
-
-; +LOOP's: ( n -- ): the index on n (V = 1: crossed); Ctrl-C (or a note) first
+; +LOOP's: ( n -- ): the index on n (V = 1: the limit crossed, (index - limit) ^ $8000 + n's overflow); Ctrl-C (or a
+; note) first
 xploop:
             bit         intr
             bpl         :+
             jsr         intr_check
 :
-            lda         dlo,x
+            sec
+            lda         loop_i
+            sbc         loop_lim
             sta         tmp
-            lda         dhi,x
+            lda         loop_i + 1
+            sbc         loop_lim + 1
+            eor         #$80
             sta         tmp + 1
-            inx
-            stx         xsave
-            tsx
             clc
-            lda         $0103,x
-            adc         tmp
-            sta         $0103,x
-            lda         $0104,x
-            adc         tmp + 1
-            sta         $0104,x
-            ldx         xsave
+            lda         loop_i
+            adc         dlo,x
+            sta         loop_i
+            lda         loop_i + 1
+            adc         dhi,x
+            sta         loop_i + 1
+            clc
+            lda         tmp
+            adc         dlo,x
+            lda         tmp + 1
+            adc         dhi,x
+            inx
             rts
 
-            HEADERC     "i", 0
-i:                                                          ; ( -- index ): the parameters under the return address
-            stx         xsave
-            tsx
-            clc
-            lda         $0103,x
-            adc         $0105,x
-            sta         tmp
-            lda         $0104,x
-            eor         #$80
-            adc         $0106,x
-            ldx         xsave
+            HEADERI     "i", i, F_COMPILE
+i:                                                          ; ( -- index )
             dex
-            sta         dhi,x
-            lda         tmp
+            lda         loop_i
             sta         dlo,x
+            lda         loop_i + 1
+            sta         dhi,x
+i_end:
             rts
 
             HEADERC     "j", 0
-j:                                                          ; ( -- index ): the outer loop's
+j:                                                          ; ( -- index ): the outer loop's, under the return address
             stx         xsave
             tsx
-            clc
-            lda         $0107,x
-            adc         $0109,x
-            sta         tmp
-            lda         $0108,x
-            eor         #$80
-            adc         $010A,x
+            lda         $0103,x
+            ldy         $0104,x
             ldx         xsave
             dex
-            sta         dhi,x
-            lda         tmp
             sta         dlo,x
+            sty         dhi,x
+            rts
+
+            HEADERC     "unloop", 0
+unloop:                                                     ; The outer loop's index and limit again
+            stx         xsave
+            plx
+            ply
+            pla
+            sta         loop_i
+            pla
+            sta         loop_i + 1
+            pla
+            sta         loop_lim
+            pla
+            sta         loop_lim + 1
+            phy
+            phx
+            ldx         xsave
             rts
 
 ; ---- Defining words
