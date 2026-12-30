@@ -77,6 +77,7 @@ zp_end:
 db_used:    .res        DBS                                 ; <> 0: open
 db_fd:      .res        DBS
 db_ro:      .res        DBS                                 ; <> 0: it can't be written
+db_z:       .res        DBS                                 ; <> 0: its file's compressed (db_flush)
 db_pages:   .res        DBS * 2
 db_gen:     .res        DBS * 4
 db_name:    .res        DBS * 16
@@ -4601,6 +4602,10 @@ db_known:
             pla
             jsr         FSTAT
             bcs         @done
+            ldx         db
+            lda         st + SR_MODE + 1
+            and         #DM_COMPRESS
+            sta         db_z,X
             lda         db
             asl
             asl

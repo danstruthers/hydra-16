@@ -165,17 +165,17 @@ function iorsWrong(card, r, f, got = iors(card)) {
   if (i >= 0) { let n = -1, at = 0; for (; at < r.lines.length; at++) if (/^[xdmc]/.test(r.lines[at]) && ++n === i) break; let from = at; while (from && !/^[xdmc]/.test(r.lines[from - 1])) from--; f.push('change ' + i + ' of ' + got.length + ' gives ' + got[i] + ', not ' + r.want[i] + ': ' + JSON.stringify(r.lines.slice(from, at + 1))); }
   return f;
 }
-const CHANGE_LINES = banks => [
-  ['start hybase' + banks + '; mount \'#h\' /db; echo open w /sd/0/w.hdb >/db/ctl; forth </sd/0/change.fs', null],
+const CHANGE_LINES = (banks, file) => [
+  ['start hybase' + banks + '; mount \'#h\' /db; echo open w /sd/0/' + file + ' >/db/ctl; forth </sd/0/change.fs', null],
   ['echo changed $status', 'changed'],
 ];
-// (also: another suite's name, and random changes)
-const randomTest = (n, seed, changes, banks, cycles, also = {}) => ({
+// (also: another suite's name, and random changes; file: a compressed one, z/...)
+const randomTest = (n, seed, changes, banks, cycles, { file = 'w.hdb', ...also } = {}) => ({
   name: also.name || 'hybase-changes' + n, what: 'HyBase: ' + changes + ' random changes' + (also.what || '') + ', each saved, made on the Hydra and by the PC\'s tool: the same errors, records and versions, and the file sound' + banks.replace(/ (.*)/, ' (a cache of $1 bank)'),
   init: 't_rc', cycles: cycles,
-  get machine() { const r = this.r = (also.random || randomly)(seed, changes); this.card = cardOf(0, 'hybasew' + n, { 'w.hdb': r.start, changes: Buffer.from(r.lines.map(l => l + '\n').join(''), 'latin1'), 'change.fs': Buffer.from(CHANGE_FS) }); return { sd: [this.card], input: typed(CHANGE_LINES(banks)) }; },
-  get expect() { return expected(CHANGE_LINES(banks)).slice(1); },
-  check() { return sameAs(this.card, 'w.hdb', this.r.db, iorsWrong(this.card, this.r, [])); },
+  get machine() { const r = this.r = (also.random || randomly)(seed, changes); this.card = cardOf(0, 'hybasew' + n, { ...(file[1] === '/' && { z: null }), [file]: r.start, changes: Buffer.from(r.lines.map(l => l + '\n').join(''), 'latin1'), 'change.fs': Buffer.from(CHANGE_FS) }); return { sd: [this.card], input: typed(CHANGE_LINES(banks, file)) }; },
+  get expect() { return expected(CHANGE_LINES(banks, file)).slice(1); },
+  check() { return sameAs(this.card, file, this.r.db, iorsWrong(this.card, this.r, [])); },
 });
 
 // A card that now and then refuses a few writes, one after another, wherever they come in a save: that change isn't done (E_MEDIA), and
@@ -210,7 +210,7 @@ const FAST_LINES = [
 ];
 
 module.exports = {
-  randomly, randomTest, iors, iorsWrong, after, sameAs, CHANGE_FS, REFUSED_FS, FULL_LINES,
+  randomly, randomTest, iors, iorsWrong, after, sameAs, CHANGE_FS, REFUSED_FS, REFUSED, FULL_LINES, FAST, FAST_KEYS, FAST_FS,
   tests: [
     {
       name: 'hybase-saves', what: 'HyBase: how long a change takes, saved, in 5,000 records (docs/design/plans/HYBASE.md, section 13): a value, one with an index, a record removed and made; then an index made; and as the PC\'s tool has it all',

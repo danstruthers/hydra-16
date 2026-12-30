@@ -13,13 +13,14 @@ const hydrafs = require('../../../base/tools/hydrafs.js');
 const { typed, expected, clockOf, imageCard, CARD_DIR } = require('../lib/common.js');
 
 // A card of 8 MB in SD device dev, its image obj/cards/NAME.img, its files { name: a Buffer }; left: so many bytes of it free
+// (A file that's null: a directory whose files are compressed; a name in one: such a file)
 function cardOf(dev, name, files, left) {
   fs.mkdirSync(CARD_DIR, { recursive: true });
   hydrafs.setNow(0x1000);
   const f = path.join(CARD_DIR, name + '.img');
   hydrafs.mkfs(f, 8, name.toUpperCase(), undefined, true);
   const v = new hydrafs.Volume(f);
-  for (const [n, data] of Object.entries(files)) v.put(n, data);
+  for (const [n, data] of Object.entries(files)) if (data) v.put(n, data); else { v.mkdir(n); v.setPacked(v.walk(n), true); }
   if (left) v.put('fill', Buffer.alloc((v.freeCount * v.cluster - left) >> 9 << 9));
   v.close();
   return imageCard(dev, f, 16384);
@@ -319,24 +320,28 @@ const TWO_LINES = [
 ];
 const MANY_MOST = [['100 values on ask', 1500, 5000], ['100 values by name', 2000, 6000], ['5,000 records read through', 10000, 40000]];   // (ms: a 2.0A's, a 1.8's)
 
+// 5,000 records read, in a file /sd/0/FILE (z/...: a compressed one), in times those budgets
+const manyLines = file => MANY_LINES.map(([l, e]) => [l.replace('/sd/0/m ', '/sd/0/' + file + ' '), e]);
+const manyTest = (name, card, file, times, what) => ({
+  name, what: 'HyBase: 5,000 records' + what,
+  init: 't_rc', cycles: 2000e6,
+  get machine() { const db = this.db = many(); this.card = cardOf(0, card, { ...(file !== 'm' && { z: null }), [file]: db.file(), 'many.fs': Buffer.from(MANY_FS) }); return { sd: [this.card], input: typed(manyLines(file)) }; },
+  get expect() { return expected(manyLines(file)).slice(1); },
+  check(m, out) {
+    const f = [], ticks = [...out.matchAll(/^ticks (\d+)/gm)].map(x => +x[1]);
+    MANY_MOST.forEach(([what, ...ms], i) => { const most = times * ms[clockOf(m) === 2 ? 0 : 1]; if (!(ticks[i] * TICK <= most)) f.push(what + ': ' + ticks[i] * TICK + ' ms, more than ' + most); });
+    this.notes = ['in ms: ' + ticks.map(t => t * TICK).join(', ')];
+    this.card.save();
+    const v = new hydrafs.Volume(this.card.file);
+    for (const [n, q] of [['all', 'people/:'], ['some', 'people/grade=90..:id,grade'], ['edges', 'edges/:']]) if (v.read(v.walk(n)).toString('latin1') !== this.db.answer(q)) f.push(q + ' isn\'t what it should be');
+    return f;
+  },
+});
+
 module.exports = {
-  cardOf, school, many, MANY, TICK, ASK_FS, answersWrong, tarWrong, shown,
+  manyTest, cardOf, school, many, MANY, TICK, ASK_FS, answersWrong, tarWrong, shown,
   tests: [
-    {
-      name: 'hybase-many', what: 'HyBase: 5,000 records, and the plan\'s budgets (docs/design/plans/HYBASE.md, section 13): values on ask and by name, the table read through; what comes, as the PC\'s tool gives it',
-      init: 't_rc', cycles: 2000e6,
-      get machine() { const db = this.db = many(); this.card = cardOf(0, 'hybase5', { m: db.file(), 'many.fs': Buffer.from(MANY_FS) }); return { sd: [this.card], input: typed(MANY_LINES) }; },
-      get expect() { return expected(MANY_LINES).slice(1); },
-      check(m, out) {
-        const f = [], ticks = [...out.matchAll(/^ticks (\d+)/gm)].map(x => +x[1]);
-        MANY_MOST.forEach(([what, ...ms], i) => { const most = ms[clockOf(m) === 2 ? 0 : 1]; if (!(ticks[i] * TICK <= most)) f.push(what + ': ' + ticks[i] * TICK + ' ms, more than ' + most); });
-        this.notes = ['in ms: ' + ticks.map(t => t * TICK).join(', ')];
-        this.card.save();
-        const v = new hydrafs.Volume(this.card.file);
-        for (const [n, q] of [['all', 'people/:'], ['some', 'people/grade=90..:id,grade'], ['edges', 'edges/:']]) if (v.read(v.walk(n)).toString('latin1') !== this.db.answer(q)) f.push(q + ' isn\'t what it should be');
-        return f;
-      },
-    },
+    manyTest('hybase-many', 'hybase5', 'm', 1, ', and the plan\'s budgets (docs/design/plans/HYBASE.md, section 13): values on ask and by name, the table read through; what comes, as the PC\'s tool gives it'),
     {
       name: 'hybase-turns', what: 'HyBase: two asks open and read by turns, one read again from its start, as another program searches all of a table for nothing; and how long a value waits for that',
       init: 't_rc', cycles: 2000e6,

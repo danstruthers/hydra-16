@@ -39,6 +39,8 @@ cl:         .res        1                                   ; A cell's length
 db_map:     .res        DBS                                 ; Each database's maps: the first's bank, the second's after it (0:
                                                             ;   not made yet: it's not been changed)
 db_next:    .res        DBS * 2                             ; Where in them to look for a free page from
+z_at:       .res        2                                   ; A compressed file's: the byte this change takes pages from ...
+z_loose:    .res        1                                   ;   and <> 0: the disk's full, and any free page will do
 db_spages:  .res        DBS * 2                             ; Its file's pages as it was saved
 chg:        .res        1                                   ; <> 0: something has changed since
 mend:       .res        2                                   ; The end of its pages, in a map
@@ -169,8 +171,10 @@ map_clear:
             jsr         map_zero
             lda         #%00000011
             sta         MAPS
+            stz         z_loose
 ; A free page is looked for from the first
 map_first:
+            stz         z_at + 1
             lda         db
             asl
             tay
@@ -194,7 +198,9 @@ map_zero:
             bne         :-
             rts
 
-; pn = a page that was free, and is this change's now; the file grown if there's none.  OUT: C = 0; or C = 1, .A = the error
+; pn = a page that was free, and is this change's now; the file grown if there's none.  A byte of the maps is 8 pages, and 8 pages are a
+; piece of a compressed file, packed again whole if one changes: so there a change takes its pages together, from pieces with half of
+; theirs free, and none beside the headers, while the disk has room.  OUT: C = 0; or C = 1, .A = the error
 pg_alloc:
             lda         #1
             sta         chg
@@ -215,10 +221,61 @@ pg_alloc:
             bcc         @look
             jsr         db_grow
             bcc         @from
+            tax
+            ldy         db
+            lda         db_z,Y
+            beq         @full
+            lda         z_loose
+            bne         @full
+            inc         z_loose
+            LDR         mp, MAPS
+            bra         @from
+
+@full:
+            txa
+            sec
             rts
 
 @look:
             ldy         db
+            lda         db_z,Y
+            beq         @any
+            lda         z_loose
+            bne         @any
+            lda         mp                                  ; (The one it takes from?)
+            cmp         z_at
+            bne         @piece
+            lda         mp + 1
+            cmp         z_at + 1
+            beq         @any
+@piece:
+            lda         mp + 1                              ; (The headers')
+            and         #$1F
+            ora         mp
+            beq         @next
+            lda         db_map,Y
+            sta         $00
+            lda         (mp)
+            sta         t1
+            lda         db_map,Y
+            inc
+            sta         $00
+            lda         (mp)
+            ora         t1
+            ldx         #8                                  ; (How many are free)
+            ldy         #0
+:
+            lsr
+            bcs         :+
+            iny
+:
+            dex
+            bne         :--
+            cpy         #4
+            bcc         @next
+            MOVR        z_at, mp
+            ldy         db
+@any:
             lda         db_map,Y
             sta         $00
             lda         (mp)
@@ -234,9 +291,10 @@ pg_alloc:
             bne         @here
 @next:
             inc         mp
-            bne         @byte
+            bne         :+
             inc         mp + 1
-            bra         @byte
+:
+            jmp         @byte
 
 @here:
             ldx         #$FF                                ; Its first that's 0 in both
@@ -295,6 +353,12 @@ pg_let:
             sta         (mp)
             and         bits,X
             bne         @left
+            ldy         db                                  ; (A compressed file's change goes on where it was)
+            lda         db_z,Y
+            beq         :+
+            lda         z_loose
+            beq         @left
+:
             lda         db                                  ; Free: a page is looked for from there, if it's before
             asl
             tay
@@ -1790,25 +1854,47 @@ db_save:
             clc
             rts
 :
+@least:                                                     ; (The first in the file, and so on: a compressed file's pieces are written once)
             ldy         #0
+            ldx         #$FF
 @page:
             lda         ps_dirty,Y
             beq         @next
             lda         ps_db,Y
             cmp         db
             bne         @next
-            sty         slot
-            jsr         pg_write
-            jcs         @done
-            ldy         slot
+            cpx         #$FF
+            beq         @lower
+            lda         ps_lo,Y
+            cmp         ps_lo,X
+            lda         ps_hi,Y
+            sbc         ps_hi,X
+            bcs         @next
+@lower:
+            tya
+            tax
 @next:
             iny
             cpy         cache_n
             bcc         @page
+            cpx         #$FF
+            beq         @pages
+            stx         slot
+            jsr         pg_write
+            bcc         @least
+            jmp         @done
+
+@pages:
             jsr         db_sync                             ; (The last of them is only kept back: the header's write would send
             bcs         @done                               ;   it to the card, and be done though the card refused it)
             jsr         hdr_put
             bcs         @lost
+            jsr         db_flush
+            bcc         :+
+            cmp         #E_NOSPC                            ; (No room for a compressed file's: the other one stands)
+            beq         @done
+            bra         @lost
+:
             jsr         db_sync
             bcs         @lost
             jsr         hdr_now
@@ -1850,8 +1936,34 @@ db_save:
             sec
             rts
 
+; What the kernel keeps back of database db's file, if that's compressed, is written: up to 4K of it (a WRITE of no bytes does it).
+; An error of its earlier writes is said here, and done with.  OUT: C = 0; or C = 1, .A = the error
+db_flush:
+            ldx         db
+            lda         db_z,X
+            clc
+            beq         db_flushed
+            LDR         r0, s_sync
+            stz         r1
+            stz         r1 + 1
+            lda         db_fd,X
+            jsr         WRITE
+; An error (C = 1, .A) of a write to a file: if the disk's full, z_loose.  Keeps .A, C
+no_room:
+            bcc         db_flushed
+            cmp         #E_NOSPC
+            bne         :+
+            stz         z_loose
+            inc         z_loose
+:
+            sec
+db_flushed:
+            rts
+
 ; What's written to database db's file is on its card.  OUT: C = 0; or C = 1, .A = the error
 db_sync:
+            jsr         db_flush
+            bcs         db_flushed
             jsr         on_card
             bcs         :+
             LDR         r0, s_sync
@@ -2004,6 +2116,7 @@ hdr_make:
 ; What's been done to database db since it was saved is undone: its pages are free, and its file has those it had.  (Its roots as they
 ; were saved are there still.) The row IDs it gave are to be given again.  Modifies all but db
 db_undo:
+            jsr         db_flush                            ; (A compressed file's error done with, or the next change would have it)
             jsr         ids_at
 :
             lda         db_sids,X
