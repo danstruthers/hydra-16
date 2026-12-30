@@ -16,7 +16,7 @@
 ;               handler: ed) drops what was left
 ;   tl_wrall    r1 bytes (some) at r0 written to fd .A, all of them: a WRITE an error cut short gives its count, and
 ;               the next one the error.  OUT: C = 0; or C = 1, .A = the error.  Changes r0, r1.  (With TL_SMALL defined,
-;               for a module with no room, the output's written with one WRITE, and there's no tl_wrall)
+;               for a module with no room, the output's written with one WRITE, and there's no tl_wrall, nor tl_walk)
 ;   tl_err      error .A about the name at r0: "NAME: name: why" on fd 2 (the output written first); tl_code 1
 ;   tl_warn     the message at r0: "NAME: message" on fd 2 (the output written first); tl_code 1
 ;   tl_end      the output written, and EXITS with tl_code
@@ -28,7 +28,8 @@
 ;   tl_readdir  the directory at r0 read whole, into memory past the break (BREAK).  OUT: C = 0, r0 = its
 ;               records (SR_SIZE each), .A/.X = their count; or C = 1, .A = the error.  tl_free (r0: those
 ;               records) gives the memory back; directories read one inside another are given back in turn
-;   tl_walk     the tree in the directory at tl_pp, depth first, a routine for each entry (below)
+;   tl_walk     the tree in the directory at tl_pp, depth first, a routine for each entry (below); tl_gone, for a
+;               routine that has removed its entry
 ;   tl_eachin   each input named from tl_arg on (none: fd 0) given to the routine at tl_ivec, open for tl_getc (the
 ;               next byte: .A, C = 1 at its end) and its name at tl_iname; tl_inopen, tl_inclose for one alone
 ;   tl_atoi     tl_num = the decimal number at r0 (C = 1: not one); tl_setnum: tl_num = .A
@@ -63,6 +64,7 @@ tl_dbase:   .res        2                                   ;   where its record
 tl_dtop:    .res        2                                   ;   and end)
 tl_year:    .res        2                                   ; (tl_date's)
 tl_month:   .res        1
+.ifndef TL_SMALL
 tl_vdir:    .res        2                                   ; tl_walk's routines: a directory's, before ...
 tl_vpost:   .res        2                                   ;   and after what's in it ...
 tl_vfile:   .res        2                                   ;   and anything else's
@@ -71,9 +73,15 @@ tl_wbasel:  .res        TL_DEPTH                            ;   records ...
 tl_wbaseh:  .res        TL_DEPTH
 tl_wrecl:   .res        TL_DEPTH                            ;   the next one ...
 tl_wrech:   .res        TL_DEPTH
-tl_wleftl:  .res        TL_DEPTH                            ;   how many are left ...
-tl_wlefth:  .res        TL_DEPTH
+tl_wleft:   .res        TL_DEPTH                            ;   how many are left ...
+tl_wfroml:  .res        TL_DEPTH                            ;   the entries before those not read yet ...
+tl_wfromh:  .res        TL_DEPTH
+tl_wmore:   .res        TL_DEPTH                            ;   <> 0: there may be some ...
 tl_wplen:   .res        TL_DEPTH                            ;   and its path's length
+tl_from:    .res        2                                   ; (tl_readpart's: the entries to pass ...
+tl_ppage:   .res        1                                   ;   the pages it has room for ...
+tl_pmore:   .res        1                                   ;   and <> 0: it filled them)
+.endif
 tl_ifd:     .res        1                                   ; The input (tl_getc): its fd ($FF: fd 0) ...
 tl_ibuf:    .res        256                                 ;   what's been read of it ...
 tl_ilen:    .res        1                                   ;   how much ...
@@ -655,10 +663,176 @@ tl_readdir:
 tl_free:
             jmp         BREAK
 
+.ifndef TL_SMALL
+TL_PART         = 8                                         ; tl_readpart's pages at most: 32 records
+
+; Part of the directory at r0 read, into memory past the break: its records from the tl_from'th on, TL_PART pages of
+; them at most, or as many as there's memory for.  OUT: C = 0, r0 = them, .A = their count, tl_pmore <> 0 if there may
+; be more; or C = 1, .A = the error.  tl_free as for tl_readdir's
+tl_readpart:
+            lda         #O_READ
+            jsr         OPEN
+            bcc         :+
+            rts
+
+:
+            sta         tl_fd
+            stz         r0                                  ; Where they go: the break
+            stz         r0 + 1
+            jsr         BREAK
+            MOVR        tl_dbase, r0
+            lda         #TL_PART
+            sta         tl_ppage
+@room:                                                      ; Room for them, or half as many ...
+            lda         tl_dbase
+            sta         r0
+            clc
+            lda         tl_dbase + 1
+            adc         tl_ppage
+            sta         r0 + 1
+            jsr         BREAK
+            bcc         :+
+            lsr         tl_ppage
+            bne         @room
+            jmp         @failed
+:
+            lda         tl_from                             ; Past those before: a record's 64 bytes
+            ora         tl_from + 1
+            beq         @records
+            MOVR        r0, tl_from
+            stz         r1
+            stz         r1 + 1
+            ldx         #6
+:
+            asl         r0
+            rol         r0 + 1
+            rol         r1
+            dex
+            bne         :-
+            lda         tl_fd
+            jsr         SEEK
+            bcc         @records
+@pass:                                                      ; (A union directory: read, and passed)
+            lda         tl_from
+            ora         tl_from + 1
+            beq         @records
+            stz         r1                                  ; (tl_from records, or the room if that's fewer)
+            lda         tl_ppage
+            sta         r1 + 1
+            asl         a
+            asl         a
+            ldx         tl_from + 1
+            bne         :+
+            cmp         tl_from
+            bcc         :+
+            lda         tl_from
+            sta         r1 + 1
+            lsr         r1 + 1
+            ror         r1
+            lsr         r1 + 1
+            ror         r1
+:
+            MOVR        r0, tl_dbase
+            lda         tl_fd
+            jsr         READ
+            bcs         @bad
+            jsr         @count
+            beq         @records                            ; (Its end: there are none)
+            sta         tl_t
+            sec
+            lda         tl_from
+            sbc         tl_t
+            sta         tl_from
+            bcs         @pass
+            dec         tl_from + 1
+            bra         @pass
+
+@bad:
+            jmp         @failed
+
+@records:
+            MOVR        tl_dtop, tl_dbase
+@read:
+            MOVR        r0, tl_dtop
+            sec                                             ; The room left
+            lda         tl_dbase
+            sbc         tl_dtop
+            sta         r1
+            lda         tl_dbase + 1
+            sbc         tl_dtop + 1
+            clc
+            adc         tl_ppage
+            sta         r1 + 1
+            sta         tl_pmore
+            ora         r1
+            beq         @full
+            lda         tl_fd
+            jsr         READ
+            bcs         @failed
+            sta         tl_t
+            stx         tl_t + 1
+            ora         tl_t + 1
+            beq         @end
+            clc
+            lda         tl_dtop
+            adc         tl_t
+            sta         tl_dtop
+            lda         tl_dtop + 1
+            adc         tl_t + 1
+            sta         tl_dtop + 1
+            bra         @read
+
+@full:
+            inc         tl_pmore
+            bra         :+
+@end:
+            stz         tl_pmore
+:
+            lda         tl_fd
+            jsr         CLOSE
+            MOVR        r0, tl_dtop                         ; (The break: past them)
+            jsr         BREAK
+            MOVR        r0, tl_dbase
+            sec
+            lda         tl_dtop + 1
+            sbc         tl_dbase + 1
+            tax
+            lda         tl_dtop
+            sec
+            sbc         tl_dbase
+            bcs         :+
+            dex
+:
+            jsr         @count
+            clc
+            rts
+
+@failed:
+            pha
+            lda         tl_fd
+            jsr         CLOSE
+            MOVR        r0, tl_dbase
+            jsr         BREAK
+            pla
+            sec
+            rts
+
+; .A = the records in .A/.X bytes (some pages at most: / 64)
+@count:
+            asl         a
+            sta         tl_t
+            txa
+            rol         a
+            asl         tl_t
+            rol         a
+            rts
+
 ; The tree in the directory at tl_pp, depth first.  For each entry, with tl_pp its path and r0 its stat record:
 ; a directory's (tl_vdir: C = 1 to skip what's in it), the tree in it, then (tl_vpost); anything else's (tl_vfile).
 ; The routines may change r0-r3, .A, .X, .Y (not tl_pp's path).  A directory that can't be read, or is deeper than
-; TL_DEPTH, is said (tl_err) and skipped; tl_depth is the directories open (1 in the first)
+; TL_DEPTH, is said (tl_err) and skipped; tl_depth is the directories open (1 in the first).  A directory's read a part at
+; a time (tl_readpart), so it can have any number of entries; a routine that removes its entry, or puts it elsewhere in
+; its directory, says so (tl_gone), for the next part to start where it should: some may then be met twice, none missed
 tl_walk:
             ldx         tl_depth
             cpx         #TL_DEPTH
@@ -667,8 +841,15 @@ tl_walk:
             bra         @cant
 
 :
+            stz         tl_wfroml,X
+            stz         tl_wfromh,X
+@part:                                                      ; (The next part of the directory .X)
+            lda         tl_wfroml,X
+            sta         tl_from
+            lda         tl_wfromh,X
+            sta         tl_from + 1
             MOVR        r0, tl_pp
-            jsr         tl_readdir
+            jsr         tl_readpart
             bcc         :+
 @cant:
             pha
@@ -677,12 +858,16 @@ tl_walk:
             jmp         tl_err
 
 :
-            pha                                             ; This level's records: where, and how many
-            txa
-            ldx         tl_depth
-            sta         tl_wlefth,X
-            pla
-            sta         tl_wleftl,X
+            ldx         tl_depth                            ; This level's records: where, and how many
+            sta         tl_wleft,X
+            clc
+            adc         tl_wfroml,X
+            sta         tl_wfroml,X
+            bcc         :+
+            inc         tl_wfromh,X
+:
+            lda         tl_pmore
+            sta         tl_wmore,X
             lda         r0
             sta         tl_wbasel,X
             sta         tl_wrecl,X
@@ -693,14 +878,9 @@ tl_walk:
 @entry:
             ldx         tl_depth
             dex
-            lda         tl_wleftl,X                         ; The next record, if there's one left
-            ora         tl_wlefth,X
+            lda         tl_wleft,X                          ; The next record, if there's one left
             beq         @done
-            lda         tl_wleftl,X
-            bne         :+
-            dec         tl_wlefth,X
-:
-            dec         tl_wleftl,X
+            dec         tl_wleft,X
             lda         tl_wrecl,X
             sta         r0
             clc
@@ -750,7 +930,13 @@ tl_walk:
             lda         tl_wbaseh,X
             sta         r0 + 1
             dec         tl_depth
-            jmp         tl_free
+            jsr         tl_free
+            ldx         tl_depth
+            lda         tl_wmore,X
+            beq         :+
+            jmp         @part
+:
+            rts
 
 @dir:
             jmp         (tl_vdir)
@@ -760,6 +946,22 @@ tl_walk:
 
 @vfile:
             jmp         (tl_vfile)
+
+; The entry tl_walk's routine has been given is no longer where it was in its directory (removed, or its name another
+; file's): the next part starts one sooner.  Not in a walk: nothing.  Changes .X
+tl_gone:
+            ldx         tl_depth
+            beq         @done
+            pha
+            lda         tl_wfroml - 1,X
+            bne         :+
+            dec         tl_wfromh - 1,X
+:
+            dec         tl_wfroml - 1,X
+            pla
+@done:
+            rts
+.endif
 
 ; ****************************************************************************
 ; Input: a file (or fd 0), 256 bytes at a time

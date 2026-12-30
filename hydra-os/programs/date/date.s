@@ -1,7 +1,7 @@
 ; ****************************************************************************
-; date [-n | trim [N]] - the clock: as /dev/time has it ("2026-10-03 15:04:05"), or (-n) in seconds since
-; 2000-01-01.  The time is set by writing /dev/time (echo 2026-10-03 15:04:05 >/dev/time); /dev/rtc says if there's a
-; time chip.  date trim: the time chip's rate correction (an MCP7940N's OSCTRIM), about a part in a million a step (0.09
+; date [-n | [YYYY-MM-DD] [hh:mm[:ss]] | trim [N]] - the clock: as /dev/time has it ("2026-10-03 15:04:05"), or (-n) in
+; seconds since 2000-01-01.  A date, a time or both: the clock set (/dev/time written: the time chip too, if /dev/rtc
+; says there's one), what isn't given as it was, the seconds 0.  date trim: the time chip's rate correction (an MCP7940N's OSCTRIM), about a part in a million a step (0.09
 ; seconds a day), -127 to 127: more than 0 for a clock that loses time, less for one that gains.  date trim N sets it;
 ; its cell keeps it.
 ;   The chip is reached as /dev/i2c/6f, a register at the file's offset (the bus's ctl: subaddress 1, put back after).
@@ -14,6 +14,7 @@
             HYX2_PROGRAM "date", main
 
 F_N             = $01           ; -n
+TIME_AT         = 11            ; Where /dev/time's text has the time
 OSCTRIM         = $08           ; The chip's trim: bit 7 set to run faster, bits 6-0 how much
 
 .bss
@@ -30,26 +31,19 @@ main:
             jsr         tl_start
             lda         (tl_arg)                            ; (No names, but trim)
             beq         :+
+            cmp         #'0'
+            bcc         @trim
+            cmp         #'9' + 1
+            bcs         @trim
+            lda         tl_flags
+            beq         do_set
+@trim:
             jmp         do_trim
 :
             lda         tl_flags
             and         #F_N
             bne         @seconds
-            LDR         r0, s_time                          ; /dev/time's text, out
-            lda         #O_READ
-            jsr         OPEN
-            bcs         @error
-            sta         fd
-            LDR         r0, buf
-            LDR         r1, 32
-            lda         fd
-            jsr         READ
-            sta         got
-            php
-            lda         fd
-            jsr         CLOSE
-            plp
-            lda         got
+            jsr         now                                 ; /dev/time's text, out
             bcs         @error
             ldy         #0
 :
@@ -76,11 +70,109 @@ main:
             jmp         tl_end
 
 @error:
+            jmp         failed
+
+; /dev/time's text: buf, its got bytes.  OUT: C = 0; or C = 1, .A = the error
+now:
+            LDR         r0, s_time
+            lda         #O_READ
+            jsr         OPEN
+            bcs         @out
+            sta         fd
+            LDR         r0, buf
+            LDR         r1, 32
+            lda         fd
+            jsr         READ
+            sta         got
+            jsr         close
+            lda         got
+@out:
+            rts
+
+; Error .A about the clock, said
+failed:
             pha
             LDR         r0, s_time
             pla
             jsr         tl_err
             jmp         tl_end
+
+; ****************************************************************************
+; [YYYY-MM-DD] [hh:mm[:ss]]: put over the time as it is, and that written
+
+do_set:
+            jsr         now
+            bcs         failed
+@arg:
+            MOVR        r0, tl_arg
+            ldx         #0                                  ; Its shape: a date's, or a time's
+            ldy         #4
+            lda         (r0),Y
+            cmp         #'-'
+            beq         @over
+            ldx         #TIME_AT
+@over:                                                      ; Over buf from .X: a digit for each digit, the rest the same
+            ldy         #0
+@char:
+            lda         (r0),Y
+            beq         @end
+            cmp         #'0'
+            bcc         @mark
+            cmp         #'9' + 1
+            bcs         @mark
+            lda         buf,X
+            cmp         #'0'
+            bcc         @bad
+            cmp         #'9' + 1
+            bcs         @bad
+            lda         (r0),Y
+            sta         buf,X
+            bra         @next
+@mark:
+            cmp         buf,X
+            bne         @bad
+@next:
+            inx
+            iny
+            bra         @char
+@end:                                                       ; All of it: up to a date's end, or a time's
+            cpx         #TIME_AT - 1
+            beq         @given
+            cpx         #TIME_AT + 5
+            beq         @minutes
+            cpx         #TIME_AT + 8
+            beq         @given
+@bad:
+            jmp         tl_badusage
+
+@minutes:
+            lda         #'0'
+            sta         buf + TIME_AT + 6
+            sta         buf + TIME_AT + 7
+@given:
+            jsr         tl_next
+            bne         @arg
+            LDR         r0, s_time
+            lda         #O_WRITE
+            jsr         OPEN
+            bcs         @failed
+            sta         fd
+            LDR         r0, buf
+            LDR         r1, TIME_AT + 8
+            lda         fd
+            jsr         WRITE
+            jsr         close
+            bcs         @wrong
+            jmp         tl_end
+@wrong:                                                     ; (No such date, or time)
+            pha
+            stz         buf + TIME_AT + 8
+            LDR         r0, buf
+            pla
+            jsr         tl_err
+            jmp         tl_end
+@failed:
+            jmp         failed
 
 ; ****************************************************************************
 ; trim [N]
@@ -266,6 +358,6 @@ s_sub:      .byte       "subaddress 0"
 s_sub_n     = * - s_sub
 tl_name:    .byte       "date", 0
 tl_flagset: .byte       "n", 0
-tl_usage:   .byte       "date [-n | trim [N]]", 0
+tl_usage:   .byte       "date [-n | [YYYY-MM-DD] [hh:mm[:ss]] | trim [N]]", 0
 
 .include "toollib.s"

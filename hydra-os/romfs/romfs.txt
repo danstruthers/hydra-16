@@ -146,6 +146,8 @@ bin/man             ../obj/programs/man.hyx     ; A command's entry in the Techn
 bin/tar             ../obj/programs/tar.hyx
 bin/hello           ../obj/programs/hello.hyx   ; init runs it as it starts (hello, from init)
 bin/new-window      ../obj/programs/new-window.hyx
+bin/help            ../obj/programs/help.hyx
+bin/reboot          ../obj/programs/reboot.hyx
 bin/hwtest          ../obj/programs/hwtest.hyx  ; (The hardware test itself is paged ROM bank 1's)
 bin/mkfs            ../obj/programs/mkfs.hyx    ; The disk tools: RAM programs (programs/), loaded from here
 bin/fsck            ../obj/programs/fsck.hyx

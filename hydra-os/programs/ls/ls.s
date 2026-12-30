@@ -1,5 +1,5 @@
 ; ****************************************************************************
-; ls [-ld] [name ...] - each name: a directory's entries (its stat records, read whole), or a file's own record;
+; ls [-ld] [name ...] - each name: a directory's entries (its stat records, read some at a time: any number), or a file's own record;
 ; none: the current directory (.).  A line an entry: its name, and a / after a directory's.  -l: its mode, device
 ; and instance, length, time and name ("d-rwxrwxrwx fr      512 2000-01-01 00:00 lib"; a z after the d, or the -: a
 ; compressed file, or a directory whose files are); -d: a directory itself,
@@ -14,15 +14,19 @@
 
 F_L             = $01           ; -l
 F_D             = $02           ; -d
+RECS            = 8             ; Records read at a time
 
 .zeropage
 rec:        .res        2                                   ; An entry's stat record
 name:       .res        2                                   ;   and the name shown for it
+dir:        .res        2                                   ; The directory's
 
 .bss
 st:         .res        SR_SIZE
-left:       .res        2                                   ; A directory's entries still to show
+left:       .res        1                                   ; The entries read, still to show ...
+fd:         .res        1                                   ;   and their directory
 bits:       .res        1                                   ; (A mode's permissions, shifting out)
+recs:       .res        SR_SIZE * RECS
 
 .code
 main:
@@ -40,33 +44,54 @@ main:
             bne         @arg
             jmp         tl_end
 
+; Error .A about name, said
+failed:
+            pha
+            MOVR        r0, name
+            pla
+            jmp         tl_err
+
 ; The name at r0: a directory's entries, or its own
 one:
             MOVR        name, r0
             LDR         r1, st
             jsr         STAT
-            bcs         @failed
+            bcs         failed
             LDR         rec, st
             lda         st + SR_QTYPE
             and         #QT_DIR
-            beq         line                                ; (A file: its record, by the name given)
+            beq         @own                                ; (A file: its record, by the name given)
             lda         tl_flags
             and         #F_D
-            bne         line
+            beq         :+
+@own:
+            jmp         line
+:
             MOVR        r0, name                            ; A directory: its entries
-            jsr         tl_readdir
-            bcs         @failed
-            sta         left
-            stx         left + 1
-            MOVR        rec, r0
-            lda         r0                                  ; (Its records' memory, for after)
-            pha
-            lda         r0 + 1
-            pha
-@entry:
-            lda         left
-            ora         left + 1
+            lda         #O_READ
+            jsr         OPEN
+            bcs         failed
+            sta         fd
+            MOVR        dir, name
+@read:
+            LDR         r0, recs
+            LDR         r1, SR_SIZE * RECS
+            lda         fd
+            jsr         READ
+            bcs         @bad
+            sta         left                                ; Records: bytes / 64
+            stx         r0
+            ora         r0
             beq         @done
+            lda         left
+            asl         a
+            rol         r0
+            asl         a
+            rol         r0
+            lda         r0
+            sta         left
+            LDR         rec, recs
+@entry:
             MOVR        name, rec                           ; (Its name: the record's own)
             jsr         line
             clc
@@ -76,25 +101,20 @@ one:
             bcc         :+
             inc         rec + 1
 :
-            lda         left
-            bne         :+
-            dec         left + 1
-:
             dec         left
-            bra         @entry
+            bne         @entry
+            bra         @read
 
 @done:
-            pla
-            sta         r0 + 1
-            pla
-            sta         r0
-            jmp         tl_free
+            lda         fd
+            jmp         CLOSE
 
-@failed:
+@bad:
             pha
-            MOVR        r0, name
+            jsr         @done
+            MOVR        name, dir
             pla
-            jmp         tl_err
+            jmp         failed
 
 ; An entry's line: record rec, by name
 line:

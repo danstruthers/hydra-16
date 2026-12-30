@@ -368,7 +368,7 @@ change:
             bcc         :+
             jmp         sayt
 :
-            rts
+            jmp         tl_gone                             ; (It's elsewhere in its directory now: the walk's to know)
 
 ; Both files closed.  OUT: C, .A: fdout's CLOSE's
 shut:
