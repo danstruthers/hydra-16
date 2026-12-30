@@ -122,7 +122,7 @@ foreign:
 remove:
             LDR         r0, path
             jsr         REMOVE
-            bcc         @ok
+            bcc         @gone
             tax                                             ; Error .A about it: said, unless -f
             lda         tl_flags
             and         #F_F
@@ -130,6 +130,8 @@ remove:
             LDR         r0, path
             txa
             jmp         tl_err
+@gone:
+            jsr         tl_gone                             ; (-r: the walk's to know)
 @ok:
             clc
             rts

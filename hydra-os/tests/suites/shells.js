@@ -20,7 +20,7 @@ const RC_FAULTS = [
   ['good', 'fine'],                             // "Too deep" no more, after errors in functions
   ['if(~ a b) echo no', ''], ['bad', BAD], ['if not echo stale', ''],   // (An if's "not" isn't kept past an error)
   ['sleep 0 | nosuch && echo WRONG; echo $status', 'rc: nosuch: not found\nnot found'],
-  ['sleep 0 | cat >/none/x || echo caught $status', 'rc: /none/x: no such call\ncaught no such call'],
+  ['sleep 0 | cat >/none/x || echo caught $status', 'rc: /none/x: read-only\ncaught read-only'],
   ['nosuch | cat; echo $#status', 'rc: nosuch: not found\n0'],
   ["/bin/echo a '' b; echo $status", 'rc: /bin/echo: empty argument\nempty argument'],
   ["x=''; wc $x /rom/README || echo refused", 'rc: wc: empty argument\nrefused'],

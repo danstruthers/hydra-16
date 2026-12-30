@@ -158,8 +158,8 @@ SRV_PRE         = distribute                                ;   (before each req
 SRV_POST        = pump                                      ;   (and after it: the terminals painted)
 
 LINE_MAX        = 127           ; A line's length at most (and its LF)
-HIST_N          = 4             ; Each window's history: its lines ...
-HIST_SIZE       = 128           ;   each its length, then LINE_MAX characters
+HIST_SIZE       = 512           ; Each window's history, its bytes: as many lines as fit, the newest first, each its
+                                ;   length, then its characters
 ST_SIZE         = 32            ; Each window's editor state, kept while another's is in use (st_first on)
 KP_SIZE         = 8             ; A key's sequence kept for a raw read (keys vt): its bytes at most
 ECHO_ROOM       = LINE_MAX + 40 ; The most a key's echo writes (a key waits for this much room: a line drawn again,
@@ -251,7 +251,6 @@ esc_at:     .res        2                                   ;   and the tick its
 key_pb:     .res        1                                   ; A key put back (the one after an ESC that started
                                                             ;   nothing), or 0
 hi_n:       .res        1                                   ; The history: its lines ...
-hi_top:     .res        1                                   ;   the newest's slot ...
 hi_at:      .res        1                                   ;   and Up and Down's place (0: the line being typed)
 raw:        .res        1                                   ; <> 0: raw
 ln_geo:     .res        1                                   ; <> 0: where the line is on the screen is known (its
@@ -283,7 +282,7 @@ rx_kind:    .res        256                                 ; Each byte's kind, 
 .bss
 inq:        .res        WIN_MAX * INQ_SIZE                  ; Each window's keys
 lines:      .res        WIN_MAX * (LINE_MAX + 1)            ; Each window's line, while another's is loaded
-hist:       .res        WIN_MAX * HIST_N * HIST_SIZE        ; Each window's history
+hist:       .res        WIN_MAX * HIST_SIZE                 ; Each window's history
 w_state:    .res        WIN_MAX * ST_SIZE                   ; Each window's editor state, while another's is loaded
 ln_buf:     .res        LINE_MAX + 1                        ; The loaded window's line
 iobuf:      .res        IOBUF
@@ -5325,22 +5324,53 @@ hist_show:                                                  ; The line hi_at bac
 ; ****************************************************************************
 ; The history (the loaded window's)
 
-; The line (not if it's empty) as the newest
+; The line (not if it's empty, or the newest's the same) as the newest: the others moved up, the oldest dropped off
+; the end
 hist_add:
             stz         hi_at
             lda         ln_len
             beq         @done
-            lda         hi_top                              ; The next slot
-            inc         a
-            and         #HIST_N - 1
-            sta         hi_top
-            lda         hi_n
-            cmp         #HIST_N
-            bcs         :+
-            inc         hi_n
-:
             lda         #1
-            jsr         hist_slot                           ; (1 back: the newest, now this one)
+            jsr         hist_slot                           ; p: the newest
+            lda         hi_n
+            beq         @move
+            ldy         ln_len
+            tya
+            cmp         (p)
+            bne         @move
+:
+            lda         ln_buf - 1,Y
+            cmp         (p),Y
+            bne         @move
+            dey
+            bne         :-
+@done:
+            rts
+
+@move:
+            sec                                             ; m: p's place after this line, its length and characters
+            lda         ln_len
+            adc         p
+            sta         m
+            lda         p + 1
+            adc         #1                                  ; (From the last page of the two)
+            sta         m + 1
+            inc         p + 1
+            lda         ln_len                              ; (Its bytes that stay: 256 - (ln_len + 1), then all of
+            eor         #$FF                                ;   the first page's)
+            tay
+            ldx         #2
+:
+            dey
+            lda         (p),Y
+            sta         (m),Y
+            tya
+            bne         :-
+            dec         p + 1
+            dec         m + 1
+            dex
+            bne         :-
+            inc         p + 1
             ldy         ln_len
             tya
             sta         (p)
@@ -5349,36 +5379,59 @@ hist_add:
             sta         (p),Y
             dey
             bne         :-
-@done:
+            lda         p + 1                               ; m: its end
+            inc         a
+            inc         a
+            sta         m + 1
+            lda         p
+            sta         m
+            ldx         hi_n                                ; One more, and those that are there whole
+            inx
+            beq         :+
+            stx         hi_n
+:
+            ldx         #0
+:
+            jsr         hist_next
+            lda         m
+            cmp         p
+            lda         m + 1
+            sbc         p + 1
+            bcc         :+
+            inx
+            cpx         hi_n
+            bcc         :-
+:
+            stx         hi_n
             rts
 
-; p = the slot of the line .A back (1: the newest), in the loaded window's history
+; p = the line .A back (1: the newest), in the loaded window's history
 hist_slot:
-            sta         p
-            lda         hi_top
-            sec
-            sbc         p
-            inc         a
-            and         #HIST_N - 1
-            lsr                                             ; * HIST_SIZE (128)
-            sta         p + 1
-            lda         #0
-            ror
-            clc
-            adc         #<hist
-            sta         p
-            lda         p + 1
+            tax
+            lda         lw                                  ; (Its history: HIST_SIZE is 2 pages)
+            asl
             adc         #>hist
             sta         p + 1
-            lda         lw                                  ; + the window's (HIST_N * HIST_SIZE: 2 pages)
-            asl
-            clc
-            adc         p + 1
-            sta         p + 1
+            lda         #<hist
+            sta         p
+@next:
+            dex
+            beq         hist_done
+            jsr         hist_next
+            bra         @next
+
+; p to the next line.  Keeps .X, .Y
+hist_next:
+            sec
+            lda         (p)
+            adc         p
+            sta         p
+            bcc         hist_done
+            inc         p + 1
+hist_done:
             rts
 
-.assert     HIST_SIZE = 128 .and HIST_N * HIST_SIZE = 512, error, "hist_slot: 4 slots of 128 bytes a window"
-.assert     HIST_SIZE > LINE_MAX, error, "A history slot holds a line"
+.assert     HIST_SIZE = 512 .and LINE_MAX < 255, error, "hist_add, hist_slot: two pages a window"
 
 ; ****************************************************************************
 ; Echo: into the loaded window's text (edit has made sure of the room)

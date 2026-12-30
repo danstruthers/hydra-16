@@ -648,7 +648,8 @@ f_length:
             jmp         f_send
 
 ; SEEK: move an fd's offset.  IN: .A = the fd; r0, r1 = the offset (low word, high word: signed); .X = from where:
-; 0 the start, 1 the offset now, 2 the end.  OUT: r0, r1 = the new offset; or C = 1, .A = E_BADF, E_INVAL
+; 0 the start, 1 the offset now, 2 the end.  OUT: r0, r1 = the new offset; or C = 1, .A = E_BADF, E_INVAL (a union
+; directory's too: its offset is in the member it's at)
 K_SEEK:
             cpx         #3
             bcc         :+
@@ -660,6 +661,18 @@ K_SEEK:
             jmp         @done
 :
             jsr         f_chload
+            ldx         F_CH                                ; (Not in a union directory: the kernel task's channels)
+            ldy         T_REGISTER
+            php
+            sei
+            stz         T_REGISTER
+            lda         K_CH_UFROM,X
+            sty         T_REGISTER
+            plp
+            inc         a
+            beq         :+
+            jmp         @inval
+:
             lda         TA_REQ + RQ_MODE                    ; (Not in a compressed stream; in a compressed file, yes)
             and         #CHZ_IN | CHZ_OUT
             beq         :++

@@ -818,7 +818,7 @@ t_create:
             bcc         :++
             bit         pub                                 ; (-n: in an empty directory of the kernel's)
             bpl         :+
-            cmp         #E_NOSYS
+            cmp         #E_ROFS
             bne         :+
             jmp         denied
 :
