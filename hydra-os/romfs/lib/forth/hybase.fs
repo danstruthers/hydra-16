@@ -1,6 +1,6 @@
 \ hybase.fs - HyBase's databases (/db, the driver hybase; docs/04-drivers/hybase.md): lib hybase.  A name here is one of the
-\ database's own: students/ann, students/ann:grade, students/grade=90..:name,grade.  A failure THROWs; what a transaction did
-\ is undone by one.
+\ database's own: students/ann, students/ann:grade, students/grade=90..:name,grade; or a link as it's read: ../students/ann.
+\ A failure THROWs; what a transaction did is undone by one.
 \   s" school" db-open                      the database /db/school from now on (or a path: /n/x); db-close
 \   s" students/ann:grade" db-get type      its answer's first line ("": none), till the next
 \   ' xt s" students/:name,grade" db-each   xt ( i*x c-addr u -- j*x ) for each line; it can ask too (and nest)
@@ -33,8 +33,10 @@ create db-lf 10 c,                                \   what's left of what was re
   over + swap ?do i c@ dup db-odd? if
     [char] % db+c  base @ >r hex 0 <# # # #> db+ r> base ! else db+c then loop ;
 
+: db-here ( c-addr u -- c-addr2 u2 )              \ (A link's is from a table: from here, without its ../)
+  begin 2dup 3 min s" ../" compare 0= while 3 /string repeat ;
 : db-path ( c-addr u -- c-addr2 u2 )              \ (c-addr u may be db>'s)
-  pad swap 2dup 2>r move  db< db-root db-rn @ db+ s" /" db+ 2r> db+ db> ;
+  db-here  pad swap 2dup 2>r move  db< db-root db-rn @ db+ s" /" db+ 2r> db+ db> ;
 : db-ask ( -- fid ) s" ask" db-path r/w open-file throw ;
 : db-close ( -- ) db-fid @ ?dup if close-file drop then  0 db-fid ! ;
 : db-to ( c-addr u -- ) dup db-rn ! db-root swap move ;

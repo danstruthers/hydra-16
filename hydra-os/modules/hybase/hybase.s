@@ -345,15 +345,24 @@ r_ok:
 
 ; R_DUP: one more fd on the same file
 r_dup:
+            jsr         fid_good
+            bcs         @done
+            lda         f_ask,X                             ; (A text, whatever was asked last, and if that's there still or not)
+            beq         :+
+            lda         #0
+            bra         @is
+
+:
             jsr         f_ready
-            bcs         :+
+            bcs         @done
+            jsr         q_type
+@is:
+            sta         TASK_INBOX + RQ_PERM
             ldx         fid
             inc         f_refs,X
             stx         TASK_INBOX + RQ_FID
-            jsr         q_type
-            sta         TASK_INBOX + RQ_PERM
             clc
-:
+@done:
             rts
 
 ; R_CLUNK: one fewer.  The last: what was written is done, and an error in that is this one's, though it's closed
@@ -4075,14 +4084,15 @@ table_after:
 ; Writes: /ctl, a line a command; ask's question; a draft's (change.s)
 
 r_write:
+            jsr         fid_good
+            bcs         @done
+            lda         f_ask,X                             ; (What was asked last needn't be there any more)
+            bne         :+
             jsr         f_ready
             bcs         @done
             lda         q_kind
             cmp         #Q_DBCTL
             beq         :+
-            ldx         fid
-            lda         f_ask,X
-            bne         :+
             jmp         d_write
 :
             lda         TASK_INBOX + RQ_COUNT + 1
@@ -4100,8 +4110,8 @@ r_write:
             jsr         CLIENT_READ
             ldx         c_n
             stz         cbuf,X
-            lda         q_kind
-            cmp         #Q_DBCTL
+            ldx         fid
+            lda         f_ask,X
             bne         ask
             LDR         lp, cbuf
 @line:

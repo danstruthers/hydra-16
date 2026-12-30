@@ -1,5 +1,6 @@
 ; hybase.hl - HyBase's databases (/db, the driver hybase; docs/04-drivers/hybase.md): (use "hybase").  A name here is one of the
-; database's own: "students/ann", "students/ann:grade", "students/grade=90..:name,grade".  Answers are strings (val makes a number
+; database's own: "students/ann", "students/ann:grade", "students/grade=90..:name,grade"; or a link as it's read: "../students/ann".
+; Answers are strings (val makes a number
 ; of one).  A failure is the system's error; what a transaction did is undone by one.
 ;   (db-open "school")                      the database /db/school from now on (or a path: "/n/x")
 ;   (db-get "students/ann:grade")           its first answer: a string, or a list if there are many columns; a record, a hash; NIL: none
@@ -20,7 +21,9 @@
   (db.use root (open (+ root "/ask") :update))})
 (fun {db.use root ask} {do (db-close) (set! {db.root db.ask} root ask) NIL})
 (fun {db-close} {do (if db.ask (close db.ask) NIL) (set! {db.ask db.root} NIL NIL) NIL})
-(fun {db-path name} {+ db.root "/" name})
+(fun {db-path name} {+ db.root "/" (db.here name)})
+; (A link's is from a table: from here, without its ../)
+(fun {db.here name} {if (== (index-of name "../") 0) (db.here (substring name 3 (- (len name) 3))) name})
 (fun {db.again msg code} {if code (error msg code) (error msg)})
 
 (fun {db.put s q} {try (write-to s q) (db.again (str-replace &err "<stream>" q) &code)})

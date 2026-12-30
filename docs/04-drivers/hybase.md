@@ -393,9 +393,11 @@ the table on.
 * **`db-each`'s function can ask too**, and so can what's between two `DBNEXT`s, by `DBGET$` (a second `DBASK` ends the first).
 * **In HyBASIC `DBBEGIN`, `DBSAVE`, `DBUNDO` and `DBCLOSE` can't be followed by a `:`** at a line's start: that's a label.  Give each a line,
   or say `CALL DBBEGIN`.
+* **A link can be used as it's read**: given `../students/ada`, they change, remove or ask about `students/ada`.  In HyBASIC,
+  `DBPUT DBGET$("marks/7:student"), "grade=12"` changes the student that mark 7 is to.
 * **They look for the database** at `/db/NAME`, then at `#h/NAME`; or give a path (`DBOPEN "/n/school"`).
 
-Three samples are on the SD card, in `/sd/0/sample/hybase`: `grades.bas`, a class's marks and averages; `readings.fs`, a sensor's readings kept, one
+Three samples are on the SD card, in `/sd/0/sample/hybase`: `grades.bas`, a class's marks, each a link to its student, and the averages; `readings.fs`, a sensor's readings kept, one
 a second; and `watch.hl`, which shows them as they come, by the log.
 
 ---

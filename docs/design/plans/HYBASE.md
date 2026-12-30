@@ -590,7 +590,7 @@ The user's answers (28 December 2026):
 ---
 
 <a id="links"></a>
-### **18. Links between tables** (agreed 29 December 2026; steps 1 to 3, the PC's tool, the driver, and following, built the same day)
+### **18. Links between tables** (agreed 29 December 2026; built the same day)
 
 Foreign keys as relative links: each reads as the path of the record it's to, with that record's key.
 
@@ -736,7 +736,11 @@ at every record the others leave.
    a record's value is two searches a link, and no design is read again.  The last four records found are kept, till the question's taken apart again,
    as it is after any change: a line with three columns of one student looks for the student once.  Finding one counts as two of the 128 records a request may look
    at, so others still have their turn.
-4. **The libraries, samples and documents**: `grades.bas` with two tables; the books' chapter, if it's written by then.
+4. **The libraries, samples and documents** (built, 2026-12-29): `grades.bas` with two tables; the books' chapter.
+   *It is.*  The libraries take a link as it's read, to change or remove what it's to: a name's `../`s are left out.  `grades.bas` has all the marks by one question,
+   `marks/student=:student.name,mark`, in place of one a student.  The manual's Chapter 29 has a section on links.
+   *Found:* a question on an `ask` kept open was refused (`E_NOENT`) if what the one before asked about had been removed since, and so was a command run
+   with it open.  It was so from the start; the libraries' tests, which remove what they've asked about now, found it.  A new question no longer looks at the last.
 
 #### **Decided**
 
