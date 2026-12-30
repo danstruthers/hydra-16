@@ -180,7 +180,7 @@ const NUM_LINES = [
 const TREE_LINES = [
   ['mkdir /ram/d /ram/d/s; echo hi >/ram/d/f; cp -r /ram/d /ram/d/sub; echo $status; ls /ram/d', "cp: /ram/d/sub: a directory can't go into itself\n1\ns/\nf"],
   ['cp -r /ram/d /ram/d; cp -r /ram/d/. /ram/d/s; cd /ram/d; cp -r . s/t; cd /ram; ls d d/s', "cp: /ram/d/d: a directory can't go into itself\ncp: /ram/d/s/.: a directory can't go into itself\ncp: s/t: a directory can't go into itself\ns/\nf"],
-  ['cp -r /ram/d /ram/dd; echo $status; ls /ram/dd; cp -r /ram/d /ram/dd; ls /ram/dd/d; mv /ram/d /ram/d/s; ls /ram/d', '\ns/\nf\ns/\nf\nmv: /ram/d: is a directory\ns/\nf'],
+  ['cp -r /ram/d /ram/dd; echo $status; ls /ram/dd; cp -r /ram/d /ram/dd; ls /ram/dd/d; mv /ram/d /ram/d/s; ls /ram/d', '\ns/\nf\ns/\nf\nmv: /ram/d/s/d: a directory can\'t go into itself\ns/\nf'],
   ['mkdir -p /ram/' + 'e/'.repeat(14) + 'e; mkdir /ram/' + 'e/'.repeat(15) + 'e', 'mkdir: /ram/' + 'e/'.repeat(15) + 'e: name too long'],
   ['rm -r /ram/e /ram/dd; echo $status; ls /ram', '\nbin/\nlib/\nd/'],
 ];
