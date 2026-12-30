@@ -891,7 +891,9 @@ see:                                                      ; ( "name" -- ): its d
             cmp         #RTS_OP
             beq         @rts
             cmp         #JSR_OP
-            beq         @jsr
+            bne         :+
+            jmp         @jsr
+:
             cmp         #JMP_OP
             bne         :+
             jmp         @jmp
@@ -909,6 +911,8 @@ see:                                                      ; ( "name" -- ): its d
             lda         #7
             bra         @adv
 @code:
+            jsr         loop_at                             ; LOOP's code?
+            bcc         @adv
             jsr         lit_joined                          ; A literal and a word joined (the optimizer's)?
             bcc         @adv
             jsr         test_at                             ; A test, then its jmp (IF's, the optimizer's too)?
@@ -1219,6 +1223,41 @@ lit_joined:
 :
             pla
             clc
+            rts
+
+; C = 0: LOOP's code (fcomp.inc's loop_tpl, its jmp and UNLOOP) or I's at w3, shown, .A its length; or C = 1
+loop_at:
+            ldy         #0
+            LDR         w, s_loop
+            lda         (w3)
+            cmp         #OP_INC_ABS
+            beq         @op
+            cmp         #OP_DEX
+            bne         @no
+            iny
+            LDR         w, s_i
+@op:
+            iny                                 ; (Its operand: loop_i?)
+            lda         (w3),y
+            cmp         #<loop_i
+            bne         @no
+            iny
+            lda         (w3),y
+            cmp         #>loop_i
+            bne         @no
+            phy
+            jsr         type_z
+            jsr         space
+            pla
+            cmp         #3
+            lda         #LOOP_LEN + 6
+            bcc         :+
+            lda         #i_end - i
+:
+            clc
+            rts
+@no:
+            sec
             rts
 
 ; Is the code at w3 a test, then a jmp (IF's, WHILE's, UNTIL's: the core's cmp_tpl, the optimizer's tests joined
@@ -1595,11 +1634,11 @@ inline_at:
             clc
             rts
 
-see_xt:     .word       xsquote, xdotq, xcquote, xabortq, do_does, xdo, xqdo, xloop, xploop, dovar, dovalue
+see_xt:     .word       xsquote, xdotq, xcquote, xabortq, do_does, xdo, xqdo, xploop, dovar, dovalue
             .word       domarker, xsquote_p, xcquote_p, xabortq_p, do_does_far, 0
-see_text:   .word       s_squote, s_dotq, s_cquote, s_abortq, s_does, s_do, s_qdo, s_loop, s_ploop, s_create
+see_text:   .word       s_squote, s_dotq, s_cquote, s_abortq, s_does, s_do, s_qdo, s_ploop, s_create
             .word       s_value, s_marker, s_squote, s_cquote, s_abortq, s_does
-see_after:  .byte       $80, $80, $80, $80, 3, 0, 5, 9, 9, $7F, $7F, $7F, $81, $81, $81, 2
+see_after:  .byte       $80, $80, $80, $80, 3, 0, 5, 8, $7F, $7F, $7F, $81, $81, $81, 2
 see_lit:    .byte       OP_DEX, OP_LDA_IMM, 0, OP_STA_ZPX, dlo, OP_LDA_IMM, 0, OP_STA_ZPX, dhi
 s_squote:   .byte       "s", $22, 0
 s_dotq:     .byte       ".", $22, 0
@@ -1609,6 +1648,7 @@ s_does:     .byte       "does>", 0
 s_do:       .byte       "do", 0
 s_qdo:      .byte       "?do", 0
 s_loop:     .byte       "loop", 0
+s_i:        .byte       "i", 0
 s_ploop:    .byte       "+loop", 0
 s_create:   .byte       "create", 0
 s_value:    .byte       "value", 0

@@ -2,9 +2,9 @@
 ; fcomp.inc - forth's compiler: headers, definitions, control flow and the defining words (included by forth.s).
 ;   A definition is 65C02 code: `jsr xt` for each word (or an F_INLINE word's code itself), a literal as
 ; `dex; lda #lo; sta dlo,x; lda #hi; sta dhi,x`, IF and UNTIL as `inx; lda dlo-1,x; ora dhi-1,x; bne +3; jmp target`,
-; ELSE, AGAIN and REPEAT as `jmp`, ; as `rts`.  DO's parameters are on the return stack: the limit, then the index
-; less it, with its sign bit flipped (so +LOOP's crossing of the limit is an overflow); LOOP is `jsr xloop; bvs +3;
-; jmp body` and the four `pla`s of UNLOOP after it, where LEAVE goes.  The control-flow stack is the data stack.
+; ELSE, AGAIN and REPEAT as `jmp`, ; as `rts`.  The innermost DO's index and limit are loop_i and loop_lim, an outer
+; loop's kept on the return stack; LOOP is loop_tpl's code (the index on one, and a branch past the jmp at the limit),
+; then `jmp body` and `jsr unloop` after it, where LEAVE goes.  The control-flow stack is the data stack.
 ;   Code banks: a colon definition's code (:NONAME's too) is in one of the task's RAM banks (BANKS_ALLOC'd, 8K each,
 ; CB_MAX of them at most), and the dictionary has its header and a stub, its xt: `jsr far_enter`, the bank, the
 ; code's address.  far_enter selects the bank at $8000, and the bank before is selected again as the code returns; a
@@ -1014,7 +1014,7 @@ until:                                                      ; ( dest -- )
 ; AGAIN's (the Core Extension library's header), REPEAT's
 again:
             jsr         comp_poll
-again_jmp:                                                  ; ( dest -- ): jmp dest (LOOP's: xloop polls)
+again_jmp:                                                  ; ( dest -- ): jmp dest (+LOOP's: xploop polls)
             lda         dlo,x
             ldy         dhi,x
             inx
@@ -1090,20 +1090,23 @@ leave_jmp:                                                  ; jmp, to the loop's
 
             HEADERC     "loop", F_IMMEDIATE
 loop:
-            lda         #<xloop
-            ldy         #>xloop
+            jsr         comp_poll                           ; (loop_tpl's code, then jmp dest)
+            LDR         w2, loop_tpl
+            lda         #LOOP_LEN
+            sta         tmp
+            jsr         copy_w2
             bra         loop_end
 
             HEADERC     "+loop", F_IMMEDIATE
 plusloop:
-            lda         #<xploop
+            lda         #<xploop                            ; (jsr xploop; bvs +3; jmp dest)
             ldy         #>xploop
-loop_end:                                                   ; ( leaves dest -- ): jsr .A/.Y; bvs +3; jmp dest;
-            jsr         comp_jsr                            ;   the LEAVEs here; UNLOOP
+            jsr         comp_jsr
             lda         #OP_BVS
             jsr         ccomma_a
             lda         #3
             jsr         ccomma_a
+loop_end:                                                   ; ( leaves dest -- ): jmp dest; the LEAVEs here; UNLOOP
             jsr         again_jmp
 :
             lda         leaves                              ; Each LEAVE's jmp: here
@@ -1121,18 +1124,22 @@ loop_end:                                                   ; ( leaves dest -- )
             jsr         code_put
             bra         :-
 :
-            ldy         #4                                  ; UNLOOP
-:
-            lda         #OP_PLA
-            jsr         ccomma_a
-            dey
-            bne         :-
+            lda         #<unloop                            ; UNLOOP
+            ldy         #>unloop
+            jsr         comp_jsr
             lda         dlo,x                               ; The outer loop's LEAVEs again
             sta         leaves
             lda         dhi,x
             sta         leaves + 1
             inx
             rts
+
+; LOOP's code (after its poll), then jmp dest: the index (loop_i) on one, and past the jmp when it's the limit
+loop_tpl:   .byte       OP_INC_ABS, <loop_i, >loop_i, OP_BNE, 3, OP_INC_ABS, <(loop_i + 1), >(loop_i + 1)
+            .byte       OP_LDA_ABS, <loop_i, >loop_i, OP_CMP_ABS, <loop_lim, >loop_lim, OP_BNE, 8
+            .byte       OP_LDA_ABS, <(loop_i + 1), >(loop_i + 1), OP_CMP_ABS, <(loop_lim + 1), >(loop_lim + 1)
+            .byte       OP_BEQ, 3
+.assert     * - loop_tpl = LOOP_LEN, error, "LOOP_LEN"
 
 ; ?DO's: as DO's; then Z = 1 if they're equal (the loop skipped: its LEAVE)
 xqdo:
@@ -1145,26 +1152,29 @@ xqdo:
             cmp         dhi + 1,x
             bne         xdo
             stz         cnt
-; DO's: ( limit index -- ) R: ( -- limit index-limit^$8000 )
+; DO's: ( limit index -- ) R: ( -- limit' index' ): the loop's index and limit (loop_i, loop_lim: the innermost
+; loop's), the outer loop's kept under the return address till UNLOOP
 xdo:
             pla
             sta         tmp
             pla
             sta         tmp + 1
-            lda         dhi + 1,x
+            lda         loop_lim + 1
             pha
-            lda         dlo + 1,x
+            lda         loop_lim
             pha
-            sec
+            lda         loop_i + 1
+            pha
+            lda         loop_i
+            pha
             lda         dlo,x
-            sbc         dlo + 1,x
-            tay
+            sta         loop_i
             lda         dhi,x
-            sbc         dhi + 1,x
-            eor         #$80
-            pha
-            tya
-            pha
+            sta         loop_i + 1
+            lda         dlo + 1,x
+            sta         loop_lim
+            lda         dhi + 1,x
+            sta         loop_lim + 1
             inx
             inx
             lda         tmp + 1
@@ -1174,81 +1184,74 @@ xdo:
             lda         cnt                                 ; (?DO's flag)
             rts
 
-; LOOP's: the index on one (V = 1: its limit crossed); Ctrl-C (or a note) first
-xloop:
-            bit         intr
-            bpl         :+
-            jsr         intr_check
-:
-            stx         xsave
-            tsx
-            clc
-            lda         $0103,x
-            adc         #1
-            sta         $0103,x
-            lda         $0104,x
-            adc         #0
-            sta         $0104,x
-            ldx         xsave
-            rts
-
-; +LOOP's: ( n -- ): the index on n (V = 1: crossed); Ctrl-C (or a note) first
+; +LOOP's: ( n -- ): the index on n (V = 1: the limit crossed, (index - limit) ^ $8000 + n's overflow); Ctrl-C (or a
+; note) first
 xploop:
             bit         intr
             bpl         :+
             jsr         intr_check
 :
-            lda         dlo,x
+            sec
+            lda         loop_i
+            sbc         loop_lim
             sta         tmp
-            lda         dhi,x
+            lda         loop_i + 1
+            sbc         loop_lim + 1
+            eor         #$80
             sta         tmp + 1
-            inx
-            stx         xsave
-            tsx
             clc
-            lda         $0103,x
-            adc         tmp
-            sta         $0103,x
-            lda         $0104,x
-            adc         tmp + 1
-            sta         $0104,x
-            ldx         xsave
+            lda         loop_i
+            adc         dlo,x
+            sta         loop_i
+            lda         loop_i + 1
+            adc         dhi,x
+            sta         loop_i + 1
+            clc
+            lda         tmp
+            adc         dlo,x
+            lda         tmp + 1
+            adc         dhi,x
+            inx
             rts
 
-            HEADERC     "i", 0
-i:                                                          ; ( -- index ): the parameters under the return address
-            stx         xsave
-            tsx
-            clc
-            lda         $0103,x
-            adc         $0105,x
-            sta         tmp
-            lda         $0104,x
-            eor         #$80
-            adc         $0106,x
-            ldx         xsave
+            HEADERI     "i", i, F_COMPILE
+i:                                                          ; ( -- index )
             dex
-            sta         dhi,x
-            lda         tmp
+            lda         loop_i
             sta         dlo,x
+            lda         loop_i + 1
+            sta         dhi,x
+i_end:
             rts
 
             HEADERC     "j", 0
-j:                                                          ; ( -- index ): the outer loop's
+j:                                                          ; ( -- index ): the outer loop's, under the return address
             stx         xsave
             tsx
-            clc
-            lda         $0107,x
-            adc         $0109,x
-            sta         tmp
-            lda         $0108,x
-            eor         #$80
-            adc         $010A,x
+            lda         $0103,x
+            ldy         $0104,x
             ldx         xsave
             dex
-            sta         dhi,x
-            lda         tmp
             sta         dlo,x
+            sty         dhi,x
+            rts
+
+            HEADERC     "unloop", 0
+unloop:                                                     ; The outer loop's index and limit again
+            stx         xsave
+            plx
+            ply
+            pla
+            sta         loop_i
+            pla
+            sta         loop_i + 1
+            pla
+            sta         loop_lim
+            pla
+            sta         loop_lim + 1
+            phy
+            phx
+            ldx         xsave
             rts
 
 ; ---- Defining words

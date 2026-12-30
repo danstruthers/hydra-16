@@ -207,15 +207,6 @@ rfetch:
 rfetch_end:
             rts
 
-            HEADERI     "unloop", unloop, F_COMPILE
-unloop:
-            pla
-            pla
-            pla
-            pla
-unloop_end:
-            rts
-
             HEADERI     "exit", exit, F_COMPILE
 exit:
             rts

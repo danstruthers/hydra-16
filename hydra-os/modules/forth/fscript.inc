@@ -3,7 +3,7 @@
 ; words are a library: forthlib/hydra.s.)
 
 ; ---- Notes: the note handler (forth.s's notes) sets intr: $C0, Ctrl-C's; $80, a note for a program's handler
-; (on-note's: note_pend).  A word interpreted and a loop's step (compiled: comp_poll; DO's: xloop, xploop) take it
+; (on-note's: note_pend).  A word interpreted and a loop's step (compiled: comp_poll, LOOP's too; +LOOP's: xploop) take it
 ; (intr_check): Ctrl-C a THROW -28, and another the handler's.  A wait it ends (KEY, MS, a file's line: intr_wait)
 ; THROWs -28 for Ctrl-C; for another it waits again (or ends: MS), and the next word or step takes it
 

@@ -101,6 +101,7 @@ CT_LUGT         = 11
 CT_LAND         = 12            ; (A literal's AND, and one whose high byte is 0)
 CT_LAND0        = 13
 CT_N            = 14            ;   (how many)
+LOOP_LEN        = 24            ; LOOP's code's length (fcomp.inc's loop_tpl, then jmp and jsr unloop: SEE's)
 
 ; ****************************************************************************
 ; The headers: HEADER "NAME", flags before a word's code (its label after); HEADERI "NAME", label[, F_COMPILE] for
