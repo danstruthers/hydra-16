@@ -104,7 +104,7 @@ isn't round! Each disk is part of the tree:
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    12988 KB    HYDRA-16
-x     rom    703 KB      1 KB        ROM
+x     rom    719 KB      15 KB       ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -362,7 +362,11 @@ disk:
 
 The files travel over the serial port, mixed in with the console's text. The PC tool takes them out, so you won't
 see them. They go no faster than the serial port allows, so switch to 115200 baud (section 6.5) before you copy big
-files. The PC tool's `--read-only` option stops the Hydra changing the folder's files.
+files. Files that you copy, or read from start to end, are packed for the trip and unpacked at the other end. A
+program's source takes about half the time. You don't have to turn this on, and the files on your PC stay ordinary ones. It needs a PC
+tool and a HydraOS that both know how; with an older one, the files just travel unpacked.
+
+The PC tool's `--read-only` option stops the Hydra changing the folder's files.
 
 Give the PC tool `--drives` instead of a folder, and `/pc` holds all your PC's drives, each under its letter:
 

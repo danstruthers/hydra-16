@@ -27,6 +27,8 @@ WIN         = $9000                                         ;   and one inside i
 .zeropage
 argp:       .res        2
 rfd:        .res        1                                   ; A pipe's ends
+rfd2:       .res        1
+winbank:    .res        1
 wfd:        .res        1
 fd:         .res        1
 res:        .res        2                                   ; A call's answer
@@ -443,6 +445,18 @@ parent:
             EXPECT_ERR  E_NOMEM, "COMPRESS, both: E_NOMEM"
             PACK_       fd, Z_WRITES
             EXPECT_OK   "one: there's a bank for it still"
+            OPEN_       s_cons, O_RDWR
+            sta         rfd2
+            lda         RAM_BANK
+            sta         winbank
+            PACK_       rfd2, Z_WRITES
+            EXPECT_ERR  E_NOMEM, "and another's: E_NOMEM, writing"
+            lda         RAM_BANK
+            eor         winbank
+            EXPECT_A    0, "the caller's bank still in its window"
+            PACK_       rfd2, Z_READS
+            EXPECT_ERR  E_NOMEM, "E_NOMEM, reading"
+            CLOSE_      rfd2
             CLOSE_      fd                                  ; (The console shows its stream: its magic and an end record)
             jsr         crlf
             lda         seg

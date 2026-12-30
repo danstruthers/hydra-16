@@ -226,7 +226,7 @@ In each are these files:
 
 ```session
 /> cat /proc/1/status
-forth call - 44 1
+forth call - 43 1
 /> cat /proc/1/fd
 /
 0 rw #c 91 #c/cons
@@ -234,7 +234,7 @@ forth call - 44 1
 2 rw #c 91 #c/cons
 3 r #p 0 /proc/1/fd
 /> cat /proc/1/regs
-PC=CEE3 A=E7 X=7B Y=FE S=D9 P=2C W=04 U=CE RAM=00 ROM=27
+PC=CEE3 A=E7 X=86 Y=FE S=D9 P=37 W=04 U=CE RAM=00 ROM=27
 ```
 
 | `ctl` command | What it does |

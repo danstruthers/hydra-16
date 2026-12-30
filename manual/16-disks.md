@@ -257,7 +257,7 @@ r     ram    255 KB      196 KB      RAM
 /> df | grep '^r'
 r     ram    255 KB      212 KB      RAM
 /> ls -l /ram/api
--zrw-rw-rw- fr    56386 2026-10-12 09:41 /ram/api
+-zrw-rw-rw- fr    56461 2026-10-12 09:41 /ram/api
 /> head -1 /ram/api
 ## **The system calls**
 ```
@@ -281,4 +281,5 @@ Is it worth doing? Here are some things to know:
 * **An older HydraOS can't read the card.** Once a card has a compressed file on it, it needs a HydraOS that knows about them.
 
 The ROM disk uses compression too. The pages that `man` shows and the documents in `/rom/doc` are kept that way. Only SD
-cards and the RAM disks can have new ones: `/pc` and `/env` can't.
+cards and the RAM disks can have new ones: `/pc` and `/env` can't. (Files are packed on their way to and from `/pc`, but
+the ones on your PC are ordinary files.)

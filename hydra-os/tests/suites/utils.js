@@ -228,6 +228,7 @@ const FAT_LINES = [
 const fatImage = o => require('../fatimg.js').make(Object.assign({ files: fatFiles() }, o));
 
 module.exports = {
+  PLAIN,
   tests: [
     {
       name: 'names', what: 'what a script goes through names with, at rc: walk, seq, basename, test, xargs (its lines as many at a time as fit, {}, -n; 150 files made and removed), and their statuses; and a pipe whose reader has gone, which no tool complains of',

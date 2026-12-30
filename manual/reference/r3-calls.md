@@ -573,7 +573,9 @@ before. A program that ends without doing this has its stream ended for it.
 A *compressed file* on a disk is something else. The system unpacks it for every program that opens it, `SEEK` works,
 and it needs neither this call nor `O_COMPRESS`. `CREATE` makes one, on a disk that can have them, if it's given `O_COMPRESS`
 or `DM_COMPRESS`. `FSTAT` shows one by `QT_COMPRESS` ($20) in the type, and `DM_COMPRESS` ($20) in the mode's high byte. This call leaves
-such a file as it is, and with X = 0 it returns `E_INVAL`.
+such a file as it is, and with X = 0 it returns `E_INVAL`. A file on `/pc` may show `QT_COMPRESS` too, with `QT_EITHER`
+($10), because its bytes are packed on the serial line. But it's an ordinary file on the PC, so this call makes a stream
+in it as in any other.
 
 #### Errors
 
@@ -4250,6 +4252,7 @@ Every constant that `hydra.inc` defines for programs, by family. A value with a 
 | `SR_SIZE` | 64 |  |
 | `QT_DIR` | $80 | Qid types: a directory |
 | `QT_COMPRESS` | $20 | Qid types: a compressed file (its bytes are read and written as any file's: the kernel unpacks and packs) |
+| `QT_EITHER` | $10 | With `QT_COMPRESS`, in the qid type a server answers an open with: it takes plain READs and WRITEs too (`/pc`'s) |
 | `QT_FILE` | $00 |  |
 | `DM_DIR` | $80 | A mode's high byte: a directory |
 | `DM_COMPRESS` | $20 | A mode's high byte: a compressed file; a directory: the files and directories made in it are |

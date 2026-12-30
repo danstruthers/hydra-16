@@ -407,5 +407,7 @@ typed.
 `cons` also serves `/pc`, which is device `#P`. It's a folder on the PC, or a card's image there (section 11.9). The
 console's requests and the PC tool's replies go over the serial port as **frames**, mixed in with the text. Each
 frame starts with the byte $1E, and has a check number, a CRC, at its end. So if a frame is damaged, it's sent
-again. The PC tool takes the frames out, so you never see them. `#P` serves the grid too, at `/grid`. The PC tool
+again. The PC tool takes the frames out, so you never see them. A file's bytes are packed in the frames, when that makes
+them fewer. Bytes added to a file with `>>`, or changed in the middle of one, are sent as they are, so they reach the
+PC at once. `#P` serves the grid too, at `/grid`. The PC tool
 fetches its pages (Chapter 28).

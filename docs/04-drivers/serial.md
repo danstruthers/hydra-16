@@ -313,6 +313,10 @@ $ node pc/hydrapc.js COM3 work               # the PC: a terminal, and the folde
   card in it, and what the Hydra writes goes into the image.  With neither there's no `/pc`, only the grid and 9P.
 * The PC tool is the Hydra's terminal too; its requests go in **frames** between the console's bytes, with a CRC, so a
   byte lost on the line means a frame sent again, never a wrong file.
+* Files read, or written anew, go **packed on the line**, by themselves; the PC's files are ordinary ones (no `z`).  What's
+  added to a file or changed in place goes unpacked, so it's on the PC at once.  In the emulator 30,000 bytes of
+  assembly text at 115200 baud are read in 4.5 s (10.0 unpacked) and written in 6.3 (10.2).  A PC tool or a Hydra from
+  before this works unpacked ([COMPRESS.md](../design/plans/COMPRESS.md), section 5).
 * One request at a time; with no PC tool on the line, a request fails (`E_IO`) after a moment.
 * The emulator plays the PC tool's part with `--pc-dir DIR` ([the emulator](../08-emulator.md)).
 * **`/grid`** is the same device with the spec `grid`: other hosts' files, which the PC tool fetches over the

@@ -117,15 +117,11 @@ I'm thinking of a number from 1 to 100.
 Your guess? 50
 Too big.
 Your guess? 25
-Too small.
-Your guess? 37
-Too small.
-Your guess? 43
-Too small.
-Your guess? 46
 Too big.
-Your guess? 45
-Right! You took 6 guesses.
+Your guess? 12
+Too big.
+Your guess? 6
+Right! You took 4 guesses.
 ```
 
 hylang's version is made of **functions**. `ask` prints the question, reads a line, and gives back its value as a
@@ -179,9 +175,9 @@ Your guess? 75
 Too small.
 Your guess? 88
 Too big.
-Your guess? 82
+Your guess? 81
 Too small.
-Your guess? 85
+Your guess? 84
 Right! You took 5 guesses.
 ```
 

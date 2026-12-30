@@ -267,7 +267,9 @@ before. A program that ends without doing this has its stream ended for it.
 A *compressed file* on a disk is something else. The system unpacks it for every program that opens it, `SEEK` works,
 and it needs neither this call nor `O_COMPRESS`. `CREATE` makes one, on a disk that can have them, if it's given `O_COMPRESS`
 or `DM_COMPRESS`. `FSTAT` shows one by `QT_COMPRESS` ($20) in the type, and `DM_COMPRESS` ($20) in the mode's high byte. This call leaves
-such a file as it is, and with X = 0 it returns `E_INVAL`.
+such a file as it is, and with X = 0 it returns `E_INVAL`. A file on `/pc` may show `QT_COMPRESS` too, with `QT_EITHER`
+($10), because its bytes are packed on the serial line. But it's an ordinary file on the PC, so this call makes a stream
+in it as in any other.
 
 #### Errors
 

@@ -226,7 +226,7 @@ it. Section 16.8 says more.
 /> cp /rom/doc/api.md /ram/api
 /> compress /ram/api
 /> ls -l /ram/api
--zrw-rw-rw- fr    56386 2026-10-12 09:41 /ram/api
+-zrw-rw-rw- fr    56461 2026-10-12 09:41 /ram/api
 ```
 
 If the name is a directory, `compress` does everything in it. It also marks the directory, so any file you make there later
@@ -243,9 +243,9 @@ cp /rom/doc/api.md /ram/api
 ```session
 /> compress </ram/api >/ram/api.z
 /> wc -c /ram/api /ram/api.z
-  56386 /ram/api
-  33288 /ram/api.z
-  89674 total
+  56461 /ram/api
+  33357 /ram/api.z
+  89818 total
 /> compress -d </ram/api.z >/ram/back
 /> cmp /ram/api /ram/back && echo the same
 the same
@@ -329,7 +329,7 @@ Lists the disks that have started, with each one's kind, size, free space and la
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    12988 KB    HYDRA-16
-x     rom    703 KB      1 KB        ROM
+x     rom    719 KB      15 KB       ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -407,12 +407,12 @@ the current directory.
 5       /rom/lib/basic
 2       /rom/lib/edit
 4       /rom/lib/font
-122     /rom/lib/forth
+123     /rom/lib/forth
 118     /rom/lib/hylang
 46      /rom/lib/man
 2       /rom/lib/surf
 1       /rom/lib/textsurf
-369     /rom/lib
+370     /rom/lib
 ```
 
 ## echo: print words
@@ -882,7 +882,7 @@ SD card before you use the card with the Hydra (Chapter 16). The words after the
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    12988 KB    HYDRA-16
-x     rom    703 KB      1 KB        ROM
+x     rom    719 KB      15 KB       ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      511 KB
 ```
@@ -1039,13 +1039,13 @@ list.
 task  state   parent     cpu group  name
    0  ready   -         17.9     0  kernel
    1  ready   -          0.2     1  forth -l
-   2  event   -          0.1     2  forth -l
+   2  event   -          0.2     2  forth -l
   10  sleep   -          0.3    10  cons screen
   11  event   -          0.0    11  cons serial
-  12  idle    -          0.2    12  vid
+  12  idle    -          0.1    12  vid
   13  idle    -          0.0    13  snd
   14  sleep   -          0.1    14  kdev
-  15  idle    -          1.6    15  storage
+  15  idle    -          1.5    15  storage
 ```
 
 | State | Means |
@@ -1559,7 +1559,7 @@ deep:
 
 ```session
 /> walk /rom/lib/forth | grep '\.fs$' | xargs wc -l | tail -1
-   1077 total
+   1078 total
 ```
 
 | Option | What it does |

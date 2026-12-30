@@ -125,7 +125,7 @@ free 14444 KB of 16380 KB
 rom 4 MB 8192 blocks
 hydrafs label=ROM
 partition at block 1440
-free 1 KB of 703 KB
+free 15 KB of 719 KB
 /> cat /dev/sd/r/ctl
 ram 256 KB 512 blocks
 hydrafs label=RAM
@@ -141,7 +141,7 @@ segment 15
 | Disk | What kind | Its size | Seen at |
 |---|---|---|---|
 | `0` | An SD card (`sdhc`) | 17 MB, on the manual's Hydra | `/sd/0` |
-| `x` | The ROM disk | 703 KB, nearly full, in the 4 MB of paged ROM | `/rom` |
+| `x` | The ROM disk | 719 KB, nearly full, in the 4 MB of paged ROM | `/rom` |
 | `r` | A RAM disk, in RAM banks | 256 KB | `/ram` |
 | `s` | A RAM disk, in a shared segment | 512 KB | `/sram` |
 
@@ -160,7 +160,7 @@ file takes one, and a file of 4,097 bytes takes two.
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    14444 KB    HYDRA-16
-x     rom    703 KB      1 KB        ROM
+x     rom    719 KB      15 KB       ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 /> echo x >/sd/0/tiny
@@ -169,7 +169,7 @@ s     sram   511 KB      510 KB      SRAM
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    14440 KB    HYDRA-16
-x     rom    703 KB      1 KB        ROM
+x     rom    719 KB      15 KB       ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -197,7 +197,7 @@ segment 15
 46      /sd/0/sample/hylang
 372     /sd/0/sample
 /> du /rom/bin
-303     /rom/bin
+304     /rom/bin
 ```
 
 **6.** `HYDRA-16`, on the sample card.
@@ -231,7 +231,7 @@ shared  1024 KB, 0 KB in segments (0), 1024 KB free
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    14444 KB    HYDRA-16
-x     rom    703 KB      1 KB        ROM
+x     rom    719 KB      15 KB       ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   127 KB      127 KB      SRAM
 /> free
@@ -484,16 +484,16 @@ message is thrown away:
 
 ```session
 /> FOR T = 0 TO 15 : SHELL "head -1 /proc/" + LTRIM$(STR$(T)) + "/status >[2]/dev/null" : NEXT T
-kernel ready - 3726 0
+kernel ready - 3715 0
 basic wait - 39 1
-basic event - 19 2
+basic event - 24 2
 rc call 1 3 1
-cons sleep - 66 10
-cons event - 62 11
-vid idle - 52 12
-snd idle - 4 13
-kdev ready - 46 14
-storage idle - 359 15
+cons sleep - 73 10
+cons event - 65 11
+vid idle - 44 12
+snd idle - 2 13
+kdev ready - 54 14
+storage idle - 363 15
 ```
 
 ## Lab 15. Numbers and Bases

@@ -708,9 +708,9 @@ For example:
 8
 /> lib random
 /> 6 random 1+ .
-1
+6
 /> 6 random 1+ .
-4
+1
 ```
 
 ## A.17 The device libraries

@@ -464,11 +464,13 @@ that was reading its output has ended.
 
 | Message | Cause |
 |---|---|
-| `this disk can't have compressed files` | The name is on a device that has none, such as `/env` |
+| `this disk can't have compressed files` | The name is on a device that has none, such as `/env` or `/pc` |
 | `its folder's files are all compressed` | With `-d`: a file in a marked directory. Do the directory, or move the file out of it |
 | `disk full` | There is no room for the copy |
 | `compress.tmp: already exists` | There is a file of that name beside the one to be done, perhaps from a time when the power went off. Look at it, and rename or remove it |
 | `not a compressed stream` | With `-d` and no names: the input doesn't start as a stream does |
+| `a stream, in a file that's compressed too: cat file \| compress -d` | With `-d` and no names: the stream is kept in a compressed file. Type what the message says, with the file's name |
+| `fd 1: out of memory` | Packing a stream: there is no shared RAM bank free for it |
 | `the stream is damaged, or its end is missing` | With `-d` and no names: a part of the stream is wrong, or missing. What came before it has been written |
 
 #### Notes
@@ -500,7 +502,7 @@ cd /ram
 ```session
 % cp /rom/doc/api.md api
 % compress api; ls -l api
--zrw-rw-rw- fr    56386 2026-10-12 09:41 api
+-zrw-rw-rw- fr    56461 2026-10-12 09:41 api
 % cmp api /rom/doc/api.md && echo the same
 the same
 % mkdir box; compress box; echo hello >box/a; ls -l box
@@ -726,7 +728,7 @@ Empty. `usage` for an option.
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    12988 KB    HYDRA-16
-x     rom    703 KB      1 KB        ROM
+x     rom    719 KB      15 KB       ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```

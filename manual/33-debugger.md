@@ -390,14 +390,14 @@ and stops after it, and `c` runs on.
 task  state   parent     cpu group  name
    0  ready   -         18.4     0  kernel
    1  ready   -          0.2     1  forth
-   2  event   -          0.1     2  forth
+   2  event   -          0.2     2  forth
    3  sleep    1         0.0     3  sleep
   10  sleep   -          0.3    10  cons
   11  event   -          0.1    11  cons
-  12  idle    -          0.2    12  vid
+  12  idle    -          0.1    12  vid
   13  idle    -          0.0    13  snd
   14  sleep   -          0.1    14  kdev
-  15  idle    -          1.7    15  storage
+  15  idle    -          1.6    15  storage
 /> db -p 3
 task 3
 PC=F672 A=06 X=5E Y=03 S=F9 P=nv--dIzc W=1 U=0 RAM=00 ROM=00 (in a call: its state 6)

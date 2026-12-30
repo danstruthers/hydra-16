@@ -809,9 +809,13 @@ K_COMPRESS:
             lda         F_CHUNK
             and         z_not,X
             bne         @badf
-            FARCALL     f_pieces                            ; (A compressed file: it's unpacked already)
-            cmp         #0
-            clc
+            lda         F_CHUNK
+            pha
+            FARCALL     K_Z_ASIS                            ; (A compressed file: it's unpacked already)
+            plx
+            stx         F_CHUNK
+            bcs         @done
+            tax
             bne         @done
             lda         F_CHUNK
             jsr         K_Z_ON
@@ -913,6 +917,7 @@ K_Z_ON:
             bcs         :+
             lda         #R_READ
             jsr         z_quit
+:
             pla
             sec
             rts
