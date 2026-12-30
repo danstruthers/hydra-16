@@ -45,7 +45,7 @@ module.exports = {
     // and mouse on both versions of the board"): the game at the screen's console, on whichever board the run's is
     // (screen: true, tests/lib/screen.js; SCREEN=1 plays every other dq0 test there too).  SNAP (typed): the screen as it is
     {
-      name: 'dq0vera', near: ['screen'], screen: true, what: 'Dingus Quest Zero on the Vera X, played at its keyboard, its mouse moving: the game in the whole of its window (57 rows below the bar and the header, the status line its first, reversed, the line typed its last), the map in its colours, Backspace, Escape\'s pause and its end, the cursor key up for the last line; the mouse\'s wheel, the window\'s scrollback, and Escape back to the game as it was (not paused); clicks and moves no keys; the serial port sent none of it',
+      name: 'dq0vera', near: ['screen'], screen: true, what: 'Dingus Quest Zero on the Vera X, played at its keyboard, its mouse moving: the game in the whole of its window (57 rows below the bar and the header, the status line its first, reversed, the line typed its last), the map in its colours, Backspace, Escape\'s pause and its end, the cursor key up for the last line; the mouse\'s wheel, the window\'s scrollback (the shell\'s lines from before the game: its own, under its status line, aren\'t kept), and Escape back to the game as it was (not paused); clicks and moves no keys; the serial port sent none of it',
       init: 't_rc', cycles: 1200e6,
       start(m) {
         const type = m.smc.type, snaps = this.snaps = [];
@@ -59,7 +59,7 @@ module.exports = {
       get machine() {
         const P = '\u0100', W = '\u0101', C = P.repeat(20), UP = String.fromCharCode(0x200 + 83), MV = '\u0400';
         return { smc: { moves: [[0, 0, 0, -3], [40, 10, 1], [0, 0, 0]] },
-          input: dq0Typed(dq0Game({ lines: ['dq0 -p t -s 3 -c /ram/c.hm -T', 'look', 'look', 'look', 'look', 'look'], end: false })) +
+          input: dq0Typed(dq0Game({ lines: ['seq 1 100', 'dq0 -p t -s 3 -c /ram/c.hm -T', 'look', 'look', 'look', 'look', 'look'], end: false })) +
             W + 'mapx\b\r' + C + SNAP + '\x1b' + C + SNAP + '\x1b' + C + SNAP + 'lo' + UP + '\r' + C + SNAP +
             MV + C + SNAP + '\x1b' + C + SNAP + MV + P + MV + P + 'inventory\r' + C + SNAP + 'quit\r' + W + 'echo $status\r' };
       },

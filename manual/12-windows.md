@@ -111,9 +111,16 @@ on, and you're just looking. In the scrollback view:
 | Keys | What they do |
 |---|---|
 | The arrows, <kbd>PAGE UP</kbd>, <kbd>PAGE DOWN</kbd>, <kbd>HOME</kbd>, <kbd>END</kbd> | Move around |
+| The mouse's wheel, on a Vera X | Moves the text up or down three lines |
 | <kbd>SPACE</kbd> | Mark the start of a piece to copy |
 | <kbd>RETURN</kbd> | Copy the marked lines, or the line you're on, to the **snarf buffer**, and leave |
 | <kbd>Q</kbd>, or <kbd>ESC</kbd> twice | Leave |
+
+On a Vera X you can just turn the mouse's wheel. Up opens the view, and down past the last line leaves it. While the
+view is open, what you type goes to the view, and not to your program.
+
+A window on the serial terminal remembers 40 lines, and one on the Vera X's screen about 135. `history` keeps more or
+fewer (section 15.5).
 
 The snarf buffer, `/dev/snarf`, is the console's clipboard. <kbd>CTRL</kbd>-<kbd>]</kbd> <kbd>Y</kbd> types
 whatever is in it into the window shown, as if you'd typed it. So you can copy a command or a result from one window,

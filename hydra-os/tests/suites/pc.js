@@ -1936,6 +1936,37 @@ module.exports = {
       },
     },
     {
+      name: 'wheelview', what: 'the wheel over a window of the screen\'s that doesn\'t ask for the mouse: up, three lines a turn into its scrollback\'s view (its history: 128 rows and the pool\'s 7 past its 57), each row the right line, the cursor\'s place kept, only the rows that come in drawn (never a blank screen); a fast wheel\'s packet its clicks; down to the end, the view left and the screen as it was; down with no view, nothing',
+      init: 'init', cycles: 900e6,
+      get machine() {
+        const P = '\u0100', L = P.repeat(8), M = '\u0400', SNAP = L + '\u0500';
+        const moves = [[0, 0, 0, 1], [0, 0, 0, -1], [0, 0, 0, -1], [0, 0, 0, -3], [0, 0, 0, 1], ...Array(4).fill([0, 0, 0, 1]), ...Array(30).fill([0, 0, 0, -6])];
+        return { vera: true, smc: { moves }, sd: shellCard('/bin/rc -l', 'wheelview'),
+          input: P.repeat(12) + '\r\u0102' + L + 'seq 1 300\r' + L.repeat(6) + SNAP + M + SNAP + M + SNAP + M + SNAP + M + SNAP + M + SNAP +
+            (M + P + P).repeat(4) + SNAP + (M + P + P).repeat(30) + L + SNAP + 'q' + SNAP + '\u0103\r\u0101echo after\r' };
+      },
+      start(m) {
+        sfStart(this)(m);
+        const run = m.run.bind(m);
+        this.least = 99;                                     // (The fewest rows with anything in them, but for the long moves': painted)
+        m.run = to => { while (m.cpu.cyc < to && !m.cpu.halted) { run(Math.min(to, m.cpu.cyc + 40000)); if (this.shots.length && this.shots.length < 7) this.least = Math.min(this.least, m.vera.text().filter(r => r.trim()).length); } };
+      },
+      expect: ['% echo after\nafter\n%'],
+      check() {
+        const f = [], s = this.shots.map(x => x.rows.map(r => r.trimEnd()));
+        if (s.length !== 9) return [s.length + ' shots (9 wanted)'];
+        const body = r => r.slice(2, 59).join(' '), lines = (a, n = 57) => Array.from({ length: n }, (_, i) => a + i <= 300 ? String(a + i) : '%').join(' ');
+        // (The prompt's line is the 301st: the screen has 245 to it)
+        [[0, 245, 'at first'], [1, 245, 'the wheel down with no view'], [2, 242, 'a turn up'], [3, 239, 'another'], [4, 230, 'a packet of three'], [5, 233, 'one down'],
+          [6, 245, 'four down, the end: the view left'], [7, 110, 'to the oldest line kept'], [8, 245, 'q']].forEach(([k, a, what]) => {
+          if (body(s[k]) !== lines(a)) f.push(what + ': the rows from ' + s[k][2] + ' to ' + s[k][58] + ' (' + a + ' wanted)');
+        });
+        [0, 1, 6, 8].forEach(k => { if (/Space: mark/.test(s[k].join())) f.push('shot ' + k + ': the view still there'); });
+        if (this.least < 50) f.push('the screen had only ' + this.least + ' rows at one time');
+        return f;
+      },
+    },
+    {
       name: 'winwheel', what: 'the wheel turned down at the screen, sixty times, while a program that reads no keys runs, and a line typed amid it: the mouse\'s reports take no room among the window\'s keys (127), so what\'s typed is all there, and no part of a report comes out as keys; an arrow amid them is still one',
       init: 'init', cycles: 700e6,
       get machine() {

@@ -32,6 +32,15 @@ What each release of HydraOS brought, the newest first.  A release is a tag in G
 * **A class's card and page**, for a class whose language is HyBASIC: `sdcard-hybasic.img`, HydraOS's card with HyBASIC for
   the shell and no games, and `hydra-16-hybasic.html`, the emulator's page with that card in it.
 
+* **The power-on test finds a fault that comes and goes.**  It tests each memory chip's lines 64 times, and leaves out a chip
+  that fails once.  Before, it tested them once, and a chip with a poor joint could pass and then spoil what was kept in it.
+  The start takes about a quarter of a second longer on a 1.8D board, and half that on a 2.0A.
+* **The hardware test** knows a DS1747 (RAM with a clock in it) in U7, and no longer calls its clock bad RAM.  And `hwtest`
+  says that the test is on the serial port: from a Vera X's console, the screen just stops.
+* **The mouse's wheel** at the Vera X's console scrolls as you turn it, three lines a turn, in under a tenth of a second.
+  Before, a turn took 0.7 seconds, or 1.4 on a 1.8D board, and quick turns were lost.  Turning it down past the last line leaves the
+  scrollback.  And a window there remembers some 135 lines that have scrolled off, where it had 7.
+
 ## HydraOS 2.0 (December 2026)
 
 2.0 is a new system rather than a repair of 1.0: more than 3,000 changes in twelve weeks.

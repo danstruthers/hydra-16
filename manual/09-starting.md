@@ -182,7 +182,8 @@ the first bank of each RAM module it found ($00 for module 0, $10 for module 1, 
 | `aaaa` | The **address lines** (A0 to A12, one bit each) that don't work |
 
 So `F4:0/00/0000` means "bank $F4: all good." If POST finds a fault, it prints `POST found faults:` and names them,
-and it leaves any bad memory unused. Chapter 6 has a table of where to look.
+and it leaves any bad memory unused. It tests each bank 64 times, because a poor joint may work one moment and not the
+next. Chapter 6 has a table of where to look.
 
 > **HOW IT WORKS:** Testing the lines one at a time finds the faults a builder is most likely to make, such as a
 > missing joint or a bridge between two pins. A data line that doesn't work changes the same bit of every byte. So

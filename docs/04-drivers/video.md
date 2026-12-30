@@ -185,7 +185,7 @@ A window keeps 127 keys typed ahead of its program; the rest are dropped.
   its cursor keys with it off; Scroll Lock the console's hold.  The locks light their LEDs.
 * **The mouse in the console's windows**: `kdev` sends each press, release and turn of the wheel to `#k/kbin` too, as
   xterm's reports.  A click focuses the window under it; a program that turns on `?1000` (and `?1006`) gets the reports
-  in its raw keys; the wheel over a window scrolls its scrollback.  A report is never typed: not while a program is too
+  in its raw keys; the wheel over a window scrolls [its scrollback](serial.md#the-scrollback-and-the-cut-buffer), three lines a turn.  A report is never typed: not while a program is too
   busy to read its keys, and a sequence the queue of keys has no room for is dropped whole.
 * **`/dev/vid/mouse`** is the mouse, as Plan 9's `/dev/mouse`: a read waits for a change, then gives 49 bytes: `m` and
   four fields of 11 characters each with a space after it (x, y, the buttons, and the time in milliseconds).  x and y are

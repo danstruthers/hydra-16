@@ -56,6 +56,7 @@ QUIET_MOUSE     = 25            ;   (1/4 s: a mouse's move's)
 KBD_WAIT        = 50            ; Ticks between looks for the console's keyboard, till there is one
 DRAIN           = 16            ; Reads at most a look (a key code and a packet each)
 MOUSE_POLLS     = 50            ; Looks before the mouse's mode is read (half a second: it resets itself)
+WHEEL_MAX       = 6             ; The wheel's clicks taken from a packet, at most
 KOUT_MAX        = 64            ; The keys' bytes, a write to #k/kbin at most
 R_MOUSE_MODE    = $20           ; The controller's registers: the mouse's mode asked for (0, 3 a wheel, 4 five
 R_MOUSE_ID      = $22           ;   buttons) ... and given ...
@@ -111,6 +112,8 @@ rbtn:       .res        1                                   ; The buttons as the
 kwait:      .res        1                                   ; Ticks till the console's keyboard is looked for again
 mlast:      .res        1                                   ;   and as the last line to mousein had them
 mrec:       .res        49                                  ; A record of #v/mouse's: m, x, y, the buttons, the time
+mz:         .res        1                                   ; The wheel's clicks still to send, its button
+mzb:        .res        1
 mx:         .res        1                                   ; (Its cell, from 1)
 my:         .res        1
 digits:     .res        6
@@ -685,7 +688,7 @@ k_flush:
 ; The mouse
 
 ; A packet (ibuf + 1 on): its buttons (a change: the moves before it sent first), its moves summed (y down), its
-; wheel as button 8 or 16 pressed and let go
+; wheel as button 8 or 16 pressed and let go, once a click
 packet:
             lda         ibuf + 1                            ; Its buttons, Plan 9's: left 1, middle 2, right 4
             and         #1
@@ -753,21 +756,29 @@ packet:
             beq         :+
             ora         #$F0
 :
-            tax
+            ldx         #16                                 ; (Its button, and its clicks: more than one if it's
+            cmp         #0                                  ;   turned fast; WHEEL_MAX at most)
             beq         @done
-            bmi         @up
-            lda         #16
-            bra         @wheel
-@up:
-            lda         #8
-@wheel:
-            pha
+            bpl         :+
+            eor         #$FF
+            inc         a
+            ldx         #8
+:
+            cmp         #WHEEL_MAX
+            bcc         :+
+            lda         #WHEEL_MAX
+:
+            sta         mz
+            stx         mzb
             jsr         m_flush                             ; (The moves first)
-            pla
-            ora         mbtn                                ; Pressed ...
+@click:
+            lda         mbtn                                ; Pressed ...
+            ora         mzb
             jsr         m_send0
             lda         mbtn                                ;   and let go
-            jmp         m_send0
+            jsr         m_send0
+            dec         mz
+            bne         @click
 
 @done:
             rts

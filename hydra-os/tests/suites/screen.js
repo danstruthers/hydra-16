@@ -1034,7 +1034,7 @@ module.exports = {
           // (The serial port's terminal's own reports first; then the screen's, its text read back here)
           input: P.repeat(12) + '\r' + 'ā' + T + '18 t\r' + W + '\x1b[<0;5;3M\x1b[<0;5;3m' + W +
             '\u0102' + T + '20 t\r' + W + M + P + M + P + M + P + W + '\u0103' + "cat '#k/text'\r" + W + '\u0102' + CRB + 's' + W + W + W + W + '\u0103' + "cat '#k/wctl'\r" + W +
-            '\u0102' + M + P + M + P + '\u0103' + W + "cat '#k/wctl'\r" + W + '\u0102' + M + P + W + ('\u0254' + P).repeat(20) + W + '\r' + W + '\u0103' + "cat '#k/snarf'\r" + W + W + 'echo copied\r' + W };
+            '\u0102' + M + P + M + P + '\u0103' + W + "cat '#k/wctl'\r" + W + '\u0102' + M + P + W + ('\u0253' + P).repeat(7) + W + '\r' + W + '\u0103' + "cat '#k/snarf'\r" + W + W + 'echo copied\r' + W };
       },
       // (The pointer from the screen's middle up 160: its row 10, the window's 9 below the bar and header; its column 41)
       expect: ['18 t\n\x1b[?1000;1006h', '27 91 60 48 59 53 59 51 77 27 91 60 48 59 53 59 51 109 \x1b[?1000l',

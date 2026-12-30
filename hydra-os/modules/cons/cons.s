@@ -333,8 +333,9 @@ kw_new:     .res        1                                   ;   the window whose
 kw_w:       .res        1                                   ;   and the sequence's so far, or $FF: none has it (key_put) ...
 kw_sq:      .res        1                                   ;   and how many of its bytes that is
 ms_w:       .res        1                                   ; (k_mouse's: the window under it, M or m, the wheel's
-ms_m:       .res        1                                   ;   lines)
+ms_m:       .res        1                                   ;   lines, those still to be moved by)
 ms_n:       .res        1
+vv_wh:      .res        1
 want_new:   .res        1                                   ; <> 0: Ctrl-] c, a window wanted (for /wnew's reader, or init)
 wnew_n:     .res        1                                   ; /wnew's fids open
 ev_seen:    .res        1                                   ; Its event count, as its init's loop last saw it
@@ -1460,9 +1461,13 @@ k_view:
 :
             lda         w_in
             cmp         ls_w
-            beq         @none
+            bne         :+
+@none:
+            rts
+:
             sta         vv_src
             lda         #$FF
+            sta         vv_ok                               ; (vt_new's: no history for it)
             jsr         w_make
             bcs         @none
             stx         vv_w
@@ -1500,9 +1505,13 @@ k_view:
             stz         vv_esc
             jsr         vv_end
             jsr         vv_fill
+            ldy         ts_scr                              ; (Its lines are those there now)
             ldx         vv_w
-            jmp         w_show
-@none:
+vv_show:
+            phy
+            jsr         w_show
+            ply
+            FAR2        vt_same
             rts
 
 ; The view filled again (vt.s), its footer with it; marked, the selection to the cursor's line
@@ -1836,7 +1845,16 @@ vv_back:
             ldx         vv_src
             lda         w_used,X
             beq         vv_close
-            jsr         w_show
+            jsr         vv_last                             ; (At its end, that window not written to since: what's
+            ldy         #1                                  ;   there now is its screen)
+            cmp         vv_top
+            bne         :+
+            lda         vv_ok
+            beq         :+
+            ldy         ts_scr
+:
+            ldx         vv_src
+            jsr         vv_show
 vv_close:
             ldx         vv_w
             lda         #$FF
@@ -2363,7 +2381,10 @@ sq_put:
 ; A mouse report (kw_watch's: CSI < B ; X ; Y M or m, kw_p, .A the M or m) from terminal d_src (the serial port's; the
 ; keyboard's, the screen's: the input program's): a button pressed over a window that isn't focused focuses it (its tile,
 ; a popup, the window under one); the window under it gets it at its own cell if it asks (?1000: vt_mouse); else the
-; wheel over the focused window scrolls its scrollback's view (up: the view, if it isn't shown)
+; wheel over the focused window scrolls its scrollback's view, WHEEL lines a turn (up: the view, if it isn't shown; down
+; past its end, nothing marked: it's left), its cursor staying in its row.  The turns that have come one after another are
+; one move (ms_wheel): the keyboard's ring holds what was turned while the last was drawn
+WHEEL           = 3
 k_mouse:
             sta         ms_m
             lda         kw_p + 1                            ; (Its cell, from 0)
@@ -2378,7 +2399,7 @@ k_mouse:
             FARN        2, vt_hit
             bcc         :+
 @out:
-            rts
+            jmp         @done
 :
             stx         ms_w
             lda         ms_m                                ; A button pressed (not the wheel, not a move): its
@@ -2397,41 +2418,101 @@ k_mouse:
             ldy         ms_m
             FARN        2, vt_mouse
             bcc         @done
-            lda         kw_p                                ; Not taken: the wheel, the view
-            and         #$43
+            lda         kw_p                                ; Not taken: the wheel, the view (or its window,
+            and         #$43                                ;   the focused one, with no view shown)
             cmp         #$40
-            beq         @up
+            beq         :+
             cmp         #$41
             bne         @done
-            lda         vv_w                                ; (Down: in the view)
-            bmi         @done
-            cmp         ms_w
-            bne         @done
-            ldx         #1
-            bra         @move
-@up:
-            lda         ms_w                                ; (Up: the focused window's view, its cursor at its top)
+:
+            tay
+            lda         ms_w
             cmp         vv_w
-            beq         @top
+            beq         :+
             cmp         w_in
             bne         @done
             lda         vv_w
             bpl         @done
+:
+            clc
+            lda         vv_wh
+            cpy         #$40
+            beq         :+
+            adc         #WHEEL + WHEEL - 1                  ; (C = 1)
+:
+            sec
+            sbc         #WHEEL
+            sta         vv_wh
+@done:
+            lda         d_src                               ; (Another's report next in the keyboard's ring, whole
+            beq         ms_wheel                            ;   or not: this one's turn with it)
+            ldx         ki_tail
+            ldy         #0
+:
+            cpx         ki_head
+            beq         ms_wheel
+            lda         ki_buf,X
+            cmp         ms_next,Y
+            bne         ms_wheel
+            inx
+            txa
+            and         #KI_SIZE - 1
+            tax
+            iny
+            cpy         #3
+            bcc         :-
+            rts
+ms_next:    .byte       ESC, "[<"
+
+; The wheel's turns so far (vv_wh: lines, down) the view's move
+ms_wheel:
+            lda         vv_wh
+            beq         @none
+            stz         vv_wh
+            sta         ms_n
+            lda         vv_w
+            bpl         @in
+            lda         ms_n
+            bpl         @none
+            lda         w_in                                ; Up, no view: shown, if there's a line to go back to
+            FARN        2, vt_lines
+            sta         ms_m
+            ldx         w_in
+            FARN        2, vt_size
+            cpx         ms_m
+            bcs         @none
             FARN        1, k_view
             lda         vv_w
-            bmi         @done
-@top:
-            stz         vv_cur
-            ldx         #0
-@move:
-            stx         ms_m
-            lda         #3
-            sta         ms_n
-:
-            ldx         ms_m
-            FARN        1, vv_move
-            dec         ms_n
-            bne         :-
+            bpl         @in
+@none:
+            rts
+@in:
+            FARN        1, vv_lines
+            FARN        1, vv_last
+            lda         ms_n
+            bmi         @up
+            clc
+            adc         vv_top
+            bcs         @end
+            cmp         vv_i
+            bcc         @to
+@end:                                                       ; (Its end, and left; something marked, not)
+            lda         vv_i
+            sta         vv_top
+            FARN        1, vv_fill
+            lda         vv_ma
+            inc         a
+            bne         @none
+            FARN        1, vv_back
+            rts
+@up:
+            clc
+            adc         vv_top
+            bcs         @to
+            lda         #0
+@to:
+            sta         vv_top
+            FARN        1, vv_fill
 @done:
             rts
 

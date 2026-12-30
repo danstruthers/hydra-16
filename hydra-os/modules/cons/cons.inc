@@ -123,6 +123,7 @@ P9_MAX          = 240           ; A 9P message at most (the Hydra's msize: a fra
 .global     vt_init, vt_keymodes, vt_new, vt_free, vt_write, vt_put, vt_pump, vt_text, vt_resize, vt_size, vt_cursor
 .global     vt_paste, vt_lines, vt_view, vt_line, vbuf          ; (W6: the paste's mode; the scrollback's view)
 .global     vt_history                                      ; (A window's history)
+.global     vt_same, vv_ok                                  ; (The view's rows are as they were filled)
 .global     vt_hit, vt_mouse, ht_x, ht_y                    ; (W8: the window under a terminal's cell; a report to it)
 .global     vt_tile, tl_t                                   ; (A window's tile, W7: win_size's)
 .global     w_fl, w_fx, w_fy, w_fc, w_fr, vt_help           ; (Each window's float, W7b: wctl's; the keys' popup)
