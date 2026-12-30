@@ -203,6 +203,8 @@ scr_c:      .res        1                                   ;   its colours and 
 scr_f:      .res        1
 scr_sync:   .res        1                                   ;   <> 0: its cursor to be put where the window's is ...
 scr_dec:    .res        1                                   ;   <> 0: its G0 the DEC graphics (ESC ( 0) ...
+scr_ref:    .res        1                                   ;   how many writes in a row refused (SCR_TRIES at most) ...
+scr_at:     .res        1                                   ;   and the tick of the last (its low byte) ...
 scr_fail:   .res        1                                   ;   <> 0: a write refused (claimed): no more till the next
                                                             ;   request (painted then)
 ans_n:      .res        WIN_MAX                             ; Each window's answers (DA, DSR ...): their bytes ...
@@ -379,6 +381,7 @@ vt_init:
             stz         scr_n
             stz         scr_dec
             stz         scr_fail
+            stz         scr_ref
             lda         #VM_TCEM                            ; (The PC's terminal's cursor shown)
             sta         ser_tcem
             rts
@@ -1127,6 +1130,8 @@ vt_pump:
             stz         scr_fail
             lda         ts_scr
             beq         @sync
+            jsr         scr_due
+            bcs         @done
             stz         ts_scr                              ; (A write refused: to be painted again)
             jsr         scr_paint
             bra         @flush
@@ -5481,6 +5486,11 @@ scr_paint:
             sta         scr_f
 :
             jsr         out_str
+            jsr         scr_flush                           ; (Refused: claimed; no more of it made)
+            lda         scr_fail
+            beq         :+
+            rts
+:
             ldx         #<s_scr_clear
             ldy         #>s_scr_clear
             jsr         out_str
@@ -6370,6 +6380,8 @@ tp_scr:
             lda         #1
             sta         out_t
             stz         scr_fail
+            jsr         scr_due
+            bcs         @done
             jsr         tj_start
             lda         ts_scr
             beq         @flush
@@ -6510,6 +6522,12 @@ tj_clear:                                                   ; (Cleared: what the
             sta         scr_c
             stz         scr_dec
 @next:
+            lda         out_t
+            beq         :+
+            jsr         scr_flush                           ; (Refused: claimed; no more of it made)
+            lda         scr_fail
+            bne         @wait
+:
             ldx         out_t
             inc         tj_ph,X
             jmp         tile_paint
@@ -7924,8 +7942,35 @@ scr_put:
 @done:
             rts
 
+; Is the screen to be tried now?  Refused again and again (a program has the chip): only at the console's own looks, not
+; at each request between them too (a key's, in a game's frame); and after SCR_TRIES of them, every SCR_LONG ticks: a
+; look refused is a twelfth of a game's frame at 3.58 MHz.  OUT: C = 0 yes
+scr_due:
+            lda         scr_ref
+            cmp         #2
+            bcc         @done
+            jsr         TICKS
+            sec
+            sbc         scr_at
+            ldx         scr_ref
+            cpx         #SCR_TRIES
+            bcc         @soon
+            cmp         #SCR_LONG
+            bra         :+
+@soon:
+            cmp         #SCR_NAP - 1
+:
+            lda         #0                                  ; (C the other way)
+            rol
+            eor         #1
+            lsr
+@done:
+            rts
+
 ; The screen's buffer to #v/term.  A write refused (E_BUSY: the chip's claimed): the screen to be painted again, and
-; nothing more to it in this request; another that fails: the screen gone, none from then on
+; nothing more to it in this request; another that fails: the screen gone, none from then on.  Its size is looked at
+; after the first refusal (vid's mode may have changed: refused once), not each time while a program has the chip, a
+; game's frames being short; but once more after the last, before the painting
 scr_flush:
             lda         scr_n
             beq         @done
@@ -7934,19 +7979,37 @@ scr_flush:
             LDR         r0, scr_buf
             lda         scr_fd
             jsr         WRITE
-            bcc         :+
+            bcs         @not
+            lda         scr_ref
+            stz         scr_ref
+            cmp         #2
+            bcc         @sent
+            inc         TASK_EVENT                          ; (The chip's back: its size looked at, then painted)
+            lda         #1
+            bra         @look
+@not:
             cmp         #E_BUSY
             bne         @gone
+            jsr         TICKS
+            sta         scr_at
             lda         #1
+            ldx         scr_ref
+            cpx         #SCR_TRIES
+            bcs         @again
+            inc         scr_ref
+            cpx         #0
+            bne         @again
+@look:
+            sta         scr_chk
+@again:
             sta         ts_scr
             sta         scr_fail
-            sta         scr_chk                             ; (Its size looked at: vid's mode may have changed)
             stz         fw_scr
-            bra         :+
+            bra         @sent
 @gone:
             lda         #2
             sta         scr_st
-:
+@sent:
             stz         scr_n
 @done:
             rts

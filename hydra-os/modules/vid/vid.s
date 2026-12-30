@@ -49,6 +49,12 @@
 ;             left for right, with mousectl's swap on), each a change
 ;   /mousectl pointer on|off (the pointer, sprite 1: an arrow, its image at $1F820; on, it's shown once the mouse has
 ;             moved, but while the chip's claimed), swap on|off.  It reads as the state: "pointer on", "swap off"
+;   /keys     the keys held down now (the input controller's: kdev writes /keysin): a digit, the modifiers held ('0' +
+;             1 Shift, 2 Alt, 4 Ctrl), then a byte for each other key held, in the order they were pressed (HELD_MAX at
+;             most): the character it types with no modifier, or its KEY_* code.  A read doesn't wait; from offset 0
+;             again (SEEK), it's as it is then
+;   /keysin   a key pressed or let go, as kdev has them: d M C or u M C (M the modifiers held from now on, C the key's
+;             byte, as /keys has it; 0: a modifier, M alone).  A key down already (a repeat) changes nothing
 ;   /draw     drawing on layer 0's bitmap (ctl's bitmap): pen C, plot X Y, line X0 Y0 X1 Y1, box X0 Y0 X1 Y1, bar X0
 ;             Y0 X1 Y1, circle X Y R, disc X Y R, clear [C], text X Y STRING (draw.inc has the rest).  It reads as "pen 15"
 ;   /pcmctl   rate HZ (the VERA's nearest: 381 Hz a step, up to 48,828; 0 stops it), bits 8|16, mono, stereo, volume
@@ -132,6 +138,7 @@ E_MOUSE         = 13            ;   mouse ...
 E_DRAW          = 17            ;   draw
 MREC            = 10            ; The mouse's state, a record (mx on): x, y, the buttons, the time, its change
 MQ_N            = 8             ; The buttons' changes queued (a power of 2)
+HELD_MAX        = 10            ; /keys: the keys held it keeps at most (VID_KEYS in vera.h), the modifiers apart
 PCM_16          = $20           ; AUDIO_CTRL: 16 bits a sample ...
 PCM_STEREO      = $10           ;   stereo ...
 PCM_RESET       = $80           ;   the FIFO emptied (a write; a read's bit 7: full, bit 6: empty)
@@ -218,6 +225,9 @@ mfid:       .res        1                                   ; (h_mouse's fid)
 ptr_mode:   .res        1                                   ; mousectl's pointer: 0 off, 1 on ...
 ptr_seen:   .res        1                                   ;   <> 0: the mouse has moved ...
 mswap:      .res        1                                   ;   and swap: <> 0, left for right
+kmods:      .res        1                                   ; /keys: the modifiers held (1 Shift, 2 Alt, 4 Ctrl) ...
+nheld:      .res        1                                   ;   the other keys held, how many ...
+held:       .res        HELD_MAX                            ;   and each one's byte, in the order they were pressed
 mt:         .res        2                                   ; Scratch (the mouse's)
 
 .code
@@ -226,6 +236,8 @@ mt:         .res        2                                   ; Scratch (the mouse
 ; Its init: the card found (or E_NODEV), the chip set up for the console, its line owned, its device letter
 init:
             stz         claimer
+            stz         kmods                               ; (No keys held)
+            stz         nheld
             stz         t_stale
             stz         top                                 ; (The map's first row at the screen's top)
             stz         bitmap
@@ -2915,6 +2927,167 @@ ptr_place:
 @done:
             rts
 
+; /keysin: a write, lines of d M C and u M C: a key pressed, or let go (C 0: a modifier).  Read here, not by
+; srv_commands: a key comes in the middle of a game's frame, so it's to be quick (a line in a third of the time).  255
+; bytes at most, whole lines; E_INVAL at a line that isn't one (those before it are done)
+h_keysin:
+            cmp         #R_WRITE
+            beq         :+
+            clc
+            rts
+:
+            jsr         counted
+            lda         cnt + 1
+            bne         @inval
+            jsr         part
+            beq         @ok
+            LDR         r0, iobuf
+            jsr         CLIENT_READ
+            ldx         r2
+            stz         iobuf,X                             ; (A 0 after them)
+            jsr         parted
+            ldx         #0
+@line:
+            lda         iobuf,X
+            beq         @ok
+            inx
+            cmp         #LF
+            beq         @line
+            sta         num                                 ; num: d or u ...
+            cmp         #'d'
+            beq         :+
+            cmp         #'u'
+            bne         @inval
+:
+            jsr         @number
+            bcs         @inval
+            cmp         #8
+            bcs         @inval
+            sta         num + 1                             ;   num + 1: M
+            jsr         @number
+            bcs         @inval
+            ldy         iobuf,X
+            beq         :+
+            cpy         #LF
+            bne         @inval
+:
+            ldy         num + 1
+            sty         kmods
+            tay                                             ; (C 0: M alone)
+            beq         @line
+            phx
+            jsr         ki_key
+            plx
+            bra         @line
+@ok:
+            clc
+            rts
+
+@inval:
+            jmp         inval
+
+; Spaces and a number (0-255) at iobuf + .X.  OUT: C = 0, .A = it, .X past it; or C = 1.  Modifies .A, .X, num + 2 on
+@number:
+            lda         iobuf,X
+            cmp         #' '
+            bne         @bad
+:
+            inx
+            lda         iobuf,X
+            cmp         #' '
+            beq         :-
+            stz         num + 2
+            sec
+            sbc         #'0'
+            cmp         #10
+            bcs         @bad
+@digit:
+            sta         num + 3
+            lda         num + 2
+            cmp         #26
+            bcs         @bad
+            asl                                             ; * 10, and the digit
+            asl
+            adc         num + 2
+            asl
+            adc         num + 3
+            bcs         @bad
+            sta         num + 2
+            inx
+            lda         iobuf,X
+            sec
+            sbc         #'0'
+            cmp         #10
+            bcc         @digit
+            lda         num + 2
+            clc
+            rts
+@bad:
+            sec
+            rts
+
+; The key .A pressed (num: d), or let go.  Modifies .A, .X
+ki_key:
+            jsr         ki_find
+            lda         num
+            cmp         #'d'
+            bne         @up
+            cpx         nheld
+            bcc         @done                               ; (Down already: a repeat)
+            cpx         #HELD_MAX
+            bcs         @done
+            lda         num + 2
+            sta         held,X
+            inc         nheld
+@done:
+            rts
+
+@up:
+            cpx         nheld
+            bcs         @done
+@shift:
+            inx                                             ; Those pressed after it, down one
+            cpx         nheld
+            bcs         :+
+            lda         held,X
+            sta         held - 1,X
+            bra         @shift
+:
+            dec         nheld
+            rts
+
+; The key .A in held.  OUT: .X = where; or nheld: it isn't.  Keeps .A
+ki_find:
+            ldx         #0
+:
+            cpx         nheld
+            bcs         @done
+            cmp         held,X
+            beq         @done
+            inx
+            bra         :-
+@done:
+            rts
+
+; /keys: the modifiers' digit, and the keys held
+gen_keys:
+            lda         kmods
+            ora         #'0'
+            jsr         srv_tputc
+            ldx         #0
+:
+            cpx         nheld
+            bcs         :+
+            phx
+            lda         held,X
+            jsr         srv_tputc
+            plx
+            inx
+            bra         :-
+:
+            clc
+            rts
+
 ; mousectl's pointer on | off
 c_pointer:
             lda         #<onoff_names
@@ -2959,40 +3132,55 @@ gen_mousectl:
             clc
             rts
 
-; num's 32 bits in decimal, to the text.  Modifies .A, .X, num
+; num's 32 bits in decimal, to the text: each power of ten taken off as often as it goes (a quarter of the time of a
+; division by ten a digit: a program's frame loop reads /frame 60 times a second).  Modifies .A, .X, .Y, num
 tputdec32:
-            lda         #0                                  ; (A 0 on the stack: the digits' end)
-            pha
-@digit:
-            ldx         #32                                 ; num / 10: the remainder in .A
-            lda         #0
-@bit:
-            asl         num
-            rol         num + 1
-            rol         num + 2
-            rol         num + 3
-            rol         a
-            cmp         #10
-            bcc         :+
-            sbc         #10
-            inc         num
-:
-            dex
-            bne         @bit
-            ora         #'0'
-            pha
+            ldx         #0
+            ldy         #0                                  ; .Y: the digit; its bit 7, a digit's been written
+@try:
+            lda         num                                 ; Does it go?
+            cmp         tens,X
+            lda         num + 1
+            sbc         tens + 1,X
+            lda         num + 2
+            sbc         tens + 2,X
+            lda         num + 3
+            sbc         tens + 3,X
+            bcc         @digit
+            sta         num + 3                             ; Off (C = 1)
             lda         num
-            ora         num + 1
-            ora         num + 2
-            ora         num + 3
-            bne         @digit
-@out:
-            pla
-            beq         :+
+            sbc         tens,X
+            sta         num
+            lda         num + 1
+            sbc         tens + 1,X
+            sta         num + 1
+            lda         num + 2
+            sbc         tens + 2,X
+            sta         num + 2
+            iny
+            bra         @try
+@digit:
+            tya                                             ; (A leading 0: not written)
+            beq         @next
+            phx
+            ora         #'0'
+            and         #$7F
             jsr         srv_tputc
-            bra         @out
-:
-            rts
+            plx
+            ldy         #$80
+@next:
+            inx
+            inx
+            inx
+            inx
+            cpx         #TENS
+            bcc         @try
+            lda         num                                 ; The units
+            ora         #'0'
+            jmp         srv_tputc
+
+tens:       .dword      1000000000, 100000000, 10000000, 1000000, 100000, 10000, 1000, 100, 10
+TENS        = * - tens
 
 ; ****************************************************************************
 ; ctl
@@ -3693,6 +3881,8 @@ srv_tree:
             SRV_ENTRY   s_mousectl, $FE, SK_TEXT, gen_mousectl, SM_READ,         0      ; 16 (mousectl's)
             SRV_ENTRY   s_draw,    0,   SK_CTL,  draw_cmds,  SM_READ | SM_WRITE, 18     ; 17 (E_DRAW; reads as 18)
             SRV_ENTRY   s_draw,    $FE, SK_TEXT, gen_draw,   SM_READ,            0      ; 18 (draw's)
+            SRV_ENTRY   s_keys,    0,   SK_TEXT, gen_keys,   SM_READ,            0      ; 19
+            SRV_ENTRY   s_keysin,  0,   SK_DATA, h_keysin,   SM_WRITE,           0      ; 20
             .word       0
 
 ctl_cmds:
@@ -3860,6 +4050,8 @@ s_pcmctl:   .byte       "pcmctl", 0
 s_mouse:    .byte       "mouse", 0
 s_mousein:  .byte       "mousein", 0
 s_mousectl: .byte       "mousectl", 0
+s_keys:     .byte       "keys", 0
+s_keysin:   .byte       "keysin", 0
 s_draw:     .byte       "draw", 0
 s_pen:      .byte       "pen", 0
 s_plot:     .byte       "plot", 0

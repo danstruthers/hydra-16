@@ -144,6 +144,7 @@ K_INSTR
 K_INT
 K_INTEGER
 K_IS
+K_KEYS
 K_KILL
 K_LBOUND
 K_LCASE
@@ -961,6 +962,7 @@ kw_i:
 kw_j:
             .byte       0
 kw_k:
+            KW          "KEYS$", K_KEYS
             KW          "KILL", K_KILL
             .byte       0
 kw_l:

@@ -22,6 +22,7 @@ kraw:       .res        1                                   ; <> 0: raw now (con
 kfd:        .res        1                                   ; /dev/cons, read waiting ...
 nbfd:       .res        1                                   ;   and not
 kctl:       .res        1                                   ; /dev/consctl, open while kraw
+hkfd:       .res        1                                   ; /dev/vid/keys + 1 (0: not open yet)
 kpath:      .res        16                                  ; (A path or a control line, for a call: in the RAM)
 kbuf:       .res        4                                   ; (A key read)
 sl_t:       .res        4                                   ; (SLEEP's ticks)
@@ -1105,6 +1106,93 @@ key_str:
             tya
             jmp         ram_str
 qb_keys:    .byte       72, 80, 77, 75, 71, 79, 82, 83, 73, 81, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 133, 134
+
+; KEYS$: the keys held down now at the Vera X's keyboard (/dev/vid/keys: it doesn't wait), in the order they were pressed,
+; each as INKEY$ has it (with no modifier: "z" with Shift down too), Shift, Alt and Ctrl first, as their QuickBASIC codes;
+; "" for none, or no Vera X
+HK_RAW      = 128                                           ; (The file's bytes, in lbuf past the string: 26 at most)
+f_keys:
+            lda         hkfd
+            bne         @seek
+            LDW         t0, s_keys
+            jsr         k_copy
+            LDR         r0, kpath
+            lda         #O_READ
+            jsr         OPEN
+            bcs         @none
+            inc         a
+            sta         hkfd
+            bra         @read
+@seek:
+            stz         r0                                  ; (From 0 again: the keys as they are)
+            stz         r0 + 1
+            stz         r1
+            stz         r1 + 1
+            dec         a
+            ldx         #0
+            jsr         SEEK
+            bcs         @none
+@read:
+            LDR         r0, lbuf + HK_RAW
+            LDR         r1, 16
+            lda         hkfd
+            dec         a
+            jsr         READ
+            bcs         @none
+            sta         in_start                            ; Its bytes: the modifiers', then a key each
+            stz         in_len
+            cmp         #0
+            beq         @none
+            ldx         #0
+            lda         lbuf + HK_RAW
+@mod:
+            lsr
+            bcc         :+
+            pha
+            lda         hk_mods,x
+            jsr         @code
+            pla
+:
+            inx
+            cpx         #3
+            bcc         @mod
+            ldx         #1
+@key:
+            cpx         in_start
+            bcs         @done
+            lda         lbuf + HK_RAW,x
+            inx
+            cmp         #KEY_UP
+            bcc         @char
+            cmp         #KEY_F12 + 1
+            bcs         @char
+            sbc         #KEY_UP - 1                         ; (C = 0: KEY_UP less)
+            tay
+            lda         qb_keys,y
+            jsr         @code
+            bra         @key
+@char:
+            jsr         @put
+            bra         @key
+@done:
+            stz         in_start
+            jmp         in_str
+@none:
+            lda         #0
+            jmp         ram_str
+
+@code:                                                      ; CHR$(0), then .A
+            pha
+            lda         #0
+            jsr         @put
+            pla
+@put:
+            ldy         in_len
+            sta         lbuf,y
+            inc         in_len
+            rts
+hk_mods:    .byte       42, 56, 29                          ; Shift, Alt, Ctrl
+s_keys:     .byte       "/dev/vid/keys", 0
 
 ; INPUT$(n): n keys waited for (stdin's bytes, with no console), a string
 f_inputs:
@@ -2834,8 +2922,8 @@ fn_disp6:
             tax
             jmp         (fn_jt6,x)
 fn_jt6:
-            .word       f_csrlin, f_eof, f_freefile, f_inkey, f_loc, f_lof, f_pos, f_seek, f_inputs, f_erl
-            .word       f_err, f_errs, f_event
+            .word       f_csrlin, f_eof, f_freefile, f_inkey, f_keys, f_loc, f_lof, f_pos, f_seek, f_inputs
+            .word       f_erl, f_err, f_errs, f_event
 .assert     * - fn_jt6 = (F_B7 - F_B6) * 2, error, "fn_jt6 and fn.inc's F_B6 group differ"
 
 st_disp6:

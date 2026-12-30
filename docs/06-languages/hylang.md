@@ -507,7 +507,7 @@ example of driving the device by hand:
 | `"clock"` | `(set-date "2026-10-04 12:00:00")`, `(rtc)` |
 | `"pc"` | `(pc?)`: whether the PC tool answers |
 | `"screen"` | The terminal: `cls`, `at`, `color`, `bold`, `plain`, `clear-line`, `cursor-off`, `cursor-on` |
-| `"video"` | The Vera X: `(bitmap 320 8)`, `(pen c)`, `(plot x y)`, `(line ...)`, `(box ...)`, `(bar ...)`, `(circle x y r)`, `(disc ...)`, `(text x y s)`, `(clear)`; the turtle; `(vpeek a)`, `(vpoke a v)`, `(palette! i rgb)`, `(sprite-at n x y)`, `(vsync)`, `(mouse)` ([video](../04-drivers/video.md#drawing)) |
+| `"video"` | The Vera X: `(bitmap 320 8)`, `(pen c)`, `(plot x y)`, `(line ...)`, `(box ...)`, `(bar ...)`, `(circle x y r)`, `(disc ...)`, `(text x y s)`, `(clear)`; the turtle; `(vpeek a)`, `(vpoke a v)`, `(palette! i rgb)`, `(sprite-at n x y)`, `(vsync)`, `(mouse)`, `(keys)`, `(held? code)` ([video](../04-drivers/video.md#drawing)) |
 
 `(use "harn")` loads HarnMaster's rules for a character (`harn.hl`, the card's `hmchar`'s: a character a hash, the
 dice, its skills), and `(use "harntest")` its tests, penalties and development.

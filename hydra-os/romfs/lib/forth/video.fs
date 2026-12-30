@@ -13,8 +13,11 @@
 \ 16), vram! ( addr bank c-addr u -- ), vram@ ( addr bank c-addr u -- ), palette! ( index rgb -- ) ($RGB, 4 bits
 \ each), sprite! ( n c-addr -- ) (sprite n's 8 bytes), sprite-at ( n x y -- ), sprite-off ( n -- ), vsync ( -- ) (the
 \ next frame), border ( colour -- ).  The mouse: mouse ( -- x y buttons ) (as it is now), mouse-wait ( -- x y buttons )
-\ (its next change; the buttons 1 left, 2 middle, 4 right).  A failure THROWs (a bad number, or no bitmap: E_INVAL;
-\ the chip claimed: E_BUSY).  Only the words forth starts with (File Access's).
+\ (its next change; the buttons 1 left, 2 middle, 4 right).  The keys held down now, for a game: keys ( -- mods c-addr u )
+\ (the modifiers' sum, 1 Shift, 2 Alt, 4 Ctrl; then a character for each other key, in the order they were pressed: the
+\ one it types with no modifier, or key's code for it, 128 up, 129 down, 130 right, 131 left), held? ( char -- flag ).  A
+\ failure THROWs (a bad number, or no bitmap: E_INVAL; the chip claimed: E_BUSY).  Only the words forth starts with (File
+\ Access's).
 
 create vid-buf 64 allot   variable vid-n         \ A command being made
 create vid-rec 49 allot                           \ A /mouse record (Plan 9's: m, then 4 fields of 11 and a space)
@@ -22,7 +25,9 @@ create vid-4 4 allot                              \ Bytes for a file
 variable vid-dfd   0 vid-dfd !                    \ /dev/vid/draw, open once it's wanted ...
 variable vid-vfd   0 vid-vfd !                    \   /dev/vid/vram ...
 variable vid-ffd   0 vid-ffd !                    \   /dev/vid/frame ...
-variable vid-mfd   0 vid-mfd !                    \   and /dev/vid/mouse, for mouse-wait
+variable vid-mfd   0 vid-mfd !                    \   /dev/vid/mouse, for mouse-wait ...
+variable vid-kfd   0 vid-kfd !                    \   and /dev/vid/keys
+create vid-keys 16 allot                          \ What it gave: a digit, then the keys
 variable vid-w   320 vid-w !   variable vid-h   240 vid-h !   \ The bitmap's size (bitmap's)
 
 : vid{ ( -- ) 0 vid-n ! ;
@@ -114,3 +119,11 @@ home
 : mouse-wait ( -- x y buttons )                   \ Its next change (a click's, each in turn)
   vid-mfd @ 0= if s" /dev/vid/mouse" r/o open-file throw vid-mfd !  vid-rec 49 vid-mfd @ read-file throw drop then
   vid-rec 49 vid-mfd @ read-file throw drop vid-fields ;
+
+\ The keys held
+: keys ( -- mods c-addr u )                       \ As they are now (it doesn't wait)
+  vid-kfd @ 0= if s" /dev/vid/keys" r/o bin open-file throw vid-kfd ! then
+  0. vid-kfd @ reposition-file throw  vid-keys 16 vid-kfd @ read-file throw
+  vid-keys c@ [char] 0 -  vid-keys 1+  rot 1- ;
+: held? ( char -- flag )                          \ Is its key down?
+  keys rot drop  0 ?do 2dup i + c@ = if 2drop true unloop exit then loop 2drop false ;

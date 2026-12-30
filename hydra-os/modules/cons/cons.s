@@ -203,8 +203,7 @@ ESC_TICKS       = TICK_HZ / 10
 FMT_SIZE        = 64            ; A chrome format, its characters with their zero
 CLK_NAP         = 110           ; Timer 2's rounds (about 2 s) between looks at the time, the chrome showing it
 INIT_SCREEN     = 16            ; The screen console's windows, as INIT_RUN has them: from this on
-SCR_NAP         = 20            ; The screen console's look at the time, in ticks
-FL_NAP          = 28            ;   and (about half a second) a terminal told to stop: fl_watch
+FL_NAP          = 28            ;   and (about half a second) at a terminal told to stop: fl_watch
 FL_TICKS        = 5 * TICK_HZ   ; A terminal told to stop is told to go on after this long, whatever the ring holds
 TM_LEN          = 19            ; The time's text: "2026-10-07 20:41:05"
 PS_ATTACH       = 1             ; pc_step: the attach is out ...
@@ -3591,7 +3590,13 @@ h_cons:
             jmp         r_cons
 :
             cmp         #R_WRITE
-            bne         :+
+            bne         :++
+            lda         scr_ref                             ; (Something new to show: the screen tried again soon, if a
+            cmp         #3                                  ;   program has the chip: it may have let it go)
+            bcc         :+
+            lda         #2
+            sta         scr_ref
+:
             jmp         w_write
 :
             ldy         srv_fid_aux,X

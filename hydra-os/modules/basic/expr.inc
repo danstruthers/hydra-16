@@ -1299,6 +1299,7 @@ fn_tab:
             FN          K_IMAG, F_IMAG, ET_NUM, 1, 1, "N"
             FN          K_INKEY, F_INKEY, ET_STR, 0, 0, ""
             FN          K_INT, F_INT, ET_NUM, 1, 1, "N"
+            FN          K_KEYS, F_KEYS, ET_STR, 0, 0, ""
             FN          K_LCASE, F_LCASE, ET_STR, 1, 1, "S"
             FN          K_LEFT, F_LEFT, ET_STR, 2, 2, "SN"
             FN          K_LEN, F_LEN, ET_NUM, 1, 1, "S"

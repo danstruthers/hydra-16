@@ -15,7 +15,7 @@
 
 int __fastcall__ _hy_open (const char* name, unsigned char mode);
 
-static int ctlfd = -1, drawfd = -1, framefd = -1, vramfd = -1, mousefd = -1;
+static int ctlfd = -1, drawfd = -1, framefd = -1, vramfd = -1, mousefd = -1, keysfd = -1;
 static char line[64];
 static unsigned char k;
 static char rec[49];
@@ -265,6 +265,23 @@ static void fields (int* x, int* y, unsigned char* buttons)
     *x = atoi (rec + 1);
     *y = atoi (rec + 13);
     *buttons = (unsigned char) atoi (rec + 25);
+}
+
+int vid_keys (unsigned char* mods, unsigned char* keys)
+{
+    static unsigned char held[1 + VID_KEYS];
+    int n;
+    unsigned char i;
+
+    if (dev (&keysfd, "/dev/vid/keys", HY_O_READ) < 0 || lseek (keysfd, 0L, SEEK_SET) < 0 ||
+        (n = read (keysfd, held, sizeof held)) < 1) {
+        return -1;
+    }
+    *mods = held[0] - '0';
+    for (i = 1; i < (unsigned char) n; ++i) {
+        keys[i - 1] = held[i] == 13 ? CH_ENTER : held[i];
+    }
+    return n - 1;
 }
 
 int vid_mouse (int* x, int* y, unsigned char* buttons)

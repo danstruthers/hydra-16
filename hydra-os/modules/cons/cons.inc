@@ -6,6 +6,9 @@
 ; the keys' popup, the chrome's renderer) through FARN 3; data in RAM is any bank's.
 
 WIN_MAX         = 16            ; Windows (as task F's banks allow: 3 each, 6 with an alternate screen)
+SCR_NAP         = 20            ; The screen console's look at the time, in ticks
+SCR_TRIES       = 10            ; The screen refused this many times in a row (a program has the chip): tried again after
+SCR_LONG        = 200           ;   this long only, in ticks (255 at most), or when a program writes to the console
 INQ_SIZE        = 128           ; Each window's keys, waiting to be read (INQ_SIZE - 1 at most: a whole line's)
 IOBUF           = 64            ; A write's bytes, a part at a time
 KI_SIZE         = 64            ; The keyboard's ring (/kbin's keys): KI_SIZE - 1 at most (a power of 2)
@@ -95,7 +98,7 @@ P9_MAX          = 240           ; A 9P message at most (the Hydra's msize: a fra
 
 ; ---- cons.s's, for vt.s
 .globalzp   tx_head, tx_tail, w_in, ser_rd, cnt, lw
-.global     tx_buf, iobuf, term, scr_st, scr_fd, bell, inq, w_iqh, w_iqt, w_jump
+.global     tx_buf, iobuf, term, scr_st, scr_ref, scr_fd, bell, inq, w_iqh, w_iqt, w_jump
 .global     lay_cols, lay_rows, scr_chk                     ; A window's size (vt_new's, vt_resize's); the screen's
                                                             ;   to be looked at
 .global     ser_cols, ser_rows, scr_cols, scr_rows          ; The terminals' sizes

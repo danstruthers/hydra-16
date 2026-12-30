@@ -9,7 +9,7 @@
 ** its pixels, -4096 to 4095 (what falls off it isn't drawn).  vid_palette, vid_sprite, vid_sprite_at and vid_sprite_off write the palette and the
 ** sprites' attributes; vera_write, vera_read and vera_load VRAM (a 17-bit address); vera_wait_frame waits for the
 ** next frame (59.5 a second); vid_mouse and vid_mouse_wait read the mouse (Plan 9's: x and y in the screen's pixels,
-** the buttons 1 left, 2 middle, 4 right); vid_showtext (0) hides the console's text over the bitmap, (1) shows it.
+** the buttons 1 left, 2 middle, 4 right); vid_keys the keys held down now, for a game; vid_showtext (0) hides the console's text over the bitmap, (1) shows it.
 ** Each is a request to the driver; they return 0, or -1 with errno set
 ** (EINVAL: a bad number, or no bitmap; EBUSY: the chip's claimed).
 **
@@ -136,6 +136,13 @@ int __fastcall__ vid_sprite_off (unsigned char n);
 /* The mouse: as it is, or its next change */
 int vid_mouse (int* x, int* y, unsigned char* buttons);
 int vid_mouse_wait (int* x, int* y, unsigned char* buttons);
+
+/* The screen's keyboard: the keys held down now, how many (-1: no keyboard's driver), each as cgetc gives it with no
+** modifier ('z', CH_ENTER, CH_CURS_LEFT ...), in keys (room for VID_KEYS), in the order they were pressed; the
+** modifiers held (HY_MOD_SHIFT | HY_MOD_ALT | HY_MOD_CTRL) in mods.  The same keys are typed to the console too:
+** a game reads those (cgetc) and drops them, or its shell has them afterwards */
+#define VID_KEYS            10
+int vid_keys (unsigned char* mods, unsigned char* keys);
 
 /* cc65's TGI: the Vera X's driver (static: tgi_install (hydra_tgi)) */
 extern unsigned char hydra_tgi[];
