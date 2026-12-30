@@ -1,4 +1,6 @@
 ; ****************************************************************************
+; play [-l] song ... - each song in turn, as a program of its own (one that can't be played: said, and on to the next);
+; -l, all of them again and again.
 ; play [-l] song [n] - a song (a ZSM file: the Commander X16's format, which Furnace exports) on the YM2151 and the
 ; Vera X's PSG, through /dev/zsm: to its end once; with n, its loop n more times; -l, its loop till it's stopped
 ; (Ctrl-C).  The old system's player (os_rom/sound/player.s), a program now.  A song whose name ends in .mml is a
@@ -115,7 +117,7 @@ main:
             MOVR        r0, tl_arg
             jsr         tl_atoi
             bcc         :+
-            jmp         tl_badusage
+            jmp         list                                ; (Not a number: another song)
 :
             lda         tl_num + 1
             ora         tl_num + 2
@@ -226,6 +228,54 @@ puts2:
             stz         r1 + 1
             lda         #2
             jmp         WRITE
+
+; Several songs (from song on): each played by a play of its own, and waited for.  -l: over again, if any could be
+list:
+            stz         t
+            MOVR        tl_arg, song
+@song:
+            ldy         #$FF                                ; Its argument, alone
+:
+            iny
+            lda         (tl_arg),Y
+            sta         inbuf,Y
+            bne         :-
+            sta         inbuf + 1,Y
+            LDR         r0, s_self
+            LDR         r1, inbuf
+            lda         #0
+            jsr         SPAWN
+            bcs         @cant
+            pha
+            LDR         r0, stage
+            pla
+            jsr         WAIT
+            bcs         @end                                ; (A note)
+            lda         stage
+            bne         :+
+            txa
+            bne         :+
+            inc         t
+            bra         @next
+:
+            lda         #1
+            sta         tl_code
+            bra         @next
+@cant:
+            pha
+            MOVR        r0, tl_arg
+            pla
+            jsr         tl_err
+@next:
+            jsr         tl_next
+            bne         @song
+            lda         tl_flags
+            and         #F_LOOP
+            beq         @end
+            lda         t
+            bne         list
+@end:
+            jmp         tl_end
 
 ; The song (its name at song) opened: fd.  Not: its error, and the end
 open_song:
@@ -831,7 +881,8 @@ s_colon:    .byte       ": ", 0
 s_nl:       .byte       LF, 0
 tl_name:    .byte       "play", 0
 tl_flagset: .byte       "lomcx", 0
-tl_usage:   .byte       "play [-l] song [n]; play -o score.mml song.zsm; play [-lx] -m|-c ch mml", 0
+s_self:     .byte       "#m/play", 0
+tl_usage:   .byte       "play [-l] song [n]; play [-l] song ...; play -o score.mml song.zsm; play [-lx] -m|-c ch mml", 0
 
 .include "mml.inc"
 .include "toollib.s"

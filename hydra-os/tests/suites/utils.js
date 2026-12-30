@@ -115,7 +115,7 @@ const SED_LINES = [
   ["seq 5 | sed '2n;d'; seq 6 | sed 'n;n;s/./x/'; seq 4 | sed -e 1d -e '3s/3/three/'; seq 10 12 | sed -n '//p;/1$/p'; e", '2\n1\n2\nx\n4\n5\nx\n2\nthree\n4\nsed: bad script: no expression before an empty one\nstatus bad script'],
   ["echo /a/b/c | sed 's|/|:|g;s/:/\\//2'; echo a.b | sed 's/\\./[.]/;s/[/.]/-/2'; echo aXbxc | sed 's/x/_/2i;s//+/i'", ':a/b:c\na[.]b\na+b_c'],
   ["sed 's/a' t; e; sed k t; e; sed '{p' t; e; sed 'p}' t; e; sed 's/(/x/' t; e; sed 'b x' t; e", ['an ending missing', 'no such command', 'a { without its }', 'a } without its {', 'no )', 'no such label'].map(w => 'sed: bad script: ' + w + '\nstatus bad script').join('\n')],
-  ['sed; e; sed p nothere; e; sed -n 1p t nothere; e; sed 1q - <t', 'usage: sed [-n] [-e script] [-f file] [script] [file ...]\nstatus usage\nsed: nothere: not found\nstatus 1\none apple\nsed: nothere: not found\nstatus 1\none apple'],
+  ['sed; e; sed p nothere; e; sed -n 1p t nothere; e; sed 1q - <t', 'usage: sed [-in] [-e script] [-f file] [script] [file ...]\nstatus usage\nsed: nothere: not found\nstatus 1\none apple\nsed: nothere: not found\nstatus 1\none apple'],
 ];
 
 // ---- diff: files changed at random, and random ones

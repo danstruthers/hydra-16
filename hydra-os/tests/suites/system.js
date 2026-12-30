@@ -231,7 +231,7 @@ const C_LINES = [
     "1",
   ].join('\n')],
   ["sort -x; echo $status; grep; echo $status", [
-    "usage: sort [-bfnru] [file ...]",
+    "usage: sort [-bfnru] [-k N[,M]] [-t C] [-o out] [file ...]",
     "usage",
     "usage: grep [-chilnrsv] [-e] pattern [file ...]",
     "usage",

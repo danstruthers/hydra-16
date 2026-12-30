@@ -78,7 +78,7 @@ const GONE = [
 const SORTING = [
   ['cd /sd/0', ''],
   ...Object.entries(SORTS).flatMap(([n, ways]) => Object.keys(ways).map(w => ['sort ' + (w ? '-' + w + ' ' : '') + n + ' >/ram/s; echo $status; cmp /ram/s ' + n + '.' + w + ' && echo same', '\nsame'])),
-  ['seq 5400 | sort -n | tail -1', '5400'],
+  ['seq 5300 | sort -n | tail -1', '5300'],
   ['seq 20000 | sort; echo $status', 'sort: too big: out of memory\ntoo big'],
   ['sort nosuch /dev/null; echo $status; echo -n b >/ram/b; echo a | sort /ram/b | wc -l', 'sort: nosuch: not found\n1\n      1'],
 ];

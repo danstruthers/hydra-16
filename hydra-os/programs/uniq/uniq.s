@@ -1,6 +1,6 @@
 ; ****************************************************************************
-; uniq [-c] [file] - the file's lines (none: fd 0's), each run of the same line shown once; -c: each with how many
-; there were before it.  A line is 255 bytes at most (the rest is a line of its own).
+; uniq [-cdu] [file] - the file's lines (none: fd 0's), each run of the same line shown once; -c: each with how many
+; there were before it; -d: only those there were several of; -u: only those there was one of.  A line is 255 bytes at most (the rest is a line of its own).
 
 .include "hydra.inc"
 .include "hyx2.inc"
@@ -10,6 +10,8 @@
             HYX2_PROGRAM "uniq", main
 
 F_C             = $01           ; -c
+F_D             = $02           ; -d
+F_U             = $04           ; -u
 
 .bss
 last:       .res        256                                 ; The line before ...
@@ -99,6 +101,17 @@ file:
 show:
             lda         have
             beq         @done
+            ldx         #F_U                                ; One of it, or several: not wanted?
+            lda         runs + 1
+            bne         @several
+            lda         runs
+            cmp         #1
+            bne         @several
+            ldx         #F_D
+@several:
+            txa
+            and         tl_flags
+            bne         @done
             lda         tl_flags
             and         #F_C
             beq         :+
@@ -126,7 +139,7 @@ show:
 
 .rodata
 tl_name:    .byte       "uniq", 0
-tl_flagset: .byte       "c", 0
-tl_usage:   .byte       "uniq [-c] [file]", 0
+tl_flagset: .byte       "cdu", 0
+tl_usage:   .byte       "uniq [-cdu] [file]", 0
 
 .include "toollib.s"

@@ -124,8 +124,71 @@ const GREP = [
   ['echo all done', 'all done'],
 ];
 
+// The smaller tools' options
+const LINES1 = [
+  ['cd /ram; seq 30 >n; head -n 2 n; head -n3 n; head -1 n; head -n n; echo $status', '1\n2\n1\n2\n3\n1\nusage: head [-N | -n N] [file ...]\nusage'],
+  ['tail -n 2 n; tail -n1 n; tail +29 n; tail -n +30 n; tail +31 n; tail -n 0 n; seq 5 | tail +4', '29\n30\n30\n29\n30\n30\n4\n5'],
+  ['tail -n x n; tail -f2 n; echo $status; tail +5x n',
+    'usage: tail [-N | +N | -n N | -n +N] [-f] [file]\nusage: tail [-N | +N | -n N | -n +N] [-f] [file]\nusage\nusage: tail [-N | +N | -n N | -n +N] [-f] [file]'],
+  ['{sleep 1; echo more >>n; sleep 1; echo end >>n} & tail -n 1 -f n', '30\nmore\nend\n', '\u0100'.repeat(6) + '\x03'],
+  ['seq 3 | tail -f; {echo a; echo b; echo b; echo c; echo c; echo c} >u; uniq -d u; uniq -u u; uniq -cd u; uniq -du u', '1\n2\n3\nb\nc\na\n      2 b\n      3 c'],
+  ['date >1; sleep 0.5; sleep .25; sleep 1.5; date >2; sleep 1.x; echo $status; sleep .; sleep 0.129; echo $status', 'usage: sleep seconds\nusage\nusage: sleep seconds\n'],
+  ['mkdir t t/a t/b; cp n t/a; cp n t/b; cp n t; du t; du -s t; du -s t/a t/b; du -as t', '1\tt/a\n1\tt/b\n3\tt\n3\tt\n1\tt/a\n1\tt/b\n3\tt'],
+  ['{df; df /ram; df . n; df /dev; df none /rom} >[2]/dev/null | sed \'s/ .*//\'; df /dev none; echo $status',
+    'disk\nx\nr\ns\ndisk\nr\ndisk\nr\nr\ndisk\ndisk\nx\ndisk  kind   size        free        label\ndf: /dev: not on a disk\ndf: none: not found\n1'],
+  ['echo all done', 'all done'],
+];
+const LINES2 = [
+  ['cd /ram; {echo pear 10 x; echo fig 9 b; echo apple 10 a; echo kiwi 100 c} >f; sort -k 2 f; sort -nk2 f',
+    'apple 10 a\npear 10 x\nkiwi 100 c\nfig 9 b\nfig 9 b\napple 10 a\npear 10 x\nkiwi 100 c'],
+  ['sort -k3 f; sort -n -k 2,2 -r f; sort -nuk2,2 f',
+    'apple 10 a\nfig 9 b\nkiwi 100 c\npear 10 x\nkiwi 100 c\npear 10 x\napple 10 a\nfig 9 b\nfig 9 b\npear 10 x\nkiwi 100 c'],
+  ['{echo b:2:z; echo a::y; echo c:10:x} >c; sort -t : -k2 c; sort -t: -nk2,2 c; sort -t: -k3 c',
+    'c:10:x\nb:2:z\na::y\na::y\nb:2:z\nc:10:x\nc:10:x\na::y\nb:2:z'],
+  ['sort -o f f; cat f; sort -t ab f; echo $status; sort -k 0 f; sort -k 2,1 f; sort -o /none/x f; echo $status',
+    'apple 10 a\nfig 9 b\nkiwi 100 c\npear 10 x\nusage: sort [-bfnru] [-k N[,M]] [-t C] [-o out] [file ...]\nusage\nusage: sort [-bfnru] [-k N[,M]] [-t C] [-o out] [file ...]\nusage: sort [-bfnru] [-k N[,M]] [-t C] [-o out] [file ...]\nsort: /none/x: read-only\n1'],
+  ['sed -i s/1/one/ f c; cat f c; ls; cp f g; sed -i -e 1d -e \'$s/$/!/\' f g; cat f g; sed -in 2p g; cat g; sed -i 1q f; cat f',
+    'apple one0 a\nfig 9 b\nkiwi one00 c\npear one0 x\nb:2:z\na::y\nc:one0:x\nbin/\nlib/\nc\nf\nfig 9 b\nkiwi one00 c\npear one0 x!\n' +
+    'fig 9 b\nkiwi one00 c\npear one0 x!\nkiwi one00 c\nfig 9 b'],
+  ['mkdir d; sed -i s/a/b/ d none; echo $status; ls d; sed -i p; echo $status; sed -i s/b/B/ /ram/c /rom/README; ls; cat c',
+    'sed: d: a directory\nsed: none: not found\n1\nusage: sed [-in] [-e script] [-f file] [script] [file ...]\nusage\nsed: /rom/sed.tmp: read-only\nbin/\nlib/\ng\nf\nd/\nc\nB:2:z\na::y\nc:one0:x'],
+  ['echo all done', 'all done'],
+];
+
+// play's songs one after another
+const SONGS = [
+  ['cd /ram; {echo \'@p { gm 0 }\'; echo \'A @p l8 c d\'} >a.mml; {echo \'@p { gm 0 }\'; echo \'B @p l8 e\'} >b.mml', ''],
+  ['play a.mml nosuch /rom/README b.mml; echo $status', 'play: nosuch: not found\nplay: /rom/README: not a song\n1'],
+  ['play b.mml a.mml; echo $status; play -l nosuch none; echo $status', '\nplay: nosuch: not found\nplay: none: not found\n1'],
+  ['play -l a.mml b.mml', null, '\u0100'.repeat(40) + '\x03'],
+  ['echo all done', 'all done'],
+];
+
 module.exports = {
   tests: [
+    {
+      name: 'playlist', what: 'play of several songs, one after another; one that can\'t be played said, the rest played; -l, over again till Ctrl-C',
+      init: 't_rc', cycles: 1500e6,
+      get machine() { return { ymLog: true, input: input(SONGS) }; },
+      expect: printed(SONGS),
+      check(m) {
+        const n = m.ym.keyOns.length;
+        this.notes = [n + ' key-ons'];
+        return n >= 10 ? [] : ['only ' + n + ' key-ons: a list of songs should have six, and -l at least four more'];
+      },
+    },
+    {
+      name: 'smallopts', what: 'head -n, tail -n +N -f, uniq -d -u, sleep of a part of a second, du -s, df of a name',
+      init: 't_rc', cycles: 4000e6,
+      machine: { input: input(LINES1) },
+      expect: printed(LINES1),
+    },
+    {
+      name: 'sortsed', what: 'sort by a field (-k, -t), into a file (-o, one it reads too); sed -i: files changed themselves, each on its own, a directory and one that can\'t be left as they were',
+      init: 't_rc', cycles: 1500e6,
+      machine: { input: input(LINES2) },
+      expect: printed(LINES2),
+    },
     {
       name: 'morekeys', what: 'more: a screen, back, a line, the ends, a word found; long lines and controls; a text longer than its memory; a pipe; not a console',
       init: 't_rc', cycles: 1500e6,

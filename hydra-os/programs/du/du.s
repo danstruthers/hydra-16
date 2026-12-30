@@ -1,7 +1,7 @@
 ; ****************************************************************************
-; du [-a] [name ...] - the kilobytes each name's tree takes (its files' lengths, each rounded up to a whole KB), a
+; du [-as] [name ...] - the kilobytes each name's tree takes (its files' lengths, each rounded up to a whole KB), a
 ; line for each directory in it, the deepest first ("12	/ram/u"), the name's own last; -a: a line for each file
-; too.  None: the current directory.  A name that isn't there is said ("du: name: why"), and du ends with code 1.
+; too; -s: the names' own alone.  None: the current directory.  A name that isn't there is said ("du: name: why"), and du ends with code 1.
 
 .include "hydra.inc"
 .include "hyx2.inc"
@@ -11,6 +11,7 @@
             HYX2_PROGRAM "du", main
 
 F_A             = $01           ; -a
+F_S             = $02           ; -s
 
 .bss
 path:       .res        PATH_MAX + 1                        ; The name, then each entry's in turn
@@ -88,15 +89,22 @@ leave:
             inx
             jsr         load
             jsr         add
+            lda         tl_flags
+            and         #F_S
+            bne         :+
             jmp         say
+
+:
+            rts
 
 ; A file in the tree (its record at r0): its kilobytes added to its directory's, and said with -a
 file:
             jsr         kb
             jsr         add
-            lda         tl_flags
-            and         #F_A
-            beq         :+
+            lda         tl_flags                            ; (-s: not with -a either)
+            and         #F_A | F_S
+            cmp         #F_A
+            bne         :+
             jmp         say
 
 :
@@ -209,7 +217,7 @@ say:
 .rodata
 s_dot:      .byte       ".", 0
 tl_name:    .byte       "du", 0
-tl_flagset: .byte       "a", 0
-tl_usage:   .byte       "du [-a] [name ...]", 0
+tl_flagset: .byte       "as", 0
+tl_usage:   .byte       "du [-as] [name ...]", 0
 
 .include "toollib.s"
