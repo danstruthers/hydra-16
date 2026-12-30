@@ -1,0 +1,172 @@
+// ****************************************************************************
+// options.js - the tests of the utilities' options for every day: cp's and mv's, ls's, more's, grep -r.
+// (tests.js, the index: the suites in their order; ../lib: the helpers they share)
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const { CARD_DIR, imageCard } = require('../lib/common.js');
+const hydrafs = require('../../../base/tools/hydrafs.js');
+
+const K = '\x1b[K';             // (A line wiped: the prompt follows on it)
+
+// Lines typed at rc: [the line, what it prints (null: anything), what's typed as it runs, how it starts (with null)]
+const input = lines => lines.map(l => {
+  if (l[0].length > 127) throw new Error('a line longer than the console takes: ' + l[0]);
+  return '\u0101' + l[0] + '\r' + (l[2] ? '\u0100' + l[2] : '');
+}).join('');
+const printed = lines => lines.filter(l => l[1] !== null || l[3]).map(l => l[3] ? '% ' + l[0] + '\n' + l[3] : '% ' + l[0] + '\n' + (l[1] ? l[1] + (l[1].endsWith(K) ? '' : '\n') : '') + '%');
+
+// An empty card, or one with only left bytes free, and with files on it
+function emptyCard(name, left, files) {
+  const f = path.join(CARD_DIR, name + '0.img');
+  fs.mkdirSync(CARD_DIR, { recursive: true });
+  hydrafs.setNow(0x1000);
+  hydrafs.mkfs(f, 8, 'OPT', undefined, true);
+  const v = new hydrafs.Volume(f);
+  for (const n in files || {}) v.put(n, files[n]);
+  if (left) v.put('fill', Buffer.alloc((v.freeCount * v.cluster - left) >> 9 << 9));
+  v.close();
+  return [imageCard(0, f, 16384)];
+}
+
+const COPY = [
+  ['cd /ram; mkdir a a/s b; echo one >a/x; echo two >a/y; echo deep >a/s/z; cp -rv a b', 'a/s/z -> b/a/s/z\na/x -> b/a/x\na/y -> b/a/y'],
+  ['cp -ruv a b; echo three >a/x; echo ---; cp -ruv a b; cat b/a/x', '---\na/x -> b/a/x\nthree'],
+  ['sleep 2; echo TWO >a/y; cp -ruv a b; cat b/a/y; echo new >a/n; cp -ruv a b', 'a/y -> b/a/y\nTWO\na/n -> b/a/n'],
+  ['sleep 2; echo ME2 >b/y; cp -uv a/y b; cat b/y; cp a/y b/y; cat b/y', 'ME2\nTWO'],         // (b's is newer: left; and with no -u, not)
+  ['cp -i a/x b/y; cat b/y', 'replace b/y? n\nTWO', 'n\r'],
+  ['cp -i a/x b/y; cat b/y', 'replace b/y? yes, please do that\nthree', 'yes, please do that\r'],
+  ['cp -i a/x b/new; cat b/new; cp -q a b; echo $status', 'three\nusage: cp [-riuv] from to, or cp [-riuv] from ... dir\nusage'],
+];
+const MOVE = [
+  ['cd /ram; mkdir -p t/a/b t/e; for(i in 1 2 3 4 5 6 7 8 9) echo $i >t/a/f$i; cp /rom/README t/a/b/r; cp -r t keep', ''],
+  ['mv t /sd/0/moved && ls; diff -r keep /sd/0/moved && echo same', 'bin/\nlib/\nkeep/\nsame'],
+  ['mv -v /sd/0/moved/a/ back && ls /sd/0/moved; diff -r keep/a back && echo same',
+    ['b/r', 1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => n > 0 ? 'f' + n : n).map(n => '/sd/0/moved/a/' + n + ' -> back/' + n + '\n').join('') + '/sd/0/moved/a -> back\ne/\nsame'],
+  ['ls /sd/0/moved /ram; diff -r keep/a back && echo same', 'e/\nbin/\nlib/\nback/\nkeep/\nsame'],
+  ['mkdir /sd/0/z; compress /sd/0/z; cp -r keep/a /sd/0/z; ls -ld /sd/0/z/a | sed \'s/ .*//\'', 'dzrw-rw-rw-'],
+  ['mkdir /sd/0/w; mv /sd/0/z/a /sd/0/w; ls -l /sd/0/w | sed \'s/ .*//\'; ls -l /sd/0/w/a | grep -c z; ls /sd/0/z', 'dzrw-rw-rw-\n10'],
+  ['mv /sd/0/w/a/b/r r; mv r /sd/0/w; ls -l /sd/0/w | grep -c z; diff -r keep/a/b/r /sd/0/w/r && echo same', '1\nsame'],         // (Out of a compressed folder: not compressed)
+  // What isn't moved stays: onto something, into itself, a disk's root, a bound folder in it
+  ['mkdir q o o/q; mv keep/a q; mkdir q/x; mv q o; echo $status; mv q q/x; echo $status; mv /sd/0 q; echo $status', 'mv: o/q: already exists\n1\n' +
+    'mv: q/x/q: a directory can\'t go into itself\n1\nmv: /sd/0: another disk, or a mount point: not removed\n1'],
+  ['mv back q/a; ls q/a/back | wc -l; diff -r q/a/b q/a/back/b && ls o/q q', '     10\na/\nx/'],
+  ['bind /rom/lib q/x; mv q /sd/0/q; echo $status; unmount q/x; ls q; ls q/a | wc -l; ls /sd/0/q',
+    'mv: q/x: another disk, or a mount point: not removed\nmv: q: not moved: some of it can\'t be copied\n1\na/\nx/\n     11\na/'],
+  ['cd q/a; mv -i f1 f2; cat f1; mv -iv f1 f2; cat f2', 'replace f2? n\n1\nreplace f2? y\nf1 -> f2\n1', 'n\r\u0100\u0100y\r'],
+  ['mv -i f3 /sd/0/w/r; ls f3; mv -i f3 /sd/0/w/r; cat /sd/0/w/r', 'replace /sd/0/w/r? n\nf3\nreplace /sd/0/w/r? y\n3', 'n\r\u0100\u0100y\r'],
+];
+// A card with no room for all of it: nothing's lost
+const FULL = [
+  ['cd /ram; mkdir d; for(i in 1 2 3 4 5 6 7 8 9) cat /rom/README /rom/README >d/$i; cp -r d keep; mv d /sd/0; echo $status', null],
+  ['diff -r d keep && echo all here', 'all here'], ['mv d/8 d/9 /sd/0; echo $status; ls d | wc -l; cmp d/8 keep/8', null, '', 'mv: /sd/0/8: disk full\nmv: /sd/0/9: disk full\n1\n      9\n%'],
+];
+
+// ls in order: a small folder, then one of more than are kept at a time (LSMANY: 100), and /bin (a union)
+const LS = [
+  ['cd /ram; mkdir d d/Sub; echo 1 >d/b; sleep 2; echo 333 >d/C; sleep 2; echo 22 >d/a; ls -n d', 'a\nb\nC\nSub/'],
+  ['ls -r d; echo; ls -S d; echo; ls -Sr d', 'Sub/\nC\nb\na\n\nC\na\nb\nSub/\n\nSub/\nb\na\nC'],
+  ['rmdir d/Sub; ls -t d; echo; ls -tr d; ls -lt d | sed \'s/.*:.. //\'', 'a\nC\nb\n\nb\nC\na\na\nC\nb'],
+  ['cd d; ls -t b C a none; ls -tC a b C /ram/d; ls -ldt . | sed \'s/.* //\'', 'ls: none: not found\na\nC\nb\na  C  b\na  C  b\n.'],
+  ['cd /ram; mkdir m; for(i in `{seq 100}) echo $i >m/n$i; ls -C m',
+    Array.from({ length: 100 }, (_, i) => 'n' + (i + 1)).sort().map((n, i) => i % 13 === 12 || i === 99 ? n + '\n' : n.padEnd(6)).join('').trimEnd()],
+  ['ls -n m >1; ls m | sort >2; cmp 1 2 && ls -nr m | sort >3; cmp 2 3 && ls -r m | sort -r >1; ls -r m >2; cmp 1 2 && echo same', 'same'],
+  ['ls -n /bin >1; ls /bin | sort >2; cmp 1 2 && ls -C /bin', null],
+  ['ls -C d/a; ls -C /none; echo $status; mkdir e; ls -C e; ls -n e; ls -tS d', 'd/a\nls: /none: not found\n1\na\nC\nb'],
+  ['echo all done', 'all done'],
+];
+
+// more's keys, a file of 100 lines; lines longer than the screen's wide, tabs and controls; a text longer than its memory; a
+// pipe's; two files; its output not the console.  (Each key after what the one before shows)
+const LINES = (f, n) => String(n + fs.readFileSync(path.join(__dirname, '../..', f), 'latin1').split('\n').length - 1).padStart(3);
+const KEYS = s => [...s].map(k => '\u0100' + k).join('');
+const M = '--more--' + K, E = '--end--' + K, C = '\x1b[H\x1b[2J';
+const rows = (a, b, w = '') => { let s = ''; for (; a <= b; a++) s += w + a + '\n'; return s; };
+const HELP = 'space: on  b: back  j k: a line  g G: start, end  /word n: find  q: stop ';
+const LONG = Array.from({ length: 30 }, (_, i) => i + 1 + ':' + 'x'.repeat(i * 10) + (i % 3 ? '\t|\r\n' : '\x07\x1b[7mrev\x1b[0m\n')).join('');
+// LONG's rows as they should be shown, 80 wide
+const LONG_ROWS = LONG.split('\n').slice(0, -1).flatMap(l => {
+  const out = [''];
+  let col = 0;
+  for (const t of l.match(/\x1b\[\d*m|[^]/g)) {
+    if (t.length > 1) { out[out.length - 1] += t; continue; }
+    if (t < ' ' && t !== '\t') continue;
+    if (col === 80) { out.push(''); col = 0; }
+    const n = t === '\t' ? 8 - col % 8 : 1;
+    out[out.length - 1] += t === '\t' ? ' '.repeat(n) : t;
+    col += n;
+  }
+  return out;
+}).map(l => l + '\n');
+const MORE = [
+  ['cd /ram; seq 100 >n; more n', rows(1, 23) + M + rows(24, 46) + M + C + rows(1, 23) + M + rows(24, 24) + M + C + rows(1, 23) + M + C + rows(78, 100) + E + C +
+    rows(55, 77) + M + C + rows(78, 100) + E + C + rows(1, 23) + M + '/7.' + K + C + rows(70, 92) + M + C + rows(71, 93) + M + C + rows(72, 94) + M +
+    '/none such' + K + 'not found: ' + M + HELP + M, KEYS(' bjkGbGg') + '\u0100/7.\r' + KEYS('nn') + '\u0100/none such\r' + KEYS('hq')],
+  ['more n', rows(1, 23) + M + rows(24, 46) + M + rows(47, 69) + M + rows(70, 92) + M + rows(93, 100).trimEnd(), KEYS('  \r ')],
+  ['more /sd/0/long', LONG_ROWS.slice(0, 23).join('') + M + LONG_ROWS.slice(23, 46).join('') + M + C + LONG_ROWS.slice(0, 23).join('') + M, KEYS(' bq')],
+  ['more /sd/0/big', null, KEYS('Ggq'), rows(1, 23, 'L') + M + C + rows(149978, 150000, 'L') + E + C + 'L'],     // (Its start is lost, its memory full)
+  ['cat n n | more', rows(1, 23) + M + C + rows(78, 100) + E + C + rows(55, 77) + M, KEYS('Gbq')],
+  ['more n none /rom/lib/namespace | wc -l; more none; echo $status; more -x; seq 5 >s; more s s',
+    'more: none: not found\n    ' + LINES('romfs/lib/namespace', 100) + '\nmore: none: not found\n1\nusage: more [file ...]\n' + (rows(1, 5) + rows(1, 5)).trimEnd()],
+  ['echo all done', 'all done'],
+];
+// grep -r: a tree with a folder of another disk's in it, and a file that isn't text
+const GREP = [
+  ['cd /ram; mkdir d d/a d/a/b d/r; echo one two >d/x; echo two three >d/a/y; echo Two >d/a/b/z; cp /bin/ls d/a/ls', ''],
+  ['grep -r two d; echo $status; grep -ril TWO d; grep -rh two d; grep -rc two d',
+    'd/a/y:two three\nd/x:one two\n\nd/a/b/z\nd/a/y\nd/x\ntwo three\none two\nd/a/b/z:0\nd/a/y:1\nd/a/ls:0\nd/x:1'],
+  ['cd d; grep -r two; grep -r two . a x; grep -rn none; echo $status; cd ..',
+    'a/y:two three\nx:one two\n./a/y:two three\n./x:one two\na/y:two three\nx:one two\nno matches'],
+  ['bind /rom/lib d/r; grep -r two d; grep -rs two d; unmount d/r; grep two d d/x; echo $status',
+    'd/a/y:two three\ngrep: d/r: another disk: not looked in\nd/x:one two\nd/a/y:two three\nd/x:one two\ngrep: d: a directory (-r: what\'s in it)\nd/x:one two\n'],
+  ['cd /sd/0; grep two *; grep -v two bin; grep -l two bin; cat bin | grep -c two',
+    'bin: not text, but it matches\ntext:\x1b[1mtwo\x1b[0m\tthree\none\nbin\n1'],
+  ['echo all done', 'all done'],
+];
+
+module.exports = {
+  tests: [
+    {
+      name: 'morekeys', what: 'more: a screen, back, a line, the ends, a word found; long lines and controls; a text longer than its memory; a pipe; not a console',
+      init: 't_rc', cycles: 1500e6,
+      get machine() {
+        return { sd: emptyCard('morekeys', 0, {
+          long: Buffer.from(LONG),
+          big: Buffer.from(Array.from({ length: 150000 }, (_, i) => 'L' + (i + 1)).join('\n') + '\n') }), input: input(MORE) };
+      },
+      expect: printed(MORE),
+    },
+    {
+      name: 'greptree', what: 'grep -r: the files in a tree, not another disk bound in it; -h, -c, -l with it; a directory without it, and what isn\'t text',
+      init: 't_rc', cycles: 900e6,
+      get machine() {
+        return { sd: emptyCard('greptree', 0, { bin: Buffer.from('one\ntwo\x01\x02\n'), text: Buffer.from('\x1b[1mtwo\x1b[0m\tthree\r\n') }), input: input(GREP) };
+      },
+      expect: printed(GREP),
+    },
+    {
+      name: 'lsorder', what: 'ls -n, -t, -S and -r: by name, time and length, and the other way; -C in columns; folders of more than it keeps at a time, and a union',
+      init: 't_rc', cycles: 1500e6,
+      machine: { input: input(LS) },
+      expect: printed(LS),
+    },
+    {
+      name: 'cpoptions', what: 'cp -u (only what is newer, or as long no more), -v (said), -i (asked)',
+      init: 't_rc', cycles: 600e6,
+      machine: { input: input(COPY) },
+      expect: printed(COPY),
+    },
+    {
+      name: 'mvfolders', what: 'mv of folders to another folder and another disk and back: all of it there and none left behind, compressed ones still so; onto something, into itself, a disk, one with another disk bound in it: refused, nothing lost; -i and -v',
+      init: 't_rc', cycles: 1500e6,
+      get machine() { return { sd: emptyCard('mvfolders'), input: input(MOVE) }; },
+      expect: printed(MOVE),
+    },
+    {
+      name: 'mvfull', what: 'mv of a folder to a card without the room: it stays, whole',
+      init: 't_rc', cycles: 1500e6,
+      get machine() { return { sd: emptyCard('mvfull', 65536), input: input(FULL) }; },
+      expect: printed(FULL),
+    },
+  ],
+};

@@ -2,7 +2,7 @@
 ; man [name ...] - each command's entry of the Technical Reference (its chapter 2): how it's used, what it does, how it
 ; ends.  No name: all of them, a line each.  man -k word: those whose name or line has the word in it, large and small
 ; letters the same.  At a console the text's folded to the window's width and shown a screen at a time, as more does
-; it (Enter for the next, q to stop); else (a pipe, a file) it's folded to 79 characters.
+; it (a key for the next, q to stop); else (a pipe, a file) it's folded to 79 characters.
 ;   The text is /lib/man/commands, which the build makes of the book (tools/mantext.js, where its form is): the pairs its
 ; texts are packed with (256 bytes), an index, "NAME OFFSET SUMMARY" a line, an empty line, then each entry's text, a 0
 ; after it.  Its lines are whole paragraphs.
@@ -39,7 +39,7 @@ waiting:    .res        1                                   ; Unpacking: the byt
 stack:      .res        STACK                               ;   and them
 pairs:      .res        PAIRS
 word:       .res        256
-line:       .res        256                                 ; A line of the index (or a word typed at --more--)
+line:       .res        256                                 ; A line of the index (or the key typed at --more--)
 st:         .res        SR_SIZE
 
 .code
@@ -446,24 +446,47 @@ newline:
             stz         col
             jsr         tl_nl
             lda         page
-            beq         @done
+            beq         @more
             inc         lines
             cmp         lines
-            bne         @done
+            beq         :+
+@more:
+            rts
+
+:
             stz         lines
             jsr         tl_flush
             LDR         r0, s_more
             LDR         r1, 8
             lda         cons
             jsr         WRITE
+            LDR         r0, s_consctl                       ; A key as it comes (raw till consctl's closed)
+            lda         #O_WRITE
+            jsr         OPEN
+            bcs         @quit
+            pha
+            LDR         r0, s_rawon
+            LDR         r1, 5
+            pla
+            pha
+            jsr         WRITE
+            stz         line
             LDR         r0, line
-            LDR         r1, 64
+            LDR         r1, 1
             lda         cons
             jsr         READ
-            bcs         @quit                               ; (A note, or its end: no more)
-            cmp         #0
-            beq         @quit
+            bcc         :+
+            stz         line                                ; (A note: no more)
+:
+            LDR         r0, s_wipe                          ; (--more-- wiped off)
+            LDR         r1, 4
+            lda         cons
+            jsr         WRITE
+            pla
+            jsr         CLOSE
             lda         line
+            beq         @quit
+            ora         #$20
             cmp         #'q'
             beq         @quit
 @done:
@@ -592,6 +615,8 @@ s_cons:     .byte       "/dev/cons", 0
 s_consctl:  .byte       "/dev/consctl", 0
 s_size:     .byte       "size "
 s_more:     .byte       "--more--"
+s_rawon:    .byte       "rawon"
+s_wipe:     .byte       CR, $1B, "[K"
 s_none:     .byte       ": no entry", LF, 0
 s_nomatch:  .byte       "no matches", 0
 tl_name:    .byte       "man", 0

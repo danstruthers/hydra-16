@@ -81,7 +81,7 @@ const TOOL_LINES = [
   ].join('\n')],
   ["ls -d /rom /ram","/rom/\n/ram/"],
   ["rm -f /nothing; echo $status",""],
-  ["ls -x; echo $status","usage: ls [-ld] [name ...]\nusage"],
+  ["ls -x; echo $status","usage: ls [-ldntSrC] [name ...]\nusage"],
   ["du /ram/u; du -a /ram/u/a","0\t/ram/u/a\n0\t/ram/u/b/c\n0\t/ram/u/b\n2\t/ram/u\n0\t/ram/u/a/g\n0\t/ram/u/a"],
   ["df","disk  kind   size        free        label\n0     sdhc   16380 KB    ",true],
   ["cat /proc/$task/args; cd /ram/u; cat /proc/$task/cwd; cd","-l\n/ram/u"],
@@ -233,7 +233,7 @@ const C_LINES = [
   ["sort -x; echo $status; grep; echo $status", [
     "usage: sort [-bfnru] [file ...]",
     "usage",
-    "usage: grep [-chilnsv] [-e] pattern [file ...]",
+    "usage: grep [-chilnrsv] [-e] pattern [file ...]",
     "usage",
   ].join('\n')],
 ];
@@ -671,7 +671,7 @@ module.exports = {
       name: 'tools', what: 'the core tools at rc: files, text, tasks, the disks\' (/rom/bin); /proc\'s args, cwd, ns; the SDK\'s samples',
       init: 't_rc', modules: ['counter'], cycles: 400e6,
       // (Each line typed at its prompt: its output (null: none; a third element true: how it starts), then the next
-      // prompt.  Then top, for 2 seconds or so, and Ctrl-C; more, its --more-- answered with Enter; and the SDK's tick, and
+      // prompt.  Then top, for 2 seconds or so, and Ctrl-C; more, its --more-- answered with Enter (a key: wiped off); and the SDK's tick, and
       // Ctrl-C: its handler's, not the default)
       get machine() {
         return { input: TOOL_LINES.map(l => 'ā' + l[0] + '\r').join('') + 'ātop\rĀĀĀĀ\x03' +
@@ -680,7 +680,7 @@ module.exports = {
       get expect() {
         return [...TOOL_LINES.map(l => defaultBoard() === '2.0A' && l[0].startsWith('cat /dev/rtc') ? [l[0], l[1].replace('none', 'stopped'), true] : l).map(l => '% ' + l[0] + '\n' + (l[2] ? l[1] : (l[1] === null ? '' : l[1] + '\n') + '%')),
           '\x1b[H\x1b[2Jtask  state    cpu  name\n', '% echo $status\ninterrupt\n%',
-          '\n9\n10\n--more--\n11\n12\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n%', '% /sd/0/sample/tick\n.', ' seconds\n\n% echo $status\n\n%'];
+          '\n10\n11\n--more--\x1b[K12\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n%', '% /sd/0/sample/tick\n.', ' seconds\n\n% echo $status\n\n%'];
       },
       sdcard: true
     },
