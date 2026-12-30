@@ -27,7 +27,8 @@ What each release of HydraOS brought, the newest first.  A release is a tag in G
 * **HyBase**, a database that's a folder tree: `/db/school/students/ada:grade` is Ada's grade, and
   `/db/school/students/grade=11..` a folder of those in grade 11 and up.  `hybase FILE` starts it.  Any program that reads and writes
   files can use it, and HyBASIC, hylang and HyForth have a small library each.  Changes are saved whole or not at all, whatever
-  moment the power goes ([HyBase](04-drivers/hybase.md)).
+  moment the power goes.  A column can link to another table's records: it reads as their path, stays right when one is renamed, a question can follow it (`student.surname`), and
+  removing one is refused or takes what links to it along ([HyBase](04-drivers/hybase.md)).
 * **A class's card and page**, for a class whose language is HyBASIC: `sdcard-hybasic.img`, HydraOS's card with HyBASIC for
   the shell and no games, and `hydra-16-hybasic.html`, the emulator's page with that card in it.
 

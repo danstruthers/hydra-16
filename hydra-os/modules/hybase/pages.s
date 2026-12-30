@@ -466,12 +466,20 @@ hdr_load:
 ; Is win's a header?  OUT: C = 0 yes; C = 1 no
 hdr_good:
             ldx         #HDR_MAGIC_N - 1
-:
+@magic:
             lda         win,X
+            cpx         #PH_FORMAT                          ; (1, or 2: it has given row IDs)
+            bne         :+
+            dec
+            cmp         #2
+            bcs         @no
+            bra         :++
+:
             cmp         hdr_magic,X
             bne         @no
+:
             dex
-            bpl         :-
+            bpl         @magic
             jsr         hdr_sum
             ldx         #3
 :
@@ -537,6 +545,8 @@ hdr_take:
 :
             lda         win + PH_GEN,Y
             sta         db_gen,X
+            lda         win + PH_IDS,Y
+            sta         db_ids,X
             inx
             iny
             cpy         #4

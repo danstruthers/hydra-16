@@ -1,5 +1,6 @@
 ' hybase.bas - HyBase's databases (/db, the driver hybase; docs/04-drivers/hybase.md): INCLUDE "hybase.bas".  A name here is one of
-' the database's own: students/ann, students/ann:grade, students/grade=90..:name,grade.  A failure is an error, as a file's is.
+' the database's own: students/ann, students/ann:grade, students/grade=90..:name,grade; or a link as it's read: ../students/ann.  A
+' failure is an error, as a file's is.
 '   DBOPEN "school"                        the database /db/school from now on (or a path: "/n/x"); DBCLOSE
 '   a$ = DBGET$("students/ann:grade")      its answer's first line ("": none)
 '   DBASK "students/:name,grade"           then DO WHILE DBNEXT: PRINT DBCOL$(1), DBCOL$(2): LOOP, a record at a time
@@ -27,7 +28,9 @@ SUB DBCLOSE
 END SUB
 
 FUNCTION DBPATH$ (name$)
-    DBPATH$ = dbRoot$ + "/" + name$
+    n$ = name$                               ' (A link's is from a table: from here, without its ../)
+    DO WHILE LEFT$(n$, 3) = "../": n$ = MID$(n$, 4): LOOP
+    DBPATH$ = dbRoot$ + "/" + n$
 END FUNCTION
 
 FUNCTION DBGET$ (q$)

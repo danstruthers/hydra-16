@@ -590,7 +590,7 @@ The user's answers (28 December 2026):
 ---
 
 <a id="links"></a>
-### **18. Links between tables** (agreed 29 December 2026; step 1, the PC's tool, built the same day)
+### **18. Links between tables** (agreed 29 December 2026; built the same day)
 
 Foreign keys as relative links: each reads as the path of the record it's to, with that record's key.
 
@@ -642,7 +642,7 @@ link marks student ../students cascade
 | Written `ada` | The same: a value that doesn't begin `../` is the key itself |
 | `marks/student=ada` | Ada's marks, by the index.  In a condition it's the key, as a path's `/` can't be in a name.  Only `=` and one key: for a range, `student.name=a*` |
 | `students/ada:#` | Ada's row ID: `17` |
-| `students/#=17` | The folder of the record with that row ID, so `students/#=17:name` is its key now.  For a program that keeps a reference of its own through renames |
+| `students/#=17` | The folder of the record with that row ID, so `students/#=17:name` is its key now.  For a program that keeps a reference of its own through renames.  (From inside the folder it's `./#=17`: the kernel takes a name that begins with `#` for a device's) |
 | `ask`, given `../students/ada:grade` | The answer: it takes a link as it was read |
 
 * **The key in the path is escaped** as in any name (`../students/half%2Fday`), and a backslash in it is `%5C`, so it opens as it is, whether it was
@@ -680,7 +680,7 @@ marks/student.grade=11..,mark=9..                a folder: the marks of 9 and mo
 ```
 
 This is the join that [section 16](#later) left for later, for the case that's nearly always wanted, with no new language: a `.` can't be in a
-column's name.  Each record's link is two searches, by the ID and then the key, mostly in the cache (*estimated*: 2 to 4 ms a line on a 2.0A, 8 to 16 on a 1.8, and a page
+column's name.  Each record's link is two searches, by the ID and then the key, mostly in the cache (*measured*: 1 to 2 ms on a 2.0A, 2 to 4 on a 1.8, less than was estimated, and a page
 read more, 7 and 31 ms, for each that isn't).  A followed column can be read and asked about, four links along at most, not written; a condition on one looks
 at every record the others leave.
 
@@ -696,18 +696,51 @@ at every record the others leave.
 * **The design's records** (tree 0) get a fifth column: `+` for a link that cascades or `-`, then the target's name.  The link's own values are numbers, the IDs.
 * **A database with no links is the same file**, byte for byte.
 
-#### **Costs** (estimates)
+#### **Costs**
 
-Some 3K of code, of the 11.9K left in the module's two banks, and 1K of its RAM.  A link read: one search, in the `#` index, for the key.  Followed to another column: a second
-one.  A link written: a search in the target's table, and its index's cell, as any index's (a value 90 ms, not 54).  A record made in a table that's linked to: some 90 ms, not 72.
-Removing one: a search for each column that links to its table.
+*Measured*, in 5,000 records (in brackets, a 1.8):
+
+| | |
+| :-- | :-- |
+| A link read on `ask` | 15 ms (56): the record, then a search in the `#` index for the key |
+| 5,000 links read, a line each | 10.4 s (25.7); 5,000 names, 5.6 (15.8) |
+| 5,000 read, a line each with a column that a link leads to | 9.2 s (23.3); with three of the same record, 11.8 (28.7); without, 4.5 (13.7) |
+| 5,000 asked about by one (`town.at=1000..`) | 7.2 s (19.3) |
+| A link followed on `ask` | 5.3 ms (11); a column of the record's own, 3.5 (7.1) |
+| A link written | 106 ms (432): a search in the target's table, and the index's two cells.  A name, 48 (183) |
+| A record made in a table with a link and row IDs | 103 ms (433), for its two indexes |
+| `link`, the target 62 records | 27 s (82) |
+| 5,000 records given row IDs, for a link from a table of 3 | 18 s (53) |
+| `drop` of the link | 16 s (47) |
+| A record removed with 46 that link to it | 1.0 s (3.5); if those have row IDs too, 1.9 (7.5) |
+
+4.4K of code, not the 3K estimated, and 3.3K of RAM; following, 1K and 2.9K more.  The module has 25.7K of its 32K now: 1.5K free in its first bank, 4.8K in its second.
 
 #### **The steps**
 
 1. **The PC's tool** (built, 2026-12-29): `link` and `cascade`, row IDs, both ways of writing a link, the checks, following, `check`; the 10,000 random changes again, with links.
-2. **The driver**: declaring, reading, writing, keeping true.  The same random changes on both; the power-cut and full-disk tests again.
-3. **Following**, in values and in conditions; random questions as the PC's tool answers them.
-4. **The libraries, samples and documents**: `grades.bas` with two tables; the books' chapter, if it's written by then.
+2. **The driver** (built, 2026-12-29): declaring, reading, writing, keeping true.  The same random changes on both; the power-cut and full-disk tests again.
+   *It is* (the tests in `hybase-links.js`, on both boards).  Some 31,000 random changes of tables with links from 22 sequences, in transactions and out of
+   them, with a cache of 8 banks and of 1, gave the errors, the records, the versions and the row IDs that the PC's tool gives; 500 random questions, its answers; and
+   `tar`, its files.  The power cut at 4,769 places in 345 saves left the database before the save or after it.  On a full disk, 414 of 1,500 changes were refused and
+   changed nothing.  The driver broken on purpose in twelve ways failed a test each time but one, where what was taken out turned out to be a safeguard alone.
+   *How it's made:* a link declared or dropped makes its table anew, beside the old one, a slice at a time, and it's put in the design at the end; so given up (Ctrl-C) it leaves nothing.
+   In a transaction all of it is tried first, so what can't be done spoils nothing.  A removal finds all that would go, then looks whether anything that
+   stays links to any of it, and only then removes.  What's to go is noted in a RAM bank, 1,536 records with row IDs at most (`E_TOOBIG`).
+   *Changed:* while a transaction has a link or an index being made, a file of its tree isn't opened to write (`E_BUSY`); before, the write was refused.
+   *Found:* the PC's tool let a text into a column of numbers (its `put`, called by a program).
+3. **Following** (built, 2026-12-29), in values and in conditions; random questions as the PC's tool answers them.
+   *It is* (`hybase-follow-ask`, `hybase-followed`).  1,700 random questions, up to four links along, gave the PC's tool's answers on both boards, and ten ways of breaking
+   the driver on purpose failed a test each.
+   *How it's made* (`follow.s`): a name with links on it is made into a path as the question's taken apart, for each link the trees to look in and the column there, so
+   a record's value is two searches a link, and no design is read again.  The last four records found are kept, till the question's taken apart again,
+   as it is after any change: a line with three columns of one student looks for the student once.  Finding one counts as two of the 128 records a request may look
+   at, so others still have their turn.
+4. **The libraries, samples and documents** (built, 2026-12-29): `grades.bas` with two tables; the books' chapter.
+   *It is.*  The libraries take a link as it's read, to change or remove what it's to: a name's `../`s are left out.  `grades.bas` has all the marks by one question,
+   `marks/student=:student.name,mark`, in place of one a student.  The manual's Chapter 29 has a section on links.
+   *Found:* a question on an `ask` kept open was refused (`E_NOENT`) if what the one before asked about had been removed since, and so was a command run
+   with it open.  It was so from the start; the libraries' tests, which remove what they've asked about now, found it.  A new question no longer looks at the last.
 
 #### **Decided**
 

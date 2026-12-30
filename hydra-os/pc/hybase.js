@@ -521,6 +521,7 @@ class Database {
     r.values[0] = old ? old.values[0] : key;                // (Its key as it was first written: 1/2 or 0.5)
     for (const [c, v] of Object.entries(values)) {
       const i = this.own(t, c);
+      if (i && t.columns[i].kind === NUMBER && !t.columns[i].link && typeof v === 'string') fail('E_INVAL', c + ' is a number: ' + v);
       if (i) r.values[i] = t.columns[i].link ? this.linkTo(t.columns[i], v) : v; else if (v === null || compare(v, key)) fail('E_INVAL', 'The record of ' + showValue(key) + ' has another key: ' + showValue(v));
     }
     t.columns.forEach((c, i) => { if (c.index && r.values[i]) this.fitKey(r.values[i]); });
@@ -613,7 +614,7 @@ class Database {
 
   // A name taken apart: { table, conditions, key (null: a folder), columns (null: not values) }
   question(name) {
-    const parts = name.split('/').filter(s => s !== '' && s !== '.'), t = this.table(parts.shift() || ''), q = { table: t, conditions: [], key: null, columns: null, deep: Math.max(1, parts.length) };
+    const parts = name.replace(/^(\.\.\/)+/, '').split('/').filter(s => s !== '' && s !== '.'), t = this.table(parts.shift() || ''), q = { table: t, conditions: [], key: null, columns: null, deep: Math.max(1, parts.length) };
     parts.forEach((s, n) => {
       const colon = s.indexOf(':'), what = colon < 0 ? s : s.slice(0, colon);
       if (q.key !== null || q.columns) fail('E_NOENT', 'There\'s nothing in ' + parts.slice(0, n).join('/'));

@@ -501,14 +501,14 @@ Sam has A Wizard of Earthsea
 | `DBDROP name$` | Remove a record |
 | `DBBEGIN`, `DBSAVE`, `DBUNDO` | Begin a transaction, then save it or forget it |
 | `DBDO line$` | Write a line to the database's `ctl` |
-| `DBKEY$(text$)` | Text made safe to put in a name (section 29.12) |
+| `DBKEY$(text$)` | Text made safe to put in a name (section 29.13) |
 
 > **NOTE:** `DBBEGIN` is written with `CALL` here for a reason. In HyBASIC, a word at the start of a line with a colon
 > after it is a label. `DBBEGIN : DBDROP "loans/4"` would make a label called `DBBEGIN`, and no transaction. Use `CALL`,
 > or put `DBBEGIN`, `DBSAVE`, `DBUNDO` and `DBCLOSE` each on a line alone.
 
 For a longer example, read `/sd/0/sample/hybase/grades.bas`. It keeps a class's marks, and works out each student's
-average. Its first lines say how to run it.
+average. (It uses a link between its two tables, which section 29.12 explains.) Its first lines say how to run it.
 
 > **TRY THIS:** `basic /ram/lend.bas 99 Ada` stops with an error, because there's no book 99. Make the program say so
 > politely. Then make it list the three books that have been lent most.
@@ -608,7 +608,7 @@ hylang> (db-get "books/id=99:title")
 | `(db-drop name)` | Remove a record |
 | `(db-save f)` | Do `f` as one transaction |
 | `(db-do line)` | Write a line to the database's `ctl` |
-| `(db-key text)` | Text made safe to put in a name (section 29.12) |
+| `(db-key text)` | Text made safe to put in a name (section 29.13) |
 | `(db-path name)` | The full path of a name in the database, for `open` |
 
 > **TRY THIS:** Lending book 99 stops with an error, because there's no such book. Make the program say so politely.
@@ -719,7 +719,7 @@ Ursula K. Le Guin: The Dispossessed
 | `db-save` | ( *xt* -- ) | Do *xt* as one transaction |
 | `db-do` | ( *c-addr u* -- ) | Write a line to the database's `ctl` |
 | `db<`, `db+`, `db+n`, `db>` | | Make a name: begin it, add a string, add a number, and finish it |
-| `db+key` | ( *c-addr u* -- ) | Add text made safe to put in a name (section 29.12) |
+| `db+key` | ( *c-addr u* -- ) | Add text made safe to put in a name (section 29.13) |
 
 In the table, *name* and *text* are strings, so each is two numbers on the stack.
 
@@ -762,7 +762,125 @@ be in the same language. There's a pair of samples to try, in which a pretend th
 for the log and the keyboard together, as an event (section 24.9), and <kbd>Q</kbd> stops it. The readings are still
 there afterwards. Each one's key is its time, so you can ask for all those of one morning.
 
-## 29.12 Names, limits and speed
+## 29.12 Links between tables
+
+Sam has book 3. Suppose you also keep a table of the library's members, with their telephone numbers. The name in
+`loans` and the name in `members` are then the same person, but so far only you know that. A **link** tells HyBase:
+
+<!-- session
+hybase -m /sd/0/library.hdb
+!file samples/hybase/library /ram/library
+rc /ram/library all
+-->
+
+```session
+/> echo table members name:text phone:text >/db/library/ctl
+/> echo phone=555-0142 >/db/library/members/Sam
+/> echo phone=555-0199 >/db/library/members/Ada
+/> echo link loans who ../members >/db/library/ctl
+/> cat /db/library/loans/3
+book=3
+who=../members/Sam
+```
+
+The command says that the column `who` in `loans` is a link to a record in `members`. Now `who` reads as the path to
+Sam's record. It starts with `..` because it's the way there from the `loans` directory (section 11.2).
+
+You can write a link as a path or as the name alone. But it has to be the key of a record that's there, so nobody can
+lend a book to a member who doesn't exist:
+
+<!-- session
+hybase -m /sd/0/library.hdb
+!file samples/hybase/library /ram/library
+rc /ram/library members
+-->
+
+```session
+/> echo who=Ada >/db/library/loans/4
+/> echo who=Bob >/db/library/loans/1
+echo: write error: not found
+```
+
+**Follow a link in a question** with a dot. `who.phone` is the telephone number of the member that `who` links to:
+
+<!-- session
+hybase -m /sd/0/library.hdb
+!file samples/hybase/library /ram/library
+rc /ram/library members
+echo who=Ada >/db/library/loans/4
+-->
+
+```session
+/> cat /db/library/loans/3:who.phone
+555-0142
+/> cat /db/library/loans/:book,who.name,who.phone
+3       Sam     555-0142
+4       Ada     555-0199
+/> cat '/db/library/loans/who.phone=555-0199:book'
+4
+```
+
+So the telephone number is kept in one place, and every loan can show it.
+
+**Rename a record,** and the links to it still work. A link isn't kept as a name. HyBase gives each member a number
+that never changes, keeps that in the loan, and looks up the name when you read it:
+
+<!-- session
+hybase -m /sd/0/library.hdb
+!file samples/hybase/library /ram/library
+rc /ram/library members
+echo who=Ada >/db/library/loans/4
+-->
+
+```session
+/> mv /db/library/members/Sam /db/library/members/Samuel
+/> cat /db/library/loans/3:who
+../members/Samuel
+```
+
+**Remove a record** that something links to, and HyBase refuses. Otherwise the loan would be to nobody:
+
+<!-- session
+hybase -m /sd/0/library.hdb
+!file samples/hybase/library /ram/library
+rc /ram/library members
+echo who=Ada >/db/library/loans/4
+-->
+
+```session
+/> rm /db/library/members/Ada
+rm: /db/library/members/Ada: directory not empty
+/> rm /db/library/loans/4
+/> rm /db/library/members/Ada
+```
+
+"Directory not empty" is what `rm` says of a directory with something in it. Here it means that other records link to
+this one.
+
+Sometimes you'd rather have them all go together. Add `cascade` to the command, and removing a member removes that
+member's loans too, in one save:
+
+<!-- session
+hybase -m /sd/0/library.hdb
+!file samples/hybase/library /ram/library
+rc /ram/library members
+-->
+
+```session
+/> echo link loans who ../members cascade >/db/library/ctl
+/> rm /db/library/members/Sam
+/> ls /db/library/loans
+```
+
+Think before you use it. For a pupil's marks it's right, because marks mean nothing without the pupil. For a library
+it's wrong: the book is still at Sam's house.
+
+A table's key can't be a link itself. `drop loans who`, written to `ctl`, turns a link back into plain names.
+
+> **TRY THIS:** With this link declared, run `lend 1 Bob` in one of the lending programs. What stops it? Then run `lend`
+> alone. It prints a path where the name was, so change the program to ask for `who.name`, and for `who.phone` as well.
+
+## 29.13 Names, limits and speed
 
 **Awkward characters.** Some characters mean something special in a name: `/`, `=`, `:`, `,` and `%`, and a `*` at the
 end. If a key has one of these in it, write it as `%` and its code in hex. The time `09:41` is `09%3A41` in a name, and
@@ -813,7 +931,7 @@ index and leaves the column alone.
 
 > **WARNING:** `drop books`, with no column after it, removes the whole table and every record in it.
 
-## 29.13 When it goes wrong
+## 29.14 When it goes wrong
 
 | Message | What it usually means here |
 |---|---|
@@ -822,6 +940,7 @@ index and leaves the column alone.
 | `invalid argument` | There's no column of that name, or a value that should be a number isn't one |
 | `busy` | Another program has a transaction open. When you close a database, it means that a file in it is still open, such as its `log` |
 | `already exists` | `hybase -m` won't replace a file that's there. Leave out the `-m` to open it |
+| `directory not empty` | Other records link to the one you're removing (section 29.12) |
 | `too big` | The record is longer than 240 bytes |
 | `read-only` | The database is on the ROM disk |
 

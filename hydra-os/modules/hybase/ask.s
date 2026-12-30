@@ -202,6 +202,7 @@ a_order:
             lda         q_nc
             beq         @done
             ldx         c_col
+            bmi         @done                               ; (One that links lead to: the table's order)
             beq         @by
             lda         tb_tree,X
             beq         @done
@@ -289,6 +290,7 @@ a_right:
             cpx         q_nc
             beq         @yes
             ldy         c_col,X
+            bmi         @follow
             lda         rc_off,Y
             beq         @no                                 ; (Nothing: true of no condition)
             clc
@@ -297,6 +299,7 @@ a_right:
             lda         #>rec
             adc         #0
             sta         cp + 1
+@value:
             lda         c_flags,X
             and         #C_LOW | C_START
             cmp         #C_LOW                              ; (With C_START, c_past looks at it all)
@@ -312,6 +315,19 @@ a_right:
             inc         ci
             bra         @one
 
+@follow:                                                    ; One that links lead to
+            tya
+            and         #<~FOLLOW
+            tax
+            jsr         follow
+            bcs         @done
+            tax
+            beq         @no
+            MOVR        cp, vp
+            ldx         ci
+            ldy         #FP_COL
+            bra         @value
+
 @yes:
             lda         t_err                               ; (A number that isn't one)
             cmp         #1
@@ -320,6 +336,7 @@ a_right:
 @no:
             lda         t_err
             sec
+@done:
             rts
 
 ; Is the value at cp past all condition .X is true of: past its greatest; or (a start) not one that starts so?
@@ -336,6 +353,9 @@ c_past:
             lda         c_hhi,X
             sta         kp + 1
             ldy         c_col,X
+            bpl         :+
+            ldy         #FP_COL
+:
             lda         tb_kind,Y
             jsr         val_cmp
             beq         @no

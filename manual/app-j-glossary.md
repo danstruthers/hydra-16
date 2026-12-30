@@ -233,7 +233,7 @@ tasks: see **Note**.
 
 **IDML.** The language the grid's pages are written in: words, with marks such as `~b{bold}` (28.2).
 
-**Index.** In a database, a list kept of one column, in order, which makes searching it quick (29.12).
+**Index.** In a database, a list kept of one column, in order, which makes searching it quick (29.13).
 
 **Index register.** X or Y: registers for counting, and for stepping through tables (30.3).
 
@@ -256,7 +256,8 @@ tasks: see **Note**.
 
 **Library.** A collection of words, functions or routines that programs can use.
 
-**Link.** A place in a page that leads to another page (28.3).
+**Link.** A place in a page that leads to another page (28.3). In a database, a column that leads to a record in another
+table (29.12).
 
 **List.** In hylang, values in order, written in braces or parentheses. Lists are the language's main way to keep
 things together (23.6).

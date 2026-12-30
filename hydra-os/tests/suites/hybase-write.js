@@ -15,7 +15,7 @@ function sameAs(card, name, db, f) {
   const v = new hydrafs.Volume(card.file), b = v.read(v.walk(name)), c = Database.check(b);
   if (c.problems.length || c.notes.length) f.push(name + ': ' + [...c.problems, ...c.notes].slice(0, 6).join('; '));
   let is; try { is = Database.open(b); } catch (e) { f.push(name + ': ' + e.message); return f; }
-  const rows = d => [...d.design(), ...[...d.tables.keys()].flatMap(t => d.answer(t + '/:').split('\n').map((l, i, a) => t + ': ' + l))], got = rows(is), want = rows(db);
+  const rows = d => [...d.design(), ...[...d.tables.values()].flatMap(t => ['', ...(t.columns.some(c => c.name === '#') ? ['#'] : [])].flatMap(c => d.answer(t.name + '/:' + c).split('\n').map(l => t.name + ': ' + l)))], got = rows(is), want = rows(db);
   const i = want.findIndex((l, i) => l !== got[i]);
   if (i >= 0 || got.length !== want.length) f.push(name + ': ' + got.length + ' lines, not ' + want.length + '; line ' + i + ' is ' + JSON.stringify(got[i]) + ', not ' + JSON.stringify(want[i]));
   else for (const t of db.tables.keys()) {
@@ -150,7 +150,7 @@ const CHANGE_FS = ['lib hydra lib file', 'create lb 900 allot  create nb 130 all
   '  [char] t of path dup tn ! tb swap move endof', '  [char] m of path tb tn @ 2swap rename-file note done endof',
   '  >r 2drop r> endcase ;', ': all begin lb 890 lf read-line throw while lb swap one repeat drop ;',
   'all bye'].map(l => l + '\n').join('');
-const CODES = { 1: 'E_PERM', 2: 'E_INVAL', 7: 'E_BUSY', 10: 'E_NAMETOOLONG', 11: 'E_TOOBIG', 32: 'E_NOENT', 33: 'E_EXIST', 40: 'E_NOSPC', 41: 'E_ROFS', 42: 'E_IO', 48: 'E_MEDIA' };   // (base/spec/errors.def's; an ior is -512 less it)
+const CODES = { 1: 'E_PERM', 2: 'E_INVAL', 7: 'E_BUSY', 10: 'E_NAMETOOLONG', 11: 'E_TOOBIG', 32: 'E_NOENT', 33: 'E_EXIST', 36: 'E_NOTEMPTY', 40: 'E_NOSPC', 41: 'E_ROFS', 42: 'E_IO', 48: 'E_MEDIA' };   // (base/spec/errors.def's; an ior is -512 less it)
 // The iors a card has, against want
 function iors(card) {
   card.save();
@@ -169,10 +169,11 @@ const CHANGE_LINES = banks => [
   ['start hybase' + banks + '; mount \'#h\' /db; echo open w /sd/0/w.hdb >/db/ctl; forth </sd/0/change.fs', null],
   ['echo changed $status', 'changed'],
 ];
-const randomTest = (n, seed, changes, banks, cycles) => ({
-  name: 'hybase-changes' + n, what: 'HyBase: ' + changes + ' random changes, each saved, made on the Hydra and by the PC\'s tool: the same errors, records and versions, and the file sound' + banks.replace(/ (.*)/, ' (a cache of $1 bank)'),
+// (also: another suite's name, and random changes)
+const randomTest = (n, seed, changes, banks, cycles, also = {}) => ({
+  name: also.name || 'hybase-changes' + n, what: 'HyBase: ' + changes + ' random changes' + (also.what || '') + ', each saved, made on the Hydra and by the PC\'s tool: the same errors, records and versions, and the file sound' + banks.replace(/ (.*)/, ' (a cache of $1 bank)'),
   init: 't_rc', cycles: cycles,
-  get machine() { const r = this.r = randomly(seed, changes); this.card = cardOf(0, 'hybasew' + n, { 'w.hdb': r.start, changes: Buffer.from(r.lines.map(l => l + '\n').join(''), 'latin1'), 'change.fs': Buffer.from(CHANGE_FS) }); return { sd: [this.card], input: typed(CHANGE_LINES(banks)) }; },
+  get machine() { const r = this.r = (also.random || randomly)(seed, changes); this.card = cardOf(0, 'hybasew' + n, { 'w.hdb': r.start, changes: Buffer.from(r.lines.map(l => l + '\n').join(''), 'latin1'), 'change.fs': Buffer.from(CHANGE_FS) }); return { sd: [this.card], input: typed(CHANGE_LINES(banks)) }; },
   get expect() { return expected(CHANGE_LINES(banks)).slice(1); },
   check() { return sameAs(this.card, 'w.hdb', this.r.db, iorsWrong(this.card, this.r, [])); },
 });
@@ -209,7 +210,7 @@ const FAST_LINES = [
 ];
 
 module.exports = {
-  randomly, iors, sameAs, CHANGE_FS, REFUSED_FS,
+  randomly, randomTest, iors, iorsWrong, after, sameAs, CHANGE_FS, REFUSED_FS, FULL_LINES,
   tests: [
     {
       name: 'hybase-saves', what: 'HyBase: how long a change takes, saved, in 5,000 records (docs/design/plans/HYBASE.md, section 13): a value, one with an index, a record removed and made; then an index made; and as the PC\'s tool has it all',
