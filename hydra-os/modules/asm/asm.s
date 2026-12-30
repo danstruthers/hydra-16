@@ -13,7 +13,7 @@
 .include "hyx2.inc"
 .include "asmlib.inc"
 
-.import     asm_file, asm_begin, asm_pass, asm_define, asm_line, asm_end, asm_symbol, asm_image, asm_done, asm_error
+.import     asm_file, asm_begin, asm_pass, asm_define, asm_line, asm_end, asm_symbol, asm_image, asm_done, asm_error, asm_text
 
             HYX2_LIBRARY "asm", "HEADER", "ROM"
 .include "asm_jt.inc"

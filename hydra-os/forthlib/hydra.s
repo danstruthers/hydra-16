@@ -372,6 +372,205 @@ segbankstore:                                               ; ( seg n -- ior ): 
             ldx         xsave
             jmp         push_ior
 
+; ---- A bank's bytes from anywhere (code in a code bank too, as it can't use BANK!): a byte, a cell, a run of bytes
+; of a bank of the task's (its offset 0-8191) read or written, BANK-WINDOW's bank as it was after (hylang's bank-read
+; and bank-write).  Past the bank's end: -24 (invalid numeric argument); a buffer in BANK-WINDOW: -9
+
+            HEADER      "bank-c@", 0
+bankcfetch:                                                 ; ( bank ofs -- c )
+            lda         #1
+            jsr         bank_at
+            lda         RAM_BANK
+            pha
+            lda         cnt
+            sta         RAM_BANK
+            lda         (tmp)
+            ply
+            sty         RAM_BANK
+            dex
+            sta         dlo,x
+            stz         dhi,x
+            rts
+
+            HEADER      "bank-c!", 0
+bankcstore:                                                 ; ( c bank ofs -- )
+            lda         #1
+            jsr         bank_at
+            lda         RAM_BANK
+            pha
+            lda         cnt
+            sta         RAM_BANK
+            lda         dlo,x
+            sta         (tmp)
+            pla
+            sta         RAM_BANK
+            inx
+            rts
+
+            HEADER      "bank-@", 0
+bankfetchcell:                                              ; ( bank ofs -- x )
+            lda         #2
+            jsr         bank_at
+            lda         RAM_BANK
+            pha
+            lda         cnt
+            sta         RAM_BANK
+            dex
+            lda         (tmp)
+            sta         dlo,x
+            ldy         #1
+            lda         (tmp),y
+            sta         dhi,x
+            pla
+            sta         RAM_BANK
+            rts
+
+            HEADER      "bank-!", 0
+bankstorecell:                                              ; ( x bank ofs -- )
+            lda         #2
+            jsr         bank_at
+            lda         RAM_BANK
+            pha
+            lda         cnt
+            sta         RAM_BANK
+            lda         dlo,x
+            sta         (tmp)
+            ldy         #1
+            lda         dhi,x
+            sta         (tmp),y
+            pla
+            sta         RAM_BANK
+            inx
+            rts
+
+            HEADER      "bank-read", 0
+bankread:                                                   ; ( c-addr u bank ofs -- ): u bytes of the bank's from ofs
+            jsr         bank_run                            ;   to c-addr
+            lda         RAM_BANK
+            pha
+            lda         cnt
+            sta         RAM_BANK
+@page:
+            lda         tmp2 + 1
+            beq         @last
+:
+            lda         (tmp),y
+            sta         (w),y
+            iny
+            bne         :-
+            inc         tmp + 1
+            inc         w + 1
+            dec         tmp2 + 1
+            bra         @page
+@last:
+            cpy         tmp2
+            beq         @done
+            lda         (tmp),y
+            sta         (w),y
+            iny
+            bra         @last
+@done:
+            pla
+            sta         RAM_BANK
+            rts
+
+            HEADER      "bank-write", 0
+bankwrite:                                                  ; ( c-addr u bank ofs -- ): u bytes at c-addr to the bank
+            jsr         bank_run                            ;   at ofs
+            lda         RAM_BANK
+            pha
+            lda         cnt
+            sta         RAM_BANK
+@page:
+            lda         tmp2 + 1
+            beq         @last
+:
+            lda         (w),y
+            sta         (tmp),y
+            iny
+            bne         :-
+            inc         tmp + 1
+            inc         w + 1
+            dec         tmp2 + 1
+            bra         @page
+@last:
+            cpy         tmp2
+            beq         @done
+            lda         (w),y
+            sta         (tmp),y
+            iny
+            bra         @last
+@done:
+            pla
+            sta         RAM_BANK
+            rts
+
+; ( bank ofs -- ), .A bytes there: tmp = BANK-WINDOW + ofs, cnt = the bank (THROW -24 past the bank's end)
+bank_at:
+            stz         tmp2 + 1
+bank_at2:
+            sta         tmp2
+            clc                                                 ; (ofs + the bytes: 8192 at most)
+            lda         dlo,x
+            adc         tmp2
+            sta         w
+            lda         dhi,x
+            adc         tmp2 + 1
+            bcs         @range
+            cmp         #>BANK_SIZE
+            bcc         :+
+            bne         @range
+            lda         w
+            bne         @range
+:
+            lda         dlo,x
+            sta         tmp
+            lda         dhi,x
+            ora         #>BANK_WINDOW
+            sta         tmp + 1
+            lda         dlo + 1,x
+            sta         cnt
+            inx
+            inx
+            rts
+@range:
+            lda         #<-24
+            jmp         throw_a
+
+; ( c-addr u bank ofs -- ): bank_at's, tmp2 = u, w = c-addr (THROW -9 if it's in BANK-WINDOW), .Y = 0
+bank_run:
+            lda         dlo + 2,x                           ; (u: below the bank's size, or the range check fails)
+            ldy         dhi + 2,x
+            sty         tmp2 + 1
+            jsr         bank_at2
+            lda         dhi + 1,x                           ; The buffer: c-addr .. c-addr + u in the window?
+            cmp         #>(BANK_WINDOW + BANK_SIZE)
+            bcs         @ok
+            clc
+            lda         dlo + 1,x
+            adc         tmp2
+            sta         w
+            lda         dhi + 1,x
+            adc         tmp2 + 1
+            bcs         @bad
+            cmp         #>BANK_WINDOW
+            bcc         @ok
+            bne         @bad
+            lda         w
+            beq         @ok
+@bad:
+            lda         #<-9
+            jmp         throw_a
+@ok:
+            lda         dlo + 1,x
+            sta         w
+            lda         dhi + 1,x
+            sta         w + 1
+            inx
+            inx
+            ldy         #0
+            rts
+
 ; ---- forth's arguments
 
             HEADER      "argc", 0

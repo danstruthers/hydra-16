@@ -63,6 +63,8 @@ lp:         .res        2                                   ; The running defini
 fe_ptr:     .res        2                                   ; far_enter's and far_does's: the stub (comp_jsr's: a target)
 intr:       .res        1                                   ; $C0: Ctrl-C came (the note handler's), for THROW -28;
                                                             ;   $80: a note for a program's handler (note_pend)
+prog_zp:    .res        5                                   ; $7B-$7F: a code word's own (lib asm's); forth never uses them
+.assert     prog_zp = $7B, error, "prog_zp: $7B-$7F, the code words' (docs/06-languages/hyforth.md)"
 
 .bss
 forth_wl:   .res        4                                   ; FORTH-WORDLIST: a word list is its last header (0: none),

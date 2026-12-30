@@ -47,9 +47,11 @@ lib/forth/tools.fl  ../obj/forthlib/tools.fl
 lib/forth/double.fl ../obj/forthlib/double.fl
 lib/forth/hydra.fl  ../obj/forthlib/hydra.fl
 lib/forth/disasm.fl ../obj/forthlib/disasm.fl  ; The old HyForth's: disasm (and see of a code word)
+lib/forth/asm.fl    ../obj/forthlib/asm.fl     ;   code ... end-code, ;code: words in assembly (the asm library's TEXT)
 lib/forth/bits.fl   ../obj/forthlib/bits.fl     ;   tbit sbit cbit
 lib/forth/random.fl ../obj/forthlib/random.fl   ; rand rand32 rseed random
 lib/forth/sound.fl  ../obj/forthlib/sound.fl    ;   the sound words (snd-note ...)
+lib/forth/vera.fl   ../obj/forthlib/vera.fl     ;   the Vera X claimed: its ports, registers, tiles, sprites, palette, PSG
 lib/forth/memory.fl ../obj/forthlib/memory.fl   ; The standard's other word sets: Memory-Allocation ...
 lib/forth/locals.fl ../obj/forthlib/locals.fl   ;   Locals
 lib/forth/block.fl  ../obj/forthlib/block.fl    ;   Block

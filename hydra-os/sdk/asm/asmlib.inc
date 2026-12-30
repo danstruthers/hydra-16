@@ -36,6 +36,8 @@ ASM_IMAGE       = $A048       ; -
 ASM_DONE        = $A04B       ; .A = 1 to keep the image's first bank (the caller's from now on), else 0
 ASM_ERROR       = $A04E       ; -
                               ; -> r0 = the first message since BEGIN (AF_QUIET's), zero-terminated ("" if there's none)
+ASM_TEXT        = $A051       ; r0 = the source, in a RAM bank of the caller's (r1's low byte), from r0 on: each line its number (2 bytes) and its text (zero-terminated, 250 bytes at most), the last one followed by $FFFF; r2 = the origin; r3 = a buffer for the message (ASM_MSG bytes, outside ASM_RAM and the bank window); r4 = the end of what's kept of ASM_RAM (ASM_RAM or less: none of it; ASM_RAM_END or more: all)
+                              ; -> C = 0: .A = the image's first bank (the caller's from now on: the origin's bytes at $8000 in it); r4 = its length; r5 = its BSS's end.  C = 1: the message at r3 ("name:line: what", the name "")
 
 ; ---- constants
 ASM_RAM         = $5000       ; The assembler's state: the caller's RAM it takes while it runs, from here ...
@@ -43,6 +45,7 @@ ASM_RAM_END     = $7E00       ;   to here (not this)
 AF_RAW          = $01         ; FILE's flags: the bytes alone from .org's address (as -b), not a RAM program
 AF_LABELS       = $02         ;   a labels file too, the output's name and .lbl (as -l: ld65's -Ln form)
 AF_QUIET        = $04         ; BEGIN's flags: messages kept for ERROR, not said
+ASM_MSG         = 160         ; The room for TEXT's message, its 0 too
 DIS_MAX         = 64          ; The room for DIS's text: an instruction as as writes it, its 0 too
 DF_PAD          = $01         ; DIS's flags: its name padded to 12 columns (the SDK's sources' way), else one space
 DK_ADDR         = $01         ; DIS's kinds: its operand is an address (r4: the zero page's or not), read or written
