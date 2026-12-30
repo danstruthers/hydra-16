@@ -59,6 +59,8 @@ From the easiest:
 | `pcm`, `pcmctl` | `pcmctl`: the PCM's state | Samples, and their format ([below](#pcm)) |
 | `mouse` | The mouse, after a change, as Plan 9's `/dev/mouse` | `m X Y`: move it there |
 | `mousein` | | The mouse's moves, as `kdev` has them from the controller: `m DX DY B` |
+| `keys` | The keys held down now ([below](#the-keyboard-and-the-mouse)); it doesn't wait | |
+| `keysin` | | The keys pressed and let go, as `kdev` has them: `d M C`, `u M C` |
 | `mousectl` | `pointer on`, `swap off` | `pointer on`, `pointer off`, `swap on`, `swap off` |
 
 **Modes**: `mode 80x60` (the screen's 640 x 480 in 8 x 8 characters, as it starts), `mode 80x30` and `mode 40x30` (the
@@ -135,6 +137,7 @@ Each language has the same words, and more:
 | The palette, sprites | `/dev/vid/pal`, `sprites` | `palette! ( index rgb -- )`, `sprite! ( n c-addr -- )`, `sprite-at ( n x y -- )`, `sprite-off ( n -- )` | `(palette! i rgb)`, `(sprite! n bytes)`, `(sprite-at n x y)`, `(sprite-off n)` | `vid_palette`, `vid_sprite`, `vid_sprite_at`, `vid_sprite_off` |
 | The next frame | `/dev/vid/frame` | `vsync` | `(vsync)` | `vera_wait_frame ()` |
 | The mouse | `/dev/vid/mouse` | `mouse ( -- x y b )`, `mouse-wait` | `(mouse)`, `(mouse-wait)` | `vid_mouse`, `vid_mouse_wait` |
+| The keys held | `/dev/vid/keys` | `keys ( -- mods c-addr u )`, `held? ( char -- flag )` | `(keys)`, `(held? code)` | `vid_keys` |
 
 **The turtle** is Logo's: it starts in the middle heading up, its pen down; `fd` draws as it goes, `rt` and `lt` turn
 it (degrees, clockwise), `cs` clears and takes it home.  `: square 4 0 do 80 fd 90 rt loop ;` draws a square.  The
@@ -185,7 +188,7 @@ A window keeps 127 keys typed ahead of its program; the rest are dropped.
   its cursor keys with it off; Scroll Lock the console's hold.  The locks light their LEDs.
 * **The mouse in the console's windows**: `kdev` sends each press, release and turn of the wheel to `#k/kbin` too, as
   xterm's reports.  A click focuses the window under it; a program that turns on `?1000` (and `?1006`) gets the reports
-  in its raw keys; the wheel over a window scrolls its scrollback.  A report is never typed: not while a program is too
+  in its raw keys; the wheel over a window scrolls [its scrollback](serial.md#the-scrollback-and-the-cut-buffer), three lines a turn.  A report is never typed: not while a program is too
   busy to read its keys, and a sequence the queue of keys has no room for is dropped whole.
 * **`/dev/vid/mouse`** is the mouse, as Plan 9's `/dev/mouse`: a read waits for a change, then gives 49 bytes: `m` and
   four fields of 11 characters each with a space after it (x, y, the buttons, and the time in milliseconds).  x and y are
@@ -195,6 +198,17 @@ A window keeps 127 keys typed ahead of its program; the rest are dropped.
   `swap on` (the left and right buttons swapped).
 * **`/dev/vid/mousein`** is where the moves come in: `kdev` writes `m DX DY B`, a line a change.  Anything else that
   reads a mouse can write it too.
+* **`/dev/vid/keys`** is the keys held down now, for a game: the typed characters say when a key was pressed, not when
+  it was let go, and only the last key held repeats.  A read doesn't wait: it gives a digit, `0` with the modifiers held
+  added (1 Shift, 2 Alt, 4 Ctrl), then a byte for each other key held, in the order they were pressed, ten at most.  The
+  byte is the character the key types with no modifier (`z` with Shift held too), or its `KEY_*` code (the arrows, the
+  function keys: `CH_*` in C).  A program that keeps the file open seeks to 0 for each look; C's `vid_keys (&mods, keys)`
+  does, and gives how many are held; HyForth's `held?` and hylang's `(held? code)` say whether one is; HyBASIC has them
+  as a string, `KEYS$`.  The keys are typed to the console as ever: a game empties them before it ends (as
+  long as `kbhit ()`, `cgetc ()`), so that the shell doesn't get them.  A release can be seen up to 1/20 s late if no key has
+  moved for 2 s.  Only the card's keyboard is here: a serial terminal doesn't say when a key's let go.
+* **`/dev/vid/keysin`** is where they come in: `kdev` writes `d M C` for a key pressed, `u M C` for one let go: M the
+  modifiers held from then on, C the key's byte (0: a modifier, M alone).
 * **The activity light** (the controller's LED, on the slot-0 card the yellow `ACT`) shows a card being read or
   written: the storage driver sends `act` to `/dev/i2c/ctl` as it reads or writes a card's blocks (at most five times
   a second), and `kdev` lights it, then puts it out 0.3 s after the last ([gpio](gpio.md#the-i2c-bus-devi2c)).  Blocks the

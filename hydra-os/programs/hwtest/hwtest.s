@@ -26,7 +26,7 @@ main:
             jmp         REBOOT
 
 .rodata
-s_going:    .byte       "hwtest: the system starts again, into the hardware test", $0A, 0
+s_going:    .byte       "hwtest: the system starts again, into the hardware test, on the serial port", $0A, 0
 tl_name:    .byte       "hwtest", 0
 tl_flagset: .byte       0
 tl_usage:   .byte       "hwtest", 0

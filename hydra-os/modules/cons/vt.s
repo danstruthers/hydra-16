@@ -203,6 +203,8 @@ scr_c:      .res        1                                   ;   its colours and 
 scr_f:      .res        1
 scr_sync:   .res        1                                   ;   <> 0: its cursor to be put where the window's is ...
 scr_dec:    .res        1                                   ;   <> 0: its G0 the DEC graphics (ESC ( 0) ...
+scr_ref:    .res        1                                   ;   how many writes in a row refused (SCR_TRIES at most) ...
+scr_at:     .res        1                                   ;   and the tick of the last (its low byte) ...
 scr_fail:   .res        1                                   ;   <> 0: a write refused (claimed): no more till the next
                                                             ;   request (painted then)
 ans_n:      .res        WIN_MAX                             ; Each window's answers (DA, DSR ...): their bytes ...
@@ -266,6 +268,15 @@ hp_n:       .res        1                                   ;   (text_row's), it
 hp_m:       .res        1
 hp_s:       .res        1
 hp_w:       .res        1
+vv_ok:      .res        1                                   ; The view's rows are the lines from vg_was on: its rows
+vg_was:     .res        1                                   ;   (0: not; $FF: one is being made, vt_new's)
+vg_f:       .res        1                                   ; Those to be filled: the first, how many ...
+vg_n:       .res        1
+vg_d:       .res        1                                   ;   the rows it's moved by ($FF: all of it drawn again) ...
+vg_up:      .res        1                                   ;   <> 0: up ...
+vg_l:       .res        1                                   ;   a line's row in it, that line ...
+vg_b:       .res        3                                   ;   its banks ...
+vg_row:     .res        POOL                                ;   and its rows' places in the pool
 ht_x:       .res        1                                   ; vt_hit's cell (a terminal's; then the window's) ...
 ht_y:       .res        1
 ht_k:       .res        1                                   ;   the pane looked at ...
@@ -379,6 +390,7 @@ vt_init:
             stz         scr_n
             stz         scr_dec
             stz         scr_fail
+            stz         scr_ref
             lda         #VM_TCEM                            ; (The PC's terminal's cursor shown)
             sta         ser_tcem
             rts
@@ -386,9 +398,9 @@ vt_init:
 ; Window .X made: its banks and its state (a screen cleared, the cursor home).  OUT: C = 0; or C = 1, .A = E_NOMEM
 vt_new:
             stx         vt_i
-            lda         #3
-            jsr         BANKS_ALLOC
+            jsr         scr_banks
             bcc         :+
+            stz         vv_ok
             lda         #E_NOMEM
             rts
 :
@@ -435,8 +447,55 @@ vt_new:
             bpl         :-
             stz         v_rbase
             jsr         reset                               ; (The screen cleared)
+            lda         vv_ok                               ; (The scrollback's view: no history)
+            stz         vv_ok
+            bmi         @made
+            lda         term                                ; The screen's: its 57 rows leave few of the pool's 64 for a
+            and         #TERM_SCREEN                        ;   scrollback, so a history too, two sets or one, if
+            beq         @made                               ;   that leaves three banks (for the view of it)
+            lda         #HIST_MAX / 64
+            sta         vg_n
+@sets:
+            lda         vg_n
+            asl
+            adc         vg_n
+            adc         #3
+            pha
+            jsr         BANKS_ALLOC
+            plx
+            bcs         @fewer
+            jsr         BANKS_FREE
+            lda         vg_n
+            ldx         vt_w
+            jsr         vt_history
+@made:
             clc
             rts
+@fewer:
+            dec         vg_n
+            bne         @sets
+            clc
+            rts
+
+; Three banks for a screen: with none free, a window's history's given up for them (the last's that has one).  OUT: as
+; BANKS_ALLOC's
+scr_banks:
+            lda         #3
+            jsr         BANKS_ALLOC
+            bcc         @done
+            ldx         #WIN_MAX - 1
+:
+            lda         vw_hs,X
+            bne         @take
+            dex
+            bpl         :-
+            sec
+@done:
+            rts
+@take:
+            lda         #0
+            jsr         vt_history
+            bra         scr_banks
 
 ; The keys' modes of window .A (cons.s's keys vt): .A = DECCKM's and DECKPAM's bits (VM_CKM, VM_KPAM), .X = VT52
 ; mode's (VM2_VT52)
@@ -453,6 +512,38 @@ vt_keymodes:
 ; The scrollback's view (W6b): cons.s's window vv_w showing window vv_src's lines (its scrollback's, oldest first,
 ; then its screen's)
 
+; The scrollback's view just shown in place of its window, or that in place of it, with the same lines (.Y 0: the screen had
+; them, all of them): not painted, but for the chrome; the region and the cursor the window's
+vt_same:
+            tya
+            bne         @done
+            jsr         p_tiled
+            bcc         @done
+            ldx         vv_w                                ; (Rows and chrome alike)
+            ldy         vv_src
+            lda         w_chr,X
+            cmp         w_chr,Y
+            bne         @done
+            tya
+            jsr         vt_load
+            lda         v_mode
+            and         #VM_SCNM
+            bne         @done
+            lda         w_in
+            jsr         vt_load
+            stz         ts_scr
+            jsr         fw_setup
+            lda         fw_scr
+            beq         @done
+            jsr         fc_region
+            jsr         fc_tcem
+            stz         fw_scr
+            stz         fw_ser
+            lda         #2
+            tsb         chr_dirty
+@done:
+            rts
+
 ; Window .A's lines: .A = them; vv_add, those dropped off its oldest end so far
 vt_lines:
             pha
@@ -467,97 +558,144 @@ vt_lines:
             jmp         lines_n
 
 ; The view filled: its rows vv_src's lines from vv_top on (past them, blank), those from vv_ma to vv_mb (either
-; order; vv_ma $FF: none) to the row's end, reversed; its cursor at the start of its row vv_cur.  If it's shown, the
-; terminals painted again
+; order; vv_ma $FF: none) to the row's end, reversed; its cursor at the start of its row vv_cur.  Moved by less than its
+; rows since it was last filled, nothing marked nor written to the window it shows: its rows scroll, as a window's do,
+; and only those that come in are filled, and drawn (on the screen; the serial port's terminal is painted again, but
+; for its cursor)
+VG_SCROLL       = 24            ; Rows the screen's scrolled by at most: past them, painting it all is as quick
 vt_view:
-            stz         vt_k
-@row:
             lda         vv_w
             jsr         vt_load
-            lda         vt_k
+            stz         vg_f
+            stz         vg_up
+            lda         v_rows
+            sta         vg_n
+            lda         vv_ma
+            inc         a
+            bne         @all
+            lda         vv_ok
             cmp         v_rows
-            bcc         :+
-            jmp         @cursor
-:
-            lda         vv_src                              ; The line's cells, into vbuf
-            jsr         vt_load
-            clc
+            bne         @all
             lda         vv_top
-            adc         vt_k
+            sec
+            sbc         vg_was
+            bcs         :+
+            eor         #$FF                                ; (Up: C = 0)
+            adc         #1
+            inc         vg_up
+:
+            cmp         v_rows
+            bcs         @all
+            sta         vg_d
+            sta         vg_n
+            tay                                             ; (None: its cursor alone)
+            beq         @go
+            stz         su_keep
+            ldx         v_rows
+            dex
+            lda         vg_up
+            bne         @up
+            sec
+            lda         v_rows
+            sbc         vg_n
+            sta         vg_f
+            lda         #0
+            jsr         scroll_up
+            bra         @go
+@up:
+            lda         #0
+            jsr         scroll_down
+            bra         @go
+@all:
+            lda         #$FF
+            sta         vg_d
+@go:
+            ldx         #2                                  ; Its banks and its rows' places, then the lines
+:
+            lda         vb0,X
+            sta         vg_b,X
+            dex
+            bpl         :-
+            stz         vt_k
+:
+            lda         vt_k
+            cmp         vg_n
+            bcs         :+
+            adc         vg_f
+            adc         v_sb0
+            jsr         map_row
+            ldx         vt_k
+            sta         vg_row,X
+            inc         vt_k
+            bra         :-
+:
+            lda         vv_src
+            jsr         vt_load
+            stz         vg_l
+@row:
+            ldx         vg_l
+            cpx         vg_n
+            bcs         @filled
+            txa
+            adc         vg_f
+            adc         vv_top
             sta         vt_j
             jsr         lines_n
             cmp         vt_j
             beq         @blank
             bcc         @blank
             jsr         text_row
-            lda         vb0
-            sta         $00
-            ldy         #127
-:
-            lda         (vq),Y
-            sta         vbuf,Y
-            dey
-            bpl         :-
-            lda         vb1
-            sta         $00
-            ldy         #127
-:
-            lda         (vq),Y
-            sta         vbuf + 128,Y
-            dey
-            bpl         :-
-            lda         vb2
-            sta         $00
-            ldy         #127
-:
-            lda         (vq),Y
-            sta         vbuf + 256,Y
-            dey
-            bpl         :-
-            bra         @put
+            jsr         @to
+            jsr         row_copy
+            bra         @next
 @blank:                                                     ; (Past them: a blank row)
-            stz         vbuf + META
+            jsr         @to
+            ldy         #META
+            lda         hk0
+            sta         $00
+            lda         #0
+            sta         (vr),Y
+            lda         hk2
+            sta         $00
+            lda         #0
+            sta         (vr),Y
+            lda         hk1
+            sta         $00
             lda         #COL_DEF
-            sta         vbuf + 128 + META
-            stz         vbuf + 256 + META
-@put:
-            lda         vv_w                                ; Into the view's row
+            sta         (vr),Y
+@next:
+            inc         vg_l
+            bra         @row
+
+@filled:
+            lda         vv_w
             jsr         vt_load
-            lda         vt_k
-            jsr         row_ptr
-            lda         vb0
-            sta         $00
-            ldy         #127
+            lda         v_rows
+            ldx         vv_ma                               ; The marked ones reversed (all to be filled the next time)
+            inx
+            beq         @cursor
+            stz         vt_k
 :
-            lda         vbuf,Y
-            sta         (vq),Y
-            dey
-            bpl         :-
-            lda         vb1
-            sta         $00
-            ldy         #127
-:
-            lda         vbuf + 128,Y
-            sta         (vq),Y
-            dey
-            bpl         :-
-            lda         vb2
-            sta         $00
-            ldy         #127
-:
-            lda         vbuf + 256,Y
-            sta         (vq),Y
-            dey
-            bpl         :-
+            clc
+            lda         vv_top
+            adc         vt_k
+            sta         vt_j
             jsr         @sel
             bcc         :+
+            lda         vt_k
+            jsr         row_ptr
             jsr         @reverse
 :
             inc         vt_k
-            jmp         @row
-
-@cursor:                                                    ; Its cursor, shown; painted, if it's shown
-            stz         v_x
+            lda         vt_k
+            cmp         v_rows
+            bcc         :--
+            lda         #0
+@cursor:
+            sta         vv_ok
+            lda         vv_top
+            sta         vg_was
+            stz         v_x                                 ; Its cursor, shown
             lda         vv_cur
             sta         v_y
             stz         v_wrap
@@ -565,13 +703,93 @@ vt_view:
             ora         #VM_TCEM
             sta         v_mode
             jsr         cur_row
-            lda         vv_w
+            lda         vv_w                                ; The terminals, if it's shown there
             cmp         w_in
+            bne         @done
+            jsr         fw_setup
+            lda         vg_d
+            cmp         #VG_SCROLL
+            bcs         @paint
+            jsr         p_tiled
+            bcc         @paint
+            lda         fw_ser                              ; (The serial port's: its cursor, if there's room)
+            beq         :+
+            lda         vg_d
             bne         :+
+            jsr         tx_free
+            cmp         #VT_ROOM
+            bcc         :+
+            stz         out_t
+            lda         v_y
+            ldx         #0
+            jsr         out_cup
+            bra         @screen
+:
+            lda         #1
+            sta         ts_ser
+@screen:
+            lda         fw_scr                              ; The screen's
+            beq         :+
+            jsr         @scroll
+            stz         fw_scr
+            bra         @ended
+:
+            lda         #1
+            sta         ts_scr
+@ended:
+            stz         fw_ser
+@done:
+            rts
+@paint:
             lda         #1
             sta         ts_ser
             sta         ts_scr
+            bra         @ended
+
+@scroll:                                                    ; The screen scrolled, the rows that came in drawn
+            stz         scr_fail
+            lda         #1
+            sta         out_t
+            sta         scr_sync
+            lda         vg_d
+            beq         @done
+            sta         vg_l
+@one:
+            lda         vg_up
+            bne         :+
+            jsr         fc_scroll_up
+            bra         :++
 :
+            jsr         fc_scrolled_down
+:
+            dec         vg_l
+            bne         @one
+            lda         vg_f
+            sta         vt_i
+:
+            jsr         scr_row
+            inc         vt_i
+            dec         vg_n
+            bne         :-
+            lda         #$FF                                ; (vid's cursor not known)
+            sta         scr_y
+            rts
+
+@to:                                                        ; (vr, hk0-hk2: the view's row vg_l.  Keeps vq)
+            ldx         vg_l
+            lda         vg_row,X
+            lsr
+            ora         #$80
+            sta         vr + 1
+            lda         #0
+            ror
+            sta         vr
+            ldx         #2
+:
+            lda         vg_b,X
+            sta         hk0,X
+            dex
+            bpl         :-
             rts
 
 @sel:                                                       ; (C = 1: line vt_j is in the selection)
@@ -678,6 +896,7 @@ vt_line:
 vt_history:
             sta         hp_n
             stx         hp_w
+            stz         vv_ok                               ; (The view's lines may be other ones)
             cpx         tc_w                                ; (/text's lengths found again)
             bne         :+
             lda         #$FF
@@ -1127,6 +1346,8 @@ vt_pump:
             stz         scr_fail
             lda         ts_scr
             beq         @sync
+            jsr         scr_due
+            bcs         @done
             stz         ts_scr                              ; (A write refused: to be painted again)
             jsr         scr_paint
             bra         @flush
@@ -1404,46 +1625,7 @@ hist_put:
             beq         @gone
             lda         vw_hh,X                             ; Its next place
             jsr         hist_ptr
-            lda         vb0                                 ; (Each plane's cells to the row's blank end, and its
-            sta         $00                                 ;   meta, through vbuf)
-            ldy         #META
-            lda         (vq),Y
-            cmp         #META
-            bcc         :+
-            lda         #META
-:
-            sta         hp_be
-            ldx         #0
-@plane:
-            lda         vb0,X
-            sta         $00
-            ldy         #META
-            lda         (vq),Y
-            sta         vbuf + META
-            ldy         hp_be
-:
-            dey
-            bmi         :+
-            lda         (vq),Y
-            sta         vbuf,Y
-            bra         :-
-:
-            lda         hk0,X
-            sta         $00
-            ldy         #META
-            lda         vbuf + META
-            sta         (vr),Y
-            ldy         hp_be
-:
-            dey
-            bmi         :+
-            lda         vbuf,Y
-            sta         (vr),Y
-            bra         :-
-:
-            inx
-            cpx         #3
-            bcc         @plane
+            jsr         row_copy
             ldx         vt_w                                ; Its next place; a row more, or (full) its oldest gone
             jsr         hist_mask
             sta         hp_m
@@ -1466,6 +1648,52 @@ hist_put:
             bne         :+
             inc         vw_add + 1,X
 :
+            rts
+
+; The row at vq (its planes' banks vb0-vb2) into the one at vr (hk0-hk2).  Modifies .A, .X, .Y, hp_be, vbuf
+row_copy:
+            lda         vb0                                 ; (Each plane's cells to the row's blank end, and its
+            sta         $00                                 ;   meta, through vbuf)
+            ldy         #META
+            lda         (vq),Y
+            cmp         #META
+            bcc         :+
+            lda         #META
+:
+            sta         hp_be
+            ldx         #0
+@plane:
+            lda         vb0,X
+            sta         $00
+            ldy         #META
+            lda         (vq),Y
+            sta         vbuf + META
+            ldy         hp_be
+            beq         :++
+            dey
+:
+            lda         (vq),Y
+            sta         vbuf,Y
+            dey
+            bpl         :-
+:
+            lda         hk0,X
+            sta         $00
+            ldy         #META
+            lda         vbuf + META
+            sta         (vr),Y
+            ldy         hp_be
+            beq         :++
+            dey
+:
+            lda         vbuf,Y
+            sta         (vr),Y
+            dey
+            bpl         :-
+:
+            inx
+            cpx         #3
+            bcc         @plane
             rts
 
 ; The loaded window's history emptied (RIS, ED 3).  Modifies .X
@@ -1593,6 +1821,10 @@ fw_setup:
             stz         fw_ser
             stz         fw_scr
             lda         vt_w
+            cmp         vv_src                              ; (The view's window's: its lines may change)
+            bne         :+
+            stz         vv_ok
+:
             cmp         w_in                                ; (The window shown?)
             bne         @screen
             lda         term
@@ -4047,8 +4279,7 @@ alt_on:
             ldx         vt_w
             lda         vw_abank,X
             bne         @have
-            lda         #3
-            jsr         BANKS_ALLOC
+            jsr         scr_banks
             bcs         @done
             ldx         vt_w
             sta         vw_abank,X
@@ -5465,6 +5696,43 @@ fc_tcem:
 :
             jmp         out_str
 
+; The loaded window's row vt_i to the screen, its cells to its last (out_t 1).  Modifies .A, .X, .Y, vt_j, vt_k
+scr_row:
+            lda         vt_i
+            jsr         row_ptr
+            jsr         row_last
+            sta         vt_k
+            beq         @done
+            lda         vb2                                 ; (A double row's cells a space apart)
+            sta         $00
+            ldy         #META
+            lda         (vq),Y
+            and         #RA_LINE
+            sta         sp_dw
+            lda         vt_i
+            ldx         #0
+            jsr         out_cup
+            stz         vt_j
+@cell:
+            ldy         vt_j
+            cpy         vt_k
+            bcs         @done
+            jsr         cell_get
+            lda         cell_a
+            ldx         cell_f
+            jsr         fc_sgr_ax
+            lda         cell_c
+            jsr         scr_glyph
+            lda         sp_dw
+            beq         :+
+            lda         #' '
+            jsr         scr_put
+:
+            inc         vt_j
+            bra         @cell
+@done:
+            rts
+
 ; The screen painted, all at once: its chrome, the shown window's screen, its region, cursor and rendition
 scr_paint:
             lda         w_in
@@ -5481,6 +5749,11 @@ scr_paint:
             sta         scr_f
 :
             jsr         out_str
+            jsr         scr_flush                           ; (Refused: claimed; no more of it made)
+            lda         scr_fail
+            beq         :+
+            rts
+:
             ldx         #<s_scr_clear
             ldy         #>s_scr_clear
             jsr         out_str
@@ -5501,38 +5774,7 @@ scr_paint:
             lda         vt_i
             cmp         v_rows
             bcs         @state
-            jsr         row_ptr
-            jsr         row_last
-            sta         vt_k
-            beq         @next
-            lda         vb2                                 ; (A double row's cells a space apart)
-            sta         $00
-            ldy         #META
-            lda         (vq),Y
-            and         #RA_LINE
-            sta         sp_dw
-            lda         vt_i
-            ldx         #0
-            jsr         out_cup
-            stz         vt_j
-@cell:
-            ldy         vt_j
-            cpy         vt_k
-            bcs         @next
-            jsr         cell_get
-            lda         cell_a
-            ldx         cell_f
-            jsr         fc_sgr_ax
-            lda         cell_c
-            jsr         scr_glyph
-            lda         sp_dw
-            beq         :+
-            lda         #' '
-            jsr         scr_put
-:
-            inc         vt_j
-            bra         @cell
-@next:
+            jsr         scr_row
             inc         vt_i
             bra         @row
 
@@ -6370,6 +6612,8 @@ tp_scr:
             lda         #1
             sta         out_t
             stz         scr_fail
+            jsr         scr_due
+            bcs         @done
             jsr         tj_start
             lda         ts_scr
             beq         @flush
@@ -6510,6 +6754,12 @@ tj_clear:                                                   ; (Cleared: what the
             sta         scr_c
             stz         scr_dec
 @next:
+            lda         out_t
+            beq         :+
+            jsr         scr_flush                           ; (Refused: claimed; no more of it made)
+            lda         scr_fail
+            bne         @wait
+:
             ldx         out_t
             inc         tj_ph,X
             jmp         tile_paint
@@ -7924,8 +8174,35 @@ scr_put:
 @done:
             rts
 
+; Is the screen to be tried now?  Refused again and again (a program has the chip): only at the console's own looks, not
+; at each request between them too (a key's, in a game's frame); and after SCR_TRIES of them, every SCR_LONG ticks: a
+; look refused is a twelfth of a game's frame at 3.58 MHz.  OUT: C = 0 yes
+scr_due:
+            lda         scr_ref
+            cmp         #2
+            bcc         @done
+            jsr         TICKS
+            sec
+            sbc         scr_at
+            ldx         scr_ref
+            cpx         #SCR_TRIES
+            bcc         @soon
+            cmp         #SCR_LONG
+            bra         :+
+@soon:
+            cmp         #SCR_NAP - 1
+:
+            lda         #0                                  ; (C the other way)
+            rol
+            eor         #1
+            lsr
+@done:
+            rts
+
 ; The screen's buffer to #v/term.  A write refused (E_BUSY: the chip's claimed): the screen to be painted again, and
-; nothing more to it in this request; another that fails: the screen gone, none from then on
+; nothing more to it in this request; another that fails: the screen gone, none from then on.  Its size is looked at
+; after the first refusal (vid's mode may have changed: refused once), not each time while a program has the chip, a
+; game's frames being short; but once more after the last, before the painting
 scr_flush:
             lda         scr_n
             beq         @done
@@ -7934,19 +8211,37 @@ scr_flush:
             LDR         r0, scr_buf
             lda         scr_fd
             jsr         WRITE
-            bcc         :+
+            bcs         @not
+            lda         scr_ref
+            stz         scr_ref
+            cmp         #2
+            bcc         @sent
+            inc         TASK_EVENT                          ; (The chip's back: its size looked at, then painted)
+            lda         #1
+            bra         @look
+@not:
             cmp         #E_BUSY
             bne         @gone
+            jsr         TICKS
+            sta         scr_at
             lda         #1
+            ldx         scr_ref
+            cpx         #SCR_TRIES
+            bcs         @again
+            inc         scr_ref
+            cpx         #0
+            bne         @again
+@look:
+            sta         scr_chk
+@again:
             sta         ts_scr
             sta         scr_fail
-            sta         scr_chk                             ; (Its size looked at: vid's mode may have changed)
             stz         fw_scr
-            bra         :+
+            bra         @sent
 @gone:
             lda         #2
             sta         scr_st
-:
+@sent:
             stz         scr_n
 @done:
             rts

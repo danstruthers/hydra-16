@@ -9,7 +9,10 @@
 ; v) and (vpeek addr) (VRAM: a 17-bit address), (vram! addr bytes), (vram@ addr n) (a list of bytes), (palette!
 ; index rgb) (#xRGB), (sprite! n bytes) (its 8), (sprite-at n x y), (sprite-off n), (vsync) (the next frame),
 ; (border c).  The mouse: (mouse) (as it is: a list, x y buttons; 1 left, 2 middle, 4 right), (mouse-wait) (its next
-; change).  /dev/vid/draw, frame and mouse are opened the first time they're wanted, and stay open.  A failure is
+; change).  The keys held down now, for a game: (keys) (a list: the modifiers' sum, 1 Shift, 2 Alt, 4 Ctrl, then a code for
+; each other key, in the order they were pressed: the character's it types with no modifier, or 128 up, 129 down, 130 right,
+; 131 left ...), (held? code) (T or NIL).  /dev/vid/draw, frame, mouse and keys are opened the first time they're wanted,
+; and stay open.  A failure is
 ; the system's error (a bad number, or no bitmap: :inval; the chip claimed: :busy).
 
 (use "dev")
@@ -18,6 +21,7 @@
 (def {video.vfd} NIL)
 (def {video.ffd} NIL)
 (def {video.mfd} NIL)
+(def {video.kfd} NIL)
 (def {video.w} 320)
 (def {video.h} 240)
 
@@ -118,3 +122,11 @@
 (fun {mouse-wait} {do
   (if video.mfd NIL (do (set! {video.mfd} (sys-open "/dev/vid/mouse" 0)) (sys-read video.mfd 49)))
   (video.fields (sys-read video.mfd 49))})
+
+; The keys held: the modifiers' sum, then each key's code, as they are now (it doesn't wait)
+(fun {keys} {do
+  (if video.kfd NIL (set! {video.kfd} (sys-open "/dev/vid/keys" 0)))
+  (sys-seek video.kfd 0)
+  =(k (dev.bytes (sys-read video.kfd 16)))
+  (cons (- (fst k) 48) (tail k))})
+(fun {held? code} {elem? code (tail (keys))})

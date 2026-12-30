@@ -381,7 +381,7 @@ hwtest
 
 ```session
 /> hwtest
-hwtest: the system starts again, into the hardware test
+hwtest: the system starts again, into the hardware test, on the serial port
 
 Hydra-16: kernel ABI 2
 POST ZP:0 ST:0 OS:0 HI:0 SH:S W:0

@@ -143,7 +143,7 @@ time you resize its window. A window is never more than 127 columns by 64 rows.
 | `default header` *format*, `default footer` *format*, `default chrome ...` | The same, for new windows |
 | `status` *text* | Set the window's status line, which is the footer's `%s` |
 | `monitor on` \| `off` | Mark the window with `+` in the bar's list when it's written to while it isn't shown |
-| `history` *n* | Keep *n* more rows of scrollback (64 at a time, up to 128) |
+| `history` *n* | Keep *n* more rows of scrollback (64 at a time, up to 128). On a Vera X's screen it starts at 128, and on the serial port at 0 |
 | `key prefix` *key* | Change the window key from <kbd>CTRL</kbd>-<kbd>]</kbd> to another control key, written `ctrl-X` or `^X`. It can't be <kbd>CTRL</kbd>-<kbd>C</kbd>, <kbd>CTRL</kbd>-<kbd>\\</kbd>, <kbd>ESC</kbd>, <kbd>RETURN</kbd> or <kbd>CTRL</kbd>-<kbd>J</kbd> |
 | `key` *key action* | What a key after the window key does (below) |
 

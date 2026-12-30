@@ -28,6 +28,8 @@
 ;     ...; with Shift, Alt or Ctrl CSI 1;M A, CSI 2;M~, CSI 1;M P: M is 1, + 1 Shift, + 2 Alt, + 4 Ctrl); the
 ;     keypad's digits with Num Lock on (as it starts), its cursor keys with it off; Scroll Lock the console's hold
 ;     (Ctrl-] h).  The locks' LEDs follow them.  A key's repeat is the keyboard's own.
+;   * Each key pressed or let go to the screen's driver too, #v/keysin (d M C, u M C: the modifiers held, the key's
+;     byte with none), which keeps those held (/dev/vid/keys): a game's.  A key's repeats aren't sent.
 ;   * The mouse (a wheel's asked for, mode 3, as it starts; its answer read MOUSE_POLLS polls on): its moves summed,
 ;     written to /dev/vid/mousein as m DX DY B (y down; the buttons Plan 9's: 1 left, 2 middle, 4 right), one as
 ;     the buttons change and one for the rest; the wheel as button 8 (up) or 16 (down), pressed and let go.  With no
@@ -56,7 +58,9 @@ QUIET_MOUSE     = 25            ;   (1/4 s: a mouse's move's)
 KBD_WAIT        = 50            ; Ticks between looks for the console's keyboard, till there is one
 DRAIN           = 16            ; Reads at most a look (a key code and a packet each)
 MOUSE_POLLS     = 50            ; Looks before the mouse's mode is read (half a second: it resets itself)
+WHEEL_MAX       = 6             ; The wheel's clicks taken from a packet, at most
 KOUT_MAX        = 64            ; The keys' bytes, a write to #k/kbin at most
+LINE_MAX        = 32            ;   and a line's to /dev/vid (a few keys' together)
 R_MOUSE_MODE    = $20           ; The controller's registers: the mouse's mode asked for (0, 3 a wheel, 4 five
 R_MOUSE_ID      = $22           ;   buttons) ... and given ...
 R_VERSION       = $30           ;   its version (major) ...
@@ -105,12 +109,16 @@ ln:         .res        1                                   ; line's bytes
 ibuf:       .res        8                                   ; A read's answer
 cmd:        .res        4                                   ; A command to the controller
 kout:       .res        KOUT_MAX                            ; The keys' bytes, for #k/kbin
-line:       .res        32                                  ; A line for /dev/vid/mousein
+line:       .res        LINE_MAX                            ; A line (or a few) for /dev/vid/mousein or keysin
+fd_keys:    .res        1                                   ; #v/keysin ($FF: none) ...
+klast:      .res        1                                   ;   and the last code seen (a repeat's the same again)
 fd_mrd:     .res        1                                   ; #v/mouse, read (its records: the buttons' changes; $FF none)
 rbtn:       .res        1                                   ; The buttons as the reports have them (Plan 9's) ...
 kwait:      .res        1                                   ; Ticks till the console's keyboard is looked for again
 mlast:      .res        1                                   ;   and as the last line to mousein had them
 mrec:       .res        49                                  ; A record of #v/mouse's: m, x, y, the buttons, the time
+mz:         .res        1                                   ; The wheel's clicks still to send, its button
+mzb:        .res        1
 mx:         .res        1                                   ; (Its cell, from 1)
 my:         .res        1
 digits:     .res        6
@@ -150,6 +158,8 @@ main:
             lda         #$FF                                ; (No console's keyboard yet: kbd_open's, in the looks)
             sta         fd_kbd
             sta         fd_mouse
+            sta         fd_keys
+            stz         klast
             stz         kwait
             lda         #R_KEYS                             ; Keys alone, till the mouse answers
             jsr         default
@@ -197,14 +207,25 @@ main:
 
 ; The screen's console's keyboard, #k/kbin, opened once there is one, looked for every KBD_WAIT ticks: /lib/boot
 ; starts that console when it likes, or never (the mouse and the activity light are for any program all the same).
-; The keys typed till then go nowhere
+; The keys typed till then go nowhere.  And the screen's driver's /keysin, the same way
 kbd_open:
             lda         fd_kbd
-            bpl         @done
+            ora         fd_keys
+            bpl         @done                               ; (Both open)
             lda         kwait
             bne         @done
             lda         #KBD_WAIT
             sta         kwait
+            lda         fd_keys
+            bpl         :+
+            LDR         r0, s_keysin
+            lda         #O_WRITE
+            jsr         OPEN
+            bcs         :+
+            sta         fd_keys
+:
+            lda         fd_kbd
+            bpl         @done
             LDR         r0, s_kbin
             lda         #O_WRITE
             jsr         OPEN
@@ -250,6 +271,7 @@ look:
             stx         quiet
 @key:
             jsr         key
+            jsr         k_held
 @packet:
             lda         msize
             beq         :+
@@ -260,11 +282,13 @@ look:
             bcc         @moved
             sta         quiet
 @moved:
+            jsr         k_lines
             jsr         packet
 :
             dec         drains
             bne         @read
 @sent:
+            jsr         k_lines
             jsr         m_flush
             jmp         k_flush
 
@@ -681,11 +705,70 @@ k_flush:
 @done:
             rts
 
+; The key code just acted on (ibuf), if it isn't a repeat, into line, for #v/keysin: d (or u, let go), the modifiers held
+; now, its byte with none (0: a modifier; one with no byte, a lock's: not sent).  A look's keys go in one write (k_lines)
+k_held:
+            lda         ibuf
+            cmp         klast
+            beq         @done
+            sta         klast
+            and         #$7F
+            tay
+            lda         km_mod,Y
+            beq         :+
+            lda         #0
+            bra         @send
+:
+            lda         locks                               ; (The keypad, Num Lock off: its cursor keys)
+            and         #L_NUM
+            bne         :+
+            lda         km_pad,Y
+            bne         @send                               ; ($FF, its 5: as any other)
+:
+            lda         km_plain,Y
+            beq         @done
+@send:
+            pha
+            lda         ln                                  ; (No room for another: those before sent)
+            cmp         #LINE_MAX - 8 + 1
+            bcc         :+
+            jsr         k_lines
+:
+            lda         #'d'
+            bit         ibuf
+            bpl         :+
+            lda         #'u'
+:
+            jsr         l_put
+            jsr         l_sp
+            jsr         k_m                                 ; (xterm's number, less 1)
+            dec         a
+            jsr         l_byte
+            jsr         l_sp
+            pla
+            jsr         l_byte
+            lda         #LF
+            jmp         l_put
+@done:
+            rts
+
+; k_held's lines, if there are any, to #v/keysin
+k_lines:
+            lda         ln
+            beq         @done
+            lda         fd_keys
+            bmi         :+
+            jmp         l_out
+:
+            stz         ln
+@done:
+            rts
+
 ; ****************************************************************************
 ; The mouse
 
 ; A packet (ibuf + 1 on): its buttons (a change: the moves before it sent first), its moves summed (y down), its
-; wheel as button 8 or 16 pressed and let go
+; wheel as button 8 or 16 pressed and let go, once a click
 packet:
             lda         ibuf + 1                            ; Its buttons, Plan 9's: left 1, middle 2, right 4
             and         #1
@@ -753,21 +836,29 @@ packet:
             beq         :+
             ora         #$F0
 :
-            tax
+            ldx         #16                                 ; (Its button, and its clicks: more than one if it's
+            cmp         #0                                  ;   turned fast; WHEEL_MAX at most)
             beq         @done
-            bmi         @up
-            lda         #16
-            bra         @wheel
-@up:
-            lda         #8
-@wheel:
-            pha
+            bpl         :+
+            eor         #$FF
+            inc         a
+            ldx         #8
+:
+            cmp         #WHEEL_MAX
+            bcc         :+
+            lda         #WHEEL_MAX
+:
+            sta         mz
+            stx         mzb
             jsr         m_flush                             ; (The moves first)
-            pla
-            ora         mbtn                                ; Pressed ...
+@click:
+            lda         mbtn                                ; Pressed ...
+            ora         mzb
             jsr         m_send0
             lda         mbtn                                ;   and let go
-            jmp         m_send0
+            jsr         m_send0
+            dec         mz
+            bne         @click
 
 @done:
             rts
@@ -807,29 +898,19 @@ m_line:
             stz         ln
             lda         #'m'
             jsr         l_put
-            lda         #' '
-            jsr         l_put
+            jsr         l_sp
             lda         mdx
             ldx         mdx + 1
             jsr         l_dec
-            lda         #' '
-            jsr         l_put
+            jsr         l_sp
             lda         mdy
             ldx         mdy + 1
             jsr         l_dec
-            lda         #' '
-            jsr         l_put
+            jsr         l_sp
             pla
-            ldx         #0
-            jsr         l_dec
-            lda         #LF
-            jsr         l_put
-            LDR         r0, line
-            lda         ln
-            sta         r1
-            stz         r1 + 1
+            jsr         l_byte
             lda         fd_mouse
-            jsr         WRITE
+            jsr         l_send
             pla                                             ; (The buttons changed: the reports)
             cmp         mlast
             beq         :+
@@ -995,11 +1076,68 @@ m_mods:
             lda         u + 1
             rts
 
+; line, and an LF, to fd .A
+l_send:
+            pha
+            lda         #LF
+            jsr         l_put
+            pla
+; line as it is, to fd .A: empty then
+l_out:
+            pha
+            LDR         r0, line
+            lda         ln
+            sta         r1
+            stz         r1 + 1
+            stz         ln
+            pla
+            jmp         WRITE
+
+; A space into line
+l_sp:
+            lda         #' '
 ; .A into line
 l_put:
             ldy         ln
             sta         line,Y
             inc         ln
+            rts
+
+; .A (0-255) in decimal into line
+l_byte:
+            stz         t                                   ; (<> 0: a digit written)
+            ldx         #'0'
+:
+            cmp         #100
+            bcc         :+
+            sbc         #100
+            inx
+            bra         :-
+:
+            jsr         @digit
+            ldx         #'0'
+:
+            cmp         #10
+            bcc         :+
+            sbc         #10
+            inx
+            bra         :-
+:
+            jsr         @digit
+            ora         #'0'
+            bra         l_put
+@digit:                                                     ; .X, unless it's a leading 0.  Keeps .A
+            cpx         #'0'
+            bne         :+
+            ldy         t
+            beq         :++
+:
+            pha
+            txa
+            sta         t
+            jsr         l_put
+            pla
+:
             rts
 
 ; .A/.X (16 bits, signed) in decimal into line
@@ -1051,6 +1189,7 @@ l_dec:
 
 .rodata
 s_kbin:     .byte       "#k/kbin", 0
+s_keysin:   .byte       "#v/keysin", 0
 s_mousein:  .byte       "#v/mousein", 0
 s_mouse:    .byte       "#v/mouse", 0
 m_bit:      .byte       1, 2, 4, 8, 16                      ; The buttons: Plan 9's bits, xterm's numbers

@@ -412,7 +412,7 @@ failure THROWs the system's error.
 | `proc` | `task-args`, `task-cwd`, `task-env`, `task-ns`, `task-regs ( task -- c-addr u )`, `task-mem ( task addr c-addr u -- )`, `task-ram ( task bank offset c-addr u -- )`, `slow`, `fast ( -- )`, `slow? ( -- flag )` (this task's own speed: 3.58 or 7.16 MHz) |
 | `clock` | `set-date ( c-addr u -- )`, `rtc ( -- c-addr u )` (`running`, `stopped`, `none`) |
 | `disk` | `disk-ctl ( disk -- c-addr u )` (a disk by its letter), `disk-cmd ( c-addr u disk -- )`, `disk-start`, `disk-stop ( disk -- )`, `cards ( -- mask )` |
-| `video` | The Vera X: `bitmap`, `bitmap-off`, `text-off`, `text-on`, `pen`, `plot`, `line`, `box`, `bar`, `circle`, `disc`, `text`, `clear`; the turtle (`cs`, `fd`, `rt` ...); `vpoke`, `vpeek`, `vram!`, `vram@`, `palette!`, `sprite!`, `sprite-at`, `sprite-off`, `vsync`, `border`, `mouse`, `mouse-wait` ([video](../04-drivers/video.md#drawing)) |
+| `video` | The Vera X: `bitmap`, `bitmap-off`, `text-off`, `text-on`, `pen`, `plot`, `line`, `box`, `bar`, `circle`, `disc`, `text`, `clear`; the turtle (`cs`, `fd`, `rt` ...); `vpoke`, `vpeek`, `vram!`, `vram@`, `palette!`, `sprite!`, `sprite-at`, `sprite-off`, `vsync`, `border`, `mouse`, `mouse-wait`, `keys`, `held?` ([video](../04-drivers/video.md#drawing)) |
 | `pc` | `pc? ( -- flag )`: the PC tool answers |
 
 ```

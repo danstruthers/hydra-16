@@ -213,10 +213,13 @@ A group's windows are shown one at a time (`layout tabs`), or **tiled** together
 ### The scrollback and the cut buffer
 
 Each window keeps rows past its screen: its **scrollback**, 64 rows less the screen's (40 at 80 x 24), and up to 128
-more with `wctl`'s `history N`.
+more with `wctl`'s `history N`.  A window of the Vera X's screen, whose 57 rows leave a scrollback of 7, starts with
+`history 128` (or 64, or none, as the console's RAM banks allow: a new window with no banks left takes another's
+history's).
 **Ctrl-] [** (or Shift-PgUp) shows it, while the program goes on: the arrows, PgUp, PgDn, Home and End move; Space marks
 a line, and the lines from it to the cursor are the selection; Enter copies them to **`/dev/snarf`**, the cut buffer
-(rio's), and leaves; `q`, or Escape twice, leaves.  **Ctrl-] y** pastes the cut buffer into the window shown as its keys,
+(rio's), and leaves; `q`, or Escape twice, leaves.  A mouse's wheel moves it three lines a turn: up opens it, and down past its end
+leaves it.  **Ctrl-] y** pastes the cut buffer into the window shown as its keys,
 between bracketed-paste marks for a program that asked (`?2004`).  `/dev/snarf` is a file: `cat /dev/snarf`, or `echo
 text >/dev/snarf` to replace it (8K at most).
 

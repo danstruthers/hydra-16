@@ -10,13 +10,26 @@ const { createWin32Input } = require('../../../base/sim/lib/win32in.js');
 const { card, CARD_DIR, imageCard, hylangCard, typed, expected, pcReport, clockOf, shellCard } = require('../lib/common.js');
 const TESTS = path.join(__dirname, '..');   // (The tests' folder: their fixtures')
 
+// heldwords's lines, and what each prints
+const HELD_KEYS = 'echo d 1 122 >/dev/vid/keysin; echo d 5 128 >/dev/vid/keysin', HELD_NONE = 'echo u 0 122 >/dev/vid/keysin; echo u 0 128 >/dev/vid/keysin';
+const HELD_BAS = 'a$ = KEYS$: PRINT LEN(a$);: FOR i = 1 TO LEN(a$): PRINT ASC(MID$(a$, i, 1));: NEXT: PRINT';
+const HELD_WORDS = [
+  [HELD_KEYS, ''], ['lib video', ''], ['keys . dup c@ . 1+ c@ . .', '2 122 128 5 '], ['char z held? . 128 held? . 129 held? .', '-1 -1 0 '],
+  ['hylang', ''], ['(use "video")', '=> NIL\n'], ['(keys)', '=> {5 122 128}\n'], ['(held? 122)', '=> T\n'], ['(held? 97)', '=> NIL\n'], ['exit', ''],
+  ['basic', ''], [HELD_BAS, ' 7  0  42  0  29  122  0  72 \n'], ['PRINT INSTR(KEYS$, "z"); INSTR(KEYS$, CHR$(0) + "H")', ' 5  6 \n'], ['SYSTEM', ''],
+  [HELD_NONE, ''], ['keys . drop .', '0 0 '], ['basic', ''], [HELD_BAS, ' 0 \n'],
+];
+
+// The frames claimquiet has counted so far, for each look at /dev/vid/frame
+const CLAIM_FRAMES = [0, 95, 9990, 65500, 1000000, 123456789, 999999900, 4000000000];
+
 // The screen's console (cons screen: vid's /term), started from rc on the serial port's: /dev/vid; each consctl's
 // terminal; what's written to one isn't on the other (a regexp that doesn't match itself, z[z]z, counts zzz on the
 // screen); colours (SGR, a file on the PC);
 // a font from the ROM disk; a bad command
 const SCREEN_LINES = [
   ["start cons screen", null],
-  ["ls /dev/vid", "ctl\nterm\nvram\npal\nsprites\nfont\nframe\npsg\npcm\npcmctl\nmouse\nmousein\nmousectl\ndraw"],
+  ["ls /dev/vid", "ctl\nterm\nvram\npal\nsprites\nfont\nframe\npsg\npcm\npcmctl\nmouse\nmousein\nmousectl\ndraw\nkeys\nkeysin"],
   ["cat /dev/vid/ctl", "vera 47.0.2\nmode 80x60\ncursor blink\nborder 0\nbitmap off\ntext on\noutput vga\nclaimed"],
   ["echo text off >/dev/vid/ctl; grep text /dev/vid/ctl; echo text on >/dev/vid/ctl; grep text /dev/vid/ctl", "text off\ntext on"],
   ["echo text dim >/dev/vid/ctl", "echo: write error: invalid argument"],
@@ -1034,7 +1047,7 @@ module.exports = {
           // (The serial port's terminal's own reports first; then the screen's, its text read back here)
           input: P.repeat(12) + '\r' + 'ā' + T + '18 t\r' + W + '\x1b[<0;5;3M\x1b[<0;5;3m' + W +
             '\u0102' + T + '20 t\r' + W + M + P + M + P + M + P + W + '\u0103' + "cat '#k/text'\r" + W + '\u0102' + CRB + 's' + W + W + W + W + '\u0103' + "cat '#k/wctl'\r" + W +
-            '\u0102' + M + P + M + P + '\u0103' + W + "cat '#k/wctl'\r" + W + '\u0102' + M + P + W + ('\u0254' + P).repeat(20) + W + '\r' + W + '\u0103' + "cat '#k/snarf'\r" + W + W + 'echo copied\r' + W };
+            '\u0102' + M + P + M + P + '\u0103' + W + "cat '#k/wctl'\r" + W + '\u0102' + M + P + W + ('\u0253' + P).repeat(7) + W + '\r' + W + '\u0103' + "cat '#k/snarf'\r" + W + W + 'echo copied\r' + W };
       },
       // (The pointer from the screen's middle up 160: its row 10, the window's 9 below the bar and header; its column 41)
       expect: ['18 t\n\x1b[?1000;1006h', '27 91 60 48 59 53 59 51 77 27 91 60 48 59 53 59 51 109 \x1b[?1000l',
@@ -1062,6 +1075,71 @@ module.exports = {
         if (s.mouseId !== 3) f.push('the SMC\'s mouse in mode ' + s.mouseId + ' (3, a wheel\'s, asked for)');
         if (s.mouseLost) f.push(s.mouseLost + ' packets lost on the SMC');
         this.notes = ['the SMC: ' + s.reads + ' reads, ' + s.nacks + ' with nothing (unanswered); the I2C bus: ' + m.i2c.stats.starts + ' starts'];
+        return f;
+      },
+    },
+    {
+      name: 'heldkeys', what: 'the keys held down (/dev/vid/keys, a game\'s; kdev\'s lines to /dev/vid/keysin): none; Right and z, in the order pressed; a repeat changes nothing; Shift, a z held through it still z; one let go, the other kept; all let go; the keypad\'s 6 as Right with Num Lock off; then keysin\'s own: ten at most, an eleventh dropped, bad lines refused',
+      init: 'init', cycles: 200e6,
+      get machine() {
+        const kb = (...k) => '\u0102' + k.map(n => String.fromCharCode(n < 0 ? 0x380 - n : 0x300 + n)).join('') + '\u0103\u0100';
+        const see = 'xd /dev/vid/keys\r\u0101';
+        const [RIGHT, Z, SHIFT, NUM, PAD6] = [89, 46, 44, 90, 102];
+        return { vera: true, smc: true, sd: shellCard('/bin/rc -l', 'heldkeys'), input: '\u0100'.repeat(12) + '\r\u0101' + see +
+          kb(RIGHT, Z) + see + kb(Z, Z) + see + kb(SHIFT) + see + kb(-RIGHT) + see + kb(-Z, -SHIFT) + see +
+          kb(NUM, -NUM, PAD6) + see + kb(-PAD6, NUM, -NUM) + see +
+          'for (k in 97 98 99 100 101 102 103 104 105 106 107 108) echo d 0 $k >/dev/vid/keysin\r\u0101' + see +
+          'echo d 8 65 >/dev/vid/keysin; echo d 1 >/dev/vid/keysin; echo d 0 256 >/dev/vid/keysin; echo x 0 65 >/dev/vid/keysin; echo done\r' };
+      },
+      expect: ['\ndone\n'],
+      check(m) {
+        const f = [], out = m.out.replace(/\r/g, '');
+        const got = [...out.matchAll(/^0000000 ((?: +[0-9a-f]{2})+) {2}/gm)].map(x => x[1].trim().replace(/ +/g, ' '));
+        const want = ['30', '30 82 7a', '30 82 7a', '31 82 7a', '31 7a', '30', '30 82', '30', '30 61 62 63 64 65 66 67 68 69 6a'];
+        want.forEach((w, k) => { if (got[k] !== w) f.push('look ' + (k + 1) + ': ' + got[k] + ' (' + w + ')'); });
+        const bad = (out.match(/^echo: .*$/gm) || []).length;
+        if (bad !== 4) f.push(bad + ' of the 4 bad lines refused');
+        return f;
+      },
+    },
+    {
+      name: 'heldwords', what: 'the keys held (/dev/vid/keys) by each language\'s words: HyForth\'s keys and held?, hylang\'s (keys) and (held? code), HyBASIC\'s KEYS$ (as INKEY$ has them, Shift, Alt and Ctrl by their codes): Shift, z and Up; then none',
+      init: 'init', cycles: 400e6,
+      get machine() {
+        const W = '\u0101';
+        return { vera: true, input: '\u0100'.repeat(12) + '\r' + HELD_WORDS.map(l => W + l[0] + '\r').join('') };
+      },
+      get expect() { return HELD_WORDS.map(l => l[0] + '\n' + l[1]); },
+    },
+    {
+      name: 'claimquiet', what: 'the console while a program has the Vera X (what a game\'s frames have left to them): its screen\'s chrome not drawn again and again (the first write of a painting refused: no more of it made), the screen painted whole at the release; and /dev/vid/frame\'s count in decimal, its digits\' first powers of ten and the longest',
+      init: 'init', cycles: 300e6,
+      get machine() {
+        const lbl = f => new Map([...fs.readFileSync(path.join(__dirname, '..', '..', 'obj', 'modules', f, f + '.lbl'), 'latin1').matchAll(/^al ([0-9A-F]+) \.(\w+)\r?$/gm)].map(x => [x[2], parseInt(x[1], 16)]));
+        const see = 'head -1 /dev/vid/frame\r\u0101', set = '\u0102\u0400\u0103';
+        this.framesAt = lbl('vid').get('frames');
+        this.drawn = 0;
+        return { vera: true, smc: true, sd: shellCard('/bin/rc -l', 'claimquiet'),
+          pcWatches: [{ pc: lbl('cons').get('cr_put'), page: -1, on: () => { if (/\nheld/.test(this.m.out) && !/\nlet go/.test(this.m.out)) this.drawn++; } }],
+          input: '\u0100'.repeat(12) + '\r\u0101' + CLAIM_FRAMES.map(() => set + see).join('') +
+            '{echo claim >[1=3]; echo held; sleep 4; echo let go} >[3]/dev/vid/ctl\r\u0101' + "sleep 1; head -2 /dev/vid/term; echo done\r" };
+      },
+      // (A \u0400: vid's count the next of CLAIM_FRAMES, as if the frames had been counted that far)
+      start(m) {
+        this.m = m;
+        const type = m.smc.type, next = CLAIM_FRAMES.slice(), at = this.framesAt;
+        m.smc.type = ch => {
+          if (ch !== '\u0400') return type(ch);
+          const n = next.shift(), t = m.taskRam.findIndex((r, i) => i && String.fromCharCode(...r.slice(0x230, 0x234)) === 'vid\0');
+          for (let i = 0; i < 4; i++) m.taskRam[t][at + i] = Math.floor(n / 2 ** (8 * i)) % 256;
+        };
+      },
+      expect: ['\nheld\n', '\nlet go\n', '\ndone\n'],
+      check(m) {
+        const out = m.out.replace(/\r/g, ''), got = [...out.matchAll(/vid\/frame\n(\d+)\n/g)].map(x => x[1]), f = [];
+        CLAIM_FRAMES.forEach((n, i) => { if (!(got[i] === String(+got[i]) && +got[i] >= n && +got[i] < n + 600)) f.push('the frames from ' + n + ': ' + got[i]); });
+        if (this.drawn > 300) f.push(this.drawn + ' cells of chrome made with the chip claimed for 4 s');
+        if (!/term; echo done\n 0 rc +\d\d:\d\d\n0 rc +0 rc\ndone\n/.test(out)) f.push('the chrome after the release: ' + JSON.stringify(out.slice(-250)));
         return f;
       },
     },

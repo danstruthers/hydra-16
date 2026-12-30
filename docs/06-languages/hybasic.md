@@ -253,6 +253,7 @@ as `VAL` reads it); `RESTORE` goes back to the first, `RESTORE label` to the fir
 | `INPUT [;] ["prompt";] a, b$` | A line typed, its values comma-separated (`?` after the prompt; `,` in its place: none); not enough of them, or too many, or a number that isn't: `?Redo from start`.  `INPUT ;`: the line goes on after the answer |
 | `LINE INPUT [;] ["prompt";] a$` | A whole line, as it was typed |
 | `INKEY$` | The key typed, or `""` if none (it doesn't wait); the arrow keys and the like as two characters, `CHR$(0)` and a code.  A key with an [event](#events) isn't seen |
+| `KEYS$` | The keys held down now at the Vera X's keyboard, for a game (it doesn't wait): each as `INKEY$` has it, in the order they were pressed, a letter as it is with no Shift; Shift, Alt and Ctrl first, as `CHR$(0)` and 42, 56 and 29.  `INSTR(KEYS$, "z")` is not 0 while Z is down, `INSTR(KEYS$, CHR$(0) + "H")` while Up is.  `""` with no Vera X.  The keys are typed too: empty them with `INKEY$` |
 | `INPUT$(n)` | n keys, waited for |
 | `CLS`, `LOCATE row, col`, `CSRLIN`, `POS(0)` | The screen cleared; the cursor moved (from 1, 1); where it is |
 | `COLOR fg [, bg]` | The text's colours (0-15, the terminal's); in a graphics `SCREEN`, the pen's |
@@ -571,7 +572,7 @@ runs `/lib/basic/profile.bas` before its first prompt (a card's or the RAM disk'
 | `EVENT$` | In a `SIGNAL`'s handler, its data |
 | `EOF(n)`, `LOF(n)`, `LOC(n)`, `SEEK(n)`, `FREEFILE` | Files |
 | `LBOUND(a [, d])`, `UBOUND(a [, d])` | An array's bounds |
-| `TIMER`, `DATE$`, `TIME$`, `INKEY$`, `INPUT$(n [, #f])`, `CSRLIN`, `POS(0)` | The clock, the console |
+| `TIMER`, `DATE$`, `TIME$`, `INKEY$`, `KEYS$`, `INPUT$(n [, #f])`, `CSRLIN`, `POS(0)` | The clock, the console |
 | `ENV$`, `ENVIRON$`, `ARG$`, `COMMAND$`, `SHELL$`, `STATUS`, `DIR$`, `SPEED$` | The system |
 | `PEEK`, `BANK()`, `FRE()`, `POINT(x, y)` | Memory, the drawing |
 | `BASE$`, `DIGITS()` | The base's string, the precision |

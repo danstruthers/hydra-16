@@ -22,7 +22,7 @@
 // RAM and the pseudo-registers power up random, like the hardware (seeded: opt.seed >= 0, the same each time).
 //
 // createMachine(opt): opt.osrom, opt.pagedrom (the images, Uint8Arrays) and the options hydrasim.js documents
-// (modules, sharedU, model, ramFault, u7Fault, aciaLine, stuckIrq, acia, paste, input, sd: block devices, rtc,
+// (modules, sharedU, model, ramFault, u7Fault, u7Clock (U7 a DS1747: its clock at the top of task F's RAM), aciaLine, stuckIrq, acia, paste, input, sd: block devices, rtc,
 // clock, trace, watches, pcWatches, marks, profile, profileTo, profileStep(task, page, pc, cycles, at): each instruction in the profile's window, ymLog, fmStraight (a board with the YM2151's left and right straight,
 // not V1.8D's crossed: ym2151.js), vera), and opt.log(text) for the watches and marks.  opt.sound: the chips' sound made (audio.js: m.audio, its listeners given what each run made).  opt.pcHost: what the serial port sends goes through its push(byte, cycle), which gives back the bytes that
 // are the console's (the rest are /pc's and 9P's frames: pchost.js, run.js --pc-dir and --9p), and its send(bytes) is what the PC
@@ -102,7 +102,7 @@ function createMachine(opt) {
   // the banks, the vector RAM, the trace's ring: views of it), the JS's ways reading and writing the same bytes
   const coreWanted = opt.core || (typeof process === 'object' && process.env && process.env.HYDRA_CORE) || 'wasm';
   const coreBanks = Math.max(0, Math.min(240, modules * 16 || 0));
-  const core = coreWanted !== 'js' && coreAvailable() && !opt.model && !opt.u7Fault && !opt.ramFault && !(opt.readWatches || []).length &&
+  const core = coreWanted !== 'js' && coreAvailable() && !opt.model && !opt.u7Fault && !opt.u7Clock && !opt.ramFault && !(opt.readWatches || []).length &&
     osrom.length >= 0x20000 ? createCore(coreEnv(), { banks: coreBanks, promLen: pagedrom.length, osromLen: osrom.length,
       ringLen: opt.trace === undefined ? 25 : opt.trace }) : null;
   const coreFlags = core ? new Uint8Array(core.buf, core.FLAGS, 16 * 256 + 256) : null;
@@ -163,7 +163,23 @@ function createMachine(opt) {
   const audio = opt.sound ? createAudio({ ym, vera }) : null;   // (The sound: what each run makes, mixed)
 
   // Which task's copy of $0000-$7FFF an access uses (the model what-ifs change this)
-  const model = opt.model || '', u7 = opt.u7Fault, ramFault = opt.ramFault, plain = !model && !u7;
+  const model = opt.model || '', u7 = opt.u7Fault, ramFault = opt.ramFault, u7clk = opt.u7Clock ? createU7Clock() : null, plain = !model && !u7 && !u7clk;
+  // A DS1747's clock, task F's $7FF8-$7FFF: the control ($80 W: the others written, and set as it's cleared; $40 R: they stand
+  // still), then the time as BCD, the seconds' bit 7 stopping it.  (Its seconds alone count here, from 0 again after 59)
+  function createU7Clock() {
+    const r = [0, 0x80, 0, 0, 1, 1, 1, 0];
+    let at = 0, sec = 0;
+    const secs = () => (r[1] & 0x80 ? sec : (sec + Math.floor((cpu.cyc - at) / (clock * 1e6))) % 60);
+    return {
+      read: i => (i === 1 && !(r[0] & 0xC0) ? (r[1] & 0x80) | Math.floor(secs() / 10) << 4 | secs() % 10 : r[i]),
+      write(i, v) {
+        const w = r[0] & 0x80;
+        if (i) { if (w) r[i] = v; return; }
+        r[0] = (v & 0xC0) | ((v | w) & 0x80 ? v & 0x3F : r[0] & 0x3F);
+        if (w && !(v & 0x80)) { sec = (r[1] >> 4 & 7) * 10 + (r[1] & 15); at = cpu.cyc; }
+      },
+    };
+  }
   const tsel = a => plain ? T : model === 'sharedlow' ? 0 : (model === 'zponly' && a >= 0x200) ? 0
     : (model === 'nostack' && a >= 0x100 && a < 0x200) ? 0
     : u7 ? (u7.high ? T | u7.mask : T & ~u7.mask) : T;
@@ -286,7 +302,7 @@ function createMachine(opt) {
     if (a < 0x8000) {
       if (rWatch) for (const w of readWatches) if (w.addr === a && (w.task < 0 || w.task === tsel(a)))
         log('read: $' + hx(a, 4) + ' (task ' + hx(tsel(a), 1) + ') ' + hx(taskRam[tsel(a)][a]) + ' by ' + hx(W, 1) + ':' + hx(cpu.PC, 4) + ' at cycle ' + cpu.cyc);
-      return taskRam[tsel(a)][a];
+      return u7clk && a >= 0x7FF8 && T === 15 ? u7clk.read(a - 0x7FF8) : taskRam[tsel(a)][a];
     }
     if (a < 0xA000) { const b = taskRam[tsel(0)][0], v = bankInstalled(b) ? bankMem(b)[ramOfs(b, a)] : (a >> 8); return gLoadOn ? loadCheck(a, v, b) : v; }  // floating bus
     if (a < 0xE000) { const off = romBank(taskRam[tsel(1)][1]) * 0x4000 + ((a - 0xA000) ^ 0x2000); return off < pagedrom.length ? pagedrom[off] : 0xFF; }
@@ -349,7 +365,9 @@ function createMachine(opt) {
     if (a < 0x8000) {
       for (const w of opt.watches || []) if (w.addr === a && (w.task < 0 || w.task === tsel(a)))
         log('watch: $' + hx(a, 4) + ' (task ' + hx(tsel(a), 1) + ') ' + hx(taskRam[tsel(a)][a]) + ' -> ' + hx(v) + ' by ' + hx(W, 1) + ':' + hx(cpu.lastPC, 4) + ' at cycle ' + cpu.cyc);
-      taskRam[tsel(a)][a] = v; return;
+      if (model === 'task-f-top' && a === 0x7FF9 && T === 15) v &= 0xFD;   // (A bad cell there: D1 always 0)
+      if (u7clk && a >= 0x7FF8 && T === 15) u7clk.write(a - 0x7FF8, v); else taskRam[tsel(a)][a] = v;
+      return;
     }
     if (a < 0xA000) {
       const b = taskRam[tsel(0)][0];

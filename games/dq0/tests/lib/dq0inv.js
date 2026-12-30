@@ -120,7 +120,7 @@ const K_CONTAINER = 0x01, K_BELT = 0x02, K_TWO = 0x80, K_PLURAL = 0x40, KF_COUNT
 const OW_HOARD = 0x80, IC_MARK = 0xFF00;
 
 // Each snapshot's things (a line's, the end's), its faults: [invariant, words]
-function things(s, L, kit = new Set()) {
+function things(s, L, kit = new Set(), next = null) {
   const f = [], by = new Map(s.items.map(i => [i.n, i])), ids = new Map();
   const what = i => (i.name || 'kind ' + i.kind) + ' #' + i.n;
   for (const i of s.items) {
@@ -154,7 +154,11 @@ function things(s, L, kit = new Set()) {
   for (const i of s.items) if (i.where === IW.DEN && (i.flags & I_HELD)) held.set(i.did, [...(held.get(i.did) || []), i]);
   for (const [did, list] of held) {
     const a = s.actors.find(x => x.did === did && (x.state & 1));
-    if (!did) { f.push(['hands', 'held by no actor (did 0, a beast\'s: all beasts\' at once): ' + list.map(what).join(', ')]); continue; }
+    if (!did) {                                              // (Its owner's written last as the world makes it, 0.07 s on: a line typed
+      const no = list.filter(i => !next || next.items.some(j => j.n === i.n && j.kind === i.kind && j.where === IW.DEN && !j.did));   // between finds it so, once.  A fault's still so at the next)
+      if (no.length) f.push(['hands', 'held by no actor (did 0, a beast\'s: all beasts\' at once): ' + no.map(what).join(', ')]);
+      continue;
+    }
     if (!a) continue;                                        // (Its denizen no actor now: its record's, not the world's)
     const cap = a.body === L.BD_TWO ? 2 : 1;
     const n = list.reduce((s, i) => s + (cap === 2 && (i.kflags & K_TWO) ? 2 : 1), 0);   // (A two-handed thing both hands: one12's)
@@ -246,9 +250,9 @@ function check(name, m) {
       const pre = r.games.length > 1 ? 'game ' + (gi + 1) + ': ' : '';
       const seen = new Set(), s0 = (g.snaps || []).find(s => s.game === undefined || s.game === gi);
       const kit = new Set(s0 && things(s0, L).some(([inv]) => inv === 'hands') ? s0.items.filter(i => i.where === IW.ACTOR && i.x === 0 && (i.flags & I_HELD)).map(i => i.n) : []);   // (Held as the game began, more than the hands hold: the tests' kit's, dq0 -k's "held all the same", things.c's s_kit)
-      for (const s of [...(g.snaps || []), ...(gi === r.games.length - 1 && r.final ? [r.final()].filter(Boolean) : [])]) {
-        if (s.game !== undefined && s.game !== gi) continue;
-        for (const [inv, w] of things(s, L, kit)) {
+      const all1 = [...(g.snaps || []), ...(gi === r.games.length - 1 && r.final ? [r.final()].filter(Boolean) : [])].filter(s => s.game === undefined || s.game === gi);
+      for (const [si, s] of all1.entries()) {
+        for (const [inv, w] of things(s, L, kit, all1[si + 1])) {
           const k = inv + w;
           if (!seen.has(k)) { seen.add(k); all.push({ inv, w: pre + w + ' (at line ' + s.line + ')' }); }
         }
