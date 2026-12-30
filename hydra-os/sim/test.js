@@ -59,7 +59,13 @@ function imageOf(t) {
   for (const x of [...mods.map(x => x.data), ...(hw ? [hw] : []), ...rf.map(f => f.data)]) h.update(x);
   const file = path.join(ROOT, 'obj', 'imgcache', h.digest('hex') + '.bin');
   if (fs.existsSync(file)) { hydrafs.setNow(0); return fs.readFileSync(file); }   // (As the ROM disk's making leaves hydrafs: its stamps 0)
-  const img = romimg.build({ modules: mods, init: t.init, hwtest: hw, romfs: rf }).image;
+  const made = files => romimg.build({ modules: mods, init: t.init, hwtest: hw, romfs: files }).image;
+  let img;
+  try { img = made(rf); }
+  catch (e) {                                            // (Too full with the test's own modules: the calls' reference left out)
+    if (!own.length || !/full|at most/.test(e.message)) throw e;
+    img = made(rf.filter(f => f.path !== '/doc/api.md' && f.path !== 'doc/api.md'));
+  }
   try {
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file + '.' + process.pid, img); fs.renameSync(file + '.' + process.pid, file);

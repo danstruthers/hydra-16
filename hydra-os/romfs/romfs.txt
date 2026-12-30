@@ -163,5 +163,10 @@ bin/db              ../obj/programs/db.hyx      ; The debugger (C: programs/db)
 bin/dis             ../obj/programs/dis.hyx     ; The disassembler (C: programs/dis): as's inverse
 bin/edit            ../obj/programs/edit.hyx    ; The screen editor (C: programs/edit)
 bin/calc            ../obj/programs/calc.hyx    ; The calculator: the number libraries at rc (C: programs/calc, num.h)
+bin/cal             ../obj/programs/cal.hyx     ; A calendar (C: programs/cal)
+bin/tr              ../obj/programs/tr.hyx
+bin/time            ../obj/programs/time.hyx
+bin/sum             ../obj/programs/sum.hyx
+bin/file            ../obj/programs/file.hyx    ; What a file is, by what is in it (C: programs/file)
 bin/scom            bin/scom                    ; A song run by its name (an rc script: #!/bin/rc)
 songs/scom.zsm      songs/scom.zsm              ; A song (scom, or play /rom/songs/scom.zsm: ZSM); the others are the SD card's
