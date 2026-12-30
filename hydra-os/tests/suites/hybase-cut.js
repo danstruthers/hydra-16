@@ -29,13 +29,19 @@ function read(bytes, c) {
   try { return { says: said(Database.open(bytes)) }; } catch (e) { return { wrong: e.message }; }
 }
 // The file on a card ({ read(n) }) and what's wrong with the card's own file system, but for clusters lost, which are harmless
-function fileOn(read) {
-  const v = new hydrafs.Volume({ read, write() { throw new Error('it\'s only looked at'); } }, { readOnly: true }), e = v.tryWalk(FILE);
+function fileOn(read, file = FILE) {
+  const v = new hydrafs.Volume({ read, write() { throw new Error('it\'s only looked at'); } }, { readOnly: true }), e = v.tryWalk(file);
   return { v, e, get bytes() { return e && v.read(e); }, bad: () => v.check().filter(p => !/\(lost\)|the superblock says/.test(p)) };
 }
-// The file's page that's a card's block n, or -1
-function pageOf(read, n) {
-  const { v, e } = fileOn(read), blocks = e ? v.extents(e) : [];
+// The file's page that's a card's block n, or -1.  In a compressed file a save is done as its map's block is written (blocks 0, 128 ...:
+// here 0, a header's), and any other block is no header's (2)
+function pageOf(read, n, file) {
+  const { v, e } = fileOn(read, file), blocks = e ? v.extents(e) : [];
+  if (e && e.packed) {
+    const end = blocks.reduce((sum, x) => sum + x.len, 0) * v.cblocks;
+    for (let p = 0; p < end; p++) if (v.fileBlock(e, p * BLOCK, blocks) === n) return p % 128 ? 2 : 0;
+    return -1;
+  }
   for (let p = 0; e && p < e.size; p += BLOCK) if (v.fileBlock(e, p, blocks) === n) return p / BLOCK;
   return -1;
 }
@@ -47,12 +53,12 @@ const torn = (was, is) => [Buffer.concat([is.subarray(0, HALF), was.subarray(HAL
 // what it was before the save that was going on, or what it was after it, and each change that's been said to be done is in it
 // (Said before its ior is written: that's to the other card, and would send on a block kept back)
 const cutFs = fs => fs.replace(': done ( -- )', ': done ( -- ) [char] ' + ACK + ' emit');
-const CUT_LINES = banks => [
-  ['start hybase' + banks + '; mount \'#h\' /db; echo make w /sd/1/' + FILE + ' >/db/ctl; forth </sd/0/change.fs', null],
+const CUT_LINES = (banks, file = FILE) => [
+  ['start hybase' + banks + '; mount \'#h\' /db; echo make w /sd/1/' + file + ' >/db/ctl; forth </sd/0/change.fs', null],
   ['echo changed $status', 'changed'],
 ];
 const DESIGN = ['table people name:text grade:number town:text note:text', 'index people grade', 'index people town', 'table readings at:number value:number what:text', 'index readings value'];
-function everyBlock(card, m, r, notes, design) {
+function everyBlock(card, m, r, notes, design, file) {
   const f = [], disk = Buffer.concat([fs.readFileSync(card.file)], card.blocks * BLOCK), at = n => disk.subarray(n * BLOCK, (n + 1) * BLOCK);
   // What it says after each change: states, and the last state of the first n changes
   const states = [said(Database.create())], after = [0], db = Database.create({ now: () => 0x5000 });
@@ -67,13 +73,13 @@ function everyBlock(card, m, r, notes, design) {
     for (; out < shown; out++) if (m.out[out] === ACK) acks++;
     if (is >= 0 && is < after[acks]) wrong(k, acks + ' changes were done, and it has those to save ' + is + ' of ' + after[acks]);
     if (is >= 0) late = Math.max(late, is - after[acks]);
-    let place; try { place = pageOf(at, n); } catch (e) { wrong(k, 'the card before it: ' + e.message); break; }   // (The file's page it is, or -1)
+    let place; try { place = pageOf(at, n, file); } catch (e) { wrong(k, 'the card before it: ' + e.message); break; }   // (The file's page it is, or -1)
     if (place < 0) meta++;
     // As it is with block n as b.  whole: it was all written; else what the cut left of it
     const see = (b, whole, how) => {
       points++;
       at(n).set(b);
-      let on, bytes; try { on = fileOn(at); bytes = on.bytes; } catch (e) { return wrong(k, how + 'the card: ' + e.message); }
+      let on, bytes; try { on = fileOn(at, file); bytes = on.bytes; } catch (e) { return wrong(k, how + 'the card: ' + e.message); }
       if (place < 0) for (const p of on.bad()) wrong(k, how + 'the card: ' + p);
       if (is < 0) {                                           // Being made: not there, or nothing yet, or whole
         const x = bytes ? look(bytes) : {};
@@ -90,35 +96,37 @@ function everyBlock(card, m, r, notes, design) {
       if (place !== 0 && place !== 1) return wrong(k, how + 'the change is in it, and it wasn\'t a header that was written');
       is++; saves++;
     };
-    // (Half of the file system's own blocks: not its superblock whole of something else, which no file could be read through)
-    if (is >= 0) torn(was, b).slice(0, place < 0 ? 2 : 3).forEach((t, i) => see(t, false, ['its first half written: ', 'its second half written: ', 'nonsense in it: '][i]));
+    // (Half of the file system's own blocks, and of a compressed file's map: not its superblock whole of something else, which no file
+    // could be read through)
+    if (is >= 0) torn(was, b).slice(0, place < 0 || file && !place ? 2 : 3).forEach((t, i) => see(t, false, ['its first half written: ', 'its second half written: ', 'nonsense in it: '][i]));
     see(b, true, '');
   }
   if (is !== states.length - 1 && !f.length) f.push('the last save is ' + is + ', not ' + (states.length - 1));
-  const end = fileOn(at), left = end.v.check(); if (left.length) f.push('the card: ' + left.slice(0, 3).join('; '));
+  const end = fileOn(at, file), left = end.v.check(); if (left.length) f.push('the card: ' + left.slice(0, 3).join('; '));
   notes.push(saves + ' saves, ' + card.log.length + ' blocks (' + meta + ' the file system\'s), ' + points + ' cuts; ' + end.bytes.length / BLOCK + ' pages; the most saves not yet said to be done: ' + late);
   return f;
 }
-// (also: another suite's name, random changes, what makes the tables they're of, and program that does them)
-const cutTest = (n, seed, changes, banks, { design = DESIGN, ...also } = {}) => ({
+// (also: another suite's name, random changes, what makes the tables they're of, and program that does them; file: a compressed one, in a
+// marked directory)
+const cutTest = (n, seed, changes, banks, { design = DESIGN, file, ...also } = {}) => ({
   name: also.name || 'hybase-cut' + n, jsOnly: 'it reads the emulated card\'s blocks as they\'re written',
   what: 'HyBase and the power cut: a database made and ' + (also.what || 'changed ' + changes + ' times') + ', looked at after every block written, and with that block half written: it\'s what it was before that save, or after it' + banks.replace(/ (.*)/, ' (a cache of $1 bank)'),
   init: 't_rc', cycles: 3000e6,
   get machine() {
     const r = this.r = (also.random || randomly)(seed, changes), lines = [...design.map(l => 'c ' + l), ...r.lines];
     this.data = cardOf(0, 'hybasec' + n, { changes: Buffer.from(lines.map(l => l + '\n').join(''), 'latin1'), 'change.fs': Buffer.from(cutFs(also.fs || CHANGE_FS)) });
-    const card = this.card = cardOf(1, 'hybased' + n, {}), write = card.write;
+    const card = this.card = cardOf(1, 'hybased' + n, file ? { z: null } : {}), write = card.write;
     card.log = [];
     card.write = (at, b) => { card.log.push({ n: at, b: Buffer.from(b), shown: this.m ? this.m.out.length : 0 }); write(at, b); };
-    return { sd: [this.data, card], input: typed(CUT_LINES(banks)) };
+    return { sd: [this.data, card], input: typed(CUT_LINES(banks, file)) };
   },
   start(m) { this.m = m; },
-  get expect() { return expected(CUT_LINES(banks)).slice(1); },
+  get expect() { return expected(CUT_LINES(banks, file)).slice(1); },
   check(m) {
     const f = [], got = iors(this.data), i = this.r.want.findIndex((w, i) => w !== got[i + design.length] && !(also.random && w && got[i + design.length]));
     if (i >= 0 || got.slice(0, design.length).some(e => e)) f.push('change ' + i + ' of ' + got.length + ' gives ' + got[i + design.length] + ', not ' + this.r.want[i]);
     this.notes = [];
-    return f.length ? f : everyBlock(this.card, m, this.r, this.notes, design);
+    return f.length ? f : everyBlock(this.card, m, this.r, this.notes, design, file);
   },
 });
 

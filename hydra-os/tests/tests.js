@@ -46,6 +46,7 @@ const SUITES = [
   'suites/hybase.js',
   'suites/hybase-write.js',
   'suites/hybase-cut.js',
+  'suites/hybase-packed.js',
   'suites/hybase-trans.js',
   'suites/hybase-links.js',
   'suites/hybase-tools.js',

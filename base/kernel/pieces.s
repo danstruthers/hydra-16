@@ -11,7 +11,8 @@
 ; a channel closes, and at a WRITE of no bytes (p_flush).  So a file written in small bytes is packed once in 4K; and what
 ; was written since is lost if the power goes, as a card's last block is.  Nothing more is needed then (no bank: the piece
 ; is packed in this one), so only the disk can refuse it.  If it does, that piece is lost: every WRITE says so from then on,
-; and a writer's CLOSE (ZS_WERR).  A note that comes as it goes to a slow server (/pc) loses nothing: it's still to be written.
+; till one of no bytes, or a writer's CLOSE, has (ZS_WERR).  A note that comes as it goes to a slow server (/pc) loses
+; nothing: it's still to be written.
 ;   A server that takes plain READs and WRITEs too (QT_EITHER: /pc's, whose files are ordinary ones, their pieces packed for the
 ; line alone) is read and written so if there's no memory for a bank, or if the program wants a stream there (COMPRESS).  Its files
 ; may change under it: at the end of one a READ asks how long it is now, and one from its start gets that piece again (a program
@@ -476,20 +477,30 @@ p_over:                                                     ; The channel's offs
             rts
 
 ; A WRITE of the file on channel F_CH, its bank mapped and locked, its request loaded: ZS_LEFT bytes from ZS_BUF at the
-; request's offset (an append-only file's end); none: what's changed goes to the server now.  OUT: as z_pread's
+; request's offset (an append-only file's end); none: what's changed goes to the server now, and an error's done with.  OUT: as
+; z_pread's
 z_pwrite:
             lda         #RF_NONBLOCK
             trb         TA_REQ + RQ_FLAGS
-            lda         ZS_WERR                             ; (A piece was lost: said till a writer closes)
-            beq         :+
-            sec
-            rts
-:
             lda         ZS_LEFT
             ora         ZS_LEFT + 1
-            bne         :+
-            jmp         p_flush
-:
+            bne         @some
+            lda         ZS_WERR                             ; (A piece was lost: said once here, and then it's done with)
+            stz         ZS_WERR
+            bne         @lost
+            jsr         p_flush
+            bcc         @done
+            cmp         #E_INTR                             ; (It's there still)
+            beq         @lost
+            stz         ZS_WERR
+@lost:
+            sec
+@done:
+            rts
+
+@some:
+            lda         ZS_WERR                             ; (Said till a writer closes, or writes no bytes)
+            bne         @lost
             jsr         p_offset
             lda         ZS_APPEND
             beq         :++

@@ -1,7 +1,8 @@
 ## **Compression in the I/O system**
 
-*A plan* (29 December 2026), approved the same day.  **Steps 1 to 5 are built**: the bit and streams, reading from a disk
-and writing to one, `/pc`, and `bind -z` with the languages' words (sections 4 to 7 say how); step 6 isn't begun.  The codec's sizes and cycles are **measured**, on the project's CPU model; speeds over a line or a disk are
+*A plan* (29 December 2026), approved the same day.  **All six steps are built**: the bit and streams, reading from a disk
+and writing to one, `/pc`, `bind -z` with the languages' words, and HyBase (sections 4 to 8 say how); none has been tried on a real
+board.  The codec's sizes and cycles are **measured**, on the project's CPU model; speeds over a line or a disk are
 **worked out** from those and from the rates in the docs, and each step checks its own.
 
 **In short:**
@@ -129,8 +130,9 @@ only if that takes 6 blocks or fewer (3K, what the bank has room for beside the 
 plain.  Else it's written as it is.
 
 * **So up to 4K is kept back until the close**, where a card now keeps back 512 bytes.
-* **A `WRITE` of 0 bytes writes it now.**  A program that has to know (HyBase) uses that.
-* **An error in writing a piece** (a full disk) is the `WRITE`'s that sent it, and every one's after it till a writer closes, whose
+* **A `WRITE` of 0 bytes writes it now.**  A program that has to know (HyBase) uses that.  It says an error of an earlier `WRITE` too, and
+  that's then done with (step 6).
+* **An error in writing a piece** (a full disk) is the `WRITE`'s that sent it, and every one's after it till one of 0 bytes, or a writer closes, whose
   `CLOSE` has it too.  What was in the bank is dropped, and the file is as it was.
 * **A length set shorter** is the server's work; **longer**, the kernel's: it writes a zero at the new end.
 * A line added to a log, opened and closed each time, costs a piece unpacked and packed: about 0.2 s at 3.58 MHz.
@@ -254,14 +256,31 @@ On the PC: `hydrapc.js` serves `/pc` so, `hydrafs.js` reads and writes marked fi
 
 ### **8. HyBase**
 
-A database in a compressed folder works as it is, but two things matter:
+**A database can be a compressed file**, as any other: `compress school.hdb` while it's closed, or `make` in a marked folder.  Nothing in its
+format, its names or the languages changes, and `compress -d` makes it plain again.
 
-* **Its saves rely on the order its pages reach the card.**  A `sync` to the disk doesn't reach a piece the kernel keeps
-  back, so it must first write 0 bytes to the file.  That's a few lines, and without them a power cut could lose a save.
-* **A save costs more**: each 512-byte page changed means a 4K piece packed again, some 55 ms on a 2.0A and 110 on a 1.8.
-  So it's for a database that's mostly read.
+| 5,000 records (*measured*, the emulator) | 2.0A plain | 2.0A compressed | 1.8 plain | 1.8 compressed |
+| :-- | --: | --: | --: | --: |
+| A value by its name | 15 ms | 57 ms | 49 ms | 178 ms |
+| All of a table read through | 9.5 s | 11.7 s | 27 s | 28 s |
+| A value changed | 56 ms | 335 ms | 217 ms | 1.1 s |
+| A value in an index changed | 94 ms | 537 ms | 388 ms | 1.7 s |
+| An index made | 45 s | 163 s | 184 s | some 500 s |
 
-HyBase is being worked on in another session, on its branch; this step waits for it.
+Its 512K take 256K of the card.  So it's for a database that's mostly read.  As built (step 6):
+
+* **What the kernel keeps back is written before each `sync`** (a `WRITE` of no bytes; `db_flush`), so a save's pages, then its header, reach the
+  card in that order.  *Tested*: the power cut after every block written, and with it half written, in 395 saves (9,122 cuts on a 2.0A): the
+  database is what it was before the save or after it.  Without the `WRITE`, saves said to be done were lost.
+* **A map's block written half** is as one of HydraFS's own.  One left with *nonsense* in it would lose the file, where a plain database's
+  header has a checksum and the other one is used.
+* **A change writes its pages in the file's order, and takes new ones together**: from pieces with half their pages free, and none beside the
+  headers.  A page that leaves the cache takes the changed ones in its piece with it.  Before that, a value took 558 ms and an index 280 s.  The file
+  may grow somewhat longer for it, in pages that are free.
+* **On a full disk** any free page will do, wherever it is.  A header with no room to be written leaves the old one, which is certain, so the
+  database goes on.
+* **An error is done with once it's said to a `WRITE` of no bytes** (`pieces.s`), not only to a close: HyBase keeps its file open, and one change with
+  no room for it had every change after it refused.
 
 ---
 
@@ -280,7 +299,7 @@ HyBase is being worked on in another session, on its branch; this step waits for
    a damaged one is `E_IO` as it's read.
 4. **`/pc`**, both ways.  **Built, 29 December 2026.**
 5. **`bind -z`**, and the languages' open words.  **Built, 29 December 2026.**
-6. **HyBase**, with its session.
+6. **HyBase**.  **Built, 29 December 2026.**
 
 Each is tested on both emulated boards before the next.  The books are the other session's: it's told what each step changes.
 

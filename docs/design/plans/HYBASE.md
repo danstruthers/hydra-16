@@ -363,6 +363,9 @@ pages: 95 ms and 515.  (*As built*, with the opening, the reading and the close:
 **If the header's write fails**, or the `sync`, which of the two the card has isn't known.  Nothing more is written to
 that database (`E_IO`) until it's closed and opened again, which reads what's there.
 
+**In a compressed file** the kernel keeps back up to 4K, so that's written before each `sync` ([COMPRESS.md](COMPRESS.md), section 8: what it
+costs, and how its pages are chosen).
+
 ---
 
 <a id="driver"></a>

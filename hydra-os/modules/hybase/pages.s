@@ -56,6 +56,10 @@ ps_ref:     .res        SLOTS_MAX                           ;   <> 0: used since
 ps_dirty:   .res        SLOTS_MAX                           ;   and <> 0: changed, and not written yet
 hs_head:    .res        HEADS                               ; Each chain's first
 hand:       .res        1
+mt_db:      .res        1                                   ; pg_mates: the page's database ...
+mt_lo:      .res        1                                   ;   its piece's first page ...
+mt_hi:      .res        1
+mt_slot:    .res        1                                   ;   and its place
 cu_lo:      .res        DEPTH_MAX                           ; The cursor: each level's page ...
 cu_hi:      .res        DEPTH_MAX
 cu_i:       .res        DEPTH_MAX                           ;   and which cell (a branch's: 0 its page before the first)
@@ -259,7 +263,7 @@ pg_write:
             ldy         ps_db,X
             lda         db_fd,Y
             jsr         WRITE
-            bcs         @done
+            bcs         @full
             cpx         #>PAGE_SIZE
             bne         @short
             ldy         slot
@@ -268,6 +272,9 @@ pg_write:
             clc
 @done:
             rts
+
+@full:
+            jmp         no_room
 
 @short:
             lda         #E_IO
@@ -300,6 +307,8 @@ pg_slot:
             beq         :+
             jsr         pg_write
             bcs         @done
+            jsr         pg_mates
+            bcs         @done
             ldy         slot
 :
             jsr         pg_drop
@@ -308,6 +317,50 @@ pg_slot:
             jmp         pg_map
 
 @done:
+            rts
+
+; The page in place slot has been written.  If its file's compressed, the changed pages in the same piece of it are too: that's packed
+; again whole for one, or for all.  OUT: C = 0; or C = 1, .A = the error.  Keeps slot
+pg_mates:
+            ldy         slot
+            sty         mt_slot
+            ldx         ps_db,Y
+            lda         db_z,X
+            clc
+            beq         @none
+            stx         mt_db
+            lda         ps_lo,Y
+            and         #$F8
+            sta         mt_lo
+            lda         ps_hi,Y
+            sta         mt_hi
+            ldy         #0
+@page:
+            lda         ps_dirty,Y
+            beq         @next
+            lda         ps_db,Y
+            cmp         mt_db
+            bne         @next
+            lda         ps_hi,Y
+            cmp         mt_hi
+            bne         @next
+            lda         ps_lo,Y
+            and         #$F8
+            cmp         mt_lo
+            bne         @next
+            sty         slot
+            jsr         pg_write
+            ldy         slot
+            bcs         @done
+@next:
+            iny
+            cpy         cache_n
+            bcc         @page
+            clc
+@done:
+            ldy         mt_slot
+            sty         slot
+@none:
             rts
 
 ; Place .Y out of its chain, and free.  Keeps .Y

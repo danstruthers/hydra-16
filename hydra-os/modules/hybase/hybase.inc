@@ -108,7 +108,7 @@ JOB_KEYS        = 3                                         ; or a link's made k
 .global     hyx2_far1, hyx2_far2
 
 ; ---- RAM (hybase.s's)
-.global     db_fd, db_pages, db_gen, db_roots, db_ro, db_stat
+.global     db_fd, db_pages, db_gen, db_roots, db_ro, db_stat, db_z
 .global     kinds, skey, rec, rc_off, win
 .global     cache_bank, cache_n, looks
 .global     tb_n, tb_kind, tb_tree, tb_name, f_log, f_has, f_pos, f_end, f_pos_at, win, w_fid, text_none, left, ename, elen, key_name
@@ -130,14 +130,14 @@ JOB_KEYS        = 3                                         ; or a link's made k
 ; ---- The second bank's routines (pages.s): FAR2's
 .global     pg_reset, hdr_load, t_find, t_first, t_next, t_cell, rec_load, val_size, crc_start, crc_add
 .global     cu_lo, cu_hi, cu_i, t_err, val_cmp                  ; (... and what ask.s and write.s use of its)
-.global     ps_db, ps_dirty, hdr_magic
+.global     ps_db, ps_dirty, ps_lo, ps_hi, hdr_magic
 .global     pg_get, pg_look, pg_slot, pg_link, pg_map, pg_drop, pg_seek, pg_write, pg_child, child_at, cu_page, cell_at, val_past, roots_at, hdr_sum
 
 ; ---- ask.s's
 .global     a_start, a_next, a_right, table_tree, col_tree, ix_keep, ix_rest
 
 ; ---- write.s's
-.global     map_clear, chg_start, db_new, db_save, db_undo, t_pages, t_put, t_del, nrec_make, rec_apply, ix_fill
+.global     map_clear, chg_start, db_new, db_save, db_undo, no_room, t_pages, t_put, t_del, nrec_make, rec_apply, ix_fill
 .global db_map, t_act, nc, nc_n, nrec, n_key, a_old, a_new, chg, db_spages, nrc_off, rb_on, table_tree, key_cell
 
 ; ---- link.s's, and what it uses
