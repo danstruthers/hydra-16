@@ -213,15 +213,24 @@ const ASK_LINES = [
   ['echo asked $status', 'asked'],
 ];
 // The answers file taken apart, against the PC's
-function answersWrong(db, asked, b) {
+function answersWrong(db, asked, b, limits = LIMITS) {
   const f = [], got = b.toString('latin1').split(/\x01(-?\d+)\n/);
   asked.forEach((q, i) => {
-    let want, code = (LIMITS.find(l => l[0] === q) || [])[1] || 0;
+    let want, code = (limits.find(l => l[0] === q) || [])[1] || 0;
     if (code) want = ''; else try { want = db.answer(q); } catch (e) { if (!e.code) throw e; want = ''; code = e.code; }
     const said = got[2 * i], ior = +got[2 * i + 1], is = ior ? CODES[-512 - ior] || 'ior ' + ior : 0;
     if (f.length < 12 && (said !== want || is !== code)) f.push(q + ': ' + JSON.stringify(said) + ' ' + is + ', not ' + JSON.stringify(want) + ' ' + code);
   });
   return f;
+}
+
+// What's in a tar of a database's folder, against db: whole
+function tarWrong(name, db, bytes, f) {
+  const want = wholeOf(name, db), got = {};
+  for (const x of tarfile.read(bytes)) if (!x.dir) got[x.name] = x.bytes.toString('latin1');
+  const w = Object.keys(want), g = Object.keys(got);
+  if (w.length !== g.length) f.push(name + ': ' + g.length + ' files, not ' + w.length);
+  w.forEach((k, i) => { if (f.length < 8 && g[i] !== k) f.push(name + ': file ' + i + ' is ' + g[i] + ', not ' + k); else if (f.length < 8 && got[k] !== want[k]) f.push(k + ': ' + JSON.stringify(got[k]) + ', not ' + JSON.stringify(want[k])); });
 }
 
 // Each language, by name and on ask: a value, many records' values a line at a time, a question that's wrong
@@ -311,7 +320,7 @@ const TWO_LINES = [
 const MANY_MOST = [['100 values on ask', 1500, 5000], ['100 values by name', 2000, 6000], ['5,000 records read through', 10000, 40000]];   // (ms: a 2.0A's, a 1.8's)
 
 module.exports = {
-  cardOf, school, many, MANY, TICK,
+  cardOf, school, many, MANY, TICK, ASK_FS, answersWrong, tarWrong, shown,
   tests: [
     {
       name: 'hybase-many', what: 'HyBase: 5,000 records, and the plan\'s budgets (docs/design/plans/HYBASE.md, section 13): values on ask and by name, the table read through; what comes, as the PC\'s tool gives it',
@@ -379,13 +388,7 @@ module.exports = {
         const f = [];
         this.card.save();
         const v = new hydrafs.Volume(this.card.file);
-        for (const { name, db } of MIXED) {
-          const want = wholeOf(name, db), got = {};
-          for (const x of tarfile.read(v.read(v.walk(name + '.tar')))) if (!x.dir) got[x.name] = x.bytes.toString('latin1');
-          const w = Object.keys(want), g = Object.keys(got);
-          if (w.length !== g.length) f.push(name + ': ' + g.length + ' files, not ' + w.length);
-          w.forEach((k, i) => { if (f.length < 8 && g[i] !== k) f.push(name + ': file ' + i + ' is ' + g[i] + ', not ' + k); else if (f.length < 8 && got[k] !== want[k]) f.push(k + ': ' + JSON.stringify(got[k]) + ', not ' + JSON.stringify(want[k])); });
-        }
+        for (const { name, db } of MIXED) tarWrong(name, db, v.read(v.walk(name + '.tar')), f);
         return f;
       },
     },

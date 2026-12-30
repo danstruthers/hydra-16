@@ -7,8 +7,14 @@ book 2 Dune 'Frank Herbert' 1965
 book 3 'A Wizard of Earthsea' 'Ursula K. Le Guin' 1968
 book 4 Foundation 'Isaac Asimov' 1951
 book 5 'The Dispossessed' 'Ursula K. Le Guin' 1974
-if(~ $1 all) {
+if(~ $1 all members) {
     echo table loans book:number who:text >ctl
     echo column books lent:number >ctl
     echo who=Sam >loans/3
+}
+if(~ $1 members) {
+    echo table members name:text phone:text >ctl
+    echo phone=555-0142 >members/Sam
+    echo phone=555-0199 >members/Ada
+    echo link loans who ../members >ctl
 }

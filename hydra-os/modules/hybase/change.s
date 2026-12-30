@@ -43,7 +43,15 @@ job_client: .res        1                                   ;   whose write it i
 job_done:   .res        2                                   ;   how much of that was done with the line that began it ...
 job_name:   .res        16                                  ;   the table ...
 job_col:    .res        1
-job_tree:   .res        1                                   ;   and the index's tree
+job_tree:   .res        1                                   ; the index's tree ...
+job_tb:     .res        1                                   ; and its own, if it's made anew ...
+job_kind:   .res        1                                   ; which is for what (JOB_*)
+job_ids:    .res        4                                   ; The last row ID given before it
+lj_name:    .res        16                                  ; A link's: its table ...
+lj_col:     .res        1                                   ; its column ...
+lj_to:      .res        16                                  ; the table it's to ...
+lj_casc:    .res        1                                   ; what tb_lk is to be ...
+lj_first:   .res        1                                   ; and the job_kind it begins with
 t_last:     .res        2                                   ; The last transaction's number: four digits, two to a byte
 
 .code
@@ -279,7 +287,8 @@ t_end:
             jmp         changed
 
 ; ---- An index being made: a slice at each asking of the write that began it (E_AGAIN: the kernel asks again), so others are answered
-; between two.  They see what was saved, and in its transaction, a table without it: it's in the design at the end
+; between two.  They see what was saved, and in its transaction, a table without it: it's in the design at the end.  A link declared, or
+; dropped, is a job too: a table made anew (job_kind), or two, one after the other
 
 ; Is there one in database db?  OUT: Z = 1 yes.  Modifies .A
 job_on:
@@ -307,17 +316,30 @@ job_run:
             jsr         table_load
             bcs         @bad
             ldx         job_col
-            stx         col
+            lda         job_kind
+            beq         :+
+            jsr         lj_table
+            ldx         job_col
+            bra         :++
+:
             lda         job_tree
             sta         tb_tree,X
+:
+            stx         col
             FAR2        ix_slice
             jsr         chg_did
             bcs         @part
+            lda         job_kind
+            beq         :+
+            jsr         lj_done
+            bra         :++
+:
             lda         job_fit
             bne         @fits
             jsr         design_put
+:
             jsr         chg_did
-            bcs         @bad
+            bcs         @part
             stz         job_db
             jsr         @alone
             beq         :+
@@ -373,15 +395,216 @@ job_run:
             cmp         job_fid
             rts
 
-; It's given up, error .A.  A transaction in which some of it's done is spoiled.  Modifies .A, .X
+; It's given up, error .A. A transaction in which some of it's done is spoiled.  Modifies .A, .X, .Y
 job_drop:
             ldx         job_db
             stz         job_db
             dex
             ldy         job_fit
-            bne         :+
+            bne         ids_back
             sta         t_bad,X
+            rts
+
+; The row IDs that the job was only trying (job_fit), in database .X, are to be given again.  Modifies .A, .X, .Y
+ids_back:
+            jsr         ids_place
 :
+            lda         job_ids,Y
+            sta         db_ids,X
+            inx
+            iny
+            cpy         #4
+            bne         :-
+            rts
+
+; .X = where database .X's 4 bytes are, .Y = 0.  Modifies .A
+ids_place:
+            txa
+            asl
+            asl
+            tax
+            ldy         #0
+            rts
+
+; The job job_kind says, for the fid, begins.  In a transaction it's looked at first, if it can be done: a value too long, or a link to
+; nobody, can't be found half way (there's no undoing that alone).  OUT: C = 1, .A = E_AGAIN: job_run does it
+job_go:
+            ldx         db
+            lda         t_own,X
+            sta         job_fit
+            inx
+            stx         job_db
+            dex
+            stz         job_has
+            lda         fid
+            sta         job_fid
+            jsr         ids_place
+:
+            lda         db_ids,X
+            sta         job_ids,Y
+            inx
+            iny
+            cpy         #4
+            bne         :-
+            lda         #E_AGAIN
+            sec
+            rts
+
+; ---- Links declared (k_link) and dropped (k_drop): lj_*
+
+; The job for a link, .A (JOB_*), of column col of the table in tb_*.  OUT: C = 1, .A = E_AGAIN, or the error
+lj_go:
+            sta         job_kind
+            sta         lj_first
+            lda         col
+            sta         lj_col
+            ldx         #NAME_MAX
+:
+            lda         tb_name,X
+            sta         lj_name,X
+            dex
+            bpl         :-
+            jsr         lj_phase
+            bcs         :+
+            lda         job_kind                            ; (Row IDs need an index too, which stays: a tree more, before anything's done)
+            cmp         #JOB_IDS
+            bne         job_go
+            jsr         tree_next
+            bcc         job_go
+:
+            rts
+
+; Job_kind's table is to be made, from its first record: job_name, and new trees for it and an index.  OUT: C = 0; or C = 1, .A = the error
+lj_phase:
+            stz         job_has
+            lda         lj_col
+            sta         job_col
+            ldy         job_kind
+            ldx         #NAME_MAX
+:
+            lda         lj_to,X
+            cpy         #JOB_IDS
+            beq         :+
+            lda         lj_name,X
+:
+            sta         job_name,X
+            dex
+            bpl         :--
+            jsr         tree_free
+            bcs         :+
+            sta         job_tb
+            jsr         tree_next
+            bcs         :+
+            sta         job_tree
+:
+            rts
+
+; The table in tb_* as job_kind has it: with row IDs, one more column
+lj_table:
+            lda         job_kind
+            cmp         #JOB_IDS
+            bne         :+
+            ldx         tb_n
+            stx         job_col
+            stx         tb_id
+            inc         tb_n
+            lda         #KIND_NUMBER
+            sta         tb_kind,X
+            sta         tb_dkind,X
+            stz         tb_lk,X
+            lda         job_tree
+            sta         tb_tree,X
+            jsr         col_name
+            sta         d
+            stx         d + 1
+            lda         #ID_NAME
+            sta         (d)
+            ldy         #1
+            lda         #0
+            sta         (d),Y
+:
+            rts
+
+; All of the table's records are done: it's put in the design's place, if they were (job_fit = 0).  OUT: C = 0: that's all; or C = 1, .A =
+; E_AGAIN: there's another table to do; or the error
+lj_done:
+            lda         job_kind
+            ldx         job_fit
+            beq         @made
+            cmp         #JOB_IDS
+            beq         @link
+            stz         job_fit                             ; It can all be done: now it is, from the first
+            ldx         db
+            jsr         ids_back
+            lda         lj_first
+            bra         @phase
+
+@link:
+            lda         #JOB_LINK
+@phase:
+            sta         job_kind
+            jsr         lj_phase
+            bcs         @done
+            lda         #E_AGAIN
+            sec
+@done:
+            rts
+
+@made:                                                      ; The old table's pages let go of
+            lda         #1
+            sta         t_act
+            FAR2        table_tree
+            FAR2        t_pages
+            bcs         @done
+            lda         job_tb
+            sta         tb_tree
+            stz         col
+            jsr         design_put
+            bcs         @done
+            ldx         job_col
+            stx         col
+            lda         job_kind
+            cmp         #JOB_IDS
+            beq         @column
+            lda         tb_tree,X                           ; ... and the column's old index's
+            beq         :+
+            FAR2        col_tree
+            FAR2        t_pages
+            bcs         @done
+            ldx         col
+:
+            lda         job_kind
+            cmp         #JOB_KEYS
+            beq         @keys
+            lda         lj_casc
+            sta         tb_lk,X
+            lda         job_tree
+            sta         tb_tree,X
+            jsr         to_at
+            sta         d
+            stx         d + 1
+            ldy         #NAME_MAX
+:
+            lda         lj_to,Y
+            sta         (d),Y
+            dey
+            bpl         :-
+            bra         @column
+
+@keys:
+            stz         tb_lk,X
+            stz         tb_tree,X
+@column:
+            jsr         design_put
+            bcs         :+
+            lda         job_kind
+            cmp         #JOB_IDS
+            bne         :++
+            jmp         @link
+:
+            rts
+:
+            clc
             rts
 
 ; The fid's closed, or its write given up (r_flush): so's the index it was making.  Modifies .A, .X, .Y
@@ -1172,6 +1395,19 @@ d_row:
 ; Vbuf, vsize = the value that the text at lp, d_len long, is for column col; no text is nothing.  The key's must be the
 ; record's own.  OUT: C = 0; or C = 1, .A = E_INVAL, E_TOOBIG
 v_take:
+            ldx         col
+            bmi         :+                                  ; (What a link leads to is written where it is ...)
+            cpx         tb_id                               ; (... and a row ID is nobody's to write)
+            bne         :++
+:
+            lda         #E_INVAL
+            sec
+            rts
+:
+            lda         tb_lk,X
+            beq         :+
+            jmp         link_take
+:
             jsr         v_read
             bcs         :+
             jmp         v_fits
@@ -1180,21 +1416,24 @@ v_take:
 
 ; Vbuf, vsize = it, whatever it's to be
 v_read:
+            ldx         col
+            lda         tb_kind,X
+            cmp         #KIND_NUMBER
+            bne         v_text
+            lda         d_len
+            ora         d_len + 1
+            bne         v_number
+; ... as text
+v_text:
             lda         d_len
             ora         d_len + 1
             bne         :+
             lda         #V_NONE
             sta         vbuf
             lda         #1
-            jmp         @sized
+            jmp         v_sized
 :
-            ldx         col
-            lda         tb_kind,X
-            cmp         #KIND_NUMBER
-            bne         :+
-            jmp         @number
-:
-            ldx         #0                                  ; Text: its escapes taken for what they are
+            ldx         #0                                  ; Its escapes taken for what they are
 @byte:
             lda         d_len
             ora         d_len + 1
@@ -1217,10 +1456,10 @@ v_read:
             bra         @put
 
 @nul:
-            jmp         @bad
+            jmp         v_bad
 
 @large:
-            jmp         @big
+            jmp         v_big
 
 @lf:
             lda         #LF
@@ -1245,9 +1484,9 @@ v_read:
             stx         vbuf
             txa
             inc
-            bra         @sized
+            bra         v_sized
 
-@number:
+v_number:
             MOVR        r0, lp
             MOVR        r1, d_len
             LDR         r2, vbuf
@@ -1256,20 +1495,20 @@ v_read:
             stz         r4 + 1
             ldy         #NPARSE_WHOLE
             NUMCALL     NUM_PARSE
-            bcc         @sized
+            bcc         v_sized
             cmp         #NE_NOTNUM
-            bne         @big
-@bad:
+            bne         v_big
+v_bad:
             lda         #E_INVAL
             sec
             rts
 
-@big:
+v_big:
             lda         #E_TOOBIG
             sec
             rts
 
-@sized:
+v_sized:
             sta         vsize
             clc
             rts
@@ -1520,6 +1759,8 @@ d_close:
 rec_put:
             FAR2        nrec_make
             bcs         :+
+            FAR2        links_good                          ; (What it's to be linked to may have gone since it was written)
+            bcs         :+
             lda         #1
             sta         a_new
             FAR2        rec_apply
@@ -1529,7 +1770,7 @@ rec_put:
 ; ****************************************************************************
 ; Records removed and renamed
 
-; R_REMOVE: a record (nothing else: a table's a drop)
+; R_REMOVE: a record (nothing else: a table's a drop); and what goes with it, or it's refused, if links are to it
 r_remove:
             lda         #NONE
             sta         cur_fid
@@ -1546,6 +1787,12 @@ r_remove:
             beq         :+
             jsr         parse
             bcs         @end
+:
+            lda         tb_id
+            bmi         :+
+            FAR2        rm_linked
+            bcs         @end
+            bne         @end
 :
             lda         #1
             sta         a_old
@@ -1868,7 +2115,8 @@ k_index:
             bne         @there
             lda         job_db                              ; (One at a time, whosever they are)
             bne         k_busy
-            stx         col
+            stz         job_kind
+            .assert     JOB_INDEX = 0, error, "k_index"
             jsr         tree_free
             bcs         @done
             sta         job_tree
@@ -1880,16 +2128,8 @@ k_index:
             sta         job_name,X
             dex
             bpl         :-
-            ldx         db                                  ; In a transaction it's looked at first, if it can be: a value too long can't be found half way (there's no undoing that alone)
-            lda         t_own,X
-            sta         job_fit
-            stz         job_has
-            lda         fid
-            sta         job_fid
-            inx
-            stx         job_db
-            lda         #E_AGAIN
-            sec
+            jmp         job_go
+
 @done:
             rts
 
@@ -1906,7 +2146,137 @@ k_busy:
 k_bad:
             jmp         ctl_bad
 
-; drop TABLE, drop TABLE COLUMN (its index)
+; link TABLE COLUMN ../TARGET [cascade]
+k_link:
+            lda         lp                                  ; First whether it's written right
+            pha
+            lda         lp + 1
+            pha
+            jsr         @written
+            ply
+            sty         lp + 1
+            ply
+            sty         lp
+            bcs         @done
+            jsr         ctl_table
+            bcs         @done
+            jsr         cword
+            jsr         col_word
+            bcs         @done
+            jsr         cword
+            lda         wlen
+            cmp         #NAME_MAX + 4
+            lda         #E_NOENT
+            bcs         @done
+            ldx         #0
+:
+            lda         word + 3,X
+            sta         lj_to,X
+            beq         :+
+            inx
+            bra         :-
+:
+            lda         #<lj_to
+            ldx         #>lj_to
+            FAR2        lt_at
+            bcs         @done
+            ldx         col
+            beq         @bad                                ; (Its key can't be one)
+            lda         tb_lk,X
+            bne         @there
+            lda         tb_dkind,X
+            cmp         lt_kind
+            beq         :+
+@bad:
+            lda         #E_INVAL
+@no:
+            sec
+@done:
+            rts
+
+@busy:
+            jmp         k_busy
+:
+            lda         job_db
+            bne         @busy
+            lda         #JOB_LINK
+            ldx         lt_id
+            bne         :+
+            lda         lt_n
+            cmp         #COLS_MAX
+            lda         #E_TOOBIG
+            bcs         @done
+            lda         #JOB_IDS
+:
+            pha
+            jsr         db_writing
+            pla
+            bcs         @busy
+            jmp         lj_go
+
+@there:                                                     ; It's a link: what removing does is all that's changed
+            jsr         to_at
+            sta         s
+            stx         s + 1
+            ldy         #0
+:
+            lda         (s),Y
+            cmp         lj_to,Y
+            bne         @other
+            iny
+            cmp         #0
+            bne         :-
+            ldx         col
+            lda         lj_casc
+            sta         tb_lk,X
+            jmp         design_put
+
+@other:
+            lda         #E_EXIST
+            bra         @no
+
+@wrong:
+            bra         @bad
+
+@written:
+            lda         #LK_KEEPS
+            sta         lj_casc
+            jsr         cword
+            bcs         @wrong
+            jsr         cword
+            bcs         @wrong
+            jsr         cword
+            bcs         @wrong
+            ldx         #2                                  ; ../, and a name
+:
+            lda         word,X
+            cmp         s_up,X
+            bne         @wrong
+            dex
+            bpl         :-
+            ldx         #3
+            lda         word,X
+            beq         @wrong
+:
+            cmp         #'/'
+            beq         @wrong
+            inx
+            lda         word,X
+            bne         :-
+            jsr         cword
+            bcs         :+                                  ; (.A: it ended)
+            lda         #<s_cascade
+            ldx         #>s_cascade
+            jsr         is_word
+            bne         @wrong
+            inc         lj_casc
+            .assert     LK_CASCADES = LK_KEEPS + 1, error, "k_link"
+            jmp         ctl_done
+:
+            clc
+            rts
+
+; drop TABLE, drop TABLE COLUMN (its index; or the link it is: its values are keys again)
 k_drop:
             lda         #1
             sta         t_act
@@ -1922,6 +2292,15 @@ k_drop:
             beq         @none
             lda         tb_tree,X
             beq         @none
+            lda         tb_lk,X
+            beq         :+
+            lda         job_db
+            bne         @busy
+            jsr         db_writing
+            bcs         @busy
+            lda         #JOB_KEYS
+            jmp         lj_go
+:
             FAR2        col_tree
             FAR2        t_pages
             bcs         @done
@@ -1938,6 +2317,8 @@ k_drop:
 @table:
             jsr         db_writing                          ; (Not with a record of its database's being written: it might
             bcs         @busy                               ;   be one of its, and another table have its name by then)
+            FAR2        linked_to
+            bcs         @done
             jsr         table_pages
             bcs         @done
             stz         col
@@ -1995,7 +2376,9 @@ col_spec:
             bcs         @big
             pla
             sta         tb_kind,X
+            sta         tb_dkind,X
             stz         tb_tree,X
+            stz         tb_lk,X
             jsr         col_name
             sta         d
             stx         d + 1
@@ -2048,13 +2431,18 @@ is_at:
 :
             rts
 
-; col = the column called word.  OUT: C = 1, .A = E_INVAL: there's none
+; col = the column called word.  OUT: C = 1, .A = E_INVAL: there's none (or it's the row IDs')
 col_word:
             stz         i
             jsr         col_find
             bcs         :+
+            lda         col
+            cmp         tb_id
+            beq         @no
             lda         word,X                              ; (To its end)
+            clc
             beq         :+
+@no:
             lda         #E_INVAL
             sec
 :
@@ -2092,19 +2480,18 @@ tree_free:
 @end:
             cmp         #0
             bne         @done
-            ldx         #1
-:
-            lda         nbuf,X
-            beq         @free
+            ldx         #0
+; Another, after tree .X, the last it gave
+tree_next:
             inx
             cpx         #TREES
-            bne         :-
+            bcs         :+
+            lda         nbuf,X
+            bne         tree_next
+            txa                                             ; (C = 0)
+            rts
+:
             lda         #E_NOSPC
-            rts                                             ; (C = 1)
-
-@free:
-            txa
-            clc
             rts
 
 ; Skey = the key of the design's record of the table's column col: NAME/00.  OUT: .Y = its length, with the byte that says it
@@ -2180,13 +2567,46 @@ design_put:
             sta         nrec,Y
             inx
             ldy         col                                 ;   its kind ...
-            lda         tb_kind,Y
+            lda         tb_dkind,Y
             sta         nrec,X
             inx
-            lda         tb_tree,Y                           ;   and its tree
+            lda         tb_tree,Y                           ; its tree ...
+            beq         :++
+            sta         nrec,X
+            inx
+            lda         tb_lk,Y                             ; and what it's a link to
+            beq         :++
+            phx
+            inx
+            cmp         #LK_CASCADES
             beq         :+
+            lda         #'-' ^ '+' ^ LK_CASCADES
+:
+            eor         #'+' ^ LK_CASCADES
             sta         nrec,X
+            phx
+            ldx         col
+            jsr         to_at
+            sta         s
+            stx         s + 1
+            plx
+            ldy         #0
+@to:
             inx
+            lda         (s),Y
+            beq         @named
+            sta         nrec,X
+            iny
+            bra         @to
+
+@named:
+            ply                                             ; (How long it is: X is after it)
+            stx         t1
+            clc
+            tya
+            eor         #$FF
+            adc         t1
+            sta         nrec,Y
 :
             stx         nrec
             stx         nc_n
@@ -2202,10 +2622,10 @@ d_lo:       .repeat     DRAFTS, I
 d_hi:       .repeat     DRAFTS, I
             .byte       >(drafts + I * D_SIZE)
             .endrepeat
-s_cmds:     .word       s_table, s_column, s_index, s_drop, s_save
+s_cmds:     .word       s_table, s_column, s_index, s_drop, s_save, s_link
 N_CMDS      = (* - s_cmds) / 2
 C_SAVE      = 4 * 2                                         ; (Not a change: ctl_save's)
-cmdvec:     .word       k_table, k_column, k_index, k_drop
+cmdvec:     .word       k_table, k_column, k_index, k_drop, 0, k_link
 s_column:   .byte       "column", 0
 s_drop:     .byte       "drop", 0
 s_save:     .byte       "save", 0

@@ -29,6 +29,9 @@ DBBEGIN
 DBPUT "students/ada", "grade=10": DBSAVE
 PRINT DBGET$("students/ada:grade,surname")
 DBDO "table t k:text": DBPUT "t/one", "": PRINT DBGET$("t/:")
+DBDO "table m id:number who:text": DBPUT "m/1", "who=ada": DBPUT "m/2", "who=grace": DBDO "link m who ../students"
+a$ = DBGET$("m/1:who"): DBPUT a$, "grade=5": PRINT a$; " "; DBGET$(a$ + ":grade"); " "; DBGET$("m/who.grade=5:id,who.surname")
+a$ = DBGET$("m/2:who"): DBDROP "m/2": DBDROP a$: PRINT DBGET$("students/name=grace:name"); "|"
 ON ERROR GOTO wrong
 PRINT DBGET$("students/none")
 PRINT DBGET$("students/x=1")
@@ -53,6 +56,16 @@ wrong: PRINT "error: "; ERR$: RESUME NEXT
 (db-do "table t k:text")
 (db-put "t/one" #({}))
 (print (db-rows "t/:"))
+(db-do "table m id:number who:text")
+(db-put "m/1" #({{:who "ada"}}))
+(db-put "m/2" #({{:who "grace"}}))
+(db-do "link m who ../students")
+(def {a g} (db-get "m/1:who") (db-get "m/2:who"))
+(db-put a #({{:grade 5}}))
+(print a (db-get a) (db-get "m/who.grade=5:id,who.surname"))
+(db-drop "m/2")
+(db-drop g)
+(print (db-get "students/name=grace:name"))
 (fun {wrong f} {print "error:" (try (f) &err)})
 (wrong (fn {} {db-get "students/none"}))
 (wrong (fn {} {db-rows "students/x=1"}))
@@ -77,6 +90,10 @@ s" students/a%2Fb%2C 5%25:name,grade" get cr
 ' no ' db-save catch . drop s" students/ada:grade" get s" students/alan:grade" get cr
 : yes s" students/ada" s" grade=10" db-put 5 ;  ' yes db-save . s" students/ada:grade,surname" get cr
 s" table t k:text" db-do s" t/one" s" " db-put s" t/:" get cr
+s" table m id:number who:text" db-do s" m/1" s" who=ada" db-put s" m/2" s" who=grace" db-put s" link m who ../students" db-do
+create a 40 allot variable an  : link! dup an ! a swap move ;  : link a an @ ;
+s" m/1:who" db-get link! link s" grade=5" db-put link type space s" m/who.grade=5:id,who.surname" get
+s" m/2:who" db-get link! s" m/2" db-drop link db-drop s" students/name=grace:name" get cr
 : wrong catch ." error " . ;
 : w1 s" students/none" db-get ;  ' w1 wrong
 : w2 ['] one s" students/x=1" db-each ;  ' w2 wrong
@@ -87,9 +104,9 @@ s" table t k:text" db-do s" t/one" s" " db-put s" t/:" get cr
 db-close cr bye
 `,
 };
-const LIB_LINES = [['hybase /sd/0/school.hdb', '/db/school'], ['cp /sd/0/school.hdb /sd/0/s2; cp /sd/0/school.hdb /sd/0/s3', null], ['basic /sd/0/lib.bas', '11||\nada-11-Lovelace\ngrace-11-Hopper\nalan-12-Turing\na/b, 5%\t7\n 4 a/b, 5%||\n12ada\n11 12\n10\tLovelace\none\nerror: file not found\n\nerror: invalid argument\n\nerror: invalid argument\nerror: file already exists'],
-  ['echo close school >/db/ctl; hybase /sd/0/s2 school', '/db/school'], ['hylang /sd/0/lib.hl', '11 NIL {"11" "Lovelace"}\n<hash>{{:name "ada"} {:surname "Lovelace"} {:grade "11"}}\n{{"ada" "11"} {"grace" "11"} {"alan" "12"}}\nada Lovelace\ngrace Hopper\nalan Turing\n{"a/b, 5%" "7"} {4 7}\na%2E%2Eb %2E 1%2F2 x%2A tab%09\n12 {{"ada"}}\nundone: no\n11 12\n:saved <hash>{{:name "ada"} {:grade "10"}}\n{{"one"}}\nerror: students/none: not found\nerror: students/x=1: invalid argument\nerror: /db/school/students/ada: invalid argument\nerror: /db/school/ctl: already exists\nerror: enough\nerror: #h/nosuch/ask: not found\n<hash>{{:name "kate"}}'],
-  ['echo close school >/db/ctl; hybase /sd/0/s3 school', '/db/school'], ['forth /sd/0/lib.fs', '11||\nada-11-Lovelace|\ngrace-11-Hopper|\nalan-12-Turing|\na/b, 5%\t7|\n5 25 <0> 12|ada|1 11|12|\n5 10\tLovelace|\none|\nerror -544 error -514 error -514 error -545 error 7 0 \n']];
+const LIB_LINES = [['hybase /sd/0/school.hdb', '/db/school'], ['cp /sd/0/school.hdb /sd/0/s2; cp /sd/0/school.hdb /sd/0/s3', null], ['basic /sd/0/lib.bas', '11||\nada-11-Lovelace\ngrace-11-Hopper\nalan-12-Turing\na/b, 5%\t7\n 4 a/b, 5%||\n12ada\n11 12\n10\tLovelace\none\n../students/ada 5 1\tLovelace\n|\nerror: file not found\n\nerror: invalid argument\n\nerror: invalid argument\nerror: file already exists'],
+  ['echo close school >/db/ctl; hybase /sd/0/s2 school', '/db/school'], ['hylang /sd/0/lib.hl', '11 NIL {"11" "Lovelace"}\n<hash>{{:name "ada"} {:surname "Lovelace"} {:grade "11"}}\n{{"ada" "11"} {"grace" "11"} {"alan" "12"}}\nada Lovelace\ngrace Hopper\nalan Turing\n{"a/b, 5%" "7"} {4 7}\na%2E%2Eb %2E 1%2F2 x%2A tab%09\n12 {{"ada"}}\nundone: no\n11 12\n:saved <hash>{{:name "ada"} {:grade "10"}}\n{{"one"}}\n../students/ada <hash>{{:name "ada"} {:grade "5"}} {"1" ""}\nNIL\nerror: students/none: not found\nerror: students/x=1: invalid argument\nerror: /db/school/students/ada: invalid argument\nerror: /db/school/ctl: already exists\nerror: enough\nerror: #h/nosuch/ask: not found\n<hash>{{:name "kate"}}'],
+  ['echo close school >/db/ctl; hybase /sd/0/s3 school', '/db/school'], ['forth /sd/0/lib.fs', '11||\nada-11-Lovelace|\ngrace-11-Hopper|\nalan-12-Turing|\na/b, 5%\t7|\n5 25 <0> 12|ada|1 11|12|\n5 10\tLovelace|\none|\n../students/ada 1\tLovelace||\nerror -544 error -514 error -514 error -545 error 7 0 \n']];
 
 // ---- The tool: the driver started, a database opened or made, by any of a file's names; /db in the namespace a shell makes
 const TOOL_LINES = [
@@ -142,9 +159,12 @@ const DB_STEPS = () => [
 const pause = n => '\u0100'.repeat(2 * n);
 const SAMPLE_LINES = [
   ['hybase -m /sram/class.hdb', '/db/class'],
-  ['basic /sd/0/sample/hybase/grades.bas', ' 1   ada Lovelace\n 2   alan Turing\n 3   grace Hopper\n 4   katherine Johnson\n\nada         9.50   9 10\nalan        8.25   7 9.5\ngrace       8.75   8.5 9\nkatherine    none'],
-  ['basic /sd/0/sample/hybase/grades.bas katherine 6.25 | tail -4', 'ada         9.50   9 10\nalan        8.25   7 9.5\ngrace       8.75   8.5 9\nkatherine   6.25   6.25'],
-  ['basic /sd/0/sample/hybase/grades.bas bob 1 | head -1; cat /db/class/marks/student=katherine:', 'There\'s no bob\n7\tkatherine\t6.25'],
+  ['basic /sd/0/sample/hybase/grades.bas', ' 1   ada Lovelace\n 2   alan Turing\n 3   grace Hopper\n 4   katherine Johnson\n\nada         9.50   9 10\nalan        8.25   7 9.5\ngrace       8.75   8.5 9\n\n9 and more:\nada Lovelace 9\nada Lovelace 10\ngrace Hopper 9\nalan Turing 9.5'],
+  ['basic /sd/0/sample/hybase/grades.bas katherine 6.25 | head -9 | tail -4', 'ada         9.50   9 10\nalan        8.25   7 9.5\ngrace       8.75   8.5 9\nkatherine   6.25   6.25'],
+  ['basic /sd/0/sample/hybase/grades.bas bob 1 | head -1; cat /db/class/marks/student=katherine:', 'There\'s no bob\n7\t../students/katherine\t6.25'],
+  // (The link: a student renamed keeps the marks, one removed takes them along)
+  ['cd /db/class/students; mv ada adah; rm alan; cat ../marks/:id,student.name,student.surname; cd /', '1\tadah\tLovelace\n2\tgrace\tHopper\n4\tadah\tLovelace\n5\tgrace\tHopper\n7\tkatherine\tJohnson'],
+  ['basic /sd/0/sample/hybase/grades.bas | tail -3', 'adah Lovelace 9\nadah Lovelace 10\ngrace Hopper 9'],
   ['hybase -m /sram/lab.hdb', '/db/lab'],
   ['{sleep 8; forth /sd/0/sample/hybase/readings.fs 4; forth /sd/0/sample/hybase/readings.fs 2} &', null],
   ['hylang /sd/0/sample/hybase/watch.hl', null],
