@@ -46,7 +46,7 @@ const RC_NS = [
   ['bind /none /mnt; echo $status', 'bind: not found\nnot found'],
   ["mount '#Z' /mnt; echo $status", 'mount: no such device\nno such device'],
   ['bind /mnt; mount /mnt; mount x /mnt; unmount',
-    "usage: bind [-abc] new old\nusage: mount [-abc] '#x' old [spec]\nusage: mount [-abc] '#x' old [spec]\nusage: unmount [new] old"],
+    "usage: bind [-abcz] new old\nusage: mount [-abcz] '#x' old [spec]\nusage: mount [-abcz] '#x' old [spec]\nusage: unmount [new] old"],
   ['echo kept >/ram/k; bind /rom/songs /bin; cat /bin/scom.zsm | wc -l', 'rc: cat: not found\nrc: wc: not found'],
   ["/rom/bin/unmount /bin; '#fx/bin/newns'; ls /mnt; cat /ram/k; whatis cat", 'kept\n/bin/cat'],
 ];

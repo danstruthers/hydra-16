@@ -808,8 +808,8 @@ sh_usage:
             stz         esbuf
             jmp         set_status
 
-s_ubind:    .byte       "usage: bind [-a|-b] [-c] new old", 0
-s_umount:   .byte       "usage: mount [-a|-b] [-c] #x old [spec]", 0
+s_ubind:    .byte       "usage: bind [-a|-b] [-cz] new old", 0
+s_umount:   .byte       "usage: mount [-a|-b] [-cz] #x old [spec]", 0
 s_uunmount: .byte       "usage: unmount [new] old", 0
 
 ; newns: the default namespace again (nslib's: Plan 9's newns, init's and rc's)
@@ -856,7 +856,7 @@ newns_do:
 
 ; ---- Words, rc's way
 
-; sh_fl: the flags' words (-a after, -b before, -c creates: one word or more, -ac or -a -c).  OUT: C = 1, one that
+; sh_fl: the flags' words (-a after, -b before, -c creates, -z compressed: one word or more, -ac or -a -c).  OUT: C = 1, one that
 ; isn't a flag
 sh_flags:
             stz         sh_fl
@@ -880,6 +880,9 @@ sh_flags:
             beq         :+
             ldy         #MCREATE
             cmp         #'c'
+            beq         :+
+            ldy         #MCOMPRESS
+            cmp         #'z'
             beq         :+
             sec
             rts

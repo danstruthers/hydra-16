@@ -1,5 +1,5 @@
 ; ****************************************************************************
-; mount [-abc] '#x' old [spec] - device x's files at old (MOUNT), in the namespace of the task it runs in: a shell's,
+; mount [-abcz] '#x' old [spec] - device x's files at old (MOUNT), in the namespace of the task it runs in: a shell's,
 ; run by one (../../lib/nsctl.s).  spec: what the device takes there (a serial port's name, a folder).  -a, -b, -c: bind's.
 
 .include "hydra.inc"
@@ -42,6 +42,6 @@ main:
 
 .rodata
 nc_name:    .byte       "mount", 0
-nc_usage:   .byte       "usage: mount [-abc] '#x' old [spec]", LF, 0
+nc_usage:   .byte       "usage: mount [-abcz] '#x' old [spec]", LF, 0
 
 .include "nsctl.s"

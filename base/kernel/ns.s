@@ -447,7 +447,7 @@ K_NS_UREL_K:
 ; Changing a namespace
 
 ; KCALL: BIND.  The caller's TA_PATH = old (clean and absolute).  IN: .A = the flags (MREPL, MBEFORE, MAFTER; and
-; MCREATE); .X = what's bound: 0 its last candidate (K_CAND), 1 the union at its last name's mount point.  OUT: C = 0;
+; MCREATE, MCOMPRESS); .X = what's bound: 0 its last candidate (K_CAND), 1 the union at its last name's mount point.  OUT: C = 0;
 ; or C = 1, .A = E_INVAL (old isn't absolute; or it's the union bound), E_NAMETOOLONG (old, or the candidate's path,
 ; over MOUNT_MAX: nothing's changed), E_NSFULL (no room in the tables)
 K_NS_BIND_K:
@@ -1117,7 +1117,7 @@ drop_all:
             rts
 
 ; A new member of the union K0_NN, K0_NF, seq K0_NQS (then the next): the caller's candidate (add_cand), or a copy
-; of entry .X (add_copy), with the flags' MCREATE.  OUT: C = 0; or C = 1, .A = E_NSFULL
+; of entry .X (add_copy), with the flags' MCREATE and MCOMPRESS.  OUT: C = 0; or C = 1, .A = E_NSFULL
 add_cand:
             jsr         mt_new
             bcs         @done
@@ -1146,7 +1146,7 @@ add_cand:
             bcs         @undo
             sta         K_MT_PATH,Y
             lda         K0_NV
-            and         #MCREATE
+            and         #MCREATE | MCOMPRESS
             sta         K_MT_FLAGS,Y
             clc
 @done:
@@ -1176,7 +1176,7 @@ add_copy:
             sta         K_MT_PATH,Y
             jsr         sp_ref
             lda         K0_NV
-            and         #MCREATE
+            and         #MCREATE | MCOMPRESS
             ora         K_MT_FLAGS,X
             sta         K_MT_FLAGS,Y
             clc

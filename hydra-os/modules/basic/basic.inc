@@ -120,6 +120,7 @@ FM_INPUT        = 1             ; A file's modes (OPEN's, a bit each)
 FM_OUTPUT       = 2
 FM_APPEND       = 4
 FM_BINARY       = 8
+FM_COMPRESSED   = O_COMPRESS    ;   and in ST_OPEN's, not in the file's: COMPRESSED
 G_RSV           = 8             ; Globals reserved first (gbase on): WINDOW's x1, y1, scales; the last point and the one
 G_WX1           = 0             ;   being drawn, as the program has them (graphics, gfx.inc)
 G_WY1           = 1

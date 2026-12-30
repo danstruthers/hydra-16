@@ -273,6 +273,7 @@
 #define HY_MBEFORE              1         /* BIND's and MOUNT's flags: a union, new first */
 #define HY_MAFTER               2         /* BIND's and MOUNT's flags: a union, new last */
 #define HY_MCREATE              4         /* BIND's and MOUNT's flags: a CREATE in the union comes to new */
+#define HY_MCOMPRESS            0x20      /* BIND's and MOUNT's flags: what's opened by a name under old is compressed (O_COMPRESS) */
 #define HY_EXIT_MSG_MAX         31        /* An exit message's length at most (WAIT's buffer: 32 bytes) */
 #define HY_KMESG_SIZE           4096      /* KMESG: the kernel's messages held at most (then the oldest go) */
 #define HY_TR_ARGS              0         /* TASKREAD: a task's arguments (ARGS_MAX bytes) */
@@ -310,7 +311,7 @@
 #define HY_NI_PATH              64        /* NSINFO: the path in the device (MOUNT_MAX + 1 bytes, zero-terminated, no leading /) */
 #define HY_NI_DEV               128       /* NSINFO: the device letter */
 #define HY_NI_SPEC              129       /* NSINFO: the spec (8 bytes, zero-padded, and a 0) */
-#define HY_NI_FLAGS             138       /* NSINFO: the flags (MCREATE) */
+#define HY_NI_FLAGS             138       /* NSINFO: the flags (MCREATE, MCOMPRESS) */
 #define HY_NI_SEQ               139       /* NSINFO: its place among the union's members (lowest first) */
 #define HY_NI_SIZE              140
 #define HY_KEY_UP               0x80      /* Keys: a raw console read gives the terminal's cursor and function keys as one code each */
@@ -388,6 +389,7 @@
 #define HY_RQ_EVENT             28        /* Request: the server's event count as it took it (after E_AGAIN, the client waits for a change) */
 #define HY_RQ_SIZE              32
 #define HY_RF_NONBLOCK          0x01      /* Request flags: answer E_AGAIN rather than wait */
+#define HY_RF_COMPRESS          0x02      /* Request flags: an open or a create with O_COMPRESS (its mode hasn't the bit): a server that places pieces makes a file it empties a compressed one */
 #define HY_RF_PACKED            0x04      /* Request flags: a compressed file's packed bytes (its server answered the open with QT_COMPRESS): piece n's from offset n * PIECE_SIZE; out: RQ_PERM its form (PF_*), RQ_COUNT its length unpacked.  A write: a piece whole, a block a request, in order (one request for a piece of zeros), these two in */
 #define HY_PIECE_SIZE           4096      /* A compressed file's piece, unpacked */
 #define HY_PF_PACKED            0x80      /* A piece's form: packed (else as it is) */

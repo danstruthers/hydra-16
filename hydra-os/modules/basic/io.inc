@@ -38,6 +38,7 @@ f_osl:      .res        1                                   ; (PRINT #n's)
 fo_num:     .res        1                                   ; (OPEN's)
 fo_mode:    .res        1
 fo_omode:   .res        1
+fo_zip:     .res        1                                   ; (OPEN COMPRESSED: O_COMPRESS)
 in_src:     .res        1                                   ; INPUT's: 0 the console, else 1 + a file's slot
 con_col:    .res        1                                   ; (The console's column, while a file's PRINTed)
 fl_n:       .res        1                                   ; (fr_line's, gn_byte's count)
@@ -1256,6 +1257,9 @@ f_syserr:
 st_open:
             jsr         pop_int16
             lda         t0
+            and         #FM_COMPRESSED                      ; (O_COMPRESS)
+            sta         fo_zip
+            eor         t0
             sta         fo_mode
             jsr         pop_int16
             jsr         f_find
@@ -1300,6 +1304,7 @@ st_open:
             stx         fo_omode
             LDR         r0, lbuf
             txa
+            ora         fo_zip
             jsr         OPEN
             bcc         @have
             cmp         #E_NOENT                            ; (Not there: made, but for INPUT)
@@ -1314,6 +1319,7 @@ st_open:
             LDR         r0, lbuf
             lda         fo_omode
             and         #3
+            ora         fo_zip
             ldx         #0
             jsr         CREATE
             bcc         @lb900

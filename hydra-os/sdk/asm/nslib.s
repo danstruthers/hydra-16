@@ -338,8 +338,13 @@ ns_command:
             bra         @set
 :
             cmp         #'c'
-            bne         @inval
+            bne         :+
             lda         #MCREATE
+            bra         @set
+:
+            cmp         #'z'
+            bne         @inval
+            lda         #MCOMPRESS
 @set:
             ora         ns_fl
             sta         ns_fl

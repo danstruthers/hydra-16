@@ -279,7 +279,8 @@ HFS_PARENT_LOC:
             rts
 
 ; Open the entry a walk found (HFS_ENT, at HFS_LOC, listed in the directory at HFS_PLOC) with the open mode
-; SD_OP: check the mode suits it, empty it for O_TRUNC, and take an open file slot for it.  (The mode bits are
+; SD_OP: check the mode suits it, empty it for O_TRUNC, and take an open file slot for it.  With O_COMPRESS, one emptied,
+; or empty and to be written, is compressed from here on, as CREATE's would be.  (The mode bits are
 ; checked here, when it's opened, as in Plan 9: a file made read-only while it's open for writing can still be
 ; written through that fid.)
 ; OUT: C = 0: the answer (RQ_FID, RQ_PERM); or C = 1, .A = E_ROFS, E_ISDIR, E_PERM, E_NFILE or a disk error
@@ -295,10 +296,35 @@ HFS_TAKE_SLOT:
             bne         @perm
             lda         SD_OP
             and         #O_TRUNC
+            bne         @trunc
+            lda         TASK_INBOX + RQ_FLAGS
+            and         #RF_COMPRESS
             beq         HFS_TAKE_NEW
+            lda         HFS_ENT + HFS_E_MODE
+            and         #HFS_M_PACKED
+            bne         HFS_TAKE_NEW
+            ldx         #3
+:
+            lda         HFS_ENT + HFS_E_SIZE,X
+            bne         HFS_TAKE_NEW
+            dex
+            bpl         :-
+            inx                                             ; (Nor one that's open: what's written to it may not be
+            jsr         HFS_SLOT_FIND                       ;   in its entry yet)
+            bcc         HFS_TAKE_NEW
+            bra         @mark
+
+@trunc:
             lda         SD_OP                               ; (Emptying it is writing it)
             and         #O_RW_MASK
             beq         @perm
+            lda         TASK_INBOX + RQ_FLAGS
+            and         #RF_COMPRESS
+            beq         :+
+@mark:
+            jsr         HFS_MARK
+            bcs         @done
+:
             jsr         HFS_TRUNCATE                        ; (HFS_FP -> HFS_ENT, from the walk)
             bcc         HFS_TAKE_NEW
 @done:

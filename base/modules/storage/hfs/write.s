@@ -1853,18 +1853,11 @@ HFS_CREATE_OLD:
             lda         HFS_ENT + HFS_E_MODE
             bit         #HFS_M_RO
             bne         @read_only
-            and         #HFS_M_PACKED
-            bne         :+
             lda         HFS_PERM
             and         #HFS_M_PACKED
             beq         :+
-            ldx         #0
-            jsr         HFS_SLOT_FIND
-            bcc         :+
-            jsr         HFS_NEED_V3
+            jsr         HFS_MARK
             bcs         @done
-            lda         #HFS_M_PACKED
-            tsb         HFS_ENT + HFS_E_MODE
 :
             jsr         HFS_TRUNCATE
             bcs         @done
@@ -1882,6 +1875,24 @@ HFS_CREATE_OLD:
             lda         #E_PERM
             sec
 
+@done:
+            rts
+
+; The file in HFS_ENT (at HFS_LOC), to be emptied: compressed from here on, if nobody has it open.  OUT: C = 0; or C = 1,
+; .A = a card error
+HFS_MARK:
+            lda         HFS_ENT + HFS_E_MODE
+            and         #HFS_M_PACKED
+            bne         @ok
+            ldx         #0
+            jsr         HFS_SLOT_FIND
+            bcc         @ok
+            jsr         HFS_NEED_V3
+            bcs         @done
+            lda         #HFS_M_PACKED
+            tsb         HFS_ENT + HFS_E_MODE
+@ok:
+            clc
 @done:
             rts
 

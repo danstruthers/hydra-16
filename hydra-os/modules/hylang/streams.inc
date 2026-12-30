@@ -577,8 +577,9 @@ y_endor:
 
 ; ---- The built-ins
 
-; (open path [mode]): a stream on the file: :read (the default), :write (made, or emptied), :append or :update (read
-; and written in place: it must be there, else :noent; nothing emptied)
+; (open path [mode [:compressed]]): a stream on the file: :read (the default), :write (made, or emptied), :append or :update (read
+; and written in place: it must be there, else :noent; nothing emptied).  :compressed, O_COMPRESS: one made or emptied
+; is compressed; a device's, a pipe's, bytes are packed and unpacked
 bi_open:
             jsr         y_enter
             jsr         y_arg0                              ; (Its path: a string)
@@ -591,7 +592,9 @@ bi_open:
             stz         y_c                                 ; (Its mode: 0 read, 1 write, 2 append, 3 update)
             lda         cn
             cmp         #2
-            bcc         @path
+            bcs         :+
+            jmp         @path
+:
             jsr         y_arg1
             sta         y_v
             stx         y_v + 1
@@ -620,6 +623,7 @@ bi_open:
 :
             dex
             bpl         @mode
+@bad:
             jsr         y_begin                             ; ("'open' mode must be ..., not :sideways")
             LDAX        s_openmode
             jsr         out_text
@@ -632,6 +636,18 @@ bi_open:
             jmp         y_end
 @found:
             stx         y_c
+            lda         cn
+            cmp         #3
+            bcc         @path
+            ldy         #4
+            jsr         y_argy
+            sta         y_v
+            stx         y_v + 1
+            LDHQ        s_kcompressed, 0
+            jsr         hd_which
+            bcs         @bad
+            lda         #O_COMPRESS
+            tsb         y_c
 @path:
             ldy         #0
             ldx         #0
@@ -649,6 +665,10 @@ bi_open:
 @open:
             lda         #SM_IN                              ; (Its flags: y_sfl)
             sta         y_sfl
+            lda         #O_COMPRESS
+            and         y_c
+            sta         y_zip
+            trb         y_c
             lda         y_c
             bne         @write
             lda         #O_READ
@@ -672,6 +692,7 @@ bi_open:
             lda         #O_RDWR
             jsr         y_open
 @made:
+            stz         y_zip
             bcc         :+
             jmp         y_syserr0
 :
@@ -1841,7 +1862,7 @@ s_ystream:   .byte       "' expects a stream", 0
 s_streamfirst: .byte    "' expects a stream first", 0
 s_yexpects: .byte       "' expects a String", 0
 s_wpart:    .byte       "'write-bytes' takes a part (i n) only of a buffer", 0
-s_openmode: .byte       "'open' mode must be :read, :write, :append or :update", 0
+s_openmode: .byte       "'open' mode must be :read, :write, :append or :update, and :compressed", 0
 s_ynot:      .byte       ", not ", 0
 s_closecon: .byte       "Cannot close the console's streams", 0
 s_noread:   .byte       "Cannot read from this stream", 0

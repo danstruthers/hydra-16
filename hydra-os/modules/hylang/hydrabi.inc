@@ -1022,8 +1022,9 @@ hd_kb:
 
 ; ---- Namespaces
 
-; (bind new old [:before | :after] [:create]): new bound at old (BIND): in its place, or a union with what's there,
-; new first (:before) or last (:after); :create, a create in the union comes to new; NIL
+; (bind new old [:before | :after] [:create] [:compressed]): new bound at old (BIND): in its place, or a union with what's there,
+; new first (:before) or last (:after); :create, a create in the union comes to new;
+; :compressed, what's opened by a name there is as if :compressed (open's); NIL
 bi_bindns:
             jsr         y_enter
             ldy         #0
@@ -1054,7 +1055,7 @@ hd_rts3:
             clc
             rts
 
-; (mount dev old [spec] [:before | :after] [:create]): a device's server at old (MOUNT; dev "#f", a spec "x" which
+; (mount dev old [spec] [:before | :after] [:create] [:compressed]): a device's server at old (MOUNT; dev "#f", a spec "x" which
 ; of its trees: the ROM disk), as bind puts new; NIL
 bi_mount:
             jsr         y_enter
@@ -1134,7 +1135,7 @@ bi_unmount:
 :
             jmp         y_nil
 
-; The arguments from .Y on: :before, :after, :create (hd_a: MREPL, MBEFORE or MAFTER, | MCREATE); and a string
+; The arguments from .Y on: :before, :after, :create, :compressed (hd_a: MREPL, MBEFORE or MAFTER, | MCREATE | MCOMPRESS); and a string
 ; among them, mount's spec (hd_spec: its argument's offset; 0, none).  OUT: C = 1, ex the error, if one's neither
 hd_flags:
             stz         hd_a
@@ -1208,7 +1209,7 @@ hd_which:
             rts
 
 ; (ns): the namespace's binds and mounts, a list of hashes: :old (where), :new (what: a device's path, "#fx/lib"),
-; :create (T: a create in the union comes to it); in the kernel's order, a union's members first to last
+; :create (T: a create in the union comes to it), :compressed (T: what's opened by a name there is); in the kernel's order, a union's members first to last
 bi_ns:
             jsr         y_enter
             stz         cf
@@ -1271,6 +1272,16 @@ bi_ns:
             sta         hv
 :
             LDAX        s_kcreate
+            jsr         y_entry
+            stz         hv
+            stz         hv + 1
+            lda         y_buf + NI_FLAGS
+            and         #MCOMPRESS
+            beq         :+
+            lda         #<T_VAL
+            sta         hv
+:
+            LDAX        s_kcompressed
             jsr         y_entry
             jsr         hd_end
             lda         hv
@@ -1501,15 +1512,16 @@ kd_rawon:
             rts
 
 .segment "RODATA5"
-s_hflags:   .byte       "' expects :before, :after or :create", 0
+s_hflags:   .byte       "' expects :before, :after, :create or :compressed", 0
 s_hdev:     .byte       "' expects a device: # and its letter", 0
 s_hnote:    .byte       "' expects a note: :interrupt, :kill, :hangup, :alarm, :brk, or 1-31", 0
 s_hnotefn:  .byte       "' expects a function or NIL", 0
 s_kold:     .byte       "old", 0
 s_knew:     .byte       "new", 0
+s_flags:    .byte       "before", 0, "after", 0
 s_kcreate:  .byte       "create", 0
-s_flags:    .byte       "before", 0, "after", 0, "create", 0, 0
-hd_flbit:   .byte       MBEFORE, MAFTER, MCREATE
+s_kcompressed: .byte    "compressed", 0, 0                  ; (streams.inc's too, the list's end with it)
+hd_flbit:   .byte       MBEFORE, MAFTER, MCREATE, MCOMPRESS
 s_notes:    .byte       "interrupt", 0, "kill", 0, "hangup", 0, "alarm", 0, "brk", 0, 0
 s_keys:     .byte       "up", 0, "down", 0, "right", 0, "left", 0, "home", 0, "end", 0, "ins", 0, "del", 0
             .byte       "pgup", 0, "pgdn", 0, "f1", 0, "f2", 0, "f3", 0, "f4", 0, "f5", 0, "f6", 0, "f7", 0

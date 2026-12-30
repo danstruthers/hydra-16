@@ -45,6 +45,13 @@ rw:
 bin:
             rts
 
+            HEADER      "compressed", 0
+compressed:                                                 ; ( fam1 -- fam2 ): O_COMPRESS: one made is compressed; a
+            lda         dlo,x                               ;   device's, a pipe's, bytes are packed and unpacked
+            ora         #O_COMPRESS
+            sta         dlo,x
+            rts
+
             HEADER      "open-file", 0
 openfile_w:                                                 ; ( c-addr u fam -- fileid ior )
             jmp         openfile
