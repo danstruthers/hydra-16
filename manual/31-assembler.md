@@ -995,11 +995,11 @@ made with `c,` right in the dictionary, a byte at a time, and `disasm` (Chapter 
 Hi48 0 0 105
 /> lib disasm
 /> hi 5 disasm
- 4B01  A9 48     lda #$48
- 4B03  20 50 F9  jsr $F950
- 4B06  A9 69     lda #$69
- 4B08  20 50 F9  jsr $F950
- 4B0B  60        rts
+ 4B1A  A9 48     lda #$48
+ 4B1C  20 50 F9  jsr $F950
+ 4B1F  A9 69     lda #$69
+ 4B21  20 50 F9  jsr $F950
+ 4B24  60        rts
 ```
 
 The bytes are `lda #'H'`, `jsr PUTC`, `lda #'i'`, `jsr PUTC` and `rts`. After the code ran, `.` printed the flags

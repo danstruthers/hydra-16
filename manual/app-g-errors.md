@@ -33,7 +33,7 @@ cat: nothing: not found
 | 39 | $27 | `E_NFILE` | too many open files | Too many files are open in the whole Hydra, or in one device. Close some |
 | 40 | $28 | `E_NOSPC` | disk full | The disk is full |
 | 41 | $29 | `E_ROFS` | read-only | The disk can only be read, like the ROM disk |
-| 42 | $2A | `E_IO` | i/o error | The hardware failed: an SD card that didn't answer, a bad read |
+| 42 | $2A | `E_IO` | i/o error | The hardware failed: an SD card that didn't answer, a bad read; or a compressed stream is damaged |
 | 43 | $2B | `E_NODEV` | no such device | There's no such device, or its hardware isn't there (a Vera X, a card) |
 | 44 | $2C | `E_PIPE` | broken pipe | Writing to a pipe whose reader has gone; or reading a file in `/dev/ask` whose program has ended |
 | 45 | $2D | `E_NOEXEC` | not a program | The file isn't a program the Hydra can run, or it was made for another version of HydraOS |

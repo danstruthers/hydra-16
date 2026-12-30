@@ -5,7 +5,7 @@ the ROM disk, and HydraFS, the way files are arranged on them. This chapter expl
 control them.
 
 > **IN THIS CHAPTER:** You'll connect an SD card reader, get a card ready and check it, use the RAM disks and the ROM
-> disk, learn how HydraFS arranges a disk, and move files to and from a PC. **You need:** Chapters 11 and 14.
+> disk, learn how HydraFS arranges a disk, move files to and from a PC, and make files take less room. **You need:** Chapters 11 and 14.
 
 ## 16.1 Three devices
 
@@ -182,7 +182,7 @@ disk it's 1K, or 2 blocks, so a disk with lots of small files wastes less.
 A **directory** is a file of **entries**, 64 bytes each. An entry holds a file's:
 
 * name (up to 31 characters);
-* **mode**: whether it's a directory, append-only or read-only;
+* **mode**: whether it's a directory, append-only, read-only or compressed (section 16.8);
 * length, in bytes (up to 4 GB);
 * time it was last changed, in seconds since the start of 2000;
 * where its clusters are. The entry itself holds up to two **extents**, which are runs of clusters one after
@@ -225,6 +225,8 @@ segment 15
 All three should be 0. `lost` space is harmless, just wasted. `unmarked` space is dangerous, because a new file
 could be given it and overwrite the old one. So fix it straight away.
 
+`fsck` doesn't look inside a compressed file. On the PC, `hydrafs.js`'s `check` does (Appendix H).
+
 ## 16.7 Moving files to and from a PC
 
 There are five ways:
@@ -238,3 +240,46 @@ There are five ways:
 | The emulator | The emulator can use a card image, or a folder on the PC as `/pc` (Chapter 2) |
 
 To move many files at once, put them in one file first, with `tar` (Chapter 13). A PC can open it.
+
+## 16.8 Compressed files
+
+A file can be kept **compressed**, so that it takes less room on its disk. Text shrinks to about 70% of its size, and
+programs' source to half or less. Type `compress` and the file's name:
+
+<!-- session
+cp /rom/doc/api.md /ram/api
+-->
+
+```session
+/> df | grep '^r'
+r     ram    255 KB      196 KB      RAM
+/> compress /ram/api
+/> df | grep '^r'
+r     ram    255 KB      212 KB      RAM
+/> ls -l /ram/api
+-zrw-rw-rw- fr    56461 2026-10-12 09:41 /ram/api
+/> head -1 /ram/api
+## **The system calls**
+```
+
+The `z` in the long listing says the file is compressed. Its length is still its real one, and any program can read it,
+write it or run it as before. HydraOS unpacks the bytes on their way to the program, and packs them on their way back. It
+does this 4K at a time, so a program can still jump to the middle of a big file. `compress -d` makes the file ordinary again.
+
+**A whole directory.** `compress /sd/0/notes` compresses everything in the directory `notes`, and marks the directory. From
+then on, each file made in it is compressed, whichever program makes it. `compress -d /sd/0/notes` undoes it all.
+
+Is it worth doing? Here are some things to know:
+
+* **Small files on a card save nothing.** A card's space is given out in clusters of 4K, so a file of 4K or less takes one
+  cluster either way. The RAM disks' clusters are 1K, so more files save something there, and there's less room to begin
+  with.
+* **Some files don't shrink**, such as pictures and songs that are packed already.
+* **Changing a few bytes takes longer**, because the whole 4K they're in has to be packed and written again.
+* **Leave a HyBase database as it is** (Chapter 29). HyBase keeps your records safe through a power cut by writing its
+  pages in a careful order, and a compressed file doesn't promise to keep that order.
+* **An older HydraOS can't read the card.** Once a card has a compressed file on it, it needs a HydraOS that knows about them.
+
+The ROM disk uses compression too. The pages that `man` shows and the documents in `/rom/doc` are kept that way. Only SD
+cards and the RAM disks can have new ones: `/pc` and `/env` can't. (Files are packed on their way to and from `/pc`, but
+the ones on your PC are ordinary files.)

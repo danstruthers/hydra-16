@@ -411,6 +411,111 @@ status 1
 a ab differ: byte 4
 ```
 
+## compress
+
+A program: makes files smaller. The files go on working as they did. It also packs what passes through a pipe.
+
+#### Syntax
+
+```text
+compress [-d] name ...
+compress [-d] <in >out
+```
+
+#### Arguments
+
+*name*
+: A file or a directory.
+
+`-d`
+: Undo it: make each file or directory ordinary again, or unpack the input.
+
+#### Description
+
+**With names**, each file becomes a *compressed file*. It takes less room on its disk, and the system unpacks and packs it
+as programs read and write it, so everything that used the file still can, and its length is still its real one.
+A file that is compressed already is left alone.
+
+For a directory, every file in it is compressed, and those in its subdirectories. The directory itself is marked, so any
+file or directory made there later is compressed too. `compress -d` of the directory undoes both. A disk or a device
+that is bound inside the directory is left out.
+
+A file is copied to `compress.tmp`, beside it, and the copy then takes the file's name and mode. So the disk needs
+room for both for a moment, and the file's time becomes the time it was done. If anything goes wrong, the file is
+still there as it was.
+
+Files can be compressed on a HydraFS disk that can be written: an SD card, `/ram` or `/sram`. `ls -l` shows a `z` by
+one that is.
+
+**With no names**, `compress` packs its standard input, and writes a *compressed stream* to its standard output.
+`compress -d` turns the stream back into what went in. Input that comes slowly is gathered for 0.2 seconds at
+most and then sent, so it can be used on a line where somebody is waiting at the other end. `compress -d` stops at the
+stream's end mark, and reads nothing after it.
+
+Prose comes out at some 70% of its size, and program source at a half or less.
+
+#### Exit status
+
+Empty on success, and when there was nothing to do. `1` if a name couldn't be done, or the input couldn't be read or
+unpacked, which is reported; the other names are still done. `usage` for an unknown option. `write error` if the program
+that was reading its output has ended.
+
+#### Errors
+
+| Message | Cause |
+|---|---|
+| `this disk can't have compressed files` | The name is on a device that has none, such as `/env` or `/pc` |
+| `its folder's files are all compressed` | With `-d`: a file in a marked directory. Do the directory, or move the file out of it |
+| `disk full` | There is no room for the copy |
+| `compress.tmp: already exists` | There is a file of that name beside the one to be done, perhaps from a time when the power went off. Look at it, and rename or remove it |
+| `not a compressed stream` | With `-d` and no names: the input doesn't start as a stream does |
+| `a stream, in a file that's compressed too: cat file \| compress -d` | With `-d` and no names: the stream is kept in a compressed file. Type what the message says, with the file's name |
+| `fd 1: out of memory` | Packing a stream: there is no shared RAM bank free for it |
+| `the stream is damaged, or its end is missing` | With `-d` and no names: a part of the stream is wrong, or missing. What came before it has been written |
+
+#### Notes
+
+In a marked directory, a file is compressed when it is made. A plain file that is renamed within the directory, or
+emptied and written again without being made again, stays as it was. A file that `mv` takes out to an unmarked directory
+becomes plain.
+
+A card's space is given out 4K at a time, so a file of 4K or less saves none on a card. On `/ram` the step is 1K. `df`
+shows what was saved. `du` doesn't, because it goes by the files' lengths.
+
+A card that has had a compressed file on it can't be read by a HydraOS from before there were any.
+
+A compressed stream isn't a compressed file: a stream has to be unpacked with `compress -d` before anything can
+use it. On the PC, `node hydra-os/pc/compress.js` packs and unpacks the same streams (the manual's Appendix H).
+Neither is a `.gz` or a `.zip`, which `compress` can't unpack.
+
+#### See also
+
+`ls`, `df`, `tar`, `xmodem`.
+
+#### Example
+
+<!-- session
+rc
+cd /ram
+-->
+
+```session
+% cp /rom/doc/api.md api
+% compress api; ls -l api
+-zrw-rw-rw- fr    56461 2026-10-12 09:41 api
+% cmp api /rom/doc/api.md && echo the same
+the same
+% mkdir box; compress box; echo hello >box/a; ls -l box
+-zrw-rw-rw- fr        6 2026-10-12 09:41 a
+% compress -d box/a; echo status $status
+compress: box/a: its folder's files are all compressed
+status 1
+% compress <api >api.z; compress -d <api.z >api2; cmp api api2 && echo the same
+the same
+% echo hello | compress -d
+compress: not a compressed stream
+```
+
 ## cp
 
 A program: copies files, and with `-r` directories.
@@ -623,7 +728,7 @@ Empty. `usage` for an option.
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    12988 KB    HYDRA-16
-x     rom    751 KB      8 KB        ROM
+x     rom    719 KB      15 KB       ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```

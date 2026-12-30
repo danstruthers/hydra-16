@@ -63,7 +63,7 @@ Each line has five parts:
 
 | Part | Example | Means |
 |---|---|---|
-| The mode | `d-r--r--r--` | The first letter is `d` for a directory, `a` for an append-only file, whose writes always go on its end, or `-` for any other file. Then comes a `-`. Then come the letters for who may read (`r`), write (`w`) and run (`x`) the file. |
+| The mode | `d-r--r--r--` | The first letter is `d` for a directory, `a` for an append-only file, whose writes always go on its end, or `-` for any other file. Then comes a `-`, or a `z` if it's compressed (section 16.8). Then come the letters for who may read (`r`), write (`w`) and run (`x`) the file. |
 | The device | `fx` | Which driver keeps the file (`f` is HydraFS), and which disk (`x` is the ROM disk) |
 | The length | `2977` | How many bytes it holds |
 | The time | `2000-01-01 00:00` | When it was last changed. The ROM disk's files all have this one |
@@ -104,7 +104,7 @@ isn't round! Each disk is part of the tree:
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    12988 KB    HYDRA-16
-x     rom    751 KB      8 KB        ROM
+x     rom    719 KB      15 KB       ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -362,7 +362,11 @@ disk:
 
 The files travel over the serial port, mixed in with the console's text. The PC tool takes them out, so you won't
 see them. They go no faster than the serial port allows, so switch to 115200 baud (section 6.5) before you copy big
-files. The PC tool's `--read-only` option stops the Hydra changing the folder's files.
+files. Files that you copy, or read from start to end, are packed for the trip and unpacked at the other end. A
+program's source takes about half the time. You don't have to turn this on, and the files on your PC stay ordinary ones. It needs a PC
+tool and a HydraOS that both know how; with an older one, the files just travel unpacked.
+
+The PC tool's `--read-only` option stops the Hydra changing the folder's files.
 
 Give the PC tool `--drives` instead of a folder, and `/pc` holds all your PC's drives, each under its letter:
 

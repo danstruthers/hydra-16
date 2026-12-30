@@ -304,7 +304,7 @@ task 4
 PC=0830 A=30 X=03 Y=00 S=FD P=nv--dizc W=1 U=0 RAM=00 ROM=00
 0830  A9 01     lda #$01
 db> l /lib/as/hydra.inc
-119 symbols
+120 symbols
 db> l stars.lbl
 4 symbols
 db> d main 9

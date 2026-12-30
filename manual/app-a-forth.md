@@ -612,7 +612,7 @@ The `sys-` words are: `sys-sysinfo` `sys-errstr` `sys-kmesg` `sys-reboot` `sys-k
 `sys-banks` `sys-banks-alloc` `sys-banks-free` `sys-seg-create` `sys-seg-attach` `sys-seg-detach` `sys-seg-map`
 `sys-seginfo` `sys-banks-alloc-in` `sys-seg-create-in` `sys-bank-load` `sys-bank-flush` `sys-open` `sys-create`
 `sys-close` `sys-read` `sys-write` `sys-seek` `sys-stat` `sys-fstat` `sys-wstat` `sys-fwstat` `sys-remove` `sys-dup`
-`sys-dup2` `sys-chdir` `sys-getcwd` `sys-pipe` `sys-fd2path` `sys-fd-wait` `sys-read-now` `sys-bind` `sys-mount`
+`sys-dup2` `sys-chdir` `sys-getcwd` `sys-pipe` `sys-fd2path` `sys-fd-wait` `sys-read-now` `sys-compress` `sys-bind` `sys-mount`
 `sys-unmount` `sys-nsinfo` `sys-putc` `sys-puts` `sys-getc` `sys-puthex` `sys-time` `sys-time-set` and `sys-rtc`.
 
 ## A.14 Numbers (`numbers`)

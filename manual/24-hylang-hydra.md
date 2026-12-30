@@ -144,7 +144,7 @@ list. `(sys :name ...)` does the same.
 hylang> (sys-getpid)
 => 3
 hylang> (sys :ticks)
-=> 4515
+=> 4508
 ```
 
 ## 24.5 The devices
