@@ -171,14 +171,26 @@ function run(portName, folder) {
 
   // The keys' way to the Hydra: a queue, a chunk at a time, held from the Hydra's XOFF to its XON
   const keyQ = [];
-  let sending = false, held = false, heldTimer = null;
+  let sending = false, held = false, heldTimer = null, soon = false;
+  // How many of them go next: CHUNK, but no key's sequence (ESC [ A) cut in two: the drain between could take longer than
+  // the Hydra waits after an ESC (0.1 s), and it would be the Escape key, then [A as typed
+  function chunkEnd() {
+    if (keyQ.length <= CHUNK) return keyQ.length;
+    const esc = keyQ.lastIndexOf(0x1B, CHUNK - 1);
+    if (esc < 0) return CHUNK;
+    let end = esc + 1;                                        // (Its end: a letter or ~, past its [ or O and its numbers)
+    if (keyQ[end] === 0x5B || keyQ[end] === 0x4F) { end++; while (end < keyQ.length && keyQ[end] >= 0x20 && keyQ[end] < 0x40) end++; }
+    end++;
+    return end <= CHUNK ? CHUNK : esc || Math.min(end, keyQ.length);
+  }
   function pumpKeys() {
     if (sending || held || !keyQ.length || !port.isOpen) return;
     sending = true;
-    port.write(Buffer.from(keyQ.splice(0, CHUNK)));
+    port.write(Buffer.from(keyQ.splice(0, chunkEnd())));
     port.drain(() => setTimeout(() => { sending = false; pumpKeys(); }, keyQ.length ? CHUNK_MS : 0));
   }
-  const sendKeys = bytes => { keyQ.push(...bytes); pumpKeys(); };
+  // (Sent once all that came with them is in the queue: an ESC sent as it came would leave the rest of its key behind)
+  const sendKeys = bytes => { keyQ.push(...bytes); if (!soon) { soon = true; setImmediate(() => { soon = false; pumpKeys(); }); } };
   const flow = b => {
     clearTimeout(heldTimer);
     held = b === P.XOFF;
