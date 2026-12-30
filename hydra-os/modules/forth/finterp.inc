@@ -996,8 +996,8 @@ find_hook:
 s_shline:   .byte       12, "(shell-line)"
 s_shprompt: .byte       14, "(shell-prompt)"
 
-; CATCH's frame: the bank selected, cmode, the data stack's pointer, the source stack's depth, the locals' frame (lp),
-; and the handler before; handler = the 6502's stack pointer at it.  THROW goes back to it: the stacks (and lp) as
+; CATCH's frame: the DO loop's index and limit, the bank selected, cmode, the data stack's pointer, the source stack's
+; depth, the locals' frame (lp), and the handler before; handler = the 6502's stack pointer at it.  THROW goes back to it: the stacks (and lp) as
 ; they were, the sources nested since let go of, the bank (a definition's in a code bank, a library's) selected
 ; again, and HERE the dictionary's if the THROW left a definition begun since (code_end)
 catch:                                                      ; ( ... xt -- ... 0 | ... n )
@@ -1006,6 +1006,14 @@ catch:                                                      ; ( ... xt -- ... 0 
             lda         dhi,x
             sta         w + 1
             inx
+            lda         loop_lim + 1
+            pha
+            lda         loop_lim
+            pha
+            lda         loop_i + 1
+            pha
+            lda         loop_i
+            pha
             lda         RAM_BANK
             pha
             lda         cmode
@@ -1031,11 +1039,11 @@ catch:                                                      ; ( ... xt -- ... 0 
             sta         handler
             pla
             sta         handler + 1
+            ldy         #9
+:
             pla
-            pla
-            pla
-            pla
-            pla
+            dey
+            bne         :-
             dex
             jmp         zero_tos
 
@@ -1078,6 +1086,13 @@ throw_tmp:                                                  ; THROW tmp: its pla
 :
             pla
             sta         RAM_BANK
+            ldy         #0                                  ; (The loop's index and limit)
+:
+            pla
+            sta         loop_i,y
+            iny
+            cpy         #4
+            bne         :-
             dex
             lda         tmp
             sta         dlo,x

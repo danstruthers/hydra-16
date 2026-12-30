@@ -63,6 +63,8 @@ lp:         .res        2                                   ; The running defini
 fe_ptr:     .res        2                                   ; far_enter's and far_does's: the stub (comp_jsr's: a target)
 intr:       .res        1                                   ; $C0: Ctrl-C came (the note handler's), for THROW -28;
                                                             ;   $80: a note for a program's handler (note_pend)
+prog_zp:    .res        5                                   ; $7B-$7F: a code word's own (lib asm's); forth never uses them
+.assert     prog_zp = $7B, error, "prog_zp: $7B-$7F, the code words' (docs/06-languages/hyforth.md)"
 
 .bss
 forth_wl:   .res        4                                   ; FORTH-WORDLIST: a word list is its last header (0: none),
@@ -106,6 +108,15 @@ cbanks:     .res        1                                   ;   the banks taken 
 cbank_tab:  .res        CB_MAX
 cb_off:     .res        1                                   ;   <> 0: none (code-banks, hydra.fl's) ...
 fe_vec:     .res        2                                   ;   and far_enter's code to call
+opt_off:    .res        1                                   ; <> 0: words compiled as they are, not better (fcomp.inc's
+                                                            ;   opt_word; optimizing, tools.fl's)
+pp_at:      .res        2                                   ; The peephole: HERE just past what can be joined with the
+                                                            ;   next word (high byte 0: nothing) ...
+pp_start:   .res        2                                   ;   where it begins ...
+pp_kind:    .res        1                                   ;   what it is (PK_LIT, or a test: cmp_tpl's) ...
+pp_val:     .res        4                                   ;   and a literal's value (and it + 1)
+loop_i:     .res        2                                   ; The innermost DO's index ...
+loop_lim:   .res        2                                   ;   and its limit (fcomp.inc's xdo)
 state:      .res        2                                   ; STATE: 0 interpreting, -1 compiling
 base:       .res        2                                   ; BASE
 src_addr:   .res        2                                   ; The input source (SRC_SIZE bytes, in this order: the
@@ -261,6 +272,7 @@ main:
             stz         chere + 1
             stz         cbanks
             stz         cb_off
+            stz         opt_off
             lda         #1
             sta         lp + 1
             stz         idx_lastw

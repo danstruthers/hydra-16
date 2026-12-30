@@ -164,8 +164,43 @@ const SONGS = [
   ['echo all done', 'all done'],
 ];
 
+// The small programs: cal, tr, time, sum, file
+const SMALL1 = [
+  ['cal 2 2028; cal -m 12 2026', '   February 2028\nSu Mo Tu We Th Fr Sa\n       1  2  3  4  5\n 6  7  8  9 10 11 12\n13 14 15 16 17 18 19\n20 21 22 23 24 25 26\n27 28 29\n   December 2026\nMo Tu We Th Fr Sa Su\n    1  2  3  4  5  6\n 7  8  9 10 11 12 13\n14 15 16 17 18 19 20\n21 22 23 24 25 26 27\n28 29 30 31'],
+  ['cal 2100 | head -13', '                              2100\n\n      January               February               March\nSu Mo Tu We Th Fr Sa  Su Mo Tu We Th Fr Sa  Su Mo Tu We Th Fr Sa\n                1  2      1  2  3  4  5  6      1  2  3  4  5  6\n 3  4  5  6  7  8  9   7  8  9 10 11 12 13   7  8  9 10 11 12 13\n10 11 12 13 14 15 16  14 15 16 17 18 19 20  14 15 16 17 18 19 20\n17 18 19 20 21 22 23  21 22 23 24 25 26 27  21 22 23 24 25 26 27\n24 25 26 27 28 29 30  28                    28 29 30 31\n31\n\n       April                  May                   June\nSu Mo Tu We Th Fr Sa  Su Mo Tu We Th Fr Sa  Su Mo Tu We Th Fr Sa'],
+  ['cal 9 1583; cal 1582; echo $status; cal 13 2000; cal 0; cal x; cal 8 | wc -l', '   September 1583\nSu Mo Tu We Th Fr Sa\n             1  2  3\n 4  5  6  7  8  9 10\n11 12 13 14 15 16 17\n18 19 20 21 22 23 24\n25 26 27 28 29 30\nusage: cal [-m] [month] [year]\nusage\nusage: cal [-m] [month] [year]\nusage: cal [-m] [month] [year]\nusage: cal [-m] [month] [year]\n      7'],
+  ['echo 2026-08-05 10:00:00 >/dev/time; cal; cal 8; cal -m; echo 2026-08-31 10:00:00 >/dev/time; cal', '    August 2026\nSu Mo Tu We Th Fr Sa\n                   1\n 2  3  4 \x1b[7m 5\x1b[27m  6  7  8\n 9 10 11 12 13 14 15\n16 17 18 19 20 21 22\n23 24 25 26 27 28 29\n30 31\n    August 2026\nSu Mo Tu We Th Fr Sa\n                   1\n 2  3  4 \x1b[7m 5\x1b[27m  6  7  8\n 9 10 11 12 13 14 15\n16 17 18 19 20 21 22\n23 24 25 26 27 28 29\n30 31\n    August 2026\nMo Tu We Th Fr Sa Su\n                1  2\n 3  4 \x1b[7m 5\x1b[27m  6  7  8  9\n10 11 12 13 14 15 16\n17 18 19 20 21 22 23\n24 25 26 27 28 29 30\n31\n    August 2026\nSu Mo Tu We Th Fr Sa\n                   1\n 2  3  4  5  6  7  8\n 9 10 11 12 13 14 15\n16 17 18 19 20 21 22\n23 24 25 26 27 28 29\n30 \x1b[7m31\x1b[27m'],
+  ['echo Hello, World | tr a-z A-Z; echo Hello | tr -d l; echo aabbcc | tr -s a-b; echo a-b:c | tr -c a-z\\n _', 'HELLO, WORLD\nHeo\nabcc\na_b_c'],
+  ['echo one  two | tr -s [:space:] \\n; echo Hi 5 | tr [:upper:][:digit:] x; seq 3 | tr \\n ,; echo; echo abc | tr -ds b c', 'one\ntwo\nxi x\n1,2,3,\nac'],
+  ['tr; echo $status; tr a; tr -d a b; tr z-a x; tr [:foo:] x; echo $status; seq 400 | tr 0-9 a-j | tail -1', 'usage: tr [-cds] set1 [set2]\nusage\nusage: tr [-cds] set1 [set2]\nusage: tr [-cds] set1 [set2]\ntr: a range the wrong way round\ntr: no such kind of character\nbad set\neaa'],
+  ['time sleep 0.5 >[2]/ram/t; sed \'s/^0.[56]. s/S/\' /ram/t; time ls /nosuch >[2=1] | head -1', 'S\nls: /nosuch: not found'],
+  ['time nosuch; time cd; time; time scom x >[2=1] | head -1', 'time: nosuch: not found\ntime: cd: not found\nusage: time command [argument ...]\nplay: x: not found'],
+  ['cd /ram; echo hi >a; time test -f nosuch >[2]/dev/null; echo $status; time test -f a >[2]/dev/null; echo $status', 'false\n'],
+  ['echo -n 123456789 >n; sum n; sum <n; seq 2000 >s; sum s n nosuch /ram; echo $status', 'cbf43926         9 n\ncbf43926         9\n5af99da9      8893 s\ncbf43926         9 n\nsum: nosuch: not found\nsum: /ram: a directory\n1'],
+  ['sum s n >l; sum -c l; echo $status; echo x >>s; echo y >l2; sum -c l l2 none; echo $status; rm n; sum -c l', 's: ok\nn: ok\n\ns: differs\nn: ok\nsum: l2: not a list of sums: y\nsum: none: not found\n1\ns: differs\nsum: n: not found'],
+  ['echo all done', 'all done'],
+];
+const SMALL2 = [
+  ['cd /sd/0; file *', 'crlf: text, its lines ended as a PC\'s\ndata: data\ndb: a HyBase database\nempty: empty\nesc: text\nimg: a disk\'s image, with partitions\nlatin: data\npng: a PNG picture\nprg: a Commodore or X16 program\ntar: a tar archive\nutf8: text, in UTF-8\nwav: a WAV sound\nzsm: a ZSM song'], ['file /bin/ls /bin/sed /bin/rc /bin/scom /ram /dev/cons /rom/README none; echo $status; file', '/bin/ls: a program: ls, run in a bank\n/bin/sed: a program\n/bin/rc: a program: rc, in the ROM\n/bin/scom: a script\n/ram: a directory\n/dev/cons: a device\'s file (#c)\n/rom/README: text\nfile: none: not found\n1\nusage: file name ...'],
+  ['echo all done', 'all done'],
+];
+const KINDS = { empty: '', crlf: 'a\r\nb\r\n', utf8: 'caf\u00c3\u00a9\n', latin: 'caf\u00e9\n', data: 'a\0b', png: '\x89PNG\r\n\x1a\n', wav: 'RIFF\0\0\0\0WAVEfmt ', zsm: 'zm\x01' + '\0'.repeat(13), db: 'HYBASE\x01\0\0',
+  tar: 'x'.padEnd(257, '\0') + 'ustar' + '\0'.repeat(250), img: '\0'.repeat(510) + '\x55\xaa', prg: '\x01\x08\0\0', esc: '\x1b[1mbold\x1b[0m\n' };
+
 module.exports = {
   tests: [
+    {
+      name: 'smallprogs', what: 'cal: months and years, leap years, today; tr: sets, ranges, kinds, -c, -d, -s; time; sum, and its lists looked at again',
+      init: 't_rc', cycles: 2000e6,
+      machine: { input: input(SMALL1) },
+      expect: printed(SMALL1),
+    },
+    {
+      name: 'filekinds', what: 'file: what each is, by what is in it: programs, sounds, pictures, disks, texts of each kind, data; a device is not read',
+      init: 't_rc', cycles: 900e6,
+      get machine() { return { sd: emptyCard('filekinds', 0, Object.fromEntries(Object.entries(KINDS).map(([n, t]) => [n, Buffer.from(t, 'latin1')]))), input: input(SMALL2) }; },
+      expect: printed(SMALL2),
+    },
     {
       name: 'playlist', what: 'play of several songs, one after another; one that can\'t be played said, the rest played; -l, over again till Ctrl-C',
       init: 't_rc', cycles: 1500e6,

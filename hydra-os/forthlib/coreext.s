@@ -11,24 +11,17 @@ tuck:                                                       ; ( a b -- b a b )
             jsr         swap
             jmp         over
 
-            HEADER      "<>", 0
-notequal:
-            jsr         equal
-            jmp         invert
+            HEADER      "<>", 0                             ; (Their code the core's: the optimizer knows a
+notequal_w:                                                 ;   test by its jmp, cmp_xts)
+            jmp         notequal
 
             HEADER      "u>", 0
-ugreater:
-            jsr         swap
-            jmp         uless
+ugreater_w:
+            jmp         ugreater
 
             HEADER      "0<>", 0
-znotequal:
-            lda         dlo,x
-            ora         dhi,x
-            beq         :+
-            jmp         true_tos
-:
-            jmp         zero_tos
+znotequal_w:
+            jmp         znotequal
 
             HEADER      "0>", 0
 zgreater:
