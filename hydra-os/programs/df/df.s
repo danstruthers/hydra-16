@@ -1,5 +1,5 @@
 ; ****************************************************************************
-; df - each disk started (#d's directories, the storage driver's): its name, its kind, its file system's size and
+; df [name ...] - each disk started (#d's directories, the storage driver's), or those the names are on: its name, its kind, its file system's size and
 ; what's free on it, and its label, from its ctl ("ram 256 KB 512 blocks", "hydrafs label=RAM", "free 192 KB of
 ; 252 KB"); a disk without a file system, its own size.  A line each, under a heading.
 
@@ -25,6 +25,9 @@ label:      .res        32
 junk:       .res        16                                  ; (A word not shown)
 start:      .res        1                                   ; (match's: where it started)
 fd:         .res        1
+disks:      .res        2                                   ; The disks' records ...
+count:      .res        1                                   ;   and how many
+st:         .res        SR_SIZE                             ; A name's
 
 .code
 main:
@@ -34,12 +37,70 @@ main:
             LDR         r0, s_disks
             jsr         tl_readdir
             bcs         @failed
+            sta         count
+            MOVR        disks, r0
+            stz         st + SR_DEV
+            lda         (tl_arg)                            ; None: every one
+            beq         @all
+@name:                                                      ; Each name's: the one its record's instance is
+            MOVR        r0, tl_arg
+            LDR         r1, st
+            jsr         STAT
+            bcs         @not
+            lda         #E_INVAL                            ; (Not a disk's: a device's, the kernel's ...)
+            ldx         st + SR_DEV
+            cpx         #'f'
+            bne         @not
+            jsr         show
+@next:
+            jsr         tl_next
+            bne         @name
+            bra         @end
+@not:
+            cmp         #E_INVAL
+            beq         @notdisk
+            pha
+            MOVR        r0, tl_arg
+            pla
+            jsr         tl_err
+            bra         @next
+@notdisk:
+            MOVR        r0, tl_arg
+            jsr         tl_prefix
+            LDR         r0, s_not
+            jsr         tl_puts2
+            lda         #1
+            sta         tl_code
+            bra         @next
+
+@all:
+            jsr         show
+            bra         @end
+
+@failed:
+            pha
+            LDR         r0, s_disks
+            pla
+            jsr         tl_err
+@end:
+            jmp         tl_end
+
+; The disks' lines, or, with a name's record in st, its own's
+show:
+            lda         count
             sta         left
-            MOVR        rec, r0
+            MOVR        rec, disks
 @disk:
             lda         left
-            beq         @end
+            beq         @done
+            lda         st + SR_DEV
+            beq         :+
+            lda         st + SR_INST
+            cmp         (rec)
+            bne         @on
+:
             jsr         one
+@on:
             clc
             lda         rec
             adc         #SR_SIZE
@@ -49,14 +110,8 @@ main:
 :
             dec         left
             bra         @disk
-
-@failed:
-            pha
-            LDR         r0, s_disks
-            pla
-            jsr         tl_err
-@end:
-            jmp         tl_end
+@done:
+            rts
 
 ; The disk whose record is at rec: its line
 one:
@@ -282,8 +337,9 @@ s_ctl:      .byte       "/ctl", 0
 s_label:    .byte       "hydrafs label=", 0
 s_free:     .byte       "free ", 0
 s_none:     .byte       "-", 0
+s_not:      .byte       ": not on a disk", LF, 0
 tl_name:    .byte       "df", 0
 tl_flagset: .byte       0
-tl_usage:   .byte       "df", 0
+tl_usage:   .byte       "df [name ...]", 0
 
 .include "toollib.s"

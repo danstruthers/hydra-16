@@ -1,5 +1,5 @@
 ; ****************************************************************************
-; sleep seconds - nothing for that many seconds (SLEEP, 100 seconds at a time at most); a note (Ctrl-C) ends it
+; sleep seconds - nothing for that many seconds (0.5, or .25: a part of one, to a hundredth; SLEEP, 100 seconds at a time at most); a note (Ctrl-C) ends it
 ; sooner.  Not a number: the usage said, and sleep ends ("usage").
 
 .include "hydra.inc"
@@ -11,15 +11,63 @@
 
 STEP            = 100           ; Seconds a SLEEP at most (its ticks under 32768)
 
+.bss
+part:       .res        1                                   ; The hundredths
+
 .code
 main:
             jsr         tl_start
-            MOVR        r0, tl_arg
-            jsr         tl_atoi
-            bcc         :+
+            stz         part
+            ldy         #$FF                                ; Its point, if there's one: what's after it, two digits
+:
+            iny
+            lda         (tl_arg),Y
+            beq         @whole
+            cmp         #'.'
+            bne         :-
+            lda         #0                                  ; (The seconds end here)
+            sta         (tl_arg),Y
+            phy
+            iny
+            jsr         digit
+            bcs         @usage
+            sta         part
+            asl         a                                   ; (* 10)
+            asl         a
+            adc         part
+            asl         a
+            sta         part
+            lda         (tl_arg),Y
+            beq         @point
+            jsr         digit
+            bcs         @usage
+            adc         part
+            sta         part
+:
+            lda         (tl_arg),Y                          ; (Any more: digits, not used)
+            beq         @point
+            jsr         digit
+            bcc         :-
+@usage:
             jmp         tl_badusage
 
-:
+@point:
+            ply
+            bne         @whole
+            stz         tl_num                              ; (None before it: 0)
+            stz         tl_num + 1
+            bra         @part
+@whole:
+            MOVR        r0, tl_arg
+            jsr         tl_atoi
+            bcs         @usage
+@part:
+            lda         part                                ; The part first: its ticks
+            beq         @seconds
+            jsr         ticks
+            jsr         SLEEP
+            bcs         @end
+@seconds:
             lda         tl_num + 2                          ; (65535 at most)
             ora         tl_num + 3
             beq         @left
@@ -79,6 +127,31 @@ main:
 
 @end:
             jmp         tl_end
+
+; .A = the digit at .Y of the argument, .Y past it.  OUT: C = 1: it isn't one
+digit:
+            lda         (tl_arg),Y
+            iny
+            sec
+            sbc         #'0'
+            cmp         #10
+            rts
+
+; .X.A = the ticks of .A hundredths of a second (TICK_HZ / 100 each)
+ticks:
+            ldx         #0
+            ldy         #TICK_HZ / 100
+            sta         part
+            lda         #0
+:
+            clc
+            adc         part
+            bcc         :+
+            inx
+:
+            dey
+            bne         :--
+            rts
 
 .rodata
 tl_name:    .byte       "sleep", 0

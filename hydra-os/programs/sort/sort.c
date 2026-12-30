@@ -1,9 +1,11 @@
 /*
-** sort.c - sort [-bfnru] [file ...]: the lines of the files (none: fd 0), in order (Plan 9's sort, its common
+** sort.c - sort [-bfnru] [-k N[,M]] [-t C] [-o out] [file ...]: the lines of the files (none: fd 0), in order (Plan 9's sort, its common
 ** flags): by their bytes; -n by the number each starts with (blanks, a sign, digits; none is 0), then by their
 ** bytes; -f with case folded; -b with leading blanks ignored; -r the other way round; -u the first of each run of
-** equal lines alone.  The lines are held in the task's RAM banks (384K with three RAM modules), and a table of them in its
-** memory (some 5,400 lines); more is "too big".  A line without an LF at the end gets one; a line longer than 254
+** equal lines alone; -k by field N of each (to the line's end; N,M: to field M's), the lines with the same one by all
+** of them (with -u, the first of those alone); fields are apart by blanks, or by the character C (-t); -o into the file
+** out, once they're all read (it may be one of them).  The lines are held in the task's RAM banks (384K with three RAM modules), and a table of them in its
+** memory (some 5,300 lines); more is "too big".  A line without an LF at the end gets one; a line longer than 254
 ** bytes is sorted in pieces.  Its status: none, 1 if a file couldn't be read, "too big", "usage".
 **   A merge sort, bottom up: stable, n log n at worst (runs in order already are only copied), and no recursion (the
 ** 6502's stack is small).  A line starts at a multiple of 8 in its bank, so its place is two bytes: the bank (its number
@@ -28,10 +30,13 @@ static unsigned char bank[BANKS], banks;
 static unsigned used = BANK_SIZE;                       /* The last bank's bytes used */
 static char held[LINE_SIZE];                            /* A line out of its bank */
 static unsigned char bflag, fflag, nflag, rflag, uflag, failed;
+static unsigned char key1, key2;                        /* -k's fields (0: not given) ... */
+static char apart;                                      /*   and -t's character (0: blanks) */
+static char* keys;                                      /* Two lines' (room for them only with a -k: the tables need it) */
 
 static void usage (void)
 {
-    fputs ("usage: sort [-bfnru] [file ...]\n", stderr);
+    fputs ("usage: sort [-bfnru] [-k N[,M]] [-t C] [-o out] [file ...]\n", stderr);
     hy_exits ("usage");
 }
 
@@ -116,8 +121,75 @@ static const char* blanks (register const char* s)
     return s;
 }
 
+/* Past field s is at the start of, to what ends it */
+static const char* field (register const char* s)
+{
+    register char c;
+
+    while ((c = *s) != '\n' && c && (apart ? c != apart : c != ' ' && c != '\t')) {
+        ++s;
+    }
+    return s;
+}
+
+/* The key of line s, made a string at to */
+static void key (const char* s, char* to)
+{
+    const char* e;
+    unsigned char k;
+
+    if (!apart) {
+        s = blanks (s);
+    }
+    for (k = 1; k < key1; ++k) {
+        s = field (s);
+        if (!apart) {
+            s = blanks (s);
+        } else if (*s == apart) {
+            ++s;
+        }
+    }
+    e = s;
+    if (key2) {
+        for (; k <= key2; ++k) {
+            e = field (e);
+            if (k < key2) {
+                if (!apart) {
+                    e = blanks (e);
+                } else if (*e == apart) {
+                    ++e;
+                }
+            }
+        }
+        memcpy (to, s, e - s);
+        to[e - s] = 0;
+    } else {
+        strcpy (to, s);
+    }
+}
+
+static int whole (const char* a, const char* b);
+
 /* Line a against b: < 0, 0 or > 0 (-r: the other way round) */
 static int compare (const char* a, const char* b)
+{
+    int r;
+
+    if (key1) {
+        key (a, keys);
+        key (b, keys + LINE_SIZE);
+        r = whole (keys, keys + LINE_SIZE);
+        if (r || uflag) {
+            return r;
+        }
+        r = strcmp (a, b);
+        return rflag ? -r : r;
+    }
+    return whole (a, b);
+}
+
+/* The same, of all of each: lines, or keys */
+static int whole (const char* a, const char* b)
 {
     long x, y;
     int r = 0;
@@ -189,9 +261,32 @@ static void sort (void)
     lines = a;
 }
 
+/* -k's "N" or "N,M" */
+static void fields (const char* s)
+{
+    char* e;
+    unsigned long n, m = 0;
+
+    n = strtoul (s, &e, 10);
+    if (*e == ',') {
+        m = strtoul (e + 1, &e, 10);
+        if (m < n || m > 99) {
+            usage ();
+        }
+    }
+    if (*e || n == 0 || n > 99) {
+        usage ();
+    }
+    key1 = n;
+    key2 = m;
+}
+
 int main (int argc, char* argv[])
 {
     const char* p;
+    const char* out = 0;
+    const char* what;
+    char c;
     FILE* f;
     unsigned i;
     int k;
@@ -208,10 +303,35 @@ int main (int argc, char* argv[])
             case 'n':   nflag = 1;  break;
             case 'r':   rflag = 1;  break;
             case 'u':   uflag = 1;  break;
+            case 'k':                                   /* (What it takes: the rest of this one, or the next) */
+            case 'o':
+            case 't':
+                c = *p;
+                what = p + 1;
+                if (*what == 0) {
+                    if (++k >= argc) {
+                        usage ();
+                    }
+                    what = argv[k];
+                }
+                p = "x";                                /* (No more flags in it) */
+                if (c == 'k') {
+                    fields (what);
+                } else if (c == 'o') {
+                    out = what;
+                } else if (what[0] == 0 || what[1]) {
+                    usage ();
+                } else {
+                    apart = what[0];
+                }
+                break;
             default:
                 usage ();
             }
         }
+    }
+    if (key1 && (keys = malloc (2 * LINE_SIZE)) == 0) {
+        toobig ();
     }
     tables ();
     if (k == argc) {
@@ -227,6 +347,10 @@ int main (int argc, char* argv[])
         fclose (f);
     }
     sort ();
+    if (out && freopen (out, "w", stdout) == 0) {
+        fprintf (stderr, "sort: %s: %s\n", out, why ());
+        return 1;
+    }
     for (i = 0; i < n; ++i) {
         if (uflag && i && compare (held, at (lines[i])) == 0) {
             hold (lines[i]);                            /* (Each against the one before it) */
@@ -240,6 +364,10 @@ int main (int argc, char* argv[])
             fprintf (stderr, "sort: write error: %s\n", why ());
         }
         hy_exits ("write error");
+    }
+    if (out && fclose (stdout)) {
+        fprintf (stderr, "sort: %s: %s\n", out, why ());
+        return 1;
     }
     return failed;
 }

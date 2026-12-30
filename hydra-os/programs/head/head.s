@@ -1,5 +1,5 @@
 ; ****************************************************************************
-; head [-N] [file ...] - each file's first N lines (10; none: fd 0's).  A file that can't be read is said ("head:
+; head [-N | -n N] [file ...] - each file's first N lines (10; none: fd 0's).  A file that can't be read is said ("head:
 ; name: why"), and head ends with code 1.
 
 .include "hydra.inc"
@@ -10,52 +10,20 @@
             HYX2_PROGRAM "head", main
 
 .bss
-lines:      .res        2                                   ; The lines to show ...
-left:       .res        2                                   ;   and those still to show of a file
+left:       .res        2                                   ; The lines (nl_lines) still to show of a file
+
+.include "../../lib/nlines.s"
 
 .code
 main:
-            LDR         lines, 10
-            MOVR        tl_arg, r0                          ; -N first?
-            lda         (tl_arg)
-            cmp         #'-'
-            bne         @start
-            ldy         #1
-            lda         (tl_arg),Y
-            beq         @start
-            sec
-            sbc         #'0'
-            cmp         #10
-            bcs         @start
-            clc                                             ; (Its number: past the -)
-            lda         tl_arg
-            adc         #1
-            sta         r0
-            lda         tl_arg + 1
-            adc         #0
-            sta         r0 + 1
-            jsr         tl_atoi
-            bcs         :+
-            lda         tl_num + 2
-            ora         tl_num + 3
-            bne         :+
-            MOVR        lines, tl_num
-            jsr         tl_next
-            MOVR        r0, tl_arg
-            bra         @start
-
-:
-            jmp         tl_badusage
-
-@start:
-            jsr         tl_start
+            jsr         nl_args
             LDR         tl_ivec, file
             jsr         tl_eachin
             jmp         tl_end
 
 ; The input's first lines
 file:
-            MOVR        left, lines
+            MOVR        left, nl_lines
 @line:
             lda         left
             ora         left + 1
@@ -79,6 +47,6 @@ file:
 .rodata
 tl_name:    .byte       "head", 0
 tl_flagset: .byte       0
-tl_usage:   .byte       "head [-N] [file ...]", 0
+tl_usage:   .byte       "head [-N | -n N] [file ...]", 0
 
 .include "toollib.s"

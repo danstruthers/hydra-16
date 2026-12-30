@@ -1,7 +1,8 @@
 /*
-** sed.c - sed [-n] [-e script] [-f file] [script] [file ...]: the stream editor (Plan 9's and Unix's).  Each line of the
+** sed.c - sed [-in] [-e script] [-f file] [script] [file ...]: the stream editor (Plan 9's and Unix's).  Each line of the
 ** files (none: fd 0) is taken in turn, the script's commands are done to it, and it's written (-n: only what a command
-** writes).  The script is the first argument, unless it's given by -e (a piece of it: several are joined as lines) or
+** writes).  -i: each file is changed itself, on its own (its lines counted from 1, $ its last): what would be written goes
+** into a new file (sed.tmp, where it is), which takes its name at the end; nothing goes to fd 1.  The script is the first argument, unless it's given by -e (a piece of it: several are joined as lines) or
 ** by -f (a file of it); its commands are apart by new lines or ;s.
 **   A command has an address or two before it, or none (every line): N, line N (the files' lines counted on); $, the
 ** last line; /re/, those that match (\cREc: with c for the /s); a,b from a line that a is to the next that b is.  A !
@@ -26,6 +27,8 @@
 #include <string.h>
 #include <ctype.h>
 #include <errno.h>
+#include <fcntl.h>
+#include <unistd.h>
 #include <hydra.h>
 #include "../../lib/regexp/regexp.h"
 
@@ -61,7 +64,7 @@ struct cmd {
 
 static struct cmd cmds[CMDS_MAX + 1];
 static unsigned char ncmds;
-static unsigned char nflag, failed;
+static unsigned char iflag, nflag, failed;
 
 static char* script;            /* The script as it's read (ROOM bytes) */
 static unsigned scriptlen;
@@ -83,7 +86,7 @@ static unsigned char nlater;
 
 static void usage (void)
 {
-    fputs ("usage: sed [-n] [-e script] [-f file] [script] [file ...]\n", stderr);
+    fputs ("usage: sed [-in] [-e script] [-f file] [script] [file ...]\n", stderr);
     hy_exits ("usage");
 }
 
@@ -810,6 +813,70 @@ dropped:
     }
 }
 
+/* -i: a file changed itself */
+static void inplace (char* name)
+{
+    static char* one[2];
+    static char temp[HY_PATH_MAX + 1];
+    static struct stat st;
+    char* p = strrchr (name, '/');
+    unsigned n = p ? p + 1 - name : 0;
+    unsigned char i;
+
+    if (n + 8 > HY_PATH_MAX) {
+        say (name, "name too long");
+        failed = 1;
+        return;
+    }
+    memcpy (temp, name, n);
+    strcpy (temp + n, "sed.tmp");
+    if (stat (name, &st) == 0 && S_ISDIR (st.st_mode)) {
+        say (name, "a directory");
+        failed = 1;
+        return;
+    }
+    if ((in = fopen (name, "r")) == 0) {                /* (Not there: nothing made) */
+        cant (name);
+        return;
+    }
+    inname = name;
+    if (freopen (temp, "w", stdout) == 0) {
+        cant (temp);
+        fclose (in);
+        in = 0;
+        return;
+    }
+    one[0] = 0;
+    files = one;
+    lineno = 0;
+    heldlen = 0;
+    held[0] = 0;
+    for (i = 0; i < ncmds; ++i) {
+        cmds[i].in = 0;
+    }
+    i = failed;
+    failed = 0;
+    edit ();
+    if (in) {                                           /* (A q: what's after it is left out) */
+        fclose (in);
+        in = 0;
+    }
+    if (fflush (stdout) || ferror (stdout)) {
+        cant (temp);
+    }
+    if (close (fileno (stdout)) && !failed) {           /* (The last of it can fail as late as this) */
+        cant (temp);
+    }
+    freopen ("#n/null", "w", stdout);                   /* (Open still, for the next file's freopen) */
+    if (!failed && (remove (name) || rename (temp, name))) {
+        cant (name);
+        i = 1;
+    } else if (failed) {                                /* (The file as it was) */
+        remove (temp);
+    }
+    failed |= i;
+}
+
 int main (int argc, char* argv[])
 {
     const char* p;
@@ -833,6 +900,8 @@ int main (int argc, char* argv[])
         for (p = argv[i] + 1; *p; ++p) {
             if (*p == 'n') {
                 nflag = 1;
+            } else if (*p == 'i') {
+                iflag = 1;
             } else if (*p == 'e' || *p == 'f') {
                 c = *p;
                 if (p[1] || ++i >= argc) {
@@ -857,6 +926,15 @@ int main (int argc, char* argv[])
         ++i;
     }
     compile ();
+    if (iflag) {
+        if (i >= argc) {
+            usage ();
+        }
+        for (; i < argc; ++i) {
+            inplace (argv[i]);
+        }
+        return failed;
+    }
     files = i < argc ? &argv[i] : files_none;
     edit ();
     if (fflush (stdout) || ferror (stdout)) {

@@ -386,7 +386,8 @@ module.exports = {
     {
       name: 'hybase-whole', what: 'HyBase: databases on a card, /sram and the ROM disk read whole, as the PC\'s tool reads them, by tar: two at a time, with a copy from the card going on',
       init: 't_rc', cycles: 3000e6,
-      romDisk: files => [...files, { path: 'rom.hdb', data: MIXED[2].db.file() }],
+      // (Without its longest file, which isn't used here: there's no room for both)
+      romDisk: files => [...files.filter(f => !/doc\/api\.md$/.test(f.path)), { path: 'rom.hdb', data: MIXED[2].db.file() }],
       get machine() { this.card = cardOf(0, 'hybase1', { 'card.hdb': MIXED[0].db.file(), 'sram.hdb': MIXED[1].db.file() }); return { sd: [this.card], input: typed(WHOLE) }; },
       get expect() { return expected(WHOLE); },
       check() {

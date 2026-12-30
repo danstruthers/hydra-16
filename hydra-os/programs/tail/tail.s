@@ -1,5 +1,7 @@
 ; ****************************************************************************
-; tail [-N] [file] - the file's last N lines (10; none: fd 0's).  It's read into memory past the break, 16K of it
+; tail [-N | +N | -n N | -n +N] [-f] [file] - the file's last N lines (10; none: fd 0's), or with a + all of it from line N
+; on.  -f: then what's added to it, as it comes, till Ctrl-C (looked for twice a second; not fd 0's, whose end is the
+; end).  For the last lines it's read into memory past the break, 16K of it
 ; at most (the older half let go when it's full), and its last lines found there.  A file that can't be read is said
 ; ("tail: name: why"), and tail ends with code 1.
 
@@ -18,45 +20,18 @@ base:       .res        2                                   ; Where the bytes ar
 p:          .res        2                                   ;   where the next goes
 
 .bss
-lines:      .res        2                                   ; The lines to show
 len:        .res        2                                   ; The bytes kept
 found:      .res        2                                   ; (The new lines found, from the end)
 
+NL_TAIL         = 1
+.include "../../lib/nlines.s"
+
 .code
 main:
-            LDR         lines, 10
-            MOVR        tl_arg, r0                          ; -N first?
-            lda         (tl_arg)
-            cmp         #'-'
-            bne         @start
-            ldy         #1
-            lda         (tl_arg),Y
-            beq         @start
-            sec
-            sbc         #'0'
-            cmp         #10
-            bcs         @start
-            clc                                             ; (Its number: past the -)
-            lda         tl_arg
-            adc         #1
-            sta         r0
-            lda         tl_arg + 1
-            adc         #0
-            sta         r0 + 1
-            jsr         tl_atoi
-            bcs         @usage
-            lda         tl_num + 2
-            ora         tl_num + 3
-            bne         @usage
-            MOVR        lines, tl_num
-            jsr         tl_next
-            MOVR        r0, tl_arg
-@start:
-            jsr         tl_start
+            jsr         nl_args
             jsr         tl_count                            ; (One file, or none)
             cmp         #2
             bcc         :+
-@usage:
             jmp         tl_badusage
 
 :
@@ -64,12 +39,20 @@ main:
             stz         r0
             stz         r0 + 1
             lda         (tl_arg)
-            beq         :+
+            beq         @stdin
             MOVR        tl_iname, tl_arg
             MOVR        r0, tl_arg
-:
+            bra         @open
+@stdin:
+            stz         nl_follow
+@open:
             jsr         tl_inopen
-            bcs         @failed
+            bcc         :+
+            jmp         @failed
+
+:
+            lda         nl_plus
+            bne         @from
             stz         r0                                  ; The memory: WINDOW bytes past the break
             stz         r0 + 1
             jsr         BREAK
@@ -101,9 +84,43 @@ main:
             bra         @read
 
 @end:
-            jsr         tl_inclose
             jsr         last
+@follow:                                                    ; -f: what's added, now and then
+            lda         nl_follow
+            beq         @done
+            lda         tl_code                             ; (It can't be read: no more)
+            bne         @done
+            jsr         tl_flush
+            lda         #TICK_HZ / 2
+            ldx         #0
+            jsr         SLEEP
+            bcs         @done                               ; (A note)
+            jsr         rest
+            bra         @follow
+@done:
+            jsr         tl_inclose
             jmp         tl_end
+
+@from:                                                      ; +N: past N - 1 lines, then the rest
+            lda         nl_lines
+            bne         :+
+            lda         nl_lines + 1                        ; (0: as 1)
+            beq         @all
+            dec         nl_lines + 1
+:
+            dec         nl_lines
+            lda         nl_lines
+            ora         nl_lines + 1
+            beq         @all
+:
+            jsr         tl_getc
+            bcs         @follow
+            cmp         #LF
+            bne         :-
+            bra         @from
+@all:
+            jsr         rest
+            bra         @follow
 
 @failed:
             pha
@@ -111,6 +128,15 @@ main:
             pla
             jsr         tl_err
             jmp         tl_end
+
+; What's left of the input, shown
+rest:
+            jsr         tl_getc
+            bcs         @done
+            jsr         tl_putc
+            bra         rest
+@done:
+            rts
 
 ; The older half let go: the newer moved down to base
 halve:
@@ -147,6 +173,9 @@ last:
             lda         len                                 ; (p: its end)
             ora         len + 1
             beq         @done
+            lda         nl_lines                            ; (None wanted)
+            ora         nl_lines + 1
+            beq         @done
             stz         found
             stz         found + 1
             jsr         back                                ; (Its last byte: a new line doesn't count)
@@ -171,10 +200,10 @@ last:
             inc         found + 1
 :
             lda         found
-            cmp         lines
+            cmp         nl_lines
             bne         @look
             lda         found + 1
-            cmp         lines + 1
+            cmp         nl_lines + 1
             bne         @look
             jsr         fwd                                 ; (Past that new line)
 @show:
@@ -220,6 +249,6 @@ fwd:
 .rodata
 tl_name:    .byte       "tail", 0
 tl_flagset: .byte       0
-tl_usage:   .byte       "tail [-N] [file]", 0
+tl_usage:   .byte       "tail [-N | +N | -n N | -n +N] [-f] [file]", 0
 
 .include "toollib.s"
