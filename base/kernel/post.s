@@ -15,6 +15,9 @@
 ;   bb:x/dd/aaaa  bank bb at $8000-$9FFF: its bank register lines (x), data lines (dd: D0-D7) and address lines
 ;                 (aaaa: A0-A12) that are bad.  Tested: the first bank of each shared RAM chip ($F0, $F4, $F8,
 ;                 $FC, with U = 0: a missing chip shows as bad lines) and of each installed task RAM module.
+; Each bank's lines are tested P_TIMES times over, and what any of them found is shown: a joint that comes and goes
+; (a line right one time, wrong the next) is caught too, most times, and its chip or module left unused.  (One that's wrong
+; as $8000 itself is reached can show other lines as bad with it.)
 ; Destructive for paged RAM only.  It records the RAM modules installed (K0_MODMASK, K0_MODCOUNT), those with bad
 ; lines (K0_BADMODS) and the shared chips with bad lines (K0_BADSHARED): the memory calls leave them unused.  And
 ; what it found wrong (K0_POSTFAULT).  A T typed while it runs (held down through the reset) starts the hardware
@@ -31,6 +34,10 @@ P_TMP           = K0_POST + 8
 P_BASE          = K0_POST + 9   ; The register's value under test
 P_LINES         = K0_POST + 10  ; The lines that count against this bank, then its bad lines
 P_MODS          = K0_POST + 11  ; (2) The installed modules, shifted out one by one
+P_ROUND         = K0_POST + 13  ; A bank's rounds left ...
+P_BLINES        = K0_POST + 14  ;   its bad bank lines, any round's ...
+P_DATA          = K0_POST + 15  ;   and its bad data lines
+P_TIMES         = 64            ; Rounds a bank (some 30 ms of them on a 1.8D, half that on a 2.0A)
 
 PAGE_ID         = $EFFF         ; Each BIOS ROM page's number, its last byte (tools/biosimg.js)
 
@@ -353,6 +360,7 @@ P_PROBE:
 
 ; Test bank .A ($8000-$9FFF; P_REG points at RAM_BANK) and print " bb:x/dd/aaaa": its bad bank lines (x: see
 ; P_LINE_TEST), data lines (dd: D0-D7) and address lines (aaaa: A0-A12), bit set = bad.  Leaves the bank selected.
+; Tested P_TIMES times, a line bad if it was in any.
 ; IN: P_LINES = the bank lines that count against this bank.  OUT: Z = 0 if any line is bad.  Keeps .A
 P_BANK_TEST:
             pha
@@ -363,38 +371,32 @@ P_BANK_TEST:
             jsr         P_PUTBYTE
             lda         #':'
             jsr         P_PUTC
-            pla
+            stz         P_BLINES
+            stz         P_DATA
+            stz         P_BAD
+            stz         P_BAD + 1
+            lda         #P_TIMES
+            sta         P_ROUND
+@round:
+            pla                                             ; Its bank lines
             pha
             jsr         P_LINE_TEST
-            pha
-            and         P_LINES
-            sta         P_LINES                             ; P_LINES: all of this bank's bad lines from here
-            pla
-            jsr         P_PUTNIB
-            lda         #'/'
-            jsr         P_PUTC
-            stz         P_TMP                               ; Data lines: a walking one at $8000
-            ldx         #1
+            tsb         P_BLINES
+            ldx         #1                                  ; Data lines: a walking one at $8000
 :
             stx         BANK_WINDOW
             txa
             eor         BANK_WINDOW                         ; (The bits that read back wrong)
-            tsb         P_TMP
+            tsb         P_DATA
             txa
             asl
             tax
             bne         :-
-            lda         P_TMP
-            tsb         P_LINES
-            jsr         P_PUTBYTE
-            lda         #'/'
-            jsr         P_PUTC
 
-; Address lines: $8000 = 0, $8000 + 2^n = n + 1 (n = 0-12).  Line n is bad if $8000 + 2^n reads back wrong, or
-; its write landed on $8000
-            stz         P_BAD
-            stz         P_BAD + 1
-            stz         BANK_WINDOW
+; Address lines: $8000 = 0, $8000 + 2^n = n + 1 (n = 0-12), each with the round's bits turned over in it (so not what the
+; last round left).  Line n is bad if $8000 + 2^n reads back wrong, or its write landed on $8000
+            lda         P_ROUND
+            sta         BANK_WINDOW
             ldx         #0                                  ; Pass 0 writes, pass 1 checks
 @pass:
             lda         #1
@@ -408,6 +410,7 @@ P_BANK_TEST:
             ora         #>BANK_WINDOW
             sta         P_PTR + 1
             tya
+            eor         P_ROUND
             cpx         #0
             bne         :+
             sta         (P_PTR)
@@ -433,6 +436,21 @@ P_BANK_TEST:
             inx
             cpx         #2
             bne         @pass
+            dec         P_ROUND
+            bne         @round
+            lda         P_BLINES                            ; What they found (P_LINES: all that counts against it)
+            pha
+            and         P_LINES
+            sta         P_LINES
+            pla
+            jsr         P_PUTNIB
+            lda         #'/'
+            jsr         P_PUTC
+            lda         P_DATA
+            tsb         P_LINES
+            jsr         P_PUTBYTE
+            lda         #'/'
+            jsr         P_PUTC
             lda         P_BAD + 1
             tsb         P_LINES
             jsr         P_PUTBYTE

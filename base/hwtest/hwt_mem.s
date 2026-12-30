@@ -150,12 +150,37 @@ HWT_T_TASKRAM:
             .byte       "task ", 0
             ldx         HWT_T0
             jsr         HWT_TASK_ONE
-            bcs         @fault
+            bcs         @wrong
+@next:
             ldx         HWT_T0
             inx
             cpx         #16
             bne         @task
             rts
+
+@wrong:                                                     ; Task F's last eight bytes: a DS1747's clock?
+            cmp         #>HWT_CLK
+            bne         @fault
+            cpx         #<HWT_CLK
+            bcc         @fault
+            pha
+            lda         HWT_T0
+            cmp         #15
+            bne         @ram
+            phx
+            phy
+            jsr         HWT_CLOCK_THERE
+            ply
+            plx
+            bcs         @ram
+            pla
+            jsr         HWT_TASK_F                          ; Then the rest of its RAM, which the fault stopped
+            bcs         @fault
+            jsr         HWT_PRINT
+            .byte       "DS1747 in U7 (its clock runs) ", 0
+            bra         @next
+@ram:
+            pla
 
 @fault:                                                     ; (.A = the page, .X = the offset, .Y = the bits)
             pha
@@ -270,6 +295,111 @@ HWT_TASK_MARKS:
 HWT_TMARK_AT    = $4000
 HWT_TMARKS:     .byte   $0F, $1E, $2D, $3C, $4B, $5A, $69, $78, $87, $96, $A5, $B4, $C3, $D2, $E1, $F0
 HWT_TL_NAMES:   .word   HWT_SH_N6, HWT_SH_N7, HWT_SH_N0, HWT_SH_N1  ; T0-T3: U7's A15-A18
+
+; U7 may be a DS1747: 512K of RAM like the HM628512, but for its last eight bytes, task F's HWT_CLK on: a clock's registers
+; (the control: bit 7, W, to write the others; the seconds, bit 7 stopping it; the minutes, hours, day, date, month,
+; year; BCD).  They don't keep a test's pattern.  RAM doesn't count seconds, whatever's wrong with it: so the clock's set (the
+; system doesn't use it; what time it had is lost), and it's there if a second goes by in it.  In task 0.
+; OUT: C = 0, it is; or C = 1 (after some 1.7 s, or 3.4 on a 1.8D).  Modifies: .A, .X, .Y
+HWT_CLK         = $7FF8
+HWT_CLOCK_THERE:
+            ldx         #0
+            jsr         HWT_STEP
+            .byte       "clock", 0
+            ldx         #15
+            stx         T_REGISTER                          ; ---- Task F (no calls)
+            lda         #$80                                ; (W)
+            sta         HWT_CLK
+            stz         HWT_CLK + 1                         ; 00:00:00, running ...
+            stz         HWT_CLK + 2
+            stz         HWT_CLK + 3
+            lda         #1                                  ;   on 1 January 2000
+            sta         HWT_CLK + 4
+            sta         HWT_CLK + 5
+            sta         HWT_CLK + 6
+            stz         HWT_CLK + 7
+            lda         #$20
+            sta         HWT_CLK
+            stz         T_REGISTER                          ; ---- Task 0
+            stz         HWT_T1                              ; (256 looks, 37 times 1,280 cycles apart)
+@look:
+            ldy         #37
+            ldx         #0
+:
+            dex
+            bne         :-
+            dey
+            bne         :-
+            ldx         #15
+            stx         T_REGISTER
+            lda         HWT_CLK + 1
+            stz         T_REGISTER
+            and         #$7F
+            cmp         #1
+            beq         @there
+            bcs         @not                                ; (Neither 0 nor 1: not a clock just set)
+            dec         HWT_T1
+            bne         @look
+@not:
+            sec
+            rts
+@there:
+            clc
+            rts
+
+; Task F's RAM from $0200 on but for a DS1747's clock (its zero page and stack are good).  In task 0.  OUT: as HWT_TASK_ONE's
+HWT_TASK_F:
+            ldy         HWT_MODE
+            ldx         #15
+            stx         T_REGISTER                          ; ---- Task F
+            sty         HWT_SA
+            lda         #$02
+            ldx         #>HWT_CLK
+            ldy         #$A5
+            jsr         HWT_PAGES
+            bcs         @out
+            bit         HWT_SA
+            bpl         @top
+            lda         #$02
+            ldx         #>HWT_CLK
+            ldy         #$3C
+            jsr         HWT_PAGES
+            bcs         @out
+@top:
+            lda         #$A5                                ; Its last page: the pattern, then its complement
+@pattern:
+            sta         HWT_SV
+            ldx         #<HWT_CLK
+:
+            dex
+            txa
+            eor         HWT_SV
+            sta         >HWT_CLK * $100,X
+            txa
+            bne         :-
+            ldx         #<HWT_CLK
+:
+            dex
+            txa
+            eor         HWT_SV
+            eor         >HWT_CLK * $100,X
+            bne         @bad
+            txa
+            bne         :-
+            lda         HWT_SV
+            eor         #$FF
+            cmp         #$5A
+            beq         @pattern
+            clc
+@out:
+            stz         T_REGISTER                          ; ---- Task 0 (keeps .A, .X, .Y and C)
+            rts
+
+@bad:
+            tay
+            lda         #>HWT_CLK
+            sec
+            bra         @out
 
 ; Task .X's RAM.  OUT: C = 0; or C = 1: .A = the page, .X = the offset, .Y = the bad bits.
 ; Modifies: .A, .X, .Y

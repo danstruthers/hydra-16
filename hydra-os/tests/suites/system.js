@@ -81,7 +81,7 @@ const TOOL_LINES = [
   ].join('\n')],
   ["ls -d /rom /ram","/rom/\n/ram/"],
   ["rm -f /nothing; echo $status",""],
-  ["ls -x; echo $status","usage: ls [-ld] [name ...]\nusage"],
+  ["ls -x; echo $status","usage: ls [-ldntSrC] [name ...]\nusage"],
   ["du /ram/u; du -a /ram/u/a","0\t/ram/u/a\n0\t/ram/u/b/c\n0\t/ram/u/b\n2\t/ram/u\n0\t/ram/u/a/g\n0\t/ram/u/a"],
   ["df","disk  kind   size        free        label\n0     sdhc   16380 KB    ",true],
   ["cat /proc/$task/args; cd /ram/u; cat /proc/$task/cwd; cd","-l\n/ram/u"],
@@ -118,7 +118,7 @@ const TOOL_LINES = [
   ["ps -a","task  state   parent     cpu group  name\n   0  ready   -",true],
   ["mods", [
     "bank   type     name",
-    "  4+10 program  init",
+    "  4+11 program  init",
     " 36    library  clib",
     "  2- 4 boot     cons",
     "  5- 6 boot     storage",
@@ -233,7 +233,7 @@ const C_LINES = [
   ["sort -x; echo $status; grep; echo $status", [
     "usage: sort [-bfnru] [file ...]",
     "usage",
-    "usage: grep [-chilnsv] [-e] pattern [file ...]",
+    "usage: grep [-chilnrsv] [-e] pattern [file ...]",
     "usage",
   ].join('\n')],
 ];
@@ -477,6 +477,15 @@ module.exports = {
       init: 'init', cycles: 3e6, machine: { ramFault: { bank: 0x10, mask: 0x100, high: false } },
       expect: [' 00:0/00/0000 10:0/00/0100', 'POST found faults: RAM (left unused)'],
     },
+    ...[['post-flaky', 'an address line of a shared RAM chip (A11 of $FC-$FF\'s)', { bank: 0xFC, mask: 0x800 }, / FC:0\/00\/0800 /],
+      ['post-flaky-low', 'the same, stuck high at those moments', { bank: 0xF4, mask: 0x4, high: true }, / F4:(?!0\/00\/0000).* F8:0\/00\/0000 FC:0\/00\/0000/],
+      ['post-flaky-mod', 'an address line of RAM module 2', { bank: 0x20, mask: 0x100 }, / 20:0\/00\/0100/]].map(([name, how, f, line]) => ({
+      name, what: 'POST: a joint that comes and goes, wrong at one access of 97: ' + how + '; found, as each bank\'s lines are tested 64 times, and left unused (once each, it was missed more often than not: 2026-12-30, a 1.8C\'s U29)',
+      init: 'init', cycles: 6e6,
+      get machine() { let n = 0; return { ramFault: { bank: f.bank, high: !!f.high, get mask() { return ++n % 97 ? 0 : f.mask; } } }; },
+      expect: ['POST found faults: RAM (left unused)'],
+      check: (m, out) => line.test(out) ? [] : ['not ' + line],
+    })),
     {
       name: 'post-sh', what: 'POST: no shared RAM',
       init: 'init', cycles: 3e6, machine: { model: 'noshared' },
@@ -531,10 +540,17 @@ module.exports = {
         return f;
       },
     })),
+    ...[['hwtestclock', 'a DS1747 in U7: its clock, in task F\'s last eight bytes, isn\'t taken for bad RAM, and the rest of task F\'s RAM is tested', { u7Clock: true },
+      /task RAM \.+ DS1747 in U7 \(its clock runs\) ok\nhwtest: all passed/, 'hwtest: all passed'],
+      ['hwtestnoclock', 'and task RAM with a bad byte there, and no clock, is', { model: 'task-f-top' }, /task RAM \.+ FAIL task F 7FF9 bits [0-9A-F]{2}\nhwtest: failed: 1/, 'hwtest: failed: 1']].map(([name, how, machine, want, end]) => ({
+      name, what: 'the hardware test\'s task RAM test (5): ' + how, init: 'init', cycles: 120e6,
+      machine: Object.assign({ input: 'Tā5' }, machine), expect: ['Hydra-16 hardware test', end],
+      check(m) { let s = ''; for (const c of m.out.replace(/\r/g, '')) s = c === '\b' ? s.slice(0, -1) : s + c; return want.test(s) ? [] : ['not ' + want + ': ' + s.slice(s.lastIndexOf('task RAM ..'))]; },
+    })),
     {
       name: 'hwtool', what: 'hwtest at rc: the system starts again (REBOOT), and POST takes REBOOT_HWTEST\'s word as a T',
       init: 'init', cycles: 60e6, get machine() { return { sd: shellCard('/bin/rc -l', 'shellrc2'), input: 'āhwtest\r' }; },
-      expect: ['% hwtest\nhwtest: the system starts again, into the hardware test\n', 'HydraOS 2.0', 'Hydra-16 hardware test'],
+      expect: ['% hwtest\nhwtest: the system starts again, into the hardware test, on the serial port\n', 'HydraOS 2.0', 'Hydra-16 hardware test'],
     },
     {
       name: 'hwtreset', what: "the hardware test with a VERA, started from rc (vid's VSYNC interrupt still on): its interrupt test passes (the test quiets the VERA as it starts, as it does the VIA, the ACIA and the YM2151: 'an IRQ line is held active' before, 2026-12-10); its R: a restart in software (a jump to the reset vector, the chips as vid left them) comes up again, the boot turning the VERA's VSYNC interrupt off before IRQs go on (its line has no owner till vid starts)",
@@ -655,7 +671,7 @@ module.exports = {
       name: 'tools', what: 'the core tools at rc: files, text, tasks, the disks\' (/rom/bin); /proc\'s args, cwd, ns; the SDK\'s samples',
       init: 't_rc', modules: ['counter'], cycles: 400e6,
       // (Each line typed at its prompt: its output (null: none; a third element true: how it starts), then the next
-      // prompt.  Then top, for 2 seconds or so, and Ctrl-C; more, its --more-- answered with Enter; and the SDK's tick, and
+      // prompt.  Then top, for 2 seconds or so, and Ctrl-C; more, its --more-- answered with Enter (a key: wiped off); and the SDK's tick, and
       // Ctrl-C: its handler's, not the default)
       get machine() {
         return { input: TOOL_LINES.map(l => 'ā' + l[0] + '\r').join('') + 'ātop\rĀĀĀĀ\x03' +
@@ -664,7 +680,7 @@ module.exports = {
       get expect() {
         return [...TOOL_LINES.map(l => defaultBoard() === '2.0A' && l[0].startsWith('cat /dev/rtc') ? [l[0], l[1].replace('none', 'stopped'), true] : l).map(l => '% ' + l[0] + '\n' + (l[2] ? l[1] : (l[1] === null ? '' : l[1] + '\n') + '%')),
           '\x1b[H\x1b[2Jtask  state    cpu  name\n', '% echo $status\ninterrupt\n%',
-          '\n9\n10\n--more--\n11\n12\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n%', '% /sd/0/sample/tick\n.', ' seconds\n\n% echo $status\n\n%'];
+          '\n10\n11\n--more--\x1b[K12\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n%', '% /sd/0/sample/tick\n.', ' seconds\n\n% echo $status\n\n%'];
       },
       sdcard: true
     },
