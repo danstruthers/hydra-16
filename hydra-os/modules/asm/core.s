@@ -37,7 +37,7 @@ CNAMES          = CFILES * 64 + FNAME_LEN ;   and their names' bytes (room for a
 CBANKS          = 40            ;   and its banks (320K)
 
 .import     __BSS_RUN__, __BSS_SIZE__
-.export     asm_file, asm_begin, asm_pass, asm_define, asm_line, asm_end, asm_symbol, asm_image, asm_done, asm_error
+.export     asm_file, asm_begin, asm_pass, asm_define, asm_line, asm_end, asm_symbol, asm_image, asm_done, asm_error, asm_text
 
 .zeropage
 fp:         .res        2                                   ; A frame's buffer; getline's page of a file
@@ -47,7 +47,20 @@ mn:         .res        2                                   ;   and a number)
 .bss
 zsave:      .res        ZP_LIB                              ; The caller's zero page ($22 on), kept in a call ...
 bsave:      .res        1                                   ;   and its RAM bank
-bss_from:                                                   ; (A call's start clears the rest)
+tx_regs:                                                    ; (TEXT's, kept past BEGIN: r0-r3 as they came, r0 the
+tx_src:     .res        2                                   ;   source's address ...
+tx_bank:    .res        2                                   ;   its bank ...
+tx_org:     .res        2                                   ;   the origin ...
+tx_msg:     .res        2                                   ;   the caller's message buffer ...
+tx_save:    .res        2                                   ;   the banks the caller's RAM is kept in: how many, the first ...
+tx_cbank:   .res        1                                   ;   the caller's bank ...
+tx_pass:    .res        1                                   ;   the pass ...
+tx_ptr:     .res        2                                   ;   the line ...
+tx_ok:      .res        1                                   ;   1: assembled ...
+tx_ibank:   .res        1                                   ;   and the image: its bank, its length, its BSS's end)
+tx_len:     .res        2
+tx_bss:     .res        2
+bss_from:                                                  ; (A call's start clears the rest)
 status:     .res        1                                   ; 1 after an error (the exit status's)
 quiet:      .res        1                                   ; AF_QUIET: messages kept (errbuf), not said
 lmode:      .res        1                                   ; 1: the source given a line at a time (BEGIN's) ...
@@ -510,6 +523,330 @@ asm_error:
             LDR         r0, errbuf
             lda         #0
             jmp         leave
+
+; ---- A whole source in one call (HyForth's code words, whose dictionary may be in ASM_RAM): the caller's RAM there
+; kept in RAM banks while it runs, and put back
+
+; TEXT: r0 = the source, in a RAM bank of the caller's (r1's low byte), from r0 on: each line its number (2 bytes)
+; and its text (zero-terminated, 250 bytes at most), the last one followed by $FFFF; r2 = the origin; r3 = a buffer
+; for the message (ASM_MSG bytes, outside ASM_RAM and the bank window); r4 = the end of what's to be kept of ASM_RAM
+; (ASM_RAM or below: none of it; ASM_RAM_END or above: all).  The session's BEGIN (AF_QUIET), its three passes, IMAGE
+; and DONE.  OUT: C = 0, .A = the image's first bank (the caller's from now on: the origin's bytes at $8000 in it), r4
+; = its length, r5 = its BSS's end; C = 1, the message at r3 ("name:line: what", the name ""); r0-r3 kept
+asm_text:
+            ldx         #7                                  ; The arguments kept (on the stack: the BSS is the
+:                                                           ;   caller's till its RAM's kept) ...
+            lda         r0,X
+            pha
+            dex
+            bpl         :-
+            lda         BANKREG                             ;   and its bank
+            pha
+            ldx         #0                                  ; The banks wanted: what's kept of ASM_RAM, to a page
+            lda         r4                                  ;   (C = 1 if r4's low byte isn't 0)
+            cmp         #1
+            lda         r4 + 1
+            adc         #0
+            bcs         @two
+            cmp         #>ASM_RAM + 1
+            bcc         @count
+            inx
+            cmp         #>(ASM_RAM + BANK_LEN) + 1
+            bcc         @count
+@two:
+            ldx         #2
+@count:
+            txa
+            pha
+            beq         @have
+            jsr         BANKS_ALLOC
+            bcc         @have
+            pla                                             ; No room: the message, the registers as they were
+            pla
+            sta         BANKREG
+            ldx         #0
+:
+            pla
+            sta         r0,X
+            inx
+            cpx         #8
+            bne         :-
+            ldy         #0
+:
+            lda         s_room,Y
+            sta         (r3),Y
+            beq         :+
+            iny
+            bra         :-
+:
+            sec
+            rts
+@have:
+            pha                                             ; (The first bank: 0 if none)
+            tsx
+            ldy         $0102,X                             ; (How many)
+            jsr         keep_ram
+            pla                                             ; The BSS this library's now: the arguments into it
+            sta         tx_save + 1
+            pla
+            sta         tx_save
+            pla
+            sta         tx_cbank
+            ldx         #0
+:
+            pla
+            sta         tx_regs,X
+            inx
+            cpx         #8
+            bne         :-
+            stz         tx_ok
+            lda         tx_org                              ; BEGIN: the origin, no name, its messages kept
+            sta         r0
+            lda         tx_org + 1
+            sta         r0 + 1
+            LDR         r1, s_noname
+            lda         #AF_QUIET
+            jsr         asm_begin
+            bcc         :+
+            jmp         @fail0
+:
+            lda         #1
+            sta         tx_pass
+@pass:
+            lda         tx_pass
+            jsr         asm_pass
+            lda         tx_src
+            sta         tx_ptr
+            lda         tx_src + 1
+            sta         tx_ptr + 1
+@line:
+            jsr         @at                                 ; Its number: r1 ($FFFF: the end)
+            ldy         #1
+            lda         (r6),Y
+            sta         r1 + 1
+            dey
+            lda         (r6),Y
+            sta         r1
+            and         r1 + 1
+            cmp         #$FF
+            beq         @end
+            clc                                             ; Its text: r0
+            lda         r6
+            adc         #2
+            sta         r0
+            lda         r6 + 1
+            adc         #0
+            sta         r0 + 1
+            jsr         asm_line
+            bcc         :+
+            jmp         @fail
+:
+            jsr         @at                                 ; The next: past its 0
+            ldy         #1
+:
+            iny
+            lda         (r6),Y
+            bne         :-
+            tya
+            sec
+            adc         tx_ptr
+            sta         tx_ptr
+            bcc         @line
+            inc         tx_ptr + 1
+            bra         @line
+@end:
+            jsr         asm_end
+            bcc         :+
+            jmp         @fail
+:
+            inc         tx_pass
+            lda         tx_pass
+            cmp         #4
+            bne         @pass
+            jsr         asm_image                           ; Assembled: the image's bank kept
+            sta         tx_ibank
+            lda         r0
+            sta         tx_len
+            lda         r0 + 1
+            sta         tx_len + 1
+            lda         r1
+            sta         tx_bss
+            lda         r1 + 1
+            sta         tx_bss + 1
+            lda         #1
+            jsr         asm_done
+            inc         tx_ok
+            bra         @back
+@fail:
+            jsr         @msg
+            lda         #0
+            jsr         asm_done
+            bra         @back
+@fail0:
+            jsr         @msg
+@back:
+            lda         tx_save + 1                         ; What's wanted after the caller's RAM is put back: on
+            sta         r8                                  ;   the stack, and the banks it's in in r8
+            lda         tx_save
+            sta         r8 + 1
+            ldx         #0
+:
+            lda         tx_regs,X
+            pha
+            inx
+            cpx         #8
+            bne         :-
+            lda         tx_ok
+            pha
+            lda         tx_ibank
+            pha
+            lda         tx_len
+            pha
+            lda         tx_len + 1
+            pha
+            lda         tx_bss
+            pha
+            lda         tx_bss + 1
+            pha
+            lda         tx_cbank
+            pha
+            jsr         back_ram                            ; (The BSS the caller's again)
+            ldx         r8 + 1
+            beq         :+
+            lda         r8
+            jsr         BANKS_FREE
+:
+            pla
+            sta         BANKREG
+            pla
+            sta         r5 + 1
+            pla
+            sta         r5
+            pla
+            sta         r4 + 1
+            pla
+            sta         r4
+            pla
+            tay
+            pla
+            sta         r6
+            ldx         #7
+:
+            pla
+            sta         r0,X
+            dex
+            bpl         :-
+            lda         r6
+            beq         :+
+            tya
+            clc
+            rts
+:
+            sec
+            rts
+
+; (r6 = the line at tx_ptr, its bank selected)
+@at:
+            lda         tx_bank
+            sta         BANKREG
+            lda         tx_ptr
+            sta         r6
+            lda         tx_ptr + 1
+            sta         r6 + 1
+            rts
+
+; (ERROR's message into the caller's buffer)
+@msg:
+            jsr         asm_error
+            lda         tx_msg
+            sta         r6
+            lda         tx_msg + 1
+            sta         r6 + 1
+            ldy         #0
+:
+            lda         (r0),Y
+            sta         (r6),Y
+            beq         :+
+            iny
+            cpy         #ASM_MSG - 1
+            bne         :-
+            lda         #0
+            sta         (r6),Y
+:
+            rts
+
+; ASM_RAM to the end r4 asked for kept in .Y banks (0-2) from .A: each 8K of it in one, from ASM_RAM.  Modifies r6-r9
+keep_ram:
+            cpy         #0
+            beq         @done
+            sta         r9
+            sty         r9 + 1
+            stz         r6
+            lda         #>ASM_RAM
+            sta         r6 + 1
+@bank:
+            jsr         xfer_at
+@page:
+            lda         (r6),Y
+            sta         (r7),Y
+            iny
+            bne         @page
+            inc         r6 + 1
+            inc         r7 + 1
+            dex
+            bne         @page
+            inc         r9
+            dec         r9 + 1
+            bne         @bank
+@done:
+            rts
+
+; ... and put back: r8 = the first bank, r8 + 1 how many (0-2).  Modifies r6, r7, r9, r8 kept
+back_ram:
+            lda         r8
+            sta         r9
+            lda         r8 + 1
+            sta         r9 + 1
+            beq         @done
+            stz         r6
+            lda         #>ASM_RAM
+            sta         r6 + 1
+@bank:
+            jsr         xfer_at
+@page:
+            lda         (r7),Y
+            sta         (r6),Y
+            iny
+            bne         @page
+            inc         r6 + 1
+            inc         r7 + 1
+            dex
+            bne         @page
+            inc         r9
+            dec         r9 + 1
+            bne         @bank
+@done:
+            rts
+
+; (A bank's part: bank r9 selected, r7 its start, .X the pages (to ASM_RAM_END from r6's), .Y 0)
+xfer_at:
+            lda         r9
+            sta         BANKREG
+            stz         r7
+            lda         #>BANK_AT
+            sta         r7 + 1
+            lda         #>ASM_RAM_END
+            sec
+            sbc         r6 + 1
+            cmp         #>BANK_LEN
+            bcc         :+
+            lda         #>BANK_LEN
+:
+            tax
+            ldy         #0
+            rts
+
+s_noname:   .byte       0
 
 ; The name at r0 into the buffer at mp (FNAME_LEN bytes at most, its 0 too)
 argcpy:

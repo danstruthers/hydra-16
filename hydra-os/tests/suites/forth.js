@@ -235,6 +235,92 @@ module.exports = {
       },
     },
     {
+      name: 'fcode', what: 'HyForth\'s words in assembly (asm.fl: code ... end-code over the asm library\'s TEXT) and the words that go with them: a code word\'s stack effect, over lines and ending a line; {name} as a constant\'s number, a variable\'s and a value\'s address, an xt, and the direct jsr/jmp to a word in the same code bank; labels local to the word (back and forward, cheap ones); comments (; and \\, a quoted ;); .byte; the program\'s zero page ($7B); a code word compiled into a colon word; with code banks off; a ;code child; errors (an undefined label, by its line; an undefined {name}; end-code alone); a code word from a file (its error at its file\'s line); the bank words (hydra.fl: bank-c@ bank-c! bank-@ bank-! bank-read bank-write, from a code word in a code bank too; past the bank, a buffer in the window); the batched sound writes (sound.fl: snd-writes on the YM2151, snd-psg-writes)',
+      init: 't_rc', cycles: 500e6,
+      machine: {
+        input: 'āecho b115200 >/dev/serctl\r' +
+          ['code fl ( -- 7 ) dex', 'lda #7', 'sta $22,x', 'stz $42,x', 'end-code', 'code fbad nop', 'lda #1', 'jmp nowhere', 'end-code']
+            .map((l, i) => 'āecho \'' + l + '\' >' + (i % 5 ? '>' : '') + (i < 5 ? ' /ram/c.fs' : ' /ram/e.fs') + '\r').join('') +
+          'āforth\rĀĀ' + 'lib asm lib hydra lib sound\rĀĀĀ' +
+          '5 constant five variable v 7 v ! 9 value val : sq dup * ;\rĀ' +
+          'code two ( -- 2 )\rĀ' + 'dex\rĀ' + 'lda #2\rĀ' + 'sta $22,x\rĀ' + 'stz $42,x\rĀ' + 'end-code two two + .\rĀĀ' +
+          'code k5 dex\rĀ' + 'lda #{five}\rĀ' + 'sta $22,x\rĀ' + 'stz $42,x end-code k5 .\rĀĀ' +
+          'code vv dex\rĀ' + 'lda {v}\rĀ' + 'sta $22,x\rĀ' + 'lda {v}+1\rĀ' + 'sta $42,x\rĀ' + 'end-code vv .\rĀĀ' +
+          'code vl dex\rĀ' + 'lda {val}\rĀ' + 'sta $22,x\rĀ' + 'lda {val}+1\rĀ' + 'sta $42,x\rĀ' + 'end-code 11 to val vl .\rĀĀ' +
+          'code xt dex\rĀ' + 'lda #<{dup}\rĀ' + 'sta $22,x\rĀ' + 'lda #>{dup}\rĀ' + 'sta $42,x\rĀ' + 'end-code xt \' dup = .\rĀĀ' +
+          'code six dex\rĀ' + 'lda #6\rĀ' + 'sta $22,x\rĀ' + 'stz $42,x\rĀ' + 'jmp {sq}\rĀ' + 'end-code six .\rĀĀ' +
+          'code sq2 jsr {sq}\rĀ' + 'end-code 5 sq2 .\rĀĀ' +
+          'code lp ( n -- 3n ) lda $22,x\rĀ' + 'tay\rĀ' + 'lda #0\rĀ' + '@l: clc\rĀ' + 'adc #3\rĀ' + 'dey\rĀ' + 'bne @l\rĀ' +
+          'sta $22,x\rĀ' + 'stz $42,x\rĀ' + 'end-code 4 lp .\rĀĀ' +
+          'code fw dex\rĀ' + 'lda #1\rĀ' + 'bne :+  ; forward\rĀ' + 'lda #9  \\ not this\rĀ' + ': sta $22,x\rĀ' + 'stz $42,x\rĀ' +
+          'end-code fw .\rĀĀ' +
+          'code q1 dex\rĀ' + 'lda #\';\'\rĀ' + 'sta $22,x\rĀ' + 'stz $42,x\rĀ' + 'end-code q1 .\rĀĀ' +
+          'code d1 .byte $CA, $A9, 7\rĀ' + 'sta $22,x\rĀ' + 'stz $42,x\rĀ' + 'end-code d1 .\rĀĀ' +
+          'code zp lda #5\rĀ' + 'sta $7B\rĀ' + 'dex\rĀ' + 'lda $7B\rĀ' + 'sta $22,x\rĀ' + 'stz $42,x\rĀ' + 'end-code zp .\rĀĀ' +
+          ': use five two * k5 + ; use .\rĀĀ' +
+          'false code-banks code nb dex\rĀ' + 'lda #3\rĀ' + 'sta $22,x\rĀ' + 'stz $42,x\rĀ' + 'end-code nb . true code-banks\rĀĀ' +
+          ': mk create , ;code\rĀ' + 'lda #1\rĀ' + 'end-code 42 mk m42 m42 @ .\rĀĀ' +
+          'code bad lda #1\rĀ' + 'jmp nowhere\rĀ' + 'end-code\rĀĀ' + 'code bad2 lda {nope}\rĀĀ' + 'end-code\rĀ' +
+          'include /ram/c.fs fl .\rĀĀĀ' + 'include /ram/e.fs\rĀĀĀ' +
+          '1 sys-banks-alloc throw constant bk\rĀ' + '$AB bk 10 bank-c! bk 10 bank-c@ .\rĀ' + '$1234 bk 8190 bank-! bk 8190 bank-@ .\rĀ' +
+          'bk 8191 bank-@ .\rĀ' + 's" WORLD" bk 100 bank-write pad 5 bk 100 bank-read pad 5 type\rĀ' + '$8000 2 bk 0 bank-read\rĀ' +
+          'code cw dex\rĀ' + 'lda #{bk}\rĀ' + 'sta $22,x\rĀ' + 'stz $42,x\rĀ' + 'dex\rĀ' + 'lda #10\rĀ' + 'sta $22,x\rĀ' + 'stz $42,x\rĀ' +
+          'jmp {bank-c@}\rĀ' + 'end-code cw .\rĀĀ' +
+          'create yt $20 c, $C7 c, $28 c, $4A c, $30 c, $10 c, $08 c, $78 c,\rĀ' + 'yt 4 snd-writes yt 0 snd-writes\rĀĀ' +
+          'create rb 256 allot rb snd-regs rb $20 + c@ . rb $28 + c@ . rb $30 + c@ .\rĀĀ' +
+          'create pt 0 c, $C2 c, 1 c, 4 c, 2 c, $FF c, 3 c, $40 c,\rĀ' + 'pt 4 snd-psg-writes\rĀĀ' + 'bye\r',
+      },
+      expect: ['end-code two two + .\n4  ok\n', 'stz $42,x end-code k5 .\n5  ok\n', 'end-code vv .\n7  ok\n', 'end-code 11 to val vl .\n11  ok\n',
+        'end-code xt \' dup = .\n-1  ok\n', 'end-code six .\n36  ok\n', 'end-code 5 sq2 .\n25  ok\n', 'end-code 4 lp .\n12  ok\n',
+        'end-code fw .\n1  ok\n', 'end-code q1 .\n59  ok\n', 'end-code d1 .\n7  ok\n', 'end-code zp .\n5  ok\n', ': use five two * k5 + ; use .\n15  ok\n',
+        'end-code nb . true code-banks\n3  ok\n', 'end-code 42 mk m42 m42 @ .\n42  ok\n',
+        'end-code\nline ', '/ram/e.fs:4: line 3: undefined: nowhere\n', 'code bad2 lda {nope}\nnope ?\n', 'end-code\ncontrol structure mismatch\n',
+        'include /ram/c.fs fl .\n7  ok\n',
+        'bk 10 bank-c@ .\n171  ok\n', 'bk 8190 bank-@ .\n4660  ok\n', 'bk 8191 bank-@ .\ninvalid numeric argument\n',
+        'pad 5 type\nWORLD ok\n', '$8000 2 bk 0 bank-read\nerror -9 \n', 'end-code cw .\n171  ok\n',
+        'rb $30 + c@ .\n199 74 16  ok\n', 'bye\n'],
+      check(m, out) {
+        const f = [];
+        if (!/\njmp nowhere\nend-code\nline \d+: undefined: nowhere\n/.test(out)) f.push('an undefined label: not by its line');
+        if (!m.ym.keyOns.some(k => k.startsWith('ch 0 '))) f.push('snd-writes: no key-on on channel 0: ' + m.ym.keyOns.join(', '));
+        const p = m.vera ? m.vera.psg : null;
+        if (p && (p[0] !== 0xC2 || p[1] !== 4 || p[3] !== 0x40)) f.push('snd-psg-writes: the PSG\'s voice 0 isn\'t as written: ' + [...p.slice(0, 4)]);
+        return f;
+      },
+    },
+    {
+      name: 'fvera', what: 'HyForth\'s words for the Vera X claimed (vera.fl), at forth on a 2.0A with a Vera X: a register written before the claim (not allowed); the claim (ctl\'s claimed); port 0 and port 1 by address and stride (1, 2, -1: down; 3 refused), bytes written and read back; a run of bytes to VRAM and back, a fill of 300; registers read and written; a tile of layer 0\'s map put and read back; a sprite\'s attributes, moved, off; a palette entry; PSG pairs written straight to the chip (its channels claimed from the sound driver); the next frames; the release (which puts back the console\'s palette and the sound driver\'s PSG: those two read back through the port before it); then PSG pairs through the sound driver (snd-psg-writes)',
+      init: 't_rc', cycles: 400e6,
+      machine: {
+        vera: true,
+        input: 'āecho b115200 >/dev/serctl\r' + 'āforth\rĀĀ' + 'lib vera lib sound lib hydra\rĀĀĀ' + ': .b ( a n -- ) 0 do dup i + c@ . loop drop ;\rĀ' +
+          '0 0 1 vera-addr\rĀ' + '3 snd-claim-psg false vera-claim s" cat /dev/vid/ctl" sh drop\rĀĀĀ' +
+          '$1234 0 1 vera-addr $AB vera! $CD vera! $1234 0 1 vera-addr vera@ . vera@ .\rĀ' +
+          '$1240 0 1 vera-addr1 $11 vera1! $22 vera1! $1240 0 1 vera-addr vera@ . vera@ .\rĀ' +
+          'create buf 16 allot s" HELLO" buf swap move\rĀ' + '$2000 0 1 vera-addr buf 5 vera-write $2000 0 1 vera-addr pad 5 vera-read pad 5 type\rĀ' +
+          '$3000 1 1 vera-addr $5A 300 vera-fill\rĀ' + '$4000 0 -1 vera-addr 1 vera! 2 vera! $3FFF 0 1 vera-addr vera@ . vera@ .\rĀ' +
+          '$4100 0 2 vera-addr 7 vera! 8 vera! $4100 0 1 vera-addr vera@ . vera@ drop vera@ .\rĀ' + '$4200 0 3 vera-addr\rĀ' +
+          '$20 $0E vera-reg! 0 $0D vera-reg! $0E vera-reg@ .\rĀ' + '$4142 3 2 0 vera-tile! 3 2 0 vera-tile@ .\rĀ' +
+          'create spr 1 c, 2 c, 3 c, 4 c, 5 c, 6 c, 12 c, 7 c,\rĀ' + '5 spr vera-sprite! 5 300 200 vera-sprite-at\rĀ' +
+          '$FC28 1 1 vera-addr pad 8 vera-read pad 8 .b\rĀ' + '5 vera-sprite-off $FC2E 1 1 vera-addr vera@ .\rĀ' +
+          '3 $F80 vera-palette! $FA06 1 1 vera-addr pad 2 vera-read pad 2 .b\rĀ' + 'create pp 4 c, 33 c, 5 c, 2 c, pp 2 vera-psg $F9C4 1 1 vera-addr pad 2 vera-read pad 2 .b\rĀ' +
+          'vera-wait-frame vera-wait-frame\rĀĀ' + 'vera-release s" cat /dev/vid/ctl" sh drop\rĀĀĀ' + '5 vera-sprite-off\rĀ' +
+          'create pt 0 c, $C2 c, 1 c, 4 c, 3 c, $40 c,\rĀ' + 'pt 3 snd-psg-writes\rĀĀ' + 'bye\r',
+      },
+      expect: ['0 0 1 vera-addr\nnot allowed\n', 'claimed 3\n ok\n', 'vera@ . vera@ .\n171 205  ok\n', 'vera@ . vera@ .\n17 34  ok\n', 'pad 5 type\nHELLO ok\n',
+        'vera@ . vera@ .\n2 1  ok\n', 'vera@ drop vera@ .\n7 8  ok\n', '$4200 0 3 vera-addr\ninvalid numeric argument\n', '$0E vera-reg@ .\n32  ok\n', 'vera-tile@ .\n16706  ok\n',
+        'pad 8 .b\n1 2 44 1 200 0 12 7  ok\n', 'vera@ .\n0  ok\n', 'pad 2 .b\n128 15  ok\n', 'pad 2 .b\n33 2  ok\n', 'vera-wait-frame vera-wait-frame\n ok\n', 'output vga\nclaimed\n ok\n', '5 vera-sprite-off\nnot allowed\n', 'bye\n'],
+      check(m, out) {
+        const f = [], v = m.vera.vram, p = m.vera.psg, hx = a => [...a].map(b => b.toString(16).padStart(2, '0')).join(' ');
+        for (const [at, want, what] of [[0x1234, [0xAB, 0xCD], 'vera!'], [0x1240, [0x11, 0x22], 'vera1!'], [0x2000, [...Buffer.from('HELLO')], 'vera-write'],
+          [0x13000, Array(300).fill(0x5A), 'vera-fill'], [0x3FFF, [2, 1], 'a stride of -1'], [0x4100, [7], 'a stride of 2'], [0x4102, [8], 'a stride of 2'],
+          [0x4086, [0x42, 0x41], 'vera-tile! (layer 0, its map at $4000, 32 wide: 3, 2)']])
+          if (hx(v.subarray(at, at + want.length)) !== hx(want)) f.push(what + ': VRAM $' + at.toString(16) + ' ' + hx(v.subarray(at, at + Math.min(want.length, 8))) + ', not ' + hx(want.slice(0, 8)));
+        if (p[0] !== 0xC2 || p[1] !== 4 || p[3] !== 0x40) f.push('snd-psg-writes: the PSG\'s voice 0 ' + hx(p.subarray(0, 4)) + ' (c2 04 .. 40 wanted)');
+        return f;
+      },
+    },
+    {
       name: 'flib', what: 'HyForth\'s lib and require after trouble: a bare name is tried in the current directory, then /lib/forth: with a directory of that name in the way (and in /pc with no PC tool) lib facility still loads; a library that fails to load (a bad .fl) is un-noted, so lib says so again rather than nothing; require of a file that isn\'t there, again',
       init: 't_rc', cycles: 160e6,
       machine: { input: 'āforth -l\r' + 'ācd /ram\r' + 'āmkdir facility.fl\r' + 'ālib facility\r' + 'ālibs\r' + 'āecho HYFLxx >bad.fl\r' + 'ālib bad\r' + 'ālib bad\r' + 'ārequire none.fs\r' + 'ārequire none.fs\r' + 'ācd /pc\r' + 'ālib string\r' + 'ālibs\r' + 'ābye\r' },

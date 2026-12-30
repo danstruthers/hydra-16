@@ -20,6 +20,7 @@ const ASM_RAM_END   $7E00 "  to here (not this)"
 const AF_RAW        $01 "FILE's flags: the bytes alone from .org's address (as -b), not a RAM program"
 const AF_LABELS     $02 "  a labels file too, the output's name and .lbl (as -l: ld65's -Ln form)"
 const AF_QUIET      $04 "BEGIN's flags: messages kept for ERROR, not said"
+const ASM_MSG       160 "The room for TEXT's message, its 0 too"
 const DIS_MAX       64  "The room for DIS's text: an instruction as as writes it, its 0 too"
 const DF_PAD        $01 "DIS's flags: its name padded to 12 columns (the SDK's sources' way), else one space"
 const DK_ADDR       $01 "DIS's kinds: its operand is an address (r4: the zero page's or not), read or written"
@@ -118,3 +119,17 @@ entry ERROR asm impl=asm_error
   errors: -
   names:  hl - | bas - | fs - | c -
   doc:    The message an error made (AF_QUIET), in ASM_RAM: read it before the next session.
+
+entry TEXT asm impl=asm_text
+  in:     r0 = the source, in a RAM bank of the caller's (r1's low byte), from r0 on: each line its number (2 bytes)
+  in:     and its text (zero-terminated, 250 bytes at most), the last one followed by $FFFF; r2 = the origin; r3 = a
+  in:     buffer for the message (ASM_MSG bytes, outside ASM_RAM and the bank window); r4 = the end of what's kept
+  in:     of ASM_RAM (ASM_RAM or less: none of it; ASM_RAM_END or more: all)
+  out:    C = 0: .A = the image's first bank (the caller's from now on: the origin's bytes at $8000 in it); r4 = its
+  out:    length; r5 = its BSS's end.  C = 1: the message at r3 ("name:line: what", the name "")
+  errors: -
+  names:  hl - | bas - | fs code | c -
+  doc:    A whole source assembled in one call (HyForth's code words): BEGIN (AF_QUIET), the three passes of its lines
+  doc:    (no symbols of the caller's: its lines define them), IMAGE and DONE.  Unlike the other entries, it keeps
+  doc:    the caller's RAM in ASM_RAM (to r4: in RAM banks while it runs, put back as it ends), so a caller whose
+  doc:    data may be there (HyForth's dictionary) needn't make room; its source and its code are outside it.

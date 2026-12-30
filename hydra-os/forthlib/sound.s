@@ -10,7 +10,8 @@
 ; master's, snd-level a channel's (snd-vol, its old name).  snd-regs reads the registers back.  snd-freq, snd-glide
 ; (the driver's commands), snd-lfo, snd-sens and snd-noise (the chip's own registers) as C's and hylang's.  With a
 ; Vera X, channels 8-23 are its PSG's, with the same words: snd-wave sets a voice's waveform, snd-claim-psg and
-; snd-release-psg claim them and give them back.
+; snd-release-psg claim them and give them back.  snd-writes writes a table of
+; register/value pairs in one go (C's snd_writes), snd-psg-writes the PSG's (/dev/psg).
 ;   Songs are play's (the program, play song.zsm at the shell): snd-play runs it; and lines of MML (the score
 ; language's, play -m and -c): snd-mml, snd-chord.
 
@@ -18,7 +19,8 @@
 
 .bss
 snd_fd:     .res        1                                   ; /dev/snd's fd ($FF: not open) ...
-ctl_fd:     .res        1                                   ;   and /dev/sndctl's
+ctl_fd:     .res        1                                   ;   /dev/sndctl's ...
+psg_fd:     .res        1                                   ;   and /dev/psg's (SND-PSG-WRITES)
 cmd:        .res        8                                   ; A write: SND_R_CH, the channel, the command, its value
 ctl_buf:    .res        16                                  ; sndctl's line ...
 ctl_len:    .res        1                                   ;   its length so far
@@ -44,6 +46,7 @@ lib_init:
             lda         #$FF
             sta         snd_fd
             sta         ctl_fd
+            sta         psg_fd
             rts
 
             HEADER      "snd-reset", 0
@@ -89,6 +92,54 @@ sndreg:                                                     ; ( reg val -- ): a 
             inx
             lda         #2
             jmp         snd_write
+
+            HEADER      "snd-writes", 0
+sndwrites:                                                  ; ( c-addr n -- ): n register/value pairs (2n bytes at
+            lda         snd_fd                              ;   c-addr) written in one go, the driver minding the
+            bpl         :+                                  ;   chip's busy flag (C's snd_writes)
+            LDR         w, s_snd
+            lda         #O_WRITE
+            jsr         snd_open
+            sta         snd_fd
+:
+            LDR         w, s_snd
+            lda         snd_fd
+            bra         pairs_put
+
+            HEADER      "snd-psg-writes", 0
+sndpsgwrites:                                               ; ( c-addr n -- ): n of the PSG's register/value pairs
+            lda         psg_fd                              ;   (0-63: /dev/psg's) in one go
+            bpl         :+
+            LDR         w, s_psg
+            lda         #O_WRITE
+            jsr         snd_open
+            sta         psg_fd
+:
+            LDR         w, s_psg
+            lda         psg_fd
+; ( c-addr n -- ): the 2n bytes at c-addr written to fd .A (none: nothing); a failure: THROW, named w
+pairs_put:
+            pha
+            lda         dlo + 1,x
+            sta         r0
+            lda         dhi + 1,x
+            sta         r0 + 1
+            lda         dlo,x
+            asl
+            sta         r1
+            lda         dhi,x
+            rol
+            sta         r1 + 1
+            inx
+            inx
+            pla
+            ldy         r1
+            bne         :+
+            ldy         r1 + 1
+            bne         :+
+            rts
+:
+            jmp         snd_put
 
             HEADER      "snd-patch", 0
 sndpatch:                                                   ; ( ch p -- ): patch p into channel ch (0-127: General
@@ -622,6 +673,7 @@ s_m:        .byte       "-m ", 0
 s_c:        .byte       "-c ", 0
 s_loop:     .byte       "-l ", 0
 s_snd:      .byte       "/dev/snd", 0
+s_psg:      .byte       "/dev/psg", 0
 s_sndctl:   .byte       "/dev/sndctl", 0
 s_reset:    .byte       "reset", 0
 s_volume:   .byte       "volume", 0

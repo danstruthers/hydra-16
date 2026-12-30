@@ -11,6 +11,7 @@
 #define AF_RAW                  0x01      /* FILE's flags: the bytes alone from .org's address (as -b), not a RAM program */
 #define AF_LABELS               0x02      /*   a labels file too, the output's name and .lbl (as -l: ld65's -Ln form) */
 #define AF_QUIET                0x04      /* BEGIN's flags: messages kept for ERROR, not said */
+#define ASM_MSG                 160       /* The room for TEXT's message, its 0 too */
 #define DIS_MAX                 64        /* The room for DIS's text: an instruction as as writes it, its 0 too */
 #define DF_PAD                  0x01      /* DIS's flags: its name padded to 12 columns (the SDK's sources' way), else one space */
 #define DK_ADDR                 0x01      /* DIS's kinds: its operand is an address (r4: the zero page's or not), read or written */
