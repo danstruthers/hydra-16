@@ -19,7 +19,7 @@ drop:
 drop_end:
             rts
 
-            HEADER      "swap", 0
+            HEADERI     "swap", swap
 swap:
             lda         dlo,x
             ldy         dlo + 1,x
@@ -29,6 +29,7 @@ swap:
             ldy         dhi + 1,x
             sta         dhi + 1,x
             sty         dhi,x
+swap_end:
             rts
 
             HEADERI     "over", over
@@ -50,7 +51,7 @@ nip:                                                        ; ( a b -- b ) (the 
 nip_end:
             rts
 
-            HEADER      "rot", 0
+            HEADERI     "rot", rot
 rot:                                                        ; ( a b c -- b c a )
             ldy         dlo + 2,x
             lda         dlo + 1,x
@@ -64,6 +65,7 @@ rot:                                                        ; ( a b c -- b c a )
             lda         dhi,x
             sta         dhi + 1,x
             sty         dhi,x
+rot_end:
             rts
 
             HEADER      "?dup", 0
@@ -75,15 +77,26 @@ qdup:
 :
             rts
 
-            HEADER      "2dup", 0
+            HEADERI     "2dup", twodup
 twodup:
-            jsr         over
-            jmp         over
+            dex
+            dex
+            lda         dlo + 2,x
+            sta         dlo,x
+            lda         dhi + 2,x
+            sta         dhi,x
+            lda         dlo + 3,x
+            sta         dlo + 1,x
+            lda         dhi + 3,x
+            sta         dhi + 1,x
+twodup_end:
+            rts
 
-            HEADER      "2drop", 0
+            HEADERI     "2drop", twodrop
 twodrop:
             inx
             inx
+twodrop_end:
             rts
 
             HEADER      "2swap", 0
@@ -763,22 +776,37 @@ align:
 aligned:
             rts
 
-            HEADER      "cells", 0
+            HEADERI     "cells", cells
 cells:
-            jmp         twostar
+            asl         dlo,x
+            rol         dhi,x
+cells_end:
+            rts
 
-            HEADER      "cell+", 0
+            HEADERI     "cell+", cellplus
 cellplus:
-            jsr         oneplus
-            jmp         oneplus
+            clc
+            lda         dlo,x
+            adc         #2
+            sta         dlo,x
+            bcc         :+
+            inc         dhi,x
+:
+cellplus_end:
+            rts
 
             HEADER      "chars", 0
 chars:
             rts
 
-            HEADER      "char+", 0
+            HEADERI     "char+", charplus
 charplus:
-            jmp         oneplus
+            inc         dlo,x
+            bne         :+
+            inc         dhi,x
+:
+charplus_end:
+            rts
 
             HEADER      "here", 0
 here_:                                                      ; (A place a branch may go to: nothing to join, pp_none)
