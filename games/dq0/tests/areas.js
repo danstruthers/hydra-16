@@ -3,6 +3,7 @@
 // kind of rule means is said there): for sim/test.js's --changed, --near and --list.
 //   dq0       Dingus Quest Zero's tests (dq0...): the game, its tasks, its makers, its data, its bank programs
 //   hmchar    hmchar's (hmchar...)
+//   golddigger  Gold Digger's (gd...: games/golddigger/tests)
 //   NEAR's    dq0's finer areas, for --near (a dq0 test's near: [...] too)
 // rules: before HydraOS's (the first that matches), HydraOS's folders the game's made of among them; areasOf(t): a
 // test's; cases, lines(one), notes(tests, of): the selector's own check's (HydraOS's tiers test)
@@ -26,6 +27,9 @@ const rules = [
   ['games/rom.txt', ['*']],
   ['games/romfs.txt', ['*']],
   ['games/sdcard.txt', ['sdcard']],
+  // Gold Digger (in HyForth, on the SD card): its tests (gd...); its design note, none
+  ['games/golddigger/GD-DESIGN.md', ['none']],
+  ['games/golddigger/', ['golddigger']],
   [/^games\/.*\.md$/, ['none']],                                // (DUNGEON.md, HOUSE.md ...: the design's)
   // The programs, tasks, data, bank programs, their library in the paged ROM, the parser's tables; the tools no build
   // and no test runs, none
@@ -70,7 +74,7 @@ const NEAR = {
 };
 
 // A test's areas of these (NEAR's by name, and its near, HydraOS's areas.js puts in)
-const areasOf = t => /^dq0/.test(t.name) ? ['dq0'] : /^hmchar/.test(t.name) ? ['hmchar'] : [];
+const areasOf = t => /^dq0/.test(t.name) ? ['dq0'] : /^hmchar/.test(t.name) ? ['hmchar'] : /^gd/.test(t.name) ? ['golddigger'] : [];
 
 // The selector's own check: paths to the tests they run, as HydraOS's CASES; lines of the suites and their helpers to
 // their tests; the dq0 tests NEAR leaves out, noted

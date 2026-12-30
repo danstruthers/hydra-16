@@ -1,0 +1,124 @@
+\ gdscreen.fs - Gold Digger on the Vera X (claimed, lib vera's words): its art read from art.txt, its lettering made
+\ from the console's font, the level's tiles and the actors' sprites drawn from the rules' state, and its sound.
+\ Loaded by gd.fs, after gdrules.fs.
+decimal
+
+\ ---- VRAM: layer 0's map at $00000 (64 x 32 cells, 16 x 16 tiles, 4 bits a pixel), its tiles at $01000 (128 bytes
+\ each: 1-14 the art's, 32-95 the lettering, a character's code its tile), the sprites' images at $04000.  The
+\ playfield's top left is the screen's tile 6, 5 (pixel 96, 80); the console's font at $1F000 stays (plain claim).
+: vera-setup ( -- )
+  0 5 vera-reg!  9 vera-reg@ 15 and 80 or 9 vera-reg!       \ layer 0 and the sprites on, layer 1 off
+  128 10 vera-reg!  128 11 vera-reg!  0 12 vera-reg!         \ 640 x 480, no border
+  18 13 vera-reg!  0 14 vera-reg!  11 15 vera-reg!           \ layer 0: a 64 x 32 map, 4 bits; map $0, tiles $1000, 16 x 16
+  0 16 vera-reg! 0 17 vera-reg! 0 18 vera-reg! 0 19 vera-reg!
+  0 0 1 vera-addr  0 4096 vera-fill  4096 0 1 vera-addr  0 128 vera-fill   \ (the map clear; tile 0 blank)
+  16 0 do i vera-sprite-off loop ;
+
+\ ---- The art (art.txt: "p N rgb ...", "t N" / "s N" and 16 rows of 16 hex digits)
+
+: art-load ( -- )
+  s" art.txt" fopen
+  begin lline while
+    lu @ if lbuf c@ case
+      [char] p of lbuf lu @ 1 adv num >r hex begin skip dup while num r@ swap vera-palette! r> 1+ >r repeat
+        decimal 2drop r> drop endof
+      [char] t of lbuf lu @ 1 adv num nip nip 128 * 4096 + 0 1 vera-addr endof
+      [char] s of lbuf lu @ 1 adv num nip nip 128 * 16384 + 0 1 vera-addr endof
+      [char] ; of endof
+      lu @ 16 < 0= if art-row arow 8 vera-write then
+    endcase then
+  repeat lclose ;
+\ The lettering: the console's characters 32-95, each dot 2 x 2, colour 1 above and 2 below
+: font-row ( b c -- ) 17 * swap 8 0 do dup 128 and if over else 0 then vera! 2* loop 2drop ;
+: make-font ( -- )
+  96 32 do
+    i 8 * 61440 + 1 1 vera-addr  lbuf 8 vera-read
+    i 128 * 4096 + 0 1 vera-addr
+    8 0 do lbuf i + c@ i 4 < if 1 else 2 then 2dup font-row font-row loop
+  loop ;
+
+\ ---- Text in the lettering: tpal its palette (4 gold, 5 stone); lower case shown as capitals
+variable tpal  4 tpal !
+: text ( c-addr u x y -- ) 64 * + 2* 0 1 vera-addr
+  0 ?do dup i + c@ dup [char] a [char] z 1+ within if 32 - then vera! tpal @ 4 lshift vera! loop drop ;
+: blank ( n x y -- ) 64 * + 2* 0 1 vera-addr 0 swap 2* vera-fill ;
+: centre ( c-addr u y -- ) >r 40 over - 2/ r> text ;
+
+\ ---- The level's tiles: what a tile looks like (dug, filling, or its kind), drawn; the frame round the playfield
+create ktile 0 c, 1 c, 3 c, 4 c, 5 c, 6 c, 0 c, 3 c, 7 c,
+: look ( o -- t )
+  dup dig-o @ = if drop dig-t @ 5 / 8 + 10 min exit then
+  dup lv + c@ 8 and if hole-stage ?dup if 11 swap - else 0 then exit then
+  dup kind@ dup 1 = if drop dup 5 rshift + 1 and 1+ exit then nip ktile + c@ ;
+: ptile ( o -- ) dup look over 5 rshift 5 + rot 31 and 5 + 0 vera-tile! ;
+: frame-draw ( -- )
+  34 6 do 12 i 4 0 vera-tile!  11 i 21 0 vera-tile! loop
+  21 5 do 13 5 i 0 vera-tile!  13 34 i 0 vera-tile! loop
+  14 5 4 0 vera-tile!  14 34 4 0 vera-tile!  11 5 21 0 vera-tile!  11 34 21 0 vera-tile! ;
+: draw-all ( -- ) 928 32 do i 31 and 16 < if i ptile then loop  dq-in @ dq-out !  0 redraw ! ;
+: draw-tiles ( -- )
+  redraw @ if draw-all exit then
+  begin dq-out @ dq-in @ <> while dq-out @ dup cells dq + @ ptile 1+ 63 and dq-out ! repeat ;
+
+\ ---- The sprites: 0 the miner, 1-6 the gloomers; each from its record's state
+\ An actor's sprite: its bytes made (sbytes, gdrules.fs's code: its image from its state, its place, its palette)
+\ and written only when they've changed (0 the same, 1 changed, 2 to be turned off)
+: sprite ( n -- ) dup sbytes ?dup if 1 = if sbuf vera-sprite! else vera-sprite-off then else drop then ;
+: draw-sprites ( -- ) npur @ 1+ 0 do i sprite loop ;
+: sprites-off ( -- ) sshown 56 255 fill  7 0 do i vera-sprite-off loop ;
+
+\ ---- The status: score, lives, level (drawn when one changes), and a message under the playfield
+variable shown  -1 shown !
+: .num ( n width x y -- ) 2>r >r 0 <# r> 0 ?do # loop #> 2r> text ;
+variable shown2
+: status ( -- )
+  score @ shown @ = lives @ 8 lshift level @ or mode @ 12 lshift or dup shown2 @ = rot and if drop exit then
+  shown2 !  score @ shown !
+  4 tpal !  s" SCORE" 4 23 text  score @ 5 10 23 .num  s" 0" 15 23 text
+  s" LIVES" 18 23 text  lives @ 99 min 2 24 23 .num  s" LEVEL" 28 23 text  level @ 2 34 23 .num
+  5 tpal !  40 0 25 blank  lname count 25 centre  40 0 2 blank
+  mode @ case 1 of s" CAUGHT!" endof 2 of s" ALL THE GOLD!  LEVEL DONE" endof 3 of s" GAME OVER" endof
+    4 of s" THE MINE IS EMPTIED - WELL DUG!" endof 5 of s" GET READY" endof 0 0 rot endcase
+  4 tpal ! 2 centre ;
+
+\ ---- Sound: the YM2151's channels 4-7 claimed, a patch each; effects as notes (a key code and its ticks, 0 the end),
+\ stepped a frame at a time, the frame's register writes sent together (snd-writes: one write to /dev/snd)
+variable sfd   create sbat 240 allot  variable sn
+: snd-writes ( c-addr n -- ) ?dup if 2* sfd @ write-file throw else drop then ;
+: sw ( reg val -- ) sbat sn @ 2* + tuck 1+ c! c! 1 sn +! ;
+: sflush ( -- ) sfd @ if sbat sn @ snd-writes then 0 sn ! ;
+: op ( ch slot mul tl ar d1r d2r d1l/rr -- )  \ an operator's registers (slot 0 M1, 1 M2, 2 C1, 3 C2)
+  >r >r >r >r >r >r 8 * +  dup 64 + r> sw  dup 96 + r> sw  dup 128 + r> sw  dup 160 + r> sw  dup 192 + r> sw  224 + r> sw ;
+: bell ( ch -- ) dup 32 + 196 sw
+  dup 0 2 30 31 10 4 56 op  dup 2 1 6 31 9 3 54 op  dup 1 6 44 31 12 4 56 op  3 2 18 31 9 3 54 op ;
+: noise ( ch -- ) dup 32 + 199 sw
+  dup 0 0 127 31 0 0 15 op  dup 1 0 127 31 0 0 15 op  dup 2 0 127 31 0 0 15 op  3 0 6 31 14 6 41 op ;
+: snd-open ( -- )
+  s" /dev/snd" w/o bin open-file if drop 0 sfd ! exit then sfd !
+  s" /dev/sndctl" w/o open-file if drop else >r s" claim 240" r@ write-file drop r> close-file drop then
+  4 bell 5 bell 6 bell 7 noise  15 128 20 + sw  sflush ;
+: snd-close ( -- ) sfd @ if 8 4 sw 8 5 sw 8 6 sw 8 7 sw sflush sfd @ close-file drop 0 sfd ! then ;
+create fx-dig    7 c, 22 c, 4 c, 0 c, 2 c, 18 c, 5 c, 0 c,
+create fx-gold   4 c, 100 c, 4 c, 109 c, 4 c, 116 c, 10 c, 0 c,
+create fx-fall   6 c, 94 c, 5 c, 93 c, 5 c, 92 c, 5 c, 90 c, 5 c, 89 c, 5 c, 88 c, 5 c, 86 c, 5 c, 85 c, 5 c, 84 c, 5 c,
+                 78 c, 5 c, 77 c, 5 c, 76 c, 5 c, 74 c, 5 c, 73 c, 5 c, 72 c, 5 c, 70 c, 30 c, 0 c,
+create fx-trap   5 c, 72 c, 4 c, 68 c, 10 c, 0 c,
+create fx-reveal 4 c, 88 c, 6 c, 94 c, 6 c, 100 c, 6 c, 104 c, 6 c, 110 c, 14 c, 0 c,
+create fx-caught 5 c, 94 c, 10 c, 90 c, 10 c, 86 c, 10 c, 78 c, 24 c, 0 c,
+create fx-done   5 c, 78 c, 6 c, 84 c, 6 c, 88 c, 6 c, 94 c, 6 c, 100 c, 16 c, 0 c,
+create fxs  fx-dig , fx-gold , fx-fall , 0 , fx-trap , fx-reveal , fx-caught , fx-done ,
+create fptr 8 cells allot  create fwait 8 cells allot   \ (each channel 4-7's effect: where it is, its ticks left)
+: koff ( ch -- ) 8 swap sw ;
+: fx-start ( a -- ) dup c@ 4 - cells >r 1+ fptr r@ + ! 0 fwait r> + ! ;
+: fx-step ( -- )
+  4 0 do fptr i cells + @ ?dup if
+    fwait i cells + @ ?dup if 1- fwait i cells + ! drop else
+      dup c@ ?dup 0= if drop 0 fptr i cells + ! i 4 + koff else
+        i 4 + koff  i 3 = if 128 or 15 swap sw else 40 i + 4 + swap sw then  8 i 4 + 120 or sw
+        1+ c@ 1- fwait i cells + !  2 fptr i cells + +!
+      then then then loop ;
+: sound-pass ( -- )
+  sfd @ 0= if 0 sfx ! exit then
+  sfx @ ?dup if 8 0 do dup 1 i lshift and if fxs i cells + @ ?dup if fx-start then then loop
+    8 and if 0 fptr 2 cells + ! 6 koff then 0 sfx ! then
+  fx-step sflush ;
