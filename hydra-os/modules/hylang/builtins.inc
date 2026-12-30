@@ -135,7 +135,7 @@ BIN_CHARCODE    = BI_N
             BI          "upper?", 1, 1, B4, bi_upper_p
             BI          "lower?", 1, 1, B4, bi_lower_p
             BI          "read", 1, 1, B5, bi_read
-            BI          "open", 1, 2, B5, bi_open
+            BI          "open", 1, 3, B5, bi_open
             BI          "close", 1, 1, B5, bi_close
             BI          "read-line", 0, 1, B5, bi_read_line
             BI          "read-byte", 0, 1, B5, bi_read_byte
@@ -316,8 +316,8 @@ BIN_BRIDGEE     = BI_N
             BI          "seg-detach", 1, 1, B5, bi_seg_detach
             BI          "seg-read", 4, 4, B5, bi_seg_read
             BI          "seg-write", 4, 4, B5, bi_seg_write
-            BI          "bind", 2, 4, B5, bi_bindns
-            BI          "mount", 2, 5, B5, bi_mount
+            BI          "bind", 2, 5, B5, bi_bindns
+            BI          "mount", 2, 6, B5, bi_mount
             BI          "unmount", 1, 2, B5, bi_unmount
             BI          "ns", 0, 0, B5, bi_ns
             BI          "newns", 0, 0, BF_SPECIAL, sf_newns

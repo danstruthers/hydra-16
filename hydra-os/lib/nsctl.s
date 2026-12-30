@@ -2,8 +2,8 @@
 ; nsctl.s - what bind, mount and unmount have in common, included at the end of each.  They change the namespace of
 ; the task they run in: rc's and HyForth's own, as those run them in place (docs/design/plans/RUN.md: the exception).  So
 ; they are small, and quick to load.  The program defines nc_name (its name) and nc_usage, both zero-terminated.
-;   nc_flags    main's arguments (r0): -a, -b and -c (nc_fl: MREPL, MBEFORE or MAFTER, | MCREATE; another letter: the
-;               usage), then nc_arg at the first argument after them
+;   nc_flags    main's arguments (r0): -a, -b, -c and -z (nc_fl: MREPL, MBEFORE or MAFTER, | MCREATE | MCOMPRESS; another
+;               letter: the usage), then nc_arg at the first argument after them
 ;   nc_next     .A/.X = the argument at nc_arg, and nc_arg on to the next.  None: the usage, and the program ends
 ;   nc_more     Z = 0 if there's an argument at nc_arg
 ;   nc_end      a call's end (C, .A): C = 0, EXITS with 0; C = 1, "NAME: why" on fd 2, and why the exit's message
@@ -30,7 +30,7 @@ nc_flags:
 @char:
             lda         (nc_arg),Y
             beq         @next
-            ldx         #2
+            ldx         #3
 :
             cmp         nc_letters,X
             beq         @flag
@@ -115,8 +115,8 @@ nc_say:
             jmp         WRITE
 
 .rodata
-nc_letters: .byte       "abc"
-nc_bits:    .byte       MAFTER, MBEFORE, MCREATE
+nc_letters: .byte       "abcz"
+nc_bits:    .byte       MAFTER, MBEFORE, MCREATE, MCOMPRESS
 nc_s_colon: .byte       ": ", 0
 nc_s_nl:    .byte       LF, 0
 nc_s_usage: .byte       "usage", 0

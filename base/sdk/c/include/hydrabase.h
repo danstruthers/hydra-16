@@ -29,6 +29,10 @@ int __fastcall__ hy_call (unsigned call, struct hy_regs* regs);
 
 /* ---- Files and directories */
 
+#define O_COMPRESS          0x100       /* open's, with fcntl.h's (and a z in fopen's mode): a file made or emptied is
+                                        **   compressed; a device's, a pipe's, bytes are packed and unpacked.  (Not
+                                        **   HY_O_COMPRESS, OPEN's own: $20 is O_TRUNC here) */
+
 #define S_IFDIR             0x80        /* st_mode: a directory (with cc65's S_IREAD and S_IWRITE) */
 #define S_ISDIR(m)          ((m) & S_IFDIR)
 
@@ -119,7 +123,8 @@ int __fastcall__ hy_sem_release (unsigned char sem);        /* Give one back: to
 int __fastcall__ hy_sem_free (unsigned char sem);           /* Free it (its waiters' waits end: -1) */
 
 /* ---- The namespace, Plan 9's: a bind or mount with no flags replaces what's at old; HY_MBEFORE and HY_MAFTER
-** add to old's union, before or after its members; HY_MCREATE: a file made in the union is made in it */
+** add to old's union, before or after its members; HY_MCREATE: a file made in the union is made in it; HY_MCOMPRESS:
+** what's opened by a name there is opened with O_COMPRESS */
 
 int __fastcall__ hy_bind (const char* new, const char* old, unsigned char flags);
 int __fastcall__ hy_mount (char dev, const char* spec, const char* old, unsigned char flags);  /* '#dev' and spec */

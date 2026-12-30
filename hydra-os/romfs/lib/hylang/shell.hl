@@ -98,19 +98,19 @@
   (if (nil? a) (cd (if h (shell.first h) "/")) (if (tail a) (shell.usage "cd [dir]") (cd (fst a))))
   NIL})
 
-; bind [-abc] new old; mount [-abc] '#x' old [spec]: -a after, -b before, -c create
+; bind [-abcz] new old; mount [-abcz] '#x' old [spec]: -a after, -b before, -c create, -z compressed
 (fun {shell.bindmount cmd a} {do
   =(o (shell.opts a {}))
   =(fl (fst o))
   =(r (snd o))
-  =(u (if (== cmd "bind") "bind [-abc] new old" "mount [-abc] '#x' old [spec]"))
+  =(u (if (== cmd "bind") "bind [-abcz] new old" "mount [-abcz] '#x' old [spec]"))
   (if (or (elem? :bad fl) (< (len r) 2) (> (len r) ?((== cmd "bind") 2 3))) (shell.usage u)
     (eval (join (list ?((== cmd "bind") bind mount) (fst r) (snd r)) (tail (tail r)) fl)))
   NIL})
 (fun {shell.opts a fl} {if (and a (> (len (fst a)) 1) (== (substring (fst a) 0 1) "-"))
   (shell.opts (tail a) (join fl (map shell.flag (tail (str-chars (fst a))))))
   (list fl a)})
-(fun {shell.flag c} {do =(i (index-of "abc" (to-str c))) (if (< i 0) :bad (nth i {:after :before :create}))})
+(fun {shell.flag c} {do =(i (index-of "abcz" (to-str c))) (if (< i 0) :bad (nth i {:after :before :create :compressed}))})
 
 ; unmount [new] old
 (fun {shell.unmount a} {do

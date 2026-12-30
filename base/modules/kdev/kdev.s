@@ -3205,7 +3205,7 @@ ns_union:
             rts
 
 ; Entry .A's line: "bind [-ac] '#Dspec/path' old", or for a device with a spec and no path, "mount [-ac] '#D'
-; old spec" (-a: not the union's first; -c: MCREATE)
+; old spec" (-a: not the union's first; -c: MCREATE; -z: MCOMPRESS)
 ns_line:
             jsr         ns_at
             stz         nsm
@@ -3225,7 +3225,7 @@ ns_line:
             jsr         ns_s
             ldy         #NI_FLAGS                           ; Its flags
             lda         (r0),Y
-            and         #MCREATE
+            and         #MCREATE | MCOMPRESS
             ora         nsfirst
             beq         @dev
             LDR         r1, s_dash
@@ -3237,9 +3237,16 @@ ns_line:
 :
             ldy         #NI_FLAGS
             lda         (r0),Y
+            pha
             and         #MCREATE
-            beq         @dev
+            beq         :+
             lda         #'c'
+            jsr         ns_c
+:
+            pla
+            and         #MCOMPRESS
+            beq         @dev
+            lda         #'z'
             jsr         ns_c
 @dev:
             LDR         r1, s_qhash                         ; '#D ...

@@ -1038,8 +1038,8 @@ usage:
             lda         #<-1
             jmp         throw_a
 
-s_ubind:    .byte       "usage: bind [-a|-b] [-c] new old", 0
-s_umount:   .byte       "usage: mount [-a|-b] [-c] #x old [spec]", 0
+s_ubind:    .byte       "usage: bind [-a|-b] [-cz] new old", 0
+s_umount:   .byte       "usage: mount [-a|-b] [-cz] #x old [spec]", 0
 s_uunmount: .byte       "usage: unmount [new] old", 0
 
             HEADER      "mount", 0
@@ -1219,7 +1219,7 @@ failed:
             pla
             jmp         throw_os
 
-; fl: the flags' words, rc's (-a after, -b before, -c creates; one word or more, -ac or -a -c).  Not a flag: usage
+; fl: the flags' words, rc's (-a after, -b before, -c creates, -z compressed; one word or more, -ac or -a -c).  Not a flag: usage
 sh_flags:
             stz         fl
 @word:
@@ -1243,6 +1243,9 @@ sh_flags:
             beq         :+
             ldy         #MCREATE
             cmp         #'c'
+            beq         :+
+            ldy         #MCOMPRESS
+            cmp         #'z'
             beq         :+
             jmp         usage
 :

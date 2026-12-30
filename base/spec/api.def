@@ -787,7 +787,7 @@ call COMPRESS file impl=K_COMPRESS far
 # binds what new is when it's made (a mount point: all of its members).  A # name is its device's, in no namespace
 
 call BIND name impl=K_BIND far
-  in:     r0 = new (a path); r1 = old (a path: absolute); .A = MREPL, MBEFORE or MAFTER, and MCREATE
+  in:     r0 = new (a path); r1 = old (a path: absolute); .A = MREPL, MBEFORE or MAFTER, and MCREATE, MCOMPRESS
   out:    -
   errors: E_NOENT, E_INVAL, E_NSFULL, E_NODEV, E_NAMETOOLONG
   blocks: yes
@@ -796,6 +796,8 @@ call BIND name impl=K_BIND far
   doc:    (MAFTER); with MCREATE, a CREATE in the union comes to new.  New is what it is now: a mount point
   doc:    itself is all of its union's members, anything else the first of its candidates that's there.  A
   doc:    union's first bind at a directory that's there (and isn't a mount point itself) keeps it as a member.
+  doc:    With MCOMPRESS, a file opened or made by a name under old is as if with O_COMPRESS, by programs that
+  doc:    know nothing of it.
   doc:    Old, and new's path in its device, are MOUNT_MAX characters at most (E_NAMETOOLONG: nothing's changed); a
   doc:    name under old can be PATH_MAX.
 
@@ -821,7 +823,7 @@ call UNMOUNT name impl=K_UNMOUNT far
 call NSINFO name impl=K_NSINFO far
   in:     .A = a task ($FF: this one); .X = which entry of its namespace (0 on); r0 = a buffer (NI_SIZE bytes)
   out:    the entry in the buffer (NI_*): its mount point, its device letter and spec, the path in that device,
-  out:    its flags (MCREATE) and its place among the union's members
+  out:    its flags (MCREATE, MCOMPRESS) and its place among the union's members
   errors: E_RANGE (past the last), E_SRCH
   blocks: no
   hl:     .A=n .X=n r0=buf(NI_SIZE) -> buf
@@ -1208,6 +1210,7 @@ const MREPL           0        "BIND's and MOUNT's flags: in place of what's at 
 const MBEFORE         1        "BIND's and MOUNT's flags: a union, new first"
 const MAFTER          2        "BIND's and MOUNT's flags: a union, new last"
 const MCREATE         4        "BIND's and MOUNT's flags: a CREATE in the union comes to new"
+const MCOMPRESS       $20      "BIND's and MOUNT's flags: what's opened by a name under old is compressed (O_COMPRESS)"
 const EXIT_MSG_MAX    31       "An exit message's length at most (WAIT's buffer: 32 bytes)"
 const KMESG_SIZE      4096     "KMESG: the kernel's messages held at most (then the oldest go)"
 const TR_ARGS         0        "TASKREAD: a task's arguments (ARGS_MAX bytes)"
@@ -1245,7 +1248,7 @@ const NI_FROM         0        "NSINFO's answer (NI_SIZE bytes): the mount point
 const NI_PATH         64       "NSINFO: the path in the device (MOUNT_MAX + 1 bytes, zero-terminated, no leading /)"
 const NI_DEV          128      "NSINFO: the device letter"
 const NI_SPEC         129      "NSINFO: the spec (8 bytes, zero-padded, and a 0)"
-const NI_FLAGS        138      "NSINFO: the flags (MCREATE)"
+const NI_FLAGS        138      "NSINFO: the flags (MCREATE, MCOMPRESS)"
 const NI_SEQ          139      "NSINFO: its place among the union's members (lowest first)"
 const NI_SIZE         140
 const KEY_UP          $80      "Keys: a raw console read gives the terminal's cursor and function keys as one code each"
@@ -1323,6 +1326,7 @@ const RQ_SPEC         20       "Request: the mount's spec (8, zero-padded)"
 const RQ_EVENT        28       "Request: the server's event count as it took it (after E_AGAIN, the client waits for a change)"
 const RQ_SIZE         32
 const RF_NONBLOCK     $01      "Request flags: answer E_AGAIN rather than wait"
+const RF_COMPRESS     $02      "Request flags: an open or a create with O_COMPRESS (its mode hasn't the bit): a server that places pieces makes a file it empties a compressed one"
 const RF_PACKED       $04      "Request flags: a compressed file's packed bytes (its server answered the open with QT_COMPRESS): piece n's from offset n * PIECE_SIZE; out: RQ_PERM its form (PF_*), RQ_COUNT its length unpacked.  A write: a piece whole, a block a request, in order (one request for a piece of zeros), these two in"
 const PIECE_SIZE      4096     "A compressed file's piece, unpacked"
 const PF_PACKED       $80      "A piece's form: packed (else as it is)"

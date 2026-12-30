@@ -1,7 +1,7 @@
 ## **Compression in the I/O system**
 
-*A plan* (29 December 2026), approved the same day.  **Steps 1 to 4 are built**: the bit and streams, reading from a disk
-and writing to one, and `/pc` (sections 4 to 7 say how); steps 5 and 6 aren't begun.  The codec's sizes and cycles are **measured**, on the project's CPU model; speeds over a line or a disk are
+*A plan* (29 December 2026), approved the same day.  **Steps 1 to 5 are built**: the bit and streams, reading from a disk
+and writing to one, `/pc`, and `bind -z` with the languages' words (sections 4 to 7 say how); step 6 isn't begun.  The codec's sizes and cycles are **measured**, on the project's CPU model; speeds over a line or a disk are
 **worked out** from those and from the rates in the docs, and each step checks its own.
 
 **In short:**
@@ -102,7 +102,9 @@ The ROM disk's files, packed by the PC (which can search longer), in its 1K clus
 | A marked file, any mode | `QT_COMPRESS` | **In pieces**: seeks, overwrites and lengths all work |
 | `CREATE` with `O_COMPRESS`, or in a marked folder | `QT_COMPRESS` | The same, and marked |
 | On `/pc`: one read, or one written anew (section 5) | `QT_COMPRESS` and `QT_EITHER` | In pieces on the line, an ordinary file on the PC |
-| `O_COMPRESS`, on anything else (`/dev/ser`, a pipe, a file that isn't marked) | Nothing | **A stream**: read or written from start to end |
+| `OPEN` with `O_COMPRESS` and `O_TRUNC`, or to write an empty file | `QT_COMPRESS` | The same: a file emptied so is marked, as `CREATE` marks it (not while something has it open) |
+| `O_COMPRESS`, to write a file with something in it, not marked and not emptied | Nothing | **Not opened**: `E_INVAL`, and the file as it was (step 5; a stream there would be written over its start) |
+| `O_COMPRESS`, on anything else (`/dev/ser`, a pipe, a file that isn't marked, to read it) | Nothing | **A stream**: read or written from start to end |
 
 A server that knows nothing of this never sees anything new, so no other driver changes.
 
@@ -223,10 +225,28 @@ LZ4); each still costs its 6 bytes, so `compress` gathers what comes for a momen
 
 As built (step 3): `compress NAME` copies the file to `compress.tmp` beside it, and that takes its name; one that's compressed already is
 left as it is, and nothing is said.  A **marked folder** marks each folder made in it.  A file made in it (`CREATE`) is compressed, and a
-plain one there written over by a `CREATE` becomes so, unless something has it open.  `O_TRUNC`, and a plain file renamed in the
+plain one there written over by a `CREATE` becomes so, unless something has it open.  `O_TRUNC` (without `O_COMPRESS`), and a plain file renamed in the
 folder, change nothing: a file is what it is till it's made again.  So in a marked folder `compress -d` of one file is refused.
 A **stream kept in a compressed file** (one made elsewhere, copied to a marked folder) can't be unpacked by `compress -d <file`, as the
 file's bytes come unpacked already: `compress` says so, and `cat file | compress -d` does it.
+
+As built (step 5): **`bind -z` and `mount -z`** set a flag of the bind, `MCOMPRESS` (`$20`), and an `OPEN` or `CREATE` of a name found there is as
+if with `O_COMPRESS`, no more and no less.  It's the member's: in a union, one bound without it is plain.
+
+* **A folder bound so**: what's made or emptied by its names is compressed, and so is what's put in a folder made there.  A **plain file there can't
+  be read** by that name (`E_INVAL`: it isn't a stream), nor added to; by its own name it can.  So it's for a folder of one's own, or a device.
+* **A bind of a name that's compressed so is too**: `bind -z d /mnt; bind /mnt/x /y`.  `bind d /y` isn't: `d` itself is plain.
+* `ns` and `/proc/N/ns` show `-z`; `lib/namespace` can have it; `NSINFO`'s flags have it.  A directory opened, `STAT` and `rm` go as ever.
+
+| In | To open a file compressed | To bind so |
+| :-- | :-- | :-- |
+| rc | `cmd >/dev/zser`, by a name bound so | `bind -z`, `mount -z` |
+| hylang | `(open path :write :compressed)`, after any mode | `(bind new old :compressed)`; `ns`'s entries have `:compressed` |
+| HyForth | `w/o compressed create-file`: a word like `bin`, on any of the modes | `bind -z` |
+| HyBASIC | `OPEN p FOR OUTPUT COMPRESSED AS #1`, after any mode (`COMPRESSED` is a keyword now) | `bind -z` |
+| C | `fopen (p, "wz")`; `open (p, O_WRONLY \| O_CREAT \| O_TRUNC \| O_COMPRESS)` | `hy_bind (new, old, HY_MCOMPRESS)` |
+
+C's `O_COMPRESS` is `$100`, not the kernel's `$20` (`HY_O_COMPRESS`), which is C's `O_TRUNC`.
 
 On the PC: `hydrapc.js` serves `/pc` so, `hydrafs.js` reads and writes marked files, and a new `compress.js` does a stream.
 
@@ -259,7 +279,7 @@ HyBase is being worked on in another session, on its branch; this step waits for
    2026.**  `fsck` counts a compressed file's clusters as any other's, and doesn't look in its pieces: the PC's `hydrafs.js check` does, and
    a damaged one is `E_IO` as it's read.
 4. **`/pc`**, both ways.  **Built, 29 December 2026.**
-5. **`bind -z`**, and the languages' open words.
+5. **`bind -z`**, and the languages' open words.  **Built, 29 December 2026.**
 6. **HyBase**, with its session.
 
 Each is tested on both emulated boards before the next.  The books are the other session's: it's told what each step changes.
@@ -271,4 +291,5 @@ Each is tested on both emulated boards before the next.  The books are the other
 * **Step 3 is the hard one**: HydraFS's writing is where a mistake loses files.  It has the most tests, and only marked files use
   the new code.
 * **HydraFS's bank** is full (99%) with step 3's code.  The driver's first bank has 6K: `hfs/check.s` can go there.
+* **hylang's fifth bank** (its files) has under 100 bytes left, and its RAM one.
 * **An older HydraOS** can't read a disk once it has a marked file.

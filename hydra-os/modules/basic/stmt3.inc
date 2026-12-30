@@ -1785,7 +1785,7 @@ cs_write:
 
 ; ---- Files
 
-; OPEN path FOR INPUT | OUTPUT | APPEND | BINARY AS [#]n [LEN = x]
+; OPEN path FOR INPUT | OUTPUT | APPEND | BINARY [COMPRESSED] AS [#]n [LEN = x]
 cs_open:
             C2          expr_str
             lda         #K_FOR
@@ -1802,6 +1802,14 @@ cs_open:
             lda         open_modes,y
             pha
             C2          lex_next
+            lda         #K_COMPRESSED
+            jsr         is_kw3
+            bne         :+
+            pla
+            ora         #FM_COMPRESSED
+            pha
+            C2          lex_next
+:
             lda         #K_AS
             jsr         need_kw3
             jsr         opt_hash

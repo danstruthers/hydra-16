@@ -97,6 +97,17 @@ int main (int argc, char* argv[])
     check (fd >= 0 && lseek (fd, 0, SEEK_END) == 1, "truncated");
     close (fd);
 
+    /* compressed: a z in fopen's mode, open's O_COMPRESS (its length is its bytes', not a stream's) */
+    f = fopen ("ct.txt", "wz");
+    check (f != 0 && fputs ("aaaaaaaaaaaaaaaa\n", f) >= 0 && fclose (f) == 0, "fopen wz");
+    fd = open ("ct.txt", O_WRONLY | O_APPEND | O_COMPRESS);
+    check (fd >= 0 && write (fd, "b\n", 2) == 2 && close (fd) == 0, "O_COMPRESS, O_APPEND");
+    f = fopen ("ct.txt", "r");
+    check (f != 0 && fseek (f, 0, SEEK_END) == 0 && ftell (f) == 19 && fseek (f, 17, SEEK_SET) == 0 && fgetc (f) == 'b',
+           "a compressed file read");
+    fclose (f);
+    check (fopen ("ct.txt", "wq") == 0 && errno == EINVAL && fopen ("ct.txt", "") == 0, "fopen: not a mode");
+
     /* rename, remove, errors */
     check (rename ("ct.txt", "ct2.txt") == 0 && fopen ("ct.txt", "r") == 0 && errno == ENOENT, "rename");
     check (remove ("ct2.txt") == 0 && remove ("ct2.txt") != 0 && errno == ENOENT, "remove");

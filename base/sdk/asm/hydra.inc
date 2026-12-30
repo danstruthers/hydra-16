@@ -129,11 +129,11 @@ READ_NOW        = $F8F6       ; .A = an fd; r0 = a buffer; r1 = a count
 COMPRESS        = $F8F9       ; .A = an open fd; .X = what's compressed from now on: Z_READS, Z_WRITES, both; 0: no more
 
 ; ---- name: Namespaces (phase 2)
-BIND            = $F920       ; r0 = new (a path); r1 = old (a path: absolute); .A = MREPL, MBEFORE or MAFTER, and MCREATE
+BIND            = $F920       ; r0 = new (a path); r1 = old (a path: absolute); .A = MREPL, MBEFORE or MAFTER, and MCREATE, MCOMPRESS
 MOUNT           = $F923       ; .X = a device letter; r0 = its spec (a string, 8 characters at most), or 0; r1 = old; .A = BIND's flags
 UNMOUNT         = $F926       ; r0 = new, or 0; r1 = old, or 0
 NSINFO          = $F929       ; .A = a task ($FF: this one); .X = which entry of its namespace (0 on); r0 = a buffer (NI_SIZE bytes)
-                              ; -> the entry in the buffer (NI_*): its mount point, its device letter and spec, the path in that device, its flags (MCREATE) and its place among the union's members
+                              ; -> the entry in the buffer (NI_*): its mount point, its device letter and spec, the path in that device, its flags (MCREATE, MCOMPRESS) and its place among the union's members
 
 ; ---- cons: Console helpers: a byte or a string to stdout, a byte from stdin
 PUTC            = $F950       ; .A = a byte
@@ -322,6 +322,7 @@ MREPL           = 0           ; BIND's and MOUNT's flags: in place of what's at 
 MBEFORE         = 1           ; BIND's and MOUNT's flags: a union, new first
 MAFTER          = 2           ; BIND's and MOUNT's flags: a union, new last
 MCREATE         = 4           ; BIND's and MOUNT's flags: a CREATE in the union comes to new
+MCOMPRESS       = $20         ; BIND's and MOUNT's flags: what's opened by a name under old is compressed (O_COMPRESS)
 EXIT_MSG_MAX    = 31          ; An exit message's length at most (WAIT's buffer: 32 bytes)
 KMESG_SIZE      = 4096        ; KMESG: the kernel's messages held at most (then the oldest go)
 TR_ARGS         = 0           ; TASKREAD: a task's arguments (ARGS_MAX bytes)
@@ -359,7 +360,7 @@ NI_FROM         = 0           ; NSINFO's answer (NI_SIZE bytes): the mount point
 NI_PATH         = 64          ; NSINFO: the path in the device (MOUNT_MAX + 1 bytes, zero-terminated, no leading /)
 NI_DEV          = 128         ; NSINFO: the device letter
 NI_SPEC         = 129         ; NSINFO: the spec (8 bytes, zero-padded, and a 0)
-NI_FLAGS        = 138         ; NSINFO: the flags (MCREATE)
+NI_FLAGS        = 138         ; NSINFO: the flags (MCREATE, MCOMPRESS)
 NI_SEQ          = 139         ; NSINFO: its place among the union's members (lowest first)
 NI_SIZE         = 140         
 KEY_UP          = $80         ; Keys: a raw console read gives the terminal's cursor and function keys as one code each
@@ -437,6 +438,7 @@ RQ_SPEC         = 20          ; Request: the mount's spec (8, zero-padded)
 RQ_EVENT        = 28          ; Request: the server's event count as it took it (after E_AGAIN, the client waits for a change)
 RQ_SIZE         = 32          
 RF_NONBLOCK     = $01         ; Request flags: answer E_AGAIN rather than wait
+RF_COMPRESS     = $02         ; Request flags: an open or a create with O_COMPRESS (its mode hasn't the bit): a server that places pieces makes a file it empties a compressed one
 RF_PACKED       = $04         ; Request flags: a compressed file's packed bytes (its server answered the open with QT_COMPRESS): piece n's from offset n * PIECE_SIZE; out: RQ_PERM its form (PF_*), RQ_COUNT its length unpacked.  A write: a piece whole, a block a request, in order (one request for a piece of zeros), these two in
 PIECE_SIZE      = 4096        ; A compressed file's piece, unpacked
 PF_PACKED       = $80         ; A piece's form: packed (else as it is)

@@ -2260,7 +2260,7 @@ ev_vmnote:
             ora         nt_f + 1
             bne         :+
 @apply:
-            jmp         ev_apply
+            jmp         ev_apply_values                     ; (It may be a partially applied built-in: sys-wait)
 :
             jsr         frame_check
             stz         ev_inargs                           ; (Its arguments under its frame now)
@@ -2450,7 +2450,7 @@ k_vmnote:
             lda         #$80
             tsb         intr
 @apply:
-            jmp         ev_apply
+            jmp         ev_apply_values                     ; (As above)
 
 ; hold's PREEMPT_OFFs undone (the machine's stack given up: its frames are gone)
 hold_release:

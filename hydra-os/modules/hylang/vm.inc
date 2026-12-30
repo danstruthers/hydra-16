@@ -3182,8 +3182,17 @@ vm_cout2:
             ldy         #1
             jmp         vm_outa
 
-; A note pending: the call made through the evaluator, on-note's function given it first (ev_vmnote)
+; A note pending: the call made through the evaluator, on-note's function given it first (ev_vmnote); but a buffer's
+; index is no call there: the note waits for the next
 vm_cnote:
+            ldx         cf + 1
+            cpx         #IMM_PAGES
+            bcc         @note
+            lda         pk,x
+            cmp         #PK_BUFFER
+            bne         @note
+            jmp         vm_cother
+@note:
             LDAX        ev_vmnote
             bra         vm_cout2
 

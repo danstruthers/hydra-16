@@ -24,6 +24,7 @@ y_v:        .res        2                                   ; (A value; a list w
 y_w:        .res        2
 y_nc:       .res        2                                   ; (y_append's: the cons made)
 y_c:        .res        1                                   ; (A byte; a built-in's own)
+y_zip:      .res        1                                   ; (O_COMPRESS while open opens a file so; else 0)
 y_slot:     .res        1                                   ; (y_patharg's)
 y_held:     .res        1                                   ; A file held open (its fd + 1; 0: none): closed if there's
                                                             ;   no room
@@ -638,11 +639,12 @@ y_spill1:
             lda         y_fd
             jmp         WRITE
 
-; The file y_path opened, .A = the mode (O_*).  OUT: C = 0, y_fd its fd; C = 1, .A = the system's error
+; The file y_path opened, .A = the mode (O_*; y_zip with it).  OUT: C = 0, y_fd its fd; C = 1, .A = the system's error
 y_open:
             pha
             LDR         r0, y_path
             pla
+            ora         y_zip
             jsr         OPEN
             bcs         @rts
             sta         y_fd
@@ -678,6 +680,7 @@ y_made:
             bne         y_madeok
             LDR         r0, y_path
             lda         #O_WRITE
+            ora         y_zip
             ldx         #0
             jsr         CREATE
             bcs         y_madeok

@@ -80,6 +80,7 @@ K_CLS
 K_COLOR
 K_COMMAND
 K_COMPLEX
+K_COMPRESSED
 K_CONST
 K_CONT
 K_COS
@@ -879,6 +880,7 @@ kw_c:
             KW          "COLOR", K_COLOR
             KW          "COMMAND$", K_COMMAND
             KW          "COMPLEX", K_COMPLEX
+            KW          "COMPRESSED", K_COMPRESSED
             KW          "CONST", K_CONST
             KW          "CONT", K_CONT
             KW          "COS", K_COS

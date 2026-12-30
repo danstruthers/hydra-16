@@ -36,14 +36,14 @@
     (if (== (substring (fst ws) 0 1) "#") {}
       (cons (ns-word (fst ws) tn) (ns-cut (tail ws) tn)))})
 
-; A command's flag: -a after, -b before, -c create
-(fun {ns-flag w} {if (== w "-a") :after (if (== w "-b") :before (if (== w "-c") :create NIL))})
+; A command's flags' letters, as bind's: a after, b before, c create, z compressed
+(fun {ns-flag c} {nth (index-of "-abcz" (to-str c)) {NIL :after :before :create :compressed}})
 
 ; A line run: bind or mount, its flags and the rest; its error said, but for what isn't there
 (fun {ns-line line tn} {
   let {{ws (ns-words line tn)}}
     (if (nil? ws) NIL
-      (let {{fl (map ns-flag (filter (fn {w} {== (substring w 0 1) "-"}) (tail ws)))}
+      (let {{fl (filter (fn {f} {f}) (map ns-flag (str-chars (str-join (filter (fn {w} {== (substring w 0 1) "-"}) (tail ws))))))}
             {args (filter (fn {w} {!= (substring w 0 1) "-"}) (tail ws))}
             {cmd (if (== (fst ws) "bind") bind (if (== (fst ws) "mount") mount NIL))}}
         (if (nil? cmd) (print (+ "newns: " line ": not bind or mount"))

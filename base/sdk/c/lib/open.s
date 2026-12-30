@@ -2,9 +2,9 @@
 ; open.s - int open (const char* name, int flags, ...), on the Hydra's OPEN, and CREATE for O_CREAT when there's no such
 ; file yet.  O_RDONLY, O_WRONLY and O_RDWR are the kernel's O_READ, O_WRITE and O_RDWR; O_TRUNC empties the file as it's
 ; opened; with O_APPEND each write goes at its end (fileio.s: a seek there, then the write); O_EXCL with O_CREAT fails
-; if it's there, and leaves it as it is.  (It looks first, with an OPEN: CREATE would empty a file that's there.)  A
-; name is relative to the task's current directory unless it starts with / (or is a # name: a device's own).  (In
-; assembly: nearly every program has it.)
+; if it's there, and leaves it as it is; O_COMPRESS (hydrabase.h: $100) is the kernel's.  (It looks first, with an OPEN:
+; CREATE would empty a file that's there.)  A name is relative to the task's current directory unless it starts with / (or
+; is a # name: a device's own).  (In assembly: nearly every program has it.)
 
             .export     _open
             .import     addysp, popax, __hy_append, ___mappederrno, ___directerrno
@@ -31,6 +31,7 @@ _open:
             jsr         addysp
             jsr         popax
             sta         tmp1                                ; The flags
+            stx         tmp3                                ; (O_COMPRESS: their high byte)
             jsr         popax
             sta         ptr1                                ; The name
             stx         ptr1 + 1
@@ -44,6 +45,11 @@ _open:
             cmp         #CO_TRUNC | CO_WRONLY
             bne         :+
             lda         #O_TRUNC
+            tsb         tmp2
+:
+            lda         tmp3
+            beq         :+
+            lda         #O_COMPRESS
             tsb         tmp2
 :
             jsr         excl                                ; (O_EXCL: .A = 0, O_READ: a look)

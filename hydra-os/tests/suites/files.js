@@ -84,6 +84,45 @@ const ZW_LINES = [
   ['fsck 0 | tail -1; fsck 1 | tail -1', 'check: lost 0, unmarked 0, twice 0\ncheck: lost 0, unmarked 0, twice 0'],
 ];
 
+// The zbind test's: names bound with -z, and the languages' ways to open a file compressed, on a card whose lib/namespace
+// has such a bind
+function bindCard() {
+  const c = card(0, 'zbind', { old: Buffer.from('plain\n'),
+    'f.fs': Buffer.from(': put >r s" from forth" r@ write-file throw r> close-file throw ;\n' +
+      's" /mnt/f" w/o compressed create-file throw put\n' +
+      's" /mnt/f" r/o open-file throw pad 80 2 pick read-file throw pad swap type cr close-file throw bye\n'),
+    'h.hl': Buffer.from('(def {s} (open "/mnt/h" :write :compressed)) (print-to s "from hylang") (close s)\n' +
+      '(def {s} (open "/mnt/h" :append :compressed)) (print-to s "again") (close s)\n' +
+      '(def {s} (open "/mnt/h")) (print (read-all s)) (close s)\n' +
+      '(try (open "/mnt/h" :read :zipped) (print &err))\n(bind "/mnt" "/n" :before :compressed)\n' +
+      '(print (map (fn {h} {list (h :old) (h :create) (h :compressed)}) (filter (fn {h} {h :compressed}) (ns))))\n' +
+      '(newns)\n(print (map (fn {h} {list (h :old) (h :create) (h :compressed)}) (filter (fn {h} {h :compressed}) (ns))))\n'),
+    'b.bas': Buffer.from('10 OPEN "/mnt/b" FOR OUTPUT COMPRESSED AS #1: PRINT #1, "from basic": CLOSE #1\n' +
+      '20 OPEN "/mnt/b" FOR APPEND COMPRESSED AS #1: PRINT #1, "again": CLOSE\n' +
+      '30 OPEN "/mnt/b" FOR INPUT AS #1\n40 LINE INPUT #1, A$: PRINT A$: IF NOT EOF(1) THEN 40\n50 CLOSE: OPEN "/sd/0/old" FOR APPEND COMPRESSED AS #1\n') });
+  const v = new hydrafs.Volume(c.file);
+  v.mkdir('lib'); v.mkdir('logs');
+  v.put('lib/namespace', Buffer.from("bind -cz '#f/0/logs' /logs\n"));
+  v.close();
+  return imageCard(0, c.file, 16384);
+}
+const ZB_LINES = [
+  ['cd /sd/0; ' + MODES + '; mkdir d; bind -z d /mnt; ns | grep /mnt', "bind -z '#f/0/d' /mnt"],
+  ['echo hi >/mnt/a; echo more >>/mnt/a; cat /mnt/a d/a; cp old /mnt; m d', 'hi\nmore\nhi\nmore\n-zrw-rw-rw- a\n-zrw-rw-rw- old'],
+  ['rm d/a d/old; cp old d; cat /mnt/old; e; echo x >>/mnt/old; cat d/old', 'cat: /mnt/old: invalid argument\n1\nrc: /mnt/old: invalid argument\nplain'],
+  ['echo new >/mnt/old; m d; cat d/old; >d/e; m d/e; echo y >>/mnt/e; m d/e; cat d/e', '-zrw-rw-rw- old\nnew\n--rw-rw-rw- d/e\n-zrw-rw-rw- d/e\ny'],
+  ['{echo one; sleep 1; echo two} >d/w & sleep 1; echo x >>/mnt/w; wait; cat d/w; rm d/w', 'rc: /mnt/w: invalid argument\none\ntwo'],
+  ['{echo one; echo two >>/mnt/v; echo three} >/mnt/v; m d/v; cat d/v; rm d/v', '-zrw-rw-rw- d/v\none\nthree'],
+  ['mkdir /mnt/s; m d; echo in >d/s/f; m d/s; cat /mnt/s/f; rm -r d/s', '-zrw-rw-rw- old\n-zrw-rw-rw- e\ndzrw-rw-rw- s\n-zrw-rw-rw- f\nin'],
+  ['bind /mnt /tmp; bind /mnt/old /ram/bin; bind d /mnt/s; ns | grep 0/d; unmount /tmp', "bind -z '#f/0/d' /mnt\nbind -z '#f/0/d' /tmp\nbind -z '#f/0/d/old' /ram/bin\nbind '#f/0/d' /mnt/s"],
+  ['mkdir u v; echo 1 >v/1; bind -z u /n; bind -a v /n; cat /n/1; echo 2 >/n/2; m u v; cat /n/2', '1\n-zrw-rw-rw- 2\n--rw-rw-rw- 1\n2'],
+  ['bind -z /dev/snarf /dev/zs; echo hi there >/dev/zs; cat /dev/zs; wc -c </dev/snarf; compress -d </dev/snarf', 'hi there\n     25\nhi there'],
+  ['rm d/*; bind d /mnt; forth f.fs; hylang h.hl', "from forth\n\nfrom hylang\nagain\n\n'open' mode must be :read, :write, :append or :update, and :compressed, not :zipped\n{{\"/n\" NIL T} {\"/dev/zs\" NIL T} {\"/ram/bin\" NIL T} {\"/n\" NIL T} {\"/logs\" T T}}\n{{\"/logs\" T T}}"],
+  ['basic b.bas; m d; cat old', 'from basic\nagain\nb.bas:5: invalid argument\n-zrw-rw-rw- f\n-zrw-rw-rw- h\n-zrw-rw-rw- b\nplain'],
+  ['newns; ns | grep logs; echo log >/logs/l; m logs; bind -z /none /mnt; bind -zx d /mnt', "bind -cz '#f/0/logs' /logs\n-zrw-rw-rw- l\nbind: not found\nusage: bind [-abcz] new old"],
+  ['fsck 0 | tail -1', 'check: lost 0, unmarked 0, twice 0'],
+];
+
 // The closelost test's: files of 600 bytes and more, written to a card that refuses each one's second block
 const LOST_LINES = [
   ['cp /sd/0/a.txt /sd/0/b; echo $status', 'cp: /sd/0/b: medium error\n1'],
@@ -255,6 +294,12 @@ module.exports = {
           return f;
         });
       },
+    },
+    {
+      name: 'zbind', what: 'names bound with -z (docs/design/plans/COMPRESS.md, step 5): what a program that knows nothing of it makes, empties or writes there is compressed, a device\'s bytes packed; a plain file there not read, nor added to (its bytes kept); its directories, its unions, a bind of it; ns, newns and a card\'s lib/namespace; HyForth\'s compressed, hylang\'s :compressed, BASIC\'s COMPRESSED; the disk\'s check',
+      init: 't_rc', cycles: 1500e6,
+      get machine() { return { sd: [bindCard()], input: typed(ZB_LINES) }; },
+      get expect() { return expected(ZB_LINES); },
     },
     {
       name: 'closelost', jsOnly: FAULTS_JS, what: 'a write the disk loses after the program\'s last WRITE (a file\'s last block, kept back till it\'s closed) is its CLOSE\'s error: cp says it and ends with 1, mv leaves the source, tee, ed, as, BASIC (SAVE, CLOSE, a program\'s end) and hylang (close, save) say it',

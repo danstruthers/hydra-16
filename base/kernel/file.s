@@ -50,6 +50,8 @@ f_open:
             and         #<~(CHZ_IN | CHZ_OUT)               ; (The kernel's own)
             sta         TA_REQ + RQ_MODE
             jsr         f_flags
+            lda         TA_REQ + RQ_FLAGS                   ; (As the caller has it)
+            sta         F_CHUNK
             jsr         f_name                              ; Its candidates
             bcs         @out
             jsr         f_newfd                             ; An fd ...
@@ -72,6 +74,18 @@ f_open:
             bcc         :+
             jmp         @undo
 :
+            txa                                             ; Bound with MCOMPRESS: as if with O_COMPRESS
+            and         #MCOMPRESS
+            beq         :++
+            ldx         TA_REQ + RQ_TYPE
+            cpx         #R_CREATE
+            bne         :+
+            tsb         TA_REQ + RQ_PERM
+:
+            lda         #RF_COMPRESS
+:
+            ora         F_CHUNK
+            sta         TA_REQ + RQ_FLAGS
             jsr         f_zero
             jsr         f_send
             bcc         @opened
@@ -106,8 +120,9 @@ f_open:
             lda         TA_REQ + RQ_FLAGS                   ; O_COMPRESS: its bytes packed (pack.s), but a directory's,
             and         #RF_COMPRESS                        ;   and a file's that are already
             beq         @open
-            lda         TA_REQ + RQ_MODE
-            and         #O_RW_MASK
+            jsr         f_stream
+            bcs         @unpacked
+            lda         F_CHUNK
             inc         a                                   ; (O_READ, O_WRITE, O_RDWR: Z_READS, Z_WRITES, both)
             FARCALL     K_Z_ON
             bcs         @unpacked
@@ -129,7 +144,7 @@ f_open:
 @done:
             rts
 
-@unpacked:                                                  ; (No bank for it: closed again)
+@unpacked:                                                  ; (No bank for it, or it can't be: closed again)
             pha
             lda         F_FD
             jsr         K_CLOSE
@@ -140,10 +155,39 @@ f_open:
 .assert     DM_COMPRESS = O_COMPRESS, error, "K_CREATE: O_COMPRESS is DM_COMPRESS"
 .assert     Z_READS = O_READ + 1 .and Z_WRITES = O_WRITE + 1 .and (Z_READS | Z_WRITES) = O_RDWR + 1, error, "f_open: K_Z_ON's .A"
 .assert     QT_DIR = $80, error, "f_open: a directory's bit"
+.assert     MCOMPRESS = DM_COMPRESS, error, "f_open: a CREATE's"
 
 @undo:                                                      ; (The channel back: no fd names it)
             jsr         f_chfree
             sec
+            rts
+
+; Can channel F_CH's file, just opened (TA_REQ has its mode), be a stream?  Not a file with something in it, to be written
+; and not emptied: a stream is from its start on, over what's there (and an append's seek to its end can't be).  OUT:
+; F_CHUNK = O_READ, O_WRITE or O_RDWR; C = 0; or C = 1, .A = E_INVAL
+f_stream:
+            lda         TA_REQ + RQ_MODE
+            and         #O_RW_MASK
+            sta         F_CHUNK
+            beq         @ok                                 ; (O_READ)
+            lda         TA_REQ + RQ_TYPE
+            cmp         #R_CREATE
+            beq         @ok
+            lda         TA_REQ + RQ_MODE
+            and         #O_TRUNC
+            bne         @ok
+            jsr         f_chload
+            jsr         f_length
+            bcs         @ok                                 ; (It has none to say)
+            lda         TA_PATH + SR_LENGTH
+            ora         TA_PATH + SR_LENGTH + 1
+            ora         TA_PATH + SR_LENGTH + 2
+            ora         TA_PATH + SR_LENGTH + 3
+            beq         @ok
+            FAIL        E_INVAL
+
+@ok:
+            clc
             rts
 
 ; Channel F_CH free again (no fd names it).  Keeps .A
@@ -589,6 +633,20 @@ f_moved:
 :
             rts
 
+; The file of the request loaded (f_chload): its length, from its stat, in TA_PATH (no name goes with it) at SR_LENGTH.
+; OUT: C = 0; or C = 1, .A = the error
+f_length:
+            lda         #<TA_PATH
+            sta         TA_REQ + RQ_BUF
+            lda         #>TA_PATH
+            sta         TA_REQ + RQ_BUF + 1
+            lda         #SR_SIZE
+            sta         TA_REQ + RQ_COUNT
+            stz         TA_REQ + RQ_COUNT + 1
+            lda         #R_STAT
+            sta         TA_REQ + RQ_TYPE
+            jmp         f_send
+
 ; SEEK: move an fd's offset.  IN: .A = the fd; r0, r1 = the offset (low word, high word: signed); .X = from where:
 ; 0 the start, 1 the offset now, 2 the end.  OUT: r0, r1 = the new offset; or C = 1, .A = E_BADF, E_INVAL
 K_SEEK:
@@ -619,16 +677,7 @@ K_SEEK:
             beq         @set
             dex
             beq         @add                                ; (From the offset: RQ_OFFSET, as loaded)
-            lda         #<TA_PATH                           ; From the end: its length, from its stat (into
-            sta         TA_REQ + RQ_BUF                     ;   TA_PATH: no name goes with it)
-            lda         #>TA_PATH
-            sta         TA_REQ + RQ_BUF + 1
-            lda         #SR_SIZE
-            sta         TA_REQ + RQ_COUNT
-            stz         TA_REQ + RQ_COUNT + 1
-            lda         #R_STAT
-            sta         TA_REQ + RQ_TYPE
-            jsr         f_send
+            jsr         f_length                            ; From the end
             bcs         @done
             ldx         #3
 :
@@ -1080,7 +1129,7 @@ f_name:
             rts
 
 ; The name's next candidate: its server (F_SRV), its path in it (TA_PATH, RQ_NAMELEN), its device and spec
-; (RQ_DEV, RQ_SPEC).  IN: .A = 0, or 1 for a CREATE's (one only).  OUT: .X = its flags (MCREATE); or C = 1, .A =
+; (RQ_DEV, RQ_SPEC).  IN: .A = 0, or 1 for a CREATE's (one only).  OUT: .X = its flags (MCREATE, MCOMPRESS); or C = 1, .A =
 ; E_NOENT (no more), E_NODEV, E_NAMETOOLONG
 f_cand:
             KCALL_FAR   K_NS_NEXT_K
@@ -1438,8 +1487,9 @@ f_fail1:
             rts
 
 ; BIND: new at old.  IN: r0 = new; r1 = old; .A = the flags: MREPL (in place of what's at old), MBEFORE or MAFTER
-; (a union: new first, or last), and MCREATE (a CREATE in the union comes to new).  New is what it is now: a mount
-; point itself is all of its union's members, anything else the first of its candidates that's there.  OUT: C = 0;
+; (a union: new first, or last), and MCREATE (a CREATE in the union comes to new), MCOMPRESS (what's opened by a name
+; there is O_COMPRESS's: f_open).  New is what it is now: a mount point itself is all of its union's members, anything
+; else the first of its candidates that's there, and compressed if that's what its name was.  OUT: C = 0;
 ; or C = 1, .A = E_NOENT (new isn't there), E_INVAL (old isn't absolute), E_NSFULL (the namespace tables are full)
 K_BIND:
             pha                                             ; (The flags, and old)
@@ -1468,6 +1518,10 @@ K_BIND:
             bcs         f_fail2
             plx
             pla
+            cpx         #0
+            bne         :+
+            ora         F_NMEM                              ; (f_probe's)
+:
             KCALL_FAR   K_NS_BIND_K
             rts
 
@@ -1592,7 +1646,8 @@ f_anchor:
             rts
 
 ; The name f_name found: its first candidate that opens (for reading), and the open undone; the candidate stays
-; the kernel's (K_CAND: BIND's new).  OUT: C = 0, .A = its qid type; or C = 1, .A = the error (E_NOENT: none)
+; the kernel's (K_CAND: BIND's new), F_NMEM = its flags' MCOMPRESS.  OUT: C = 0, .A = its qid type; or C = 1,
+; .A = the error (E_NOENT: none)
 f_probe:
             lda         #R_OPEN
             sta         TA_REQ + RQ_TYPE
@@ -1604,6 +1659,9 @@ f_probe:
             lda         #0
             jsr         f_cand
             bcs         @done
+            txa
+            and         #MCOMPRESS
+            sta         F_NMEM
             jsr         f_zero
             jsr         f_send
             bcc         @found
