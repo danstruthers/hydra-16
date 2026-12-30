@@ -123,7 +123,7 @@ except those marked *Not in the languages*:
 
 **`SEG_MAP`** ($F8AB). How to reach a bank of a segment: the values to write to U and to $00. *In:* A = a segment; X = one of its banks (0 on). *Out:* A = the value for U; X = the value for $00. *Errors:* E_INVAL, E_RANGE.
 
-**`SEGINFO`** ($F8AE). The shared RAM: how much there is, and which segments are in use. *Out:* A = the shared banks segments can have (8K each: the good chips'); X = those segments have now; r0 = the segments in use (bit = segment).
+**`SEGINFO`** ($F8AE). The shared RAM: how much there is, and which segments are in use. *Out:* A = the shared banks segments can have (8K each: the good chips'); X = those in use now, segments' and compressed streams'; r0 = the segments in use (bit = segment).
 
 **`BANKS_ALLOC_IN`** ($F8B1). As `BANKS_ALLOC`, from a range of bank numbers only. *In:* A = how many; X = the lowest bank it may take; Y = the highest (module m's are $m0-$mF). *Out:* A = the first. *Errors:* E_INVAL, E_NOMEM.
 
@@ -136,9 +136,9 @@ except those marked *Not in the languages*:
 
 ## K.4 Files
 
-**`OPEN`** ($F8C0). Open a file, for reading or writing or both. *In:* r0 = a path; A = the mode (O_READ, O_WRITE, O_RDWR; | O_TRUNC, O_NONBLOCK). *Out:* A = an fd. *Errors:* E_NOENT, E_NODEV, E_NAMETOOLONG, E_MFILE, E_NFILE. *It can wait.*
+**`OPEN`** ($F8C0). Open a file, for reading or writing or both. *In:* r0 = a path; A = the mode (O_READ, O_WRITE, O_RDWR; | O_TRUNC, O_NONBLOCK, O_COMPRESS). *Out:* A = an fd. *Errors:* E_NOENT, E_NODEV, E_NAMETOOLONG, E_MFILE, E_NFILE. *It can wait.*
 
-**`CREATE`** ($F8C3). Make a new file, or a directory, and open it. *In:* r0 = a path; A = the mode; X = the new file's mode, high byte (DM_DIR: a directory). *Out:* A = an fd. *Errors:* E_NOENT, E_NODEV, E_NAMETOOLONG, E_MFILE, E_NFILE, E_EXIST. *It can wait.*
+**`CREATE`** ($F8C3). Make a new file, or a directory, and open it. *In:* r0 = a path; A = the mode; X = the new file's mode, high byte (DM_DIR: a directory; DM_COMPRESS: a compressed file). *Out:* A = an fd. *Errors:* E_NOENT, E_NODEV, E_NAMETOOLONG, E_MFILE, E_NFILE, E_EXIST. *It can wait.*
 
 **`CLOSE`** ($F8C6). Close a file. *In:* A = an fd. *Errors:* E_BADF, E_MEDIA, E_IO. *It can wait.*
 
@@ -173,6 +173,8 @@ except those marked *Not in the languages*:
 **`FD_WAIT`** ($F8F3). Wait for whichever of several files is ready first, or for a time. Each file has a count, which changes when something may have happened: look first (0 ticks) for the counts, read each file (opened with O_NONBLOCK) until it has no more, then wait. *In:* r0 = a list: how many files (0-16), then for each its fd and a count (a byte each); A/X = the most ticks to wait (0: only look; 1-32767; $FFFF: no limit). *Out:* A = 1: something has happened at one of their servers since those counts, and the list has the new ones (0: the time came). *Errors:* E_BADF, E_INVAL, E_INTR. *It can wait.*
 
 **`READ_NOW`** ($F8F6). Read what's there now, as `READ` does, but never wait: E_AGAIN if there's nothing. *In:* A = an fd; r0 = a buffer; r1 = a count. *Out:* A/X = the count read (0: the end of the file). *Errors:* E_AGAIN, E_BADF.
+
+**`COMPRESS`** ($F8F9). Make an open file's bytes a compressed stream, packed as they're written and unpacked as they're read; or end it. *In:* A = an open fd; X = what's compressed from now on: Z_READS, Z_WRITES, both; 0: no more. *Errors:* E_BADF, E_INVAL, E_ISDIR, E_NOMEM. *It can wait.*
 
 
 ## K.5 Namespaces

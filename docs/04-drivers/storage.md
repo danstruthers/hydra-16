@@ -33,7 +33,7 @@ but the base on its own doesn't start it: a system that wants disks names it in 
 /> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    13080 KB    HYDRA-16
-x     rom    735 KB      13 KB       ROM
+x     rom    719 KB      15 KB       ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -207,6 +207,11 @@ HydraFS is the Hydra's own file system, designed for the 65C02 and Plan 9's file
   hold a HydraFS next to a FAT partition a PC reads.
 * No journal: writes go in a safe order instead (a change to a file's extents takes effect with one block's write), and
   `fsck` finds and fixes what an interrupted write leaves: at worst, clusters marked in use that nothing uses.
+* **A file can be compressed** (`compress name`; `ls -l` shows a `z`): packed in pieces of 4K, which the kernel unpacks and packs, so
+  programs read, write and seek in it as in any other.  A **marked directory**'s new files are.  A disk's first makes it version 3,
+  which an older HydraOS refuses.  Up to 4K of what's written is kept back in the kernel till the file is closed, or a `WRITE` of 0
+  bytes: `sync` doesn't reach that.  `fsck` counts its clusters, and only the PC's `hydrafs.js check` looks inside.  The design:
+  `docs/design/plans/COMPRESS.md`.
 
 ---
 

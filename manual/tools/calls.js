@@ -50,6 +50,7 @@ const WHAT = {
   ALARM: 'Have this task sent the note NOTE_ALARM after a given time: a limit on work that makes no calls. It ends no wait; another takes its place, and 0 takes it back. With no note handler, the program ends.',
   FD_WAIT: 'Wait for whichever of several files is ready first, or for a time. Each file has a count, which changes when something may have happened: look first (0 ticks) for the counts, read each file (opened with O_NONBLOCK) until it has no more, then wait.',
   READ_NOW: 'Read what\'s there now, as `READ` does, but never wait: E_AGAIN if there\'s nothing.',
+  COMPRESS: 'Make an open file\'s bytes a compressed stream, packed as they\'re written and unpacked as they\'re read; or end it.',
   SPEED: 'This task\'s own speed: 7.16 MHz, or slow mode\'s 3.58; the programs it starts have it too. It gives the speed it was, to put back.',
   EXEC: 'Run another program in this task, in this one\'s place.',
   BREAK: 'Move the end of the program\'s memory (its **break**), or ask where it is.',
