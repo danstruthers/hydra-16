@@ -27,7 +27,7 @@ every step.
 
 ### Say it before you do it
 
-* Power, reset or `hwtest`: they stop both seats
+* Power, reset, `reboot` or `hwtest`: they stop both seats
 * Taking the SD card out
 * `mkfs`: it erases the whole card
 * Sound: it's one chip, with eight channels to share

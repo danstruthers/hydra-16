@@ -29,11 +29,11 @@ number of characters before the zero.
 #### Example
 
 ```session
-/> lib hydra
-/> s" /rom/lib/shell" >z 0 sys-open throw value fd
-/> fd sys-close .
+0:/> lib hydra
+0:/> s" /rom/lib/shell" >z 0 sys-open throw value fd
+0:/> fd sys-close .
 0
-/> s" hello" >z zcount type
+0:/> s" hello" >z zcount type
 hello
 ```
 
@@ -63,11 +63,11 @@ program with plain arguments, `run` does without the shell.
 #### Example
 
 ```session
-/> lib hydra
-/> s" echo hi | wc -c" sh .
+0:/> lib hydra
+0:/> s" echo hi | wc -c" sh .
       3
 0
-/> s" ls /nothere" sh .
+0:/> s" ls /nothere" sh .
 ls: /nothere: not found
 1
 ```
@@ -101,11 +101,11 @@ and no redirection. A name with no `/` in it is looked for in `/bin`.
 #### Example
 
 ```session
-/> lib hydra
-/> s" echo one two" run .
+0:/> lib hydra
+0:/> s" echo one two" run .
 one two
 0
-/> s" nothere" run .
+0:/> s" nothere" run .
 not found
 ```
 
@@ -134,10 +134,10 @@ command.
 #### Example
 
 ```session
-/> lib hydra
-/> s" /dev/gpio/ctl" s" out 2" ctl
-/> s" /dev/gpio/ctl" s" in 2" ctl
-/> s" /dev/gpio/ctl" s" fly" ctl
+0:/> lib hydra
+0:/> s" /dev/gpio/ctl" s" out 2" ctl
+0:/> s" /dev/gpio/ctl" s" in 2" ctl
+0:/> s" /dev/gpio/ctl" s" fly" ctl
 /dev/gpio/ctl: invalid argument
 ```
 
@@ -196,15 +196,64 @@ freely.
 #### Example
 
 ```session
-/> lib hydra
-/> 2 sys-banks-alloc throw value bk
-/> false code-banks
-/> : keep  ( n -- )  bk bank!  bank-window ! ;
-/> : kept  ( -- n )  bk bank!  bank-window @ ;
-/> true code-banks
-/> 1234 keep kept .
+0:/> lib hydra
+0:/> 2 sys-banks-alloc throw value bk
+0:/> false code-banks
+0:/> : keep  ( n -- )  bk bank!  bank-window ! ;
+0:/> : kept  ( -- n )  bk bank!  bank-window @ ;
+0:/> true code-banks
+0:/> 1234 keep kept .
 1234
-/> bk 2 sys-banks-free .
+0:/> bk 2 sys-banks-free .
+0
+```
+
+## bank-@, bank-!, bank-c@, bank-c!, bank-read, bank-write
+
+The Hydra; in the `hydra` library (`lib hydra`).
+
+#### Stack
+
+```text
+bank-@       ( bank offset -- x )
+bank-!       ( x bank offset -- )
+bank-c@      ( bank offset -- c )
+bank-c!      ( c bank offset -- )
+bank-read    ( c-addr u bank offset -- )
+bank-write   ( c-addr u bank offset -- )
+```
+
+#### Description
+
+These reach a place in one of the task's RAM banks without a `bank!`. *offset* is 0 to 8191. `bank-@` and `bank-!` read and write a cell,
+and `bank-c@` and `bank-c!` a byte. `bank-read` copies *u* bytes from the bank to memory at *c-addr*, and `bank-write` copies them from
+memory to the bank.
+
+The bank at `bank-window` is the same afterward as before. So they work in any definition, those compiled into the code
+banks and those made with `code` too.
+
+#### Errors
+
+| Throw code | Cause |
+|---|---|
+| −24 | The bytes would go past the end of the bank |
+| −9 | `bank-read` or `bank-write` with *c-addr* in `bank-window` |
+
+#### See also
+
+`bank!`, `bank-window`, `code`.
+
+#### Example
+
+```session
+0:/> lib hydra
+0:/> 1 sys-banks-alloc throw value bk
+0:/> 1234 bk 0 bank-!  bk 0 bank-@ .
+1234
+0:/> s" Hello" bk 100 bank-write
+0:/> pad 5 bk 100 bank-read  pad 5 type
+Hello
+0:/> bk 1 sys-banks-free .
 0
 ```
 
@@ -280,8 +329,8 @@ At the prompt of an interactive HyForth there are none: `argc` is 0.
 #### Example
 
 ```session
-/> lib hydra
-/> argc .
+0:/> lib hydra
+0:/> argc .
 0
 ```
 
@@ -312,8 +361,8 @@ names that don't begin with `/` are looked for.
 #### Example
 
 ```session
-/> lib hydra
-/> s" /rom/lib" set-dir .
+0:/> lib hydra
+0:/> s" /rom/lib" set-dir .
 0
 /rom/lib> pad 80 get-dir type
 /rom/lib
@@ -346,10 +395,10 @@ The name has an `=` so that `mkdir` typed at the shell's prompt is still the `mk
 #### Example
 
 ```session
-/> lib hydra
-/> s" /ram/newdir" 0 =mkdir .
+0:/> lib hydra
+0:/> s" /ram/newdir" 0 =mkdir .
 0
-/> s" /ram/newdir" 0 =mkdir .
+0:/> s" /ram/newdir" 0 =mkdir .
 -545
 ```
 
@@ -378,10 +427,10 @@ is empty.
 #### Example
 
 ```session
-/> lib hydra
-/> -544 ior>text type
+0:/> lib hydra
+0:/> -544 ior>text type
 not found
-/> s" /ram/nothere" r/o open-file nip ior>text type
+0:/> s" /ram/nothere" r/o open-file nip ior>text type
 not found
 ```
 
@@ -412,10 +461,10 @@ there, is thrown.
 #### Example
 
 ```session
-/> lib hydra
-/> sleep 30 &
-/> s" apid" getenv evaluate 9 note
-/> 99 4 note
+0:/> lib hydra
+0:/> sleep 30 &
+0:/> s" apid" getenv evaluate 9 note
+0:/> 99 4 note
 no such task
 ```
 
@@ -449,12 +498,12 @@ away again: with none, any note but <kbd>CTRL</kbd>-<kbd>C</kbd> ends HyForth.
 #### Example
 
 ```session
-/> lib hydra
-/> : heard  ( n -- flag )  ." note " . true ;
-/> ' heard on-note
-/> sys-getpid 20 note
+0:/> lib hydra
+0:/> : heard  ( n -- flag )  ." note " . true ;
+0:/> ' heard on-note
+0:/> sys-getpid 20 note
 note 20
-/> 0 on-note
+0:/> 0 on-note
 ```
 
 ## pause
@@ -506,9 +555,9 @@ keep clear of it. (The system's calls are easier to make with the `sys-` words.)
 The three bytes are `LDA #$2A` and `RTS`:
 
 ```session
-/> lib hydra
-/> create code  $A9 c, $2A c, $60 c,
-/> code 0 0 0 sys drop 2drop .
+0:/> lib hydra
+0:/> create code  $A9 c, $2A c, $60 c,
+0:/> code 0 0 0 sys drop 2drop .
 42
 ```
 
@@ -540,10 +589,10 @@ The command's exit code is then in `status`. A line that ends in `&` is not wait
 #### Example
 
 ```session
-/> : free  ." my own word" ;
-/> free
+0:/> : free  ." my own word" ;
+0:/> free
 my own word
-/> % free
+0:/> % free
 ram     384 KB a task (3 modules)
 shared  1024 KB, 512 KB in segments (1), 512 KB free
 ```
@@ -570,13 +619,13 @@ Leaves the exit code of the last command that was run and waited for: a command 
 #### Example
 
 ```session
-/> ls /nothere
+0:/> ls /nothere
 ls: /nothere: not found
-/> status .
+0:/> status .
 1
-/> echo fine
+0:/> echo fine
 fine
-/> status .
+0:/> status .
 0
 ```
 
@@ -624,9 +673,9 @@ only until something is added to the dictionary: use it, or copy it, before defi
 #### Example
 
 ```session
-/> s" echo hi" sh-out type
+0:/> s" echo hi" sh-out type
 hi
-/> s" ls /rom/lib/shell" sh-out nip .
+0:/> s" ls /rom/lib/shell" sh-out nip .
 15
 ```
 
@@ -655,10 +704,10 @@ line's exit code in `status`. What it writes to standard error goes to the scree
 #### Example
 
 ```session
-/> s" echo one; echo two" sh-open constant f constant job
-/> pad 80 f read-line throw . pad swap type
+0:/> s" echo one; echo two" sh-open constant f constant job
+0:/> pad 80 f read-line throw . pad swap type
 -1 one
-/> f close-file drop  job wait  status .
+0:/> f close-file drop  job wait  status .
 0
 ```
 
@@ -687,10 +736,10 @@ If the word throws an error, the error is thrown again when the output has been 
 #### Example
 
 ```session
-/> : say  ." from forth" ;
-/> ' say output-of nip .
+0:/> : say  ." from forth" ;
+0:/> ' say output-of nip .
 10
-/> ' say output-of type
+0:/> ' say output-of type
 from forth
 ```
 
@@ -719,7 +768,7 @@ task number is also put in the environment variable `apid`, as rc does for a com
 #### Example
 
 ```session
-/> s" sleep 1" spawn wait status .
+0:/> s" sleep 1" spawn wait status .
 0
 ```
 
@@ -774,13 +823,13 @@ line typed afterward.
 #### Example
 
 ```session
-/> s" colour" s" red" setenv
-/> s" colour" getenv type
+0:/> s" colour" s" red" setenv
+0:/> s" colour" getenv type
 red
-/> echo my colour is $colour
+0:/> echo my colour is $colour
 my colour is red
-/> s" colour" unsetenv
-/> s" colour" getenv nip .
+0:/> s" colour" unsetenv
+0:/> s" colour" getenv nip .
 0
 ```
 
@@ -802,7 +851,8 @@ If there is more on the line than a directory (`cd /ram; ls`, `cd /sd/0/g*`), th
 goes where rc ended. The same is true of a `cd` later in any line of rc's.
 
 The name is written as for rc's `cd`: `'`...`'` quotes one with spaces in it, and `$name` is a variable's
-value. With no name, the directory is the one in `$home`, if that is set.
+value. With no name, the directory is the one in `$home`, if that is set. As the
+system starts, it's `/sd/0`, or `/ram` with no SD card.
 
 The prompt shows the current directory. Inside a definition, use `set-dir`.
 
@@ -819,7 +869,7 @@ The prompt shows the current directory. Inside a definition, use `set-dir`.
 #### Example
 
 ```session
-/> cd /rom/lib
+0:/> cd /rom/lib
 /rom/lib> cd /nothere
 /nothere: not found
 /rom/lib> cd /
@@ -832,8 +882,8 @@ The shell; in the `shell` library, which is loaded when HyForth starts as a shel
 #### Stack
 
 ```text
-bind      ( "[-a|-b] [-c] new old" -- )
-mount     ( "[-a|-b] [-c] #x old [spec]" -- )
+bind      ( "[-a|-b] [-cz] new old" -- )
+mount     ( "[-a|-b] [-cz] #x old [spec]" -- )
 unmount   ( "[new] old" -- )
 newns     ( -- )
 ```
@@ -843,7 +893,7 @@ newns     ( -- )
 Change HyForth's own namespace. Each takes the rest of the line as its arguments, written exactly as for
 rc's commands of the same names, whose entries in Chapter 2 of this book describe them in full: `bind` puts
 one directory at another's place, or joins it to what is there (`-a` after, `-b` before, `-c` taking new
-files); `mount` does the same with a device; `unmount` undoes them; `newns` builds the default namespace
+files, `-z` compressing them); `mount` does the same with a device; `unmount` undoes them; `newns` builds the default namespace
 again.
 
 They are Forth words because a command run by rc would change only the namespace of that command's task.
@@ -859,13 +909,13 @@ another shell shares that shell's `/ram` until its first `newns`, which gives it
 #### Example
 
 ```session
-/> mkdir /ram/a /ram/b
-/> echo 1 >/ram/a/one
-/> bind /ram/a /ram/b
-/> ls /ram/b
+0:/> mkdir /ram/a /ram/b
+0:/> echo 1 >/ram/a/one
+0:/> bind /ram/a /ram/b
+0:/> ls /ram/b
 one
-/> unmount /ram/b
-/> ls /ram/b
+0:/> unmount /ram/b
+0:/> ls /ram/b
 ```
 
 ## prompt, prompt2
@@ -904,12 +954,12 @@ with a tab as the second prompt.
 #### Example
 
 ```text
-/> s" [task %t] " prompt
+0:/> s" [task %t] " prompt
 [task 1] s" %v%d> " prompt
-/> s" ... " prompt2
-/> : unfinished
+0:/> s" ... " prompt2
+0:/> : unfinished
 ... 1 2 + ;
-/> unfinished .
+0:/> unfinished .
 3
 ```
 

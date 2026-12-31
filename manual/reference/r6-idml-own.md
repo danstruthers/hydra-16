@@ -34,7 +34,7 @@ textsurf /ram/p.idml - /dev/null
 -->
 
 ```session
-/> cd /ram
+0:/> cd /ram
 /ram> mkdir /sram/grid
 /ram> echo '(on :surfer :alert (fn {s what} {surfer-say (list "It said" what)}))' >/sram/grid/surfer.hl
 /ram> echo '~metadata{~code{(alert "Hello")}}Hi.' >p.idml
@@ -99,7 +99,7 @@ textsurf /ram/p.idml - cmds
 -->
 
 ```session
-/> cd /ram
+0:/> cd /ram
 /ram> mkdir /sram/grid
 /ram> echo '(on :surfer :failed (fn {s what} {do' >/sram/grid/surfer.hl
 /ram> echo '(append-file "/ram/bad" (fst what) "\n") T}))' >>/sram/grid/surfer.hl
@@ -184,7 +184,7 @@ textsurf /ram/p.idml - cmds
 -->
 
 ```session
-/> cd /ram
+0:/> cd /ram
 /ram> mkdir /sram/grid
 /ram> echo '(on :surfer :open (fn {s what} {do' >/sram/grid/surfer.hl
 /ram> echo '(append-file "/ram/history" (snd what) "\n") T}))' >>/sram/grid/surfer.hl
@@ -235,7 +235,7 @@ textsurf /ram/p.idml - /dev/null
 -->
 
 ```session
-/> cd /ram
+0:/> cd /ram
 /ram> mkdir /sram/grid
 /ram> echo '(on :surfer :opened (fn {s page} {do (surfer-say (page :surf)) NIL}))' >/sram/grid/surfer.hl
 /ram> echo '~metadata{~code{(alert "Look at me!")}}Quiet.' >p.idml

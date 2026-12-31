@@ -50,17 +50,17 @@ A word is there once its library is loaded. The core is always there. `coreext`,
 For example:
 
 ```session
-/> 1 2 3 .s
+0:/> 1 2 3 .s
 <3> 1 2 3
-/> rot .s
+0:/> rot .s
 <3> 2 3 1
-/> over .s
+0:/> over .s
 <4> 2 3 1 3
-/> 2drop 2drop depth .
+0:/> 2drop 2drop depth .
 0
-/> 5 ?dup .s
+0:/> 5 ?dup .s
 <2> 5 5
-/> 2drop 0 ?dup .s
+0:/> 2drop 0 ?dup .s
 <1> 0
 ```
 
@@ -81,15 +81,15 @@ For example:
 For example:
 
 ```session
-/> 7 2 /mod . .
+0:/> 7 2 /mod . .
 3 1
-/> 100 7 3 */ .
+0:/> 100 7 3 */ .
 233
-/> -5 abs . 3 9 max . 3 9 min .
+0:/> -5 abs . 3 9 max . 3 9 min .
 5 9 3
-/> 5 negate . 7 2* . 7 2/ .
+0:/> 5 negate . 7 2* . 7 2/ .
 -5 14 3
-/> 17 5 mod . 17 5 / .
+0:/> 17 5 mod . 17 5 / .
 2 3
 ```
 
@@ -106,13 +106,13 @@ For example:
 For example:
 
 ```session
-/> 12 10 and . 12 10 or . 12 10 xor .
+0:/> 12 10 and . 12 10 or . 12 10 xor .
 8 14 6
-/> 1 4 lshift . 255 4 rshift .
+0:/> 1 4 lshift . 255 4 rshift .
 16 15
-/> 3 5 < . 5 5 = . -1 0< . 0 0= .
+0:/> 3 5 < . 5 5 = . -1 0< . 0 0= .
 -1 -1 -1 -1
-/> hex ff invert u. decimal
+0:/> hex ff invert u. decimal
 FF00
 ```
 
@@ -136,14 +136,14 @@ FF00
 For example:
 
 ```session
-/> variable n  7 n !  n @ .
+0:/> variable n  7 n !  n @ .
 7
-/> 3 n +!  n @ .
+0:/> 3 n +!  n @ .
 10
-/> create row 10 , 20 , 30 ,
-/> row cell+ @ .
+0:/> create row 10 , 20 , 30 ,
+0:/> row cell+ @ .
 20
-/> create buf 8 allot  buf 8 char * fill  buf 8 type
+0:/> create buf 8 allot  buf 8 char * fill  buf 8 type
 ********
 ```
 
@@ -172,17 +172,17 @@ For example:
 For example:
 
 ```session
-/> char A . bl .
+0:/> char A . bl .
 65 32
-/> 65 emit space 66 emit cr
+0:/> 65 emit space 66 emit cr
 A B
-/> s" Hydra" type cr
+0:/> s" Hydra" type cr
 Hydra
-/> : .hex ( u -- ) base @ swap hex u. base ! ;
-/> 255 .hex
+0:/> : .hex ( u -- ) base @ swap hex u. base ! ;
+0:/> 255 .hex
 FF
-/> : .money ( n -- ) 0 <# # # [char] . hold #s [char] $ hold #> type ;
-/> 1234 .money
+0:/> : .money ( n -- ) 0 <# # # [char] . hold #s [char] $ hold #> type ;
+0:/> 1234 .money
 $12.34
 ```
 
@@ -222,24 +222,24 @@ $12.34
 For example:
 
 ```session
-/> : sign ( n -- ) dup 0< if drop ." negative" exit then 0= if ." zero" else ." positive" then ;
-/> -3 sign
+0:/> : sign ( n -- ) dup 0< if drop ." negative" exit then 0= if ." zero" else ." positive" then ;
+0:/> -3 sign
 negative
-/> 0 sign
+0:/> 0 sign
 zero
-/> : squares ( n -- ) 1+ 1 do i dup * . loop ;
-/> 5 squares
+0:/> : squares ( n -- ) 1+ 1 do i dup * . loop ;
+0:/> 5 squares
 1 4 9 16 25
-/> : halve ( n -- ) begin dup . 2/ dup 0= until drop ;
-/> 40 halve
+0:/> : halve ( n -- ) begin dup . 2/ dup 0= until drop ;
+0:/> 40 halve
 40 20 10 5 2 1
-/> : adder ( n "name" -- ) create , does> @ + ;
-/> 10 adder ten+
-/> 5 ten+ .
+0:/> : adder ( n "name" -- ) create , does> @ + ;
+0:/> 10 adder ten+
+0:/> 5 ten+ .
 15
-/> 7 ' dup execute * .
+0:/> 7 ' dup execute * .
 49
-/> s" 2 3 + ." evaluate
+0:/> s" 2 3 + ." evaluate
 5
 ```
 
@@ -279,26 +279,26 @@ zero
 For example:
 
 ```session
-/> 1 2 nip .
+0:/> 1 2 nip .
 2
-/> 10 20 30 2 pick .s
+0:/> 10 20 30 2 pick .s
 <4> 10 20 30 10
-/> 5 0 10 within . 15 0 10 within .
+0:/> 5 0 10 within . 15 0 10 within .
 -1 0
-/> 0 value lives
-/> 3 to lives lives .
+0:/> 0 value lives
+0:/> 3 to lives lives .
 3
-/> : medal ( n -- ) case 1 of ." gold" endof 2 of ." silver" endof ." thanks for coming" endcase ;
-/> 1 medal
+0:/> : medal ( n -- ) case 1 of ." gold" endof 2 of ." silver" endof ." thanks for coming" endcase ;
+0:/> 1 medal
 gold
-/> 7 medal
+0:/> 7 medal
 thanks for coming
-/> 42 6 .r
+0:/> 42 6 .r
     42
-/> defer greet
-/> : hi ." hi" ;
-/> ' hi is greet
-/> greet
+0:/> defer greet
+0:/> : hi ." hi" ;
+0:/> ' hi is greet
+0:/> greet
 hi
 ```
 
@@ -312,13 +312,13 @@ hi
 For example:
 
 ```session
-/> : risky ( n -- ) dup 0= if 99 throw then 100 swap / . ;
-/> 5 risky
+0:/> : risky ( n -- ) dup 0= if 99 throw then 100 swap / . ;
+0:/> 5 risky
 20
-/> : try ( n -- ) ['] risky catch ?dup if ." error " . drop then ;
-/> 5 try
+0:/> : try ( n -- ) ['] risky catch ?dup if ." error " . drop then ;
+0:/> 5 try
 20
-/> 0 try
+0:/> 0 try
 error 99
 ```
 
@@ -328,6 +328,7 @@ error 99
 |---|---|---|
 | `r/o`, `w/o`, `r/w` | ( -- *fam* ) | Read only, write only, both |
 | `bin` | ( *fam1* -- *fam2* ) | Read and write bytes as they are |
+| `compressed` | ( *fam1* -- *fam2* ) | Make a compressed file |
 | `open-file`, `create-file` | ( *c-addr u fam* -- *fileid ior* ) | Open a file; make it (or empty it) and open it |
 | `close-file` | ( *fileid* -- *ior* ) | Close |
 | `read-file` | ( *c-addr u1 fileid* -- *u2 ior* ) | Read bytes |
@@ -343,14 +344,14 @@ error 99
 For example, a file written and read back:
 
 ```session
-/> s" /ram/t.txt" w/o create-file throw constant f
-/> s" first line" f write-line throw
-/> f close-file throw
-/> s" /ram/t.txt" r/o open-file throw constant g
-/> pad 80 g read-line throw drop pad swap type cr
+0:/> s" /ram/t.txt" w/o create-file throw constant f
+0:/> s" first line" f write-line throw
+0:/> f close-file throw
+0:/> s" /ram/t.txt" r/o open-file throw constant g
+0:/> pad 80 g read-line throw drop pad swap type cr
 first line
-/> g close-file throw
-/> s" /ram/t.txt" delete-file throw
+0:/> g close-file throw
+0:/> s" /ram/t.txt" delete-file throw
 ```
 
 A file word's ior is 0 if it worked. If it failed, the ior is -512 minus the system's error code (Appendix G), so
@@ -370,6 +371,7 @@ A file word's ior is 0 if it worked. If it failed, the ior is -512 minus the sys
 | `-lib` | ( "name" -- ) | Hide a library's words |
 | `[if]`, `[else]`, `[then]` (I) | ( *flag* -- ) | Choose which lines to compile |
 | `[defined]`, `[undefined]` (I) | ( "name" -- *flag* ) | Is a word there? |
+| `optimizing` | ( *flag* -- ) | Whether words are compiled the quick way (true, as it starts) |
 | `ahead` (I C), `cs-pick`, `cs-roll` | | For building control words |
 | `n>r`, `nr>` | ( *i*x n* -- ) R: ( -- *i*x n* ) | Several cells to and from the return stack |
 | `synonym` | ( "new" "old" -- ) | Another name for a word |
@@ -379,17 +381,17 @@ A file word's ior is 0 if it worked. If it failed, the ior is -512 minus the sys
 For example:
 
 ```session
-/> 1 2 3 .s
+0:/> 1 2 3 .s
 <3> 1 2 3
-/> : sq dup * ;
-/> see sq
+0:/> : sq dup * ;
+0:/> see sq
 : sq dup * ;
-/> [defined] sq .
+0:/> [defined] sq .
 -1
-/> synonym squared sq
-/> 4 squared .
+0:/> synonym squared sq
+0:/> 4 squared .
 16
-/> libs
+0:/> libs
 forth coreext exception file tools shell
 ```
 
@@ -424,18 +426,18 @@ forth coreext exception file tools shell
 For example:
 
 ```session
-/> lib facility
-/> form . .
+0:/> lib facility
+0:/> form . .
 80 24
-/> time&date . . . . . .
+0:/> time&date . . . . . .
 2026 10 12 9 41 22
-/> : colours ( -- ) red color ." red " green bright color ." bright green " plain cr ;
-/> colours
+0:/> : colours ( -- ) red color ." red " green bright color ." bright green " plain cr ;
+0:/> colours
 red bright green
-/> begin-structure point field: p.x field: p.y end-structure
-/> create spot point allot
-/> 3 spot p.x ! 4 spot p.y !
-/> spot p.x @ . spot p.y @ . point .
+0:/> begin-structure point field: p.x field: p.y end-structure
+0:/> create spot point allot
+0:/> 3 spot p.x ! 4 spot p.y !
+0:/> spot p.x @ . spot p.y @ . point .
 3 4 4
 ```
 
@@ -455,14 +457,14 @@ red bright green
 For example:
 
 ```session
-/> lib string
-/> s" hello   " -trailing type char | emit cr
+0:/> lib string
+0:/> s" hello   " -trailing type char | emit cr
 hello|
-/> s" hello world" 6 /string type cr
+0:/> s" hello world" 6 /string type cr
 world
-/> s" apple" s" banana" compare .
+0:/> s" apple" s" banana" compare .
 -1
-/> s" hello world" s" wor" search . type cr
+0:/> s" hello world" s" wor" search . type cr
 -1 world
 ```
 
@@ -489,12 +491,12 @@ These are the double-cell (32-bit) versions of the cell words, as the standard h
 For example:
 
 ```session
-/> lib double
-/> 1000 1000 um* d.
+0:/> lib double
+0:/> 1000 1000 um* d.
 1000000
-/> 1000 1000 um* 2dup d+ d.
+0:/> 1000 1000 um* 2dup d+ d.
 2000000
-/> 123456. d.
+0:/> 123456. d.
 123456
 ```
 
@@ -517,14 +519,14 @@ For example:
 For example:
 
 ```session
-/> lib locals
-/> : hyp2 {: a b -- c :} a a * b b * + ;
-/> 3 4 hyp2 .
+0:/> lib locals
+0:/> : hyp2 {: a b -- c :} a a * b b * + ;
+0:/> 3 4 hyp2 .
 25
-/> lib memory
-/> 100 allocate throw constant room
-/> room 100 erase
-/> room free throw
+0:/> lib memory
+0:/> 100 allocate throw constant room
+0:/> room 100 erase
+0:/> room free throw
 ```
 
 ## A.12 The shell (`shell`)
@@ -552,17 +554,17 @@ For example:
 For example:
 
 ```session
-/> s" date" sh-out type
+0:/> s" date" sh-out type
 2026-10-12 09:41:21
-/> s" colour" s" blue" setenv
-/> s" colour" getenv type cr
+0:/> s" colour" s" blue" setenv
+0:/> s" colour" getenv type cr
 blue
-/> status .
+0:/> status .
 0
-/> : hello ." Hello from Forth" cr ;
-/> ' hello | wc
+0:/> : hello ." Hello from Forth" cr ;
+0:/> ' hello | wc
       1       3      17
-/> cd /rom
+0:/> cd /rom
 ```
 
 ## A.13 The Hydra (`hydra`)
@@ -581,6 +583,9 @@ blue
 | `bank!`, `bank@` | ( *bank* -- ), ( -- *bank* ) | Choose, and read, the bank there |
 | `seg-bank!` | ( *seg n* -- *ior* ) | A shared segment's bank there |
 | `code-banks` | ( *flag* -- ) | Compile definitions into banks (true, as it starts) or the dictionary (false) |
+| `bank-c@`, `bank-@` | ( *bank offset* -- *x* ) | A byte, or a cell, of any of the task's banks |
+| `bank-c!`, `bank-!` | ( *x bank offset* -- ) | Write one |
+| `bank-read`, `bank-write` | ( *c-addr u bank offset* -- ) | Copy *u* bytes from a bank to memory, or to the bank from memory |
 | `note`, `note-group` | ( *task n* -- ), ( *group n* -- ) | Send a note |
 | `on-note` | ( *xt* -- ) | Make *xt* ( *n* -- *flag* ) handle notes; 0 for none |
 | `pause` | ( -- ) | Let the other tasks have a turn |
@@ -591,16 +596,16 @@ blue
 For example:
 
 ```session
-/> lib hydra
-/> s" echo hi" sh .
+0:/> lib hydra
+0:/> s" echo hi" sh .
 hi
 0
-/> s" echo one two" run .
+0:/> s" echo one two" run .
 one two
 0
-/> sys-getpid .
+0:/> sys-getpid .
 1
-/> -514 ior>text type cr
+0:/> -514 ior>text type cr
 invalid argument
 ```
 
@@ -656,20 +661,20 @@ the number stack.
 For example:
 
 ```session
-/> lib numbers
-/> 1000000 ndup n* n.
+0:/> lib numbers
+0:/> 1000000 ndup n* n.
 1000000000000
-/> 2/3 1 s>n n+ n.
+0:/> 2/3 1 s>n n+ n.
 5/3
-/> 1.25 2 s>n n* n.
+0:/> 1.25 2 s>n n* n.
 2.5
-/> 1 s>n 3 s>n n/ 4 to-fixed n.
+0:/> 1 s>n 3 s>n n/ 4 to-fixed n.
 0.3333
-/> 30 s>n nfib n.
+0:/> 30 s>n nfib n.
 832040
-/> 2 s>n nsqrt n.
+0:/> 2 s>n nsqrt n.
 1.41421356237
-/> 255 s>n s" x" n.base
+0:/> 255 s>n s" x" n.base
 FF
 ```
 
@@ -684,7 +689,7 @@ These words are described in section 22.6:
 `snd-reg` ( *reg val* -- ), `snd-patch` ( *ch p* -- ), `snd-note` ( *ch n* -- ), `snd-off` ( *ch* -- ), `snd-level`
 ( *ch v* -- ), `snd-pan` ( *ch pan* -- ), `snd-bend` `snd-glide` `snd-drum` ( *ch n* -- ), `snd-freq` ( *ch hz* -- ),
 `snd-sens` ( *ch pms ams* -- ), `snd-noise` ( *n* -- ), `snd-wave` ( *ch w width* -- ), `snd-lfo` ( *rate pmd amd wave*
--- ), `snd-regs` ( *c-addr* -- ), `snd-play` ( *c-addr u times* -- *status* ), `snd-mml` ( *ch c-addr u* -- *status* ),
+-- ), `snd-regs` ( *c-addr* -- ), `snd-writes` `snd-psg-writes` ( *c-addr n* -- ), `snd-play` ( *c-addr u times* -- *status* ), `snd-mml` ( *ch c-addr u* -- *status* ),
 `snd-chord` ( *ch c-addr u* -- *status* ), `note-of` ( *c-addr u* -- *n* ), `tune` ( *c-addr u ch tempo* -- ).
 
 ## A.16 Bits, random numbers and the disassembler
@@ -701,16 +706,16 @@ These words are described in section 22.6:
 For example:
 
 ```session
-/> lib bits
-/> 5 0 tbit . .
+0:/> lib bits
+0:/> 5 0 tbit . .
 -1 5
-/> 0 3 sbit .
+0:/> 0 3 sbit .
 8
-/> lib random
-/> 6 random 1+ .
-6
-/> 6 random 1+ .
+0:/> lib random
+0:/> 6 random 1+ .
 1
+0:/> 6 random 1+ .
+4
 ```
 
 ## A.17 The device libraries
@@ -727,7 +732,7 @@ These are Forth source files, in `/lib/forth`. Their words are described in Chap
 | `cons` | `window` `windows` `new-window` `new-group` `show-window` `window-label` `window-status` `window-ctl` |
 | `proc` | `task-args` `task-cwd` `task-env` `task-ns` `task-regs` `task-mem` `task-ram` `slow` `fast` `slow?` |
 | `pc` | `pc?` |
-| `video` | `bitmap` `bitmap-off` `text-off` `text-on` `border` `pen` `plot` `line` `box` `bar` `circle` `disc` `clear` `text` `home` `cs` `pu` `pd` `rt` `lt` `heading` `seth` `fd` `bk` `vpoke` `vpeek` `vram!` `vram@` `palette!` `sprite!` `sprite-at` `sprite-off` `vsync` `mouse` `mouse-wait` |
+| `video` | `bitmap` `bitmap-off` `text-off` `text-on` `border` `pen` `plot` `line` `box` `bar` `circle` `disc` `clear` `text` `home` `cs` `pu` `pd` `rt` `lt` `heading` `seth` `fd` `bk` `vpoke` `vpeek` `vram!` `vram@` `palette!` `sprite!` `sprite-at` `sprite-off` `vsync` `mouse` `mouse-wait` `keys` `held?` |
 
 ## A.18 Events (`events`)
 
@@ -755,17 +760,47 @@ Waiting for several things at once: section 22.10.
 For example:
 
 ```session
-/> lib events
-/> event: opened
-/> : creak ( source data -- ) drop ." Door " . ." creaks." cr ;
-/> ' creak true opened on-event
-/> 0 7 opened signal run-events
+0:/> lib events
+0:/> event: opened
+0:/> : creak ( source data -- ) drop ." Door " . ." creaks." cr ;
+0:/> ' creak true opened on-event
+0:/> 0 7 opened signal run-events
 Door 7 creaks.
-/> 1000 keys ev-press await-event . .
+0:/> 1000 keys ev-press await-event . .
 0 0
 ```
 
-## A.19 Errors
+## A.19 Assembly language (`asm`)
+
+Section 31.21 introduces these. The *Technical Reference* has the whole story.
+
+| Word | Stack | Does |
+|---|---|---|
+| `code` | ( "name" -- ) | Start a word written in assembly language. Its lines follow |
+| `end-code` | ( -- ) | End it |
+| `;code` (I C) | ( -- ) | In a word that makes words: what they do, in assembly language, to `end-code` |
+
+## A.20 The Vera X taken over (`vera`)
+
+These drive the VERA directly, so they need `vera-claim` first (section 18.6). An address is 16 bits and a *bank*, its 17th bit.
+
+| Word | Stack | Does |
+|---|---|---|
+| `vera-claim` | ( *flag* -- ) | Take the chip over; true: all the video RAM too |
+| `vera-release` | ( -- ) | Give it back |
+| `vera-addr`, `vera-addr1` | ( *addr bank step* -- ) | Set data port 0's address, or port 1's, and how far it moves at each byte |
+| `vera!`, `vera1!` | ( *c* -- ) | Write a byte to the port |
+| `vera@`, `vera1@` | ( -- *c* ) | Read a byte from it |
+| `vera-write`, `vera-read` | ( *c-addr u* -- ) | Write, or read, *u* bytes |
+| `vera-fill` | ( *c u* -- ) | Write *u* bytes of *c* |
+| `vera-reg!`, `vera-reg@` | ( *c reg* -- ), ( *reg* -- *c* ) | A register of the VERA's, 0 to 31 |
+| `vera-tile!`, `vera-tile@` | ( *u x y layer* -- ), ( *x y layer* -- *u* ) | A tile of a layer's map |
+| `vera-sprite!`, `vera-sprite-at`, `vera-sprite-off` | ( *n c-addr* -- ), ( *n x y* -- ), ( *n* -- ) | A sprite's eight bytes; move it; hide it |
+| `vera-palette!` | ( *index rgb* -- ) | A colour, $RGB |
+| `vera-psg` | ( *c-addr n* -- ) | *n* pairs of bytes, a PSG register and its value each |
+| `vera-wait-frame` | ( -- ) | Wait for the next frame |
+
+## A.21 Errors
 
 HyForth's errors are the standard's **throw codes**; these are the ones you'll see most:
 

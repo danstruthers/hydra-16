@@ -48,11 +48,11 @@ Words run left to right; numbers go on the data stack, and words take their argu
 and found in either case (`DUP` is `dup`).
 
 ```
-/> 2 3 + .
+0:/> 2 3 + .
 5
-/> 1 2 3 .s
+0:/> 1 2 3 .s
 <3> 1 2 3
-/> . . .
+0:/> . . .
 3 2 1
 ```
 
@@ -60,9 +60,9 @@ and found in either case (`DUP` is `dup`).
 `%101` binary, `'a'` a character's code.  `hex` and `decimal` set `base`; `.` prints signed, `u.` unsigned.
 
 ```
-/> $ff . #10 . %101 . 'a' .
+0:/> $ff . #10 . %101 . 'a' .
 255 10 5 97
-/> -1 u.
+0:/> -1 u.
 65535
 ```
 
@@ -71,13 +71,13 @@ and found in either case (`DUP` is `dup`).
 `loop`, `?do`, `case` `of` `endof` `endcase`) work in definitions.
 
 ```
-/> : sq ( n -- n*n ) dup * ;
-/> 7 sq .
+0:/> : sq ( n -- n*n ) dup * ;
+0:/> 7 sq .
 49
-/> : count-to ( n -- ) 0 ?do i . loop ;
-/> 3 count-to
+0:/> : count-to ( n -- ) 0 ?do i . loop ;
+0:/> 3 count-to
 0 1 2
-/> see sq
+0:/> see sq
 : sq dup * ;
 ```
 
@@ -85,7 +85,7 @@ and found in either case (`DUP` is `dup`).
 give an error outside a definition, and forth goes on.  `.( text)` is `."`'s form for the prompt.
 
 ```
-/> 1 >r
+0:/> 1 >r
 >r: compile only
 ```
 
@@ -98,12 +98,12 @@ Exception, File Access and Programming-Tools; `forth -l` adds the shell's.  The 
 `lib name` at the prompt, or `require name.fl` in a program.
 
 ```
-/> libs
+0:/> libs
 forth coreext exception file tools shell
-/> lib hydra
-/> lib random
-/> -lib random
-/> libs
+0:/> lib hydra
+0:/> lib random
+0:/> -lib random
+0:/> libs
 forth coreext exception file tools shell hydra (random)
 ```
 
@@ -131,6 +131,8 @@ mended, `include` it.  A `marker` made before a library takes it out with the re
 | `hydra.fl` | [The Hydra's words](#the-hydras-words): the `sys-` words, `sh`, `run`, banks, directories, notes, `argc`, `arg`, `sys`, `ctl` |
 | `events.fl` | [Events](#events): `on-event`, `signal`, `after`, `every`, `run-events` ... |
 | `hydra.fs` | The system's constants and error codes (`o_rdwr`, `e_noent` ...), in a word list of their own, `hydra` |
+| `asm.fl` | [Code words](#code-words): `code` ... `end-code`, `;code` |
+| `vera.fl` | [The Vera X claimed](#the-vera-x-claimed): `vera-claim`, `vera-addr`, `vera!` ... |
 | `disasm.fl` | `disasm`; with it, `see` of an assembly word shows its instructions |
 | `bits.fl` | `tbit`, `sbit`, `cbit` |
 | `random.fl` | `random ( u -- u' )` (0 to u-1), `rand`, `rand32`, `rseed` |
@@ -152,13 +154,12 @@ Under `forth -l`, a line whose first word is a Forth word or a number is Forth; 
 word is: after `lib video`, whose `clear` is the bitmap's, `% clear` runs the `clear` program (the terminal's).
 
 ```
-/> ls /rom/lib/forth
-bits.fl
-clock.fs
+0:/> ls /rom/lib/forth
+asm.fl        bits.fl       block.fl      clock.fs      cons.fs
 ...
-/> echo hello | wc -c
+0:/> echo hello | wc -c
       6
-/> foo
+0:/> foo
 rc: foo: not found
 ```
 
@@ -169,7 +170,7 @@ rc runs the line's last command in its own place (`EXEC`), so a plain command ta
 prompt](../05-rc.md#at-hyforths-prompt)).
 
 **The shell's own words.**  An rc line runs in a task of its own, which can't change forth's directory or namespace, so
-these are Forth words that read their arguments as rc does: `cd [dir]`, `bind [-a|-b] [-c] new old`, `mount`,
+these are Forth words that read their arguments as rc does: `cd [dir]`, `bind [-a|-b] [-cz] new old`, `mount`,
 `unmount`, `newns`.  A `cd` in a longer rc line (`mkdir /ram/new; cd /ram/new`, `cd /ram && ls`) is forth's too: rc says where
 it ended (`rc -C`), and forth goes there.  The other four, in a longer line, change only that line's rc.
 
@@ -178,7 +179,7 @@ whole path, `%t` the task, `%w` the window, `%%` a `%`.  While a definition goes
 is `prompt2`'s.
 
 ```
-/> s" %t:%p%% " prompt
+0:/> s" %t:%p%% " prompt
 1:/% cd /rom/lib
 1:/rom/lib% s" %v%d> " prompt
 /rom/lib>
@@ -188,11 +189,11 @@ is `prompt2`'s.
 `&` isn't waited for: its task is `$apid`, and `wait ( task -- )` waits for it.
 
 ```
-/> nosuchprogram
+0:/> nosuchprogram
 rc: nosuchprogram: not found
-/> status .
+0:/> status .
 1
-/> echo $status
+0:/> echo $status
 not found
 ```
 
@@ -202,8 +203,8 @@ set, so a program HyForth runs sees the same `/env` as under rc.  Forth's enviro
 rc lines see:
 
 ```
-/> s" greeting" s" hello" setenv
-/> echo $greeting
+0:/> s" greeting" s" hello" setenv
+0:/> echo $greeting
 hello
 ```
 
@@ -222,9 +223,9 @@ hello
 | `send` | `"n line"` | The line typed in window n, as if at its keyboard |
 
 ```
-/> s" echo hi there" sh-out type
+0:/> s" echo hi there" sh-out type
 hi there
-/> ' words | wc -l
+0:/> ' words | wc -l
      86
 ```
 
@@ -239,16 +240,16 @@ File Access's words work on the system's files: a fileid is an fd, and an ior is
 code, whose text `ior>text` gives (in `hydra.fl`).
 
 ```
-/> s" /none" r/o open-file . .
+0:/> s" /none" r/o open-file . .
 -544 0
-/> s" /none" r/o open-file nip ior>text type
+0:/> s" /none" r/o open-file nip ior>text type
 not found
-/> create buf 64 allot
-/> s" /rom/README" r/o open-file throw value fd
-/> buf 40 fd read-file throw buf swap type
+0:/> create buf 64 allot
+0:/> s" /rom/README" r/o open-file throw value fd
+0:/> buf 40 fd read-file throw buf swap type
 The Hydra-16's ROM disk
 ================
-/> fd close-file throw
+0:/> fd close-file throw
 ```
 
 `include file` and `require file` load source; a name with no `/` that isn't in the current directory is
@@ -272,13 +273,14 @@ and `require hydra.fs` the system's constants (`o_rdwr`, `e_noent` ..., in their
 | `on-note ( xt -- )` | The notes that come (but Ctrl-C and kill) given to `xt ( n -- flag )`: true, forth goes on; false, as Ctrl-C |
 | `pause` | The other tasks' turn |
 | `bank! ( bank -- )`, `bank@`, `bank-window ( -- addr )`, `seg-bank!` | A RAM bank of the task's at `$8000` ([memory](#memory)) |
+| `bank-c@`, `bank-@ ( bank ofs -- x )`, `bank-c!`, `bank-! ( x bank ofs -- )`, `bank-read`, `bank-write ( c-addr u bank ofs -- )` | Any of the task's banks read and written from anywhere, `$8000`'s as it was after |
 | `code-banks ( flag -- )` | False: colon definitions from now on compiled into the dictionary; true (as forth starts): into the task's banks |
 | `sys ( addr a x y -- a x y p )` | Machine code called with its registers, its flags after |
 | `sh`, `run`, `ctl`, `argc`, `arg`, `ior>text`, the directories' | As above |
 
 ```
-/> : h ( n -- flag ) ." note " . true ;
-/> ' h on-note sys-getpid 16 note 7 .
+0:/> : h ( n -- flag ) ." note " . true ;
+0:/> ' h on-note sys-getpid 16 note 7 .
 note 16 7
 ```
 
@@ -304,12 +306,12 @@ The console is an ANSI terminal.  `lib facility` has, beside `page` and `at-xy (
 which word handles what, then `run-events` waits, and calls each word as its event comes.
 
 ```
-/> lib events
-/> : typed ( source key -- ) nip dup [char] q = if drop stop-events else emit then ;
-/> : tick ( -- ) ." tick " ;
-/> ' typed keys ev-press on-event
-/> ' tick 1000 every drop
-/> run-events
+0:/> lib events
+0:/> : typed ( source key -- ) nip dup [char] q = if drop stop-events else emit then ;
+0:/> : tick ( -- ) ." tick " ;
+0:/> ' typed keys ev-press on-event
+0:/> ' tick 1000 every drop
+0:/> run-events
 tick htick itick
 ```
 
@@ -340,23 +342,23 @@ An event of your own, with a number (1) as its source (`clear-events` first: wit
 `run-events` would never end):
 
 ```
-/> clear-events
-/> event: door-open
-/> : greet ( source name -- ) nip count type ."  is at the door" cr ;
-/> ' greet 1 door-open on-event
-/> : ann c" Ann" ;
-/> ann 1 door-open signal run-events
+0:/> clear-events
+0:/> event: door-open
+0:/> : greet ( source name -- ) nip count type ."  is at the door" cr ;
+0:/> ' greet 1 door-open on-event
+0:/> : ann c" Ann" ;
+0:/> ann 1 door-open signal run-events
 Ann is at the door
 ```
 
 A command's output, as it comes, with whatever else the program waits for beside it:
 
 ```
-/> require shell.fl
-/> variable job
-/> : said ( file n -- ) dup if nip ev-buf swap type else drop close-file drop job @ wait stop-events then ;
-/> s" echo one; sleep 1; echo two" sh-open ' said over ev-ready on-event drop job !
-/> run-events
+0:/> require shell.fl
+0:/> variable job
+0:/> : said ( file n -- ) dup if nip ev-buf swap type else drop close-file drop job @ wait stop-events then ;
+0:/> s" echo one; sleep 1; echo two" sh-open ' said over ev-ready on-event drop job !
+0:/> run-events
 one
 two
 ```
@@ -386,13 +388,14 @@ an event while the program waits, but it still stops a handler that's running.
 | `snd-wave ( ch w width -- )` | A PSG voice's waveform (0 pulse, 1 saw, 2 triangle, 3 noise) and width |
 | `snd-lfo ( rate pmd amd wave -- )`, `snd-sens ( ch pms ams -- )`, `snd-noise ( n -- )` | The YM2151's LFO, sensitivity, noise |
 | `snd-reg ( reg value -- )`, `snd-regs ( c-addr -- )` | A register written; all 256 as written |
+| `snd-writes ( c-addr n -- )`, `snd-psg-writes ( c-addr n -- )` | n register and value pairs written at once: the YM2151's, the PSG's |
 | `note-of ( c-addr u -- n )`, `tune ( c-addr u ch tempo -- )` | A note's name as its number; a string of notes and beats played |
 | `snd-play ( c-addr u times -- status )`, `snd-mml ( ch c-addr u -- status )`, `snd-chord ( ch c-addr u -- status )` | `play` run: a song, a line of MML, a chord |
 
 ```
-/> s" C#4" note-of .
+0:/> s" C#4" note-of .
 61
-/> s" C4 1 E4 1 - 1 G4 2" 0 240 tune
+0:/> s" C4 1 E4 1 - 1 G4 2" 0 240 tune
 ```
 
 ---
@@ -416,21 +419,61 @@ failure THROWs the system's error.
 | `pc` | `pc? ( -- flag )`: the PC tool answers |
 
 ```
-/> lib gpio
-/> 2 gpio .
+0:/> lib gpio
+0:/> 2 gpio .
 1
-/> 4 1 gpio!
-/> lib i2c
-/> i2c-devices
+0:/> 4 1 gpio!
+0:/> lib i2c
+0:/> i2c-devices
 50
-/> 1 i2c-reg-size  $50 0 s" hello" i2c-write  $50 0 pad 5 i2c-read  pad 5 type
+0:/> 1 i2c-reg-size  $50 0 s" hello" i2c-write  $50 0 pad 5 i2c-read  pad 5 type
 hello
-/> lib proc
-/> sys-getpid task-cwd type
-/
+0:/> lib proc
+0:/> sys-getpid task-cwd type
+/sd/0
 ```
 
 (Pin 2 high; a memory chip at I2C address `$50`, its registers a byte's address.)
+
+### The Vera X claimed
+
+`lib vera` drives the chip itself, for a game: `vera-claim ( flag -- )` takes it from the console (true: all of VRAM), `vera-release`, or
+the program's end, gives it back ([claiming the chip](../04-drivers/video.md#claiming-the-chip)).  Before the claim, the words that set an address
+or a register THROW `not allowed`.
+
+| Word | Does |
+| :--- | :--- |
+| `vera-addr`, `vera-addr1 ( addr bank stride -- )` | Data port 0's address, or 1's, and its step (the VERA's; negative: down) |
+| `vera!`, `vera1! ( c -- )`, `vera@`, `vera1@ ( -- c )` | A byte to a port, and from it (compiled inline) |
+| `vera-write`, `vera-read ( c-addr u -- )`, `vera-fill ( c u -- )` | A run of bytes, by port 0 |
+| `vera-reg! ( c reg -- )`, `vera-reg@ ( reg -- c )` | A register, 0-31 |
+| `vera-tile! ( u x y layer -- )`, `vera-tile@ ( x y layer -- u )` | A cell of a layer's map, where its registers say it is |
+| `vera-sprite! ( n c-addr -- )`, `vera-sprite-at ( n x y -- )`, `vera-sprite-off ( n -- )`, `vera-palette! ( index rgb -- )` | As `lib video`'s |
+| `vera-psg ( c-addr n -- )` | n PSG register and value pairs (claim its channels first: `snd-claim-psg`) |
+| `vera-wait-frame ( -- )` | The next frame |
+
+---
+
+## Code words
+
+`lib asm` has the 65C02's assembler, `as`'s own ([as](../07-tools.md#as-the-assembler)), inside HyForth:
+
+```
+0:/> lib asm
+0:/> code double ( n -- 2n )
+        asl $22,x
+        rol $42,x
+        end-code
+0:/> 21 double .
+42
+```
+
+* **The lines** are ca65's: instructions, labels (the word's own), constants, directives.  `{name}` is a Forth word in an operand: a
+  constant's number, a variable's or a value's address, any other's xt (`jsr {dup}`).
+* **The data stack** is at `$22,x` (the low bytes) and `$42,x` (the high ones), its top at `.X`: `dex` pushes, `inx` pops.  `$62`-`$6D` are free within a word,
+  `$7B`-`$7F` are the program's own.  An `rts` is laid at the end.
+* **The code** goes to a code bank, as a colon definition's does: use `bank-c@` and the like for another bank's bytes.
+* **`;code`** in a defining word: what its children do, their body's address pushed.
 
 ---
 
@@ -440,8 +483,8 @@ hello
 its name.  `l` a literal (a constant), `i` immediate, `a` or `f` assembly or Forth.
 
 ```
-/> 5 constant five
-/> words
+0:/> 5 constant five
+0:/> words
  41EC l-f five            41D5 --f h               409F --a sys-rtc
  ...
  A2BB --a swap            A2B2 --a drop            A2A0 --a dup
@@ -451,8 +494,8 @@ its name.  `l` a literal (a constant), `i` immediate, `a` or `f` assembly or For
 each as `as` writes it.  `dump ( addr u -- )` shows memory, `.s` the stack, `? ( addr -- )` a cell.
 
 ```
-/> lib disasm
-/> see 2drop
+0:/> lib disasm
+0:/> see 2drop
 code 2drop
  A32D  E8        inx
  A32E  E8        inx
@@ -473,10 +516,10 @@ free` runs the program.
 value, `to name` sets it.  16 at most in a definition.
 
 ```
-/> lib locals
-/> : lt7 {: a b :} b a ; 7 8 lt7 . .
+0:/> lib locals
+0:/> : lt7 {: a b :} b a ; 7 8 lt7 . .
 7 8
-/> : lt12 {: a | b c :} 20 to b a 21 to a 22 to c a c b ; 19 lt12 .s
+0:/> : lt12 {: a | b c :} 20 to b a 21 to a 22 to c a c b ; 19 lt12 .s
 <4> 19 21 22 20
 ```
 
@@ -503,18 +546,18 @@ before them where Forth has the name.  A number in your text that Forth doesn't 
 number stack: `1.25`, `2/3`, `#xFF`, `2i`, `1+2i`, `100000000000000000000`, and a cell past 16 bits (`70000`).
 
 ```
-/> lib numbers
-/> 1/3 1/6 n+ n.
+0:/> lib numbers
+0:/> 1/3 1/6 n+ n.
 1/2
-/> 0.1 0.2 n+ 0.3 n= .
+0:/> 0.1 0.2 n+ 0.3 n= .
 -1
-/> 2 s>n 100 s>n npow n.
+0:/> 2 s>n 100 s>n npow n.
 1267650600228229401496703205376
-/> 2 s>n nsqrt n.  npi n.
+0:/> 2 s>n nsqrt n.  npi n.
 1.41421356237 3.14159265359
-/> : harm ( n -- ) ( N: -- h ) 0 s>n 1+ 1 do 1 s>n i s>n n/ n+ loop ;  20 harm n.
+0:/> : harm ( n -- ) ( N: -- h ) 0 s>n 1+ 1 do 1 s>n i s>n n/ n+ loop ;  20 harm n.
 55835135/15519504
-/> 255 s>n 255 s>n 255 s>n s" {} is {x} and {#b}" nformat
+0:/> 255 s>n 255 s>n 255 s>n s" {} is {x} and {#b}" nformat
 255 is FF and #b11111111
 ```
 
@@ -587,12 +630,14 @@ true code-banks
   assembly, the text interpreter, the compiler, and the words that load files.  Its code is shared by every task
   running forth.
 * **Subroutine threaded**: a word's execution token is its code's address, and a colon definition compiles to a run of
-  `jsr` instructions (literals and `if`'s test inline, a few short words copied in whole).  The **data stack** is in the
+  `jsr` instructions, improved as they're laid: literals, constants, variables and values are inline, a literal is joined with
+  the `@`, `!`, `+` or the like after it, a comparison with its `if`, `while` or `until`, a `do` loop's index and limit are two fixed cells, and short words are copied in
+  whole.  `false optimizing` stops the joining; `see` shows the words all the same.  The **data stack** is in the
   program's zero page, its low and high bytes apart, indexed by `.X`; the return stack is the 65C02's.
 * **The libraries** (`forthlib/*.s`) are assembled by the build into `.fl` files: pre-compiled images loaded into the
   dictionary at `here` and relocated, with their headers.  A library calls the core by its labels, never another library;
   a library is for the core it was built with.
 * **The index**: a hash of every word's name, kept in a RAM bank, so a word is found without reading the whole
   dictionary.
-* **Benchmarks**: HyForth is the Hydra's fastest language: over twenty benchmarks, hylang takes 2.2 times its time and
-  HyBASIC 3.9 times ([how fast](README.md#how-fast)).
+* **Benchmarks**: HyForth is the Hydra's fastest language: over twenty benchmarks, hylang takes 3.4 times its time and
+  HyBASIC 5.8 times ([how fast](README.md#how-fast)).

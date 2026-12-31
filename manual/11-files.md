@@ -26,7 +26,7 @@ A name can be up to 31 characters long, and can use any character but `/`. Capit
 `cd` changes it. HyForth's prompt shows it too:
 
 ```session
-/> cd /rom/lib/forth
+0:/> cd /rom/lib/forth
 /rom/lib/forth> pwd
 /rom/lib/forth
 ```
@@ -48,14 +48,14 @@ scom.zsm
 
 ## 11.2 Looking at files
 
-`ls` lists the files in a directory, with a `/` after each directory. `ls -l` gives a **long** listing:
+`ls` lists the files in a directory in alphabetical order, with a `/` after each directory. `ls -l` gives a **long** listing:
 
 ```session
-/> ls -l /rom
---r--r--r-- fx     2977 2000-01-01 00:00 README
+0:/> ls -l /rom
 d-r--r--r-- fx        0 2000-01-01 00:00 bin
 d-r--r--r-- fx        0 2000-01-01 00:00 doc
 d-r--r--r-- fx        0 2000-01-01 00:00 lib
+--r--r--r-- fx     2977 2000-01-01 00:00 README
 d-r--r--r-- fx        0 2000-01-01 00:00 songs
 ```
 
@@ -77,8 +77,8 @@ file as hex. Chapter 13 has all the commands for files. For example, `cp` copies
 `rm` removes one, and `mkdir` makes a directory.
 
 ```session
-/> mkdir /ram/notes
-/> cd /ram/notes
+0:/> mkdir /ram/notes
+0:/> cd /ram/notes
 /ram/notes> echo remember the milk >list
 /ram/notes> ls -l
 --rw-rw-rw- fr       18 2026-10-12 09:41 list
@@ -101,10 +101,10 @@ isn't round! Each disk is part of the tree:
 `df` lists the disks, and how much space each one has free:
 
 ```session
-/> df
+0:/> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    12988 KB    HYDRA-16
-x     rom    719 KB      15 KB       ROM
+0     sdhc   16380 KB    12892 KB    HYDRA-16
+x     rom    783 KB      5 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -122,7 +122,7 @@ tasks each have a directory of files. You use the device by reading and writing 
 `/dev/time` is the clock:
 
 ```session
-/> cat /dev/time
+0:/> cat /dev/time
 2026-10-12 09:41:21
 ```
 
@@ -165,12 +165,12 @@ with two operations:
   at `/rom`.
 
 ```session
-/> bind /rom/songs /mnt
-/> ls /mnt
+0:/> bind /rom/songs /mnt
+0:/> ls /mnt
 scom.zsm
-/> unmount /mnt
-/> ls /mnt
-/>
+0:/> unmount /mnt
+0:/> ls /mnt
+0:/>
 ```
 
 `unmount` takes it away again.
@@ -179,27 +179,15 @@ Each task starts with a copy of the namespace of the task that started it. If it
 copy changes. rc runs as a task of its own, so a `bind` typed in rc doesn't change HyForth's namespace:
 
 ```session
-/> rc
+0:/> rc
 % bind -a /rom/lib /mnt
 % ls /mnt
-as/
-bank/
-basic/
-boot
-edit/
-font/
-forth/
-hylang/
-man/
-namespace
-profile
-shell
-surf/
-textsurf/
+as/        bank/      basic/     boot       edit/      font/      forth/
+hylang/    man/       namespace  profile    shell      surf/      textsurf/
 windows
 % exit
-/> ls /mnt
-/>
+0:/> ls /mnt
+0:/>
 ```
 
 HyForth has its own `bind`, `mount` and `unmount` words, for changing its own namespace (Chapter 10).
@@ -273,11 +261,11 @@ version of a program there, and it takes the old one's place.
 The `-c` on the first `/bin` line says where new files go. A file you make in `/bin` is made in `/ram/bin`:
 
 ```session
-/> echo '#!/bin/rc' >/bin/greet
-/> echo 'echo Hello from a script in /bin' >>/bin/greet
-/> greet
+0:/> echo '#!/bin/rc' >/bin/greet
+0:/> echo 'echo Hello from a script in /bin' >>/bin/greet
+0:/> greet
 Hello from a script in /bin
-/> ls /ram/bin
+0:/> ls /ram/bin
 greet
 ```
 
@@ -293,6 +281,7 @@ The options for `bind` and `mount` are:
 | `-a` | Add after what's there, so it's looked at last |
 | `-b` | Add before what's there, so it's looked at first |
 | `-c` | New files made in the union go here |
+| `-z` | Files made here are compressed (section 16.8) |
 
 ## 11.8 Your own namespace
 
@@ -300,7 +289,7 @@ You can change the namespace of any shell with `bind`, `mount` and `unmount`. To
 one, type `newns`. And `ns` shows your shell's namespace, as the binds and mounts that would make it:
 
 ```session
-/> ns
+0:/> ns
 bind '#/' /
 bind '#/dev' /dev
 bind -a '#c' /dev
@@ -356,8 +345,8 @@ appears on the Hydra at `/pc`. You can copy files to and from it, and run progra
 disk:
 
 ```text
-/> cp /pc/hello.hyx /ram/bin/hello2
-/> cp /ram/notes/list /pc/list.txt
+0:/> cp /pc/hello.hyx /ram/bin/hello2
+0:/> cp /ram/notes/list /pc/list.txt
 ```
 
 The files travel over the serial port, mixed in with the console's text. The PC tool takes them out, so you won't
@@ -371,10 +360,10 @@ The PC tool's `--read-only` option stops the Hydra changing the folder's files.
 Give the PC tool `--drives` instead of a folder, and `/pc` holds all your PC's drives, each under its letter:
 
 ```text
-/> ls /pc
+0:/> ls /pc
 c/
 d/
-/> ls /pc/c/Users
+0:/> ls /pc/c/Users
 ```
 
 The Hydra could then change any file on your PC, so add `--read-only` unless you mean it to.
@@ -386,13 +375,12 @@ whole path can be at most 127 letters long, so folders very deep inside the PC a
 a shorter folder on the PC.
 
 You can give the PC tool an SD card's image file instead of a folder (section 6.2). Then `/pc` is the card in the
-image, and everything works the same way, with one difference. A directory's files are listed in the card's own
-order, as they are on `/sd`, and not sorted by name.
+image, and everything works the same way.
 
 Without the PC tool, the Hydra waits a second for an answer from the PC, then gives up:
 
 ```text
-/> ls /pc
+0:/> ls /pc
 ls: /pc: i/o error
 ```
 
@@ -412,7 +400,7 @@ node hydrapc.js COM3 C:\hydra-files --9p 5640
 On the Hydra, start `exportfs`, which serves the Hydra's files, in the background:
 
 ```text
-/> exportfs &
+0:/> exportfs &
 ```
 
 Then, on Linux, **mount** the Hydra's files on a directory, and use them:

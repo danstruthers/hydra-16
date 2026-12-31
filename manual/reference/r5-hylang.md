@@ -856,8 +856,8 @@ Functions: change, and list, the task's namespace.
 #### Syntax
 
 ```text
-(bind new old [:before | :after] [:create])
-(mount dev old [spec] [:before | :after] [:create])
+(bind new old [:before | :after] [:create] [:compressed])
+(mount dev old [spec] [:before | :after] [:create] [:compressed])
 (unmount old [new])
 (ns)
 ```
@@ -881,6 +881,9 @@ Functions: change, and list, the task's namespace.
 `:create`
 : In a union, a file created at *old* is made in this member.
 
+`:compressed`
+: What is opened by a name under *old* is opened as if with `open`'s `:compressed`. It is the commands' `-z`.
+
 #### Result
 
 `bind`, `mount` and `unmount` give `NIL`.
@@ -888,8 +891,8 @@ Functions: change, and list, the task's namespace.
 `unmount` undoes what was bound or mounted at *old*: all of it, or with *new*, only that member of a union.
 
 `ns` gives the namespace as a list of hashes, one for each bind and mount, in the kernel's order: `:old`, the
-place; `:new`, what is there, as a device's path such as `"#fx/lib"`; and `:create`, `T`, on a member that
-takes creates.
+place; `:new`, what is there, as a device's path such as `"#fx/lib"`; `:create`, `T`, on a member that
+takes creates; and `:compressed`, `T`, on one bound that way.
 
 #### Description
 
@@ -908,7 +911,7 @@ In a union with no member that takes creates, a new file is made in the director
 | Message | Cause |
 |---|---|
 | *path*`: not found` | *new* isn't there; or `unmount` of a place where nothing is bound |
-| `'bind' expects :before, :after or :create` | Another atom was given |
+| `'bind' expects :before, :after, :create or :compressed` | Another atom was given |
 | *dev*`: no such device` | `mount` of a device that isn't there |
 
 #### See also
@@ -1362,7 +1365,8 @@ Functions: set, and ask, the current directory.
 #### Arguments
 
 *path*
-: A directory. Without it, `/`.
+: A directory. Without it, `/`. (The command `cd`, typed at hylang's prompt when it's the shell, goes to `$home`
+  instead.)
 
 #### Result
 
@@ -2001,7 +2005,7 @@ hylang> (use "disk")
 hylang> (map (fn {d} {d :disk}) (disks))
 => {"0" "r" "s" "x"}
 hylang> (map (fn {d} {list (d :label) (d :size)}) (df))
-=> {{"HYDRA-16" 16380} {"RAM" 255} {"SRAM" 511} {"ROM" 719}}
+=> {{"HYDRA-16" 16380} {"RAM" 255} {"SRAM" 511} {"ROM" 783}}
 hylang> (cards)
 => {0}
 ```
@@ -5656,7 +5660,7 @@ A function: opens a file, giving a stream.
 #### Syntax
 
 ```text
-(open path [mode])
+(open path [mode [:compressed]])
 ```
 
 #### Arguments
@@ -5674,6 +5678,9 @@ A function: opens a file, giving a stream.
 | `:append` | Is made if it isn't there, and nothing in it is lost | Is written at its end |
 | `:update` | Must be there. Nothing is emptied | Is read and written in place, from its start |
 
+`:compressed`
+: After a mode: a file that is made or emptied is a compressed file. What a device is sent is packed, and what it gives is unpacked.
+
 #### Result
 
 A stream: a value that stands for the open file and its current place. It prints as `<stream>`.
@@ -5686,6 +5693,10 @@ A stream is passed to the reading functions (`read-line`, `read-byte`, `read-all
 
 Any file can be opened, a device's too: `(open "/dev/time")` is a stream on the clock.
 
+A compressed file takes less room on its disk, and the system unpacks and packs it for every program (see the command
+`compress`, Chapter 2). So it is opened again with or without `:compressed`. A plain file that has something in it can't be
+opened with `:compressed` to `:append` or `:update`: the error is `invalid argument`, and the file is left as it was.
+
 A program should close what it opens: a task can have only so many files open at once. For a whole file at a
 time, `read-file`, `read-lines` and `write-file` open and close it themselves.
 
@@ -5695,8 +5706,8 @@ time, `read-file`, `read-lines` and `write-file` open and close it themselves.
 |---|---|
 | *path*`: not found` | `:read` or `:update` of a file that isn't there, or a directory in the path that isn't |
 | *path*`: is a directory` | The path names a directory. Use `ls` or `dir` |
-| `'open' mode must be :read, :write, :append or :update, not :bogus` | Another atom was given as the mode |
-| `'open' mode must be :read, :write, :append or :update` | The mode is not an atom |
+| `'open' mode must be :read, :write, :append or :update, and :compressed, not :bogus` | Another atom was given |
+| `'open' mode must be :read, :write, :append or :update, and :compressed` | The mode is not an atom |
 | `'open' expects a String` | *path* is not a string |
 
 Other failures give the system's message after the path (Chapter 3 of this book lists them), and its code as the error's.
@@ -6048,7 +6059,7 @@ hylang> (use "proc")
 hylang> (task-args 1)
 => {"-l"}
 hylang> (task-cwd (pid))
-=> "/"
+=> "/sd/0"
 hylang> ((task-env (pid)) "prog")
 => "/bin/hylang"
 hylang> (fst (task-ns (pid)))
@@ -7505,11 +7516,11 @@ before the end, the command's next write fails, with `broken pipe`; most program
 hylang> (def {s} (sh-open "ls /rom; exit 3"))
 => NIL
 hylang> (read-line s)
-=> "README"
-hylang> (read-line s)
 => "bin/"
+hylang> (read-line s)
+=> "doc/"
 hylang> (len (read-all s))
-=> 17
+=> 19
 hylang> (close s)
 => 3
 ```
@@ -9382,6 +9393,8 @@ sprites and mouse.
 | `(sprite-at n x y)`, `(sprite-off n)` | Moves a sprite; hides it |
 | `(vsync)` | Waits for the next frame |
 | `(mouse)`, `(mouse-wait)` | The mouse now: a list of *x*, *y* and the buttons (1 left, 2 middle, 4 right, added together). And the same after waiting for its next change |
+| `(keys)` | The keys held down now on the Vera X's keyboard: a list, first 1 for Shift, 2 for Alt and 4 for Ctrl, added together, then a code for each other key, in the order they were pressed. A letter's code is the small letter's. The arrows are 128 up, 129 down, 130 right and 131 left |
+| `(held? code)` | Whether that key is down: `T` or `NIL` |
 
 #### Description
 

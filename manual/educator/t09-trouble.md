@@ -38,7 +38,7 @@ faults in a board you've built are in the manual's section 6.7 and in Topic 6. T
 | "It says `duplicate definition`" | A HyBASIC program with two `SUB`s or `FUNCTION`s of one name (section 25.13) | `LIST`, find the two, and rename one |
 | "It says `needs a newer ROM's C library`" | The SD card is newer than the Hydra's ROM chips. Some of its sample programs use code that's in the ROMs (section 31.16) | Use the card that came with those ROMs, or program the ROMs that came with the card |
 | "I pasted my program and bits of it are missing" | The terminal program's flow control isn't XON/XOFF, so it didn't wait when the Hydra asked (sections 6.2 and 15.6) | Set it to XON/XOFF. Or paste a screenful at a time, or bring the file over with `/pc` |
-| "The date is wrong" | The Hydra's clock was never set, so it's the year 2000 | `echo` the date into `/dev/time` (Lab 14), or ignore it |
+| "The date is wrong" | The Hydra's clock was never set, so it's the year 2000 | Type `date`, today's date and the time, such as `date 2026-10-12 09:41`, or ignore it |
 | "It's stuck for ever" | A loop that doesn't end | <kbd>CTRL</kbd>-<kbd>C</kbd>. Then ask them which line was supposed to stop it |
 
 ## A real Hydra

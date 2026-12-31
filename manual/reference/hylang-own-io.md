@@ -384,7 +384,7 @@ A function: opens a file, giving a stream.
 #### Syntax
 
 ```text
-(open path [mode])
+(open path [mode [:compressed]])
 ```
 
 #### Arguments
@@ -402,6 +402,9 @@ A function: opens a file, giving a stream.
 | `:append` | Is made if it isn't there, and nothing in it is lost | Is written at its end |
 | `:update` | Must be there. Nothing is emptied | Is read and written in place, from its start |
 
+`:compressed`
+: After a mode: a file that is made or emptied is a compressed file. What a device is sent is packed, and what it gives is unpacked.
+
 #### Result
 
 A stream: a value that stands for the open file and its current place. It prints as `<stream>`.
@@ -414,6 +417,10 @@ A stream is passed to the reading functions (`read-line`, `read-byte`, `read-all
 
 Any file can be opened, a device's too: `(open "/dev/time")` is a stream on the clock.
 
+A compressed file takes less room on its disk, and the system unpacks and packs it for every program (see the command
+`compress`, Chapter 2). So it is opened again with or without `:compressed`. A plain file that has something in it can't be
+opened with `:compressed` to `:append` or `:update`: the error is `invalid argument`, and the file is left as it was.
+
 A program should close what it opens: a task can have only so many files open at once. For a whole file at a
 time, `read-file`, `read-lines` and `write-file` open and close it themselves.
 
@@ -423,8 +430,8 @@ time, `read-file`, `read-lines` and `write-file` open and close it themselves.
 |---|---|
 | *path*`: not found` | `:read` or `:update` of a file that isn't there, or a directory in the path that isn't |
 | *path*`: is a directory` | The path names a directory. Use `ls` or `dir` |
-| `'open' mode must be :read, :write, :append or :update, not :bogus` | Another atom was given as the mode |
-| `'open' mode must be :read, :write, :append or :update` | The mode is not an atom |
+| `'open' mode must be :read, :write, :append or :update, and :compressed, not :bogus` | Another atom was given |
+| `'open' mode must be :read, :write, :append or :update, and :compressed` | The mode is not an atom |
 | `'open' expects a String` | *path* is not a string |
 
 Other failures give the system's message after the path (Chapter 3 of this book lists them), and its code as the error's.
@@ -1009,7 +1016,8 @@ Functions: set, and ask, the current directory.
 #### Arguments
 
 *path*
-: A directory. Without it, `/`.
+: A directory. Without it, `/`. (The command `cd`, typed at hylang's prompt when it's the shell, goes to `$home`
+  instead.)
 
 #### Result
 

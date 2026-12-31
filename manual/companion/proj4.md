@@ -70,8 +70,8 @@ Then make it a command, by copying it into `/bin`. Now it runs by its name, from
 ```text
 0:/bob> cp jot /bin/jot
 0:/bob> cd /
-/> jot Buy solder
-/> jot
+0:/> jot Buy solder
+0:/> jot
 ```
 
 ### Understand it first

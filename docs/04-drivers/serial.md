@@ -101,7 +101,7 @@ A read of `cons` gets **a line**, edited at the console before the program sees 
 | :-- | :----------- |
 | Backspace, Delete | Rub out a character |
 | Left, Right, Home, End (Ctrl-A, Ctrl-E) | Move in the line (`cons`) |
-| Up, Down | The lines typed before (`cons`) |
+| Up, Down | The lines typed before (`cons`): each window's last 512 bytes of them, a line the same as the one before it once |
 | Ctrl-U | Rub out the line |
 | Enter | Send the line (it ends with an LF; CR, LF or CR LF from the terminal are one end) |
 | Ctrl-D | On an empty line: the end of the input (a read of 0) |
@@ -304,8 +304,8 @@ PC with `cp`:
 
 ```
 $ node pc/hydrapc.js COM3 work               # the PC: a terminal, and the folder work as /pc
-/> ls /pc
-/> cp /pc/hello.hyx /ram/bin/hello
+0:/> ls /pc
+0:/> cp /pc/hello.hyx /ram/bin/hello
 ```
 
 * The PC tool needs Node's `serialport` package (`npm install` in `hydra-os/pc`); `--list` shows the PC's serial
@@ -339,7 +339,7 @@ The other way round: a 9P client on the PC (Linux's `mount -t 9p`) mounts the Hy
 
 ```
 $ node pc/hydrapc.js COM3 work --9p 5640    # the PC: the terminal, /pc, and a TCP port for 9P
-/> exportfs &                                      # the Hydra: its namespace served
+0:/> exportfs &                                      # the Hydra: its namespace served
 $ sudo mount -t 9p -o trans=tcp,port=5640,version=9p2000 127.0.0.1 /mnt/hydra    # Linux
 $ node pc/hydra9p.js 5640 ls -l /rom        # or Windows with no Linux: the repository's own 9P client
 ```

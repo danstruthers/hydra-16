@@ -79,7 +79,7 @@ You'll start with programs in files: build on the PC, copy to a card or `/pc`, r
 walks through it, and it's on HydraOS's card:
 
 ```
-/> /sd/0/sample/hi Ann Bob
+0:/> /sd/0/sample/hi Ann Bob
 Hello, Ann!
 Hello, Bob!
 I'm task 2, in /.

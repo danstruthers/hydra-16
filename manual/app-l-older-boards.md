@@ -55,16 +55,16 @@ slow
 HyForth's `slow?` is always true, hylang's `(speed)` is always `:slow`, and HyBASIC's `SPEED$` is always `"slow"`.
 
 **The date.** There's no time chip, so the Hydra forgets the date when it's switched off. Its clock starts at midnight
-on January 1, 2000 each time you switch it on. You can set it by writing to `/dev/time`, as section 19.5 shows, and it
-stays right until you switch off. `date trim` has no chip to trim.
+on January 1, 2000 each time you switch it on. You can set it with `date`, as Chapter 13 shows, and it stays
+right until you switch off. `date trim` has no chip to trim.
 
 <!-- session --board 1.8D --no-vera
 -->
 
 ```session
-/> cat /dev/rtc
+0:/> cat /dev/rtc
 none
-/> date
+0:/> date
 2000-01-01 00:00:06
 ```
 

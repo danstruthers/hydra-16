@@ -1,7 +1,7 @@
 # Lab 10. Devices Are Files
 
 > **THIS LAB:** One lesson, and a second for the extra steps, after Labs 7 and 20. Manual: Chapter 14, and sections 15.4,
-> 15.6 and 15.7. You need a Hydra at its `/>` prompt.
+> 15.6 and 15.7. You need a Hydra at its `0:/>` prompt.
 
 <p class="fields">Name <span></span> Team <span class="short"></span> Date <span class="short"></span> My first job <span class="short"></span></p>
 
@@ -37,7 +37,7 @@
 3. A control file can be written, to give the device a command. First, a command it doesn't know:
 
 ```text
-/> echo fly >/dev/gpio/ctl
+0:/> echo fly >/dev/gpio/ctl
 ```
 
    ✎ First, guess. What will happen when you send the pins' driver a word it doesn't know? Then type the line.
@@ -48,11 +48,11 @@
 4. Now a command it does know. This one makes pin 2 of the I/O header an output, and switches it on and off:
 
 ```text
-/> echo out 2 >/dev/gpio/ctl
-/> echo 1 >/dev/gpio/2
-/> cat /dev/gpio/2
-/> echo 0 >/dev/gpio/2
-/> cat /dev/gpio/2
+0:/> echo out 2 >/dev/gpio/ctl
+0:/> echo 1 >/dev/gpio/2
+0:/> cat /dev/gpio/2
+0:/> echo 0 >/dev/gpio/2
+0:/> cat /dev/gpio/2
 ```
 
    ✎ What did the two `cat`s show?
@@ -63,9 +63,9 @@
    (section 15.7). ESC is the character with the code 27, so the first line keeps one in `E$`. Type these three lines:
 
 ```text
-/> E$ = CHR$(27)
-/> PRINT E$; "[31mred "; E$; "[32mgreen "; E$; "[34mblue "; E$; "[0m"
-/> PRINT E$; "[1;33;44m Hello, Hydra! "; E$; "[0m"
+0:/> E$ = CHR$(27)
+0:/> PRINT E$; "[31mred "; E$; "[32mgreen "; E$; "[34mblue "; E$; "[0m"
+0:/> PRINT E$; "[1;33;44m Hello, Hydra! "; E$; "[0m"
 ```
 
    ✎ What did the second line print, and in which colours? What does `ESC [0m` do? Try leaving it off the end.

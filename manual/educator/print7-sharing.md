@@ -11,7 +11,7 @@
 
 ## Say it before you do it
 
-* Power, reset or `hwtest`
+* Power, reset, `reboot` or `hwtest`
 * Taking the SD card out, or `mkfs`
 * Playing a sound
 * Closing windows, with <kbd>CTRL</kbd>-<kbd>]</kbd> <kbd>X</kbd>

@@ -44,7 +44,7 @@ One more is started only when it's wanted, `start hybase` (or `hybase FILE`, whi
 `ps` shows them (the tasks in decimal; this is the emulator without a Vera X, so `vid` and the screen's `cons` have ended):
 
 ```
-/> ps
+0:/> ps
 task  state   parent     cpu group  name
    0  ready   -          2.0     0  kernel
    1  ready   -          0.5     1  forth

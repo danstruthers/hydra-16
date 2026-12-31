@@ -216,5 +216,5 @@ driver has it.
 
 `REBOOT` starts the system again, as the reset button does: it quiets the VIA's and the ACIA's interrupts (only the
 button resets the chips), then jumps to the reset stub.  With `.A = REBOOT_HWTEST`, POST starts the hardware test
-instead of the system, as a `T` typed during POST does: HydraOS's `hwtest` command is this.  Every task ends where it
+instead of the system, as a `T` typed during POST does: HydraOS's `hwtest` command is this, and `reboot` the other.  Every task ends where it
 is; files written are on their disks already, since the disks write through.

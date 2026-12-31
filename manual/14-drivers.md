@@ -31,7 +31,7 @@ The idea comes from the Plan 9 operating system, and from Unix before it. It mak
 any language. You can even use a device from the shell, with nothing but `cat` and `echo`:
 
 ```session
-/> cat /dev/time
+0:/> cat /dev/time
 2026-10-12 09:41:21
 ```
 
@@ -70,11 +70,9 @@ Each driver gives its files a **device name**. A device name is a `#` and a lett
 them, which chooses one of the driver's devices. You can use a device name anywhere you'd use a path:
 
 ```session
-/> ls '#t'
-ticks
-time
-rtc
-/> cat '#fx/lib/shell'
+0:/> ls '#t'
+rtc    ticks  time
+0:/> cat '#fx/lib/shell'
 /bin/forth -l
 ```
 
@@ -118,7 +116,7 @@ For example, the serial port's control file sets the port's speed and its flow c
 settings, then two lines of counts that help with a line that's giving trouble (section 15.6):
 
 ```session
-/> cat /dev/serctl
+0:/> cat /dev/serctl
 b9600
 x1
 pc 0 req, 0 cut short, 0 unanswered, 0 damaged, 0 nak, 0 gone
@@ -130,7 +128,7 @@ them. You can try them out at the shell before you use them in a program. If the
 command, you get the error `invalid argument`:
 
 ```session
-/> echo fly >/dev/gpio/ctl
+0:/> echo fly >/dev/gpio/ctl
 echo: write error: invalid argument
 ```
 

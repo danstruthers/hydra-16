@@ -218,7 +218,7 @@ and `tl_usage`.
 | `tl_flush`, `tl_end` | The output written; the end, with `tl_code` |
 | `tl_err`, `tl_warn` | `NAME: name: why` and `NAME: message` on fd 2, the status 1 |
 | `tl_eachin` | Each input named (none: fd 0) handed to a routine, with `tl_getc` reading it |
-| `tl_readdir`, `tl_walk` | A directory read whole; a tree walked, depth first |
+| `tl_readdir`, `tl_walk`, `tl_gone` | A directory read whole (it must fit in memory); a tree walked, depth first, its directories read a part at a time, so of any size; said by `tl_walk`'s routine when it has removed its entry, or moved it in its directory |
 | `tl_pcat`, `tl_pcut`, `tl_base` | Paths |
 | `tl_atoi`, `tl_div`, `tl_date`, `tl_field` | Numbers, dates, columns |
 
@@ -281,8 +281,8 @@ two, its lexer and parser the second, till they fit in one).
 `as [-bl] file.s [out]` assembles the same source on the Hydra itself ([as](../07-tools.md#as-the-assembler)):
 
 ```
-/> as -l /sd/0/sample/as/hi.s /ram/hi
-/> /ram/hi Ann
+0:/> as -l /sd/0/sample/as/hi.s /ram/hi
+0:/> /ram/hi Ann
 Hello, Ann!
 I'm task 2, in /.
 ```

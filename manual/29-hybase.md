@@ -32,11 +32,10 @@ under `/db`, and each record is a file in it.
 The command `hybase` starts HyBase if it isn't running, and opens a database. With `-m` it makes a new one first:
 
 ```session
-/> hybase -m /sd/0/library.hdb
+0:/> hybase -m /sd/0/library.hdb
 /db/library
-/> ls /db/library
-ctl
-ask
+0:/> ls /db/library
+ctl  ask
 ```
 
 The database is the file `/sd/0/library.hdb`. It's open at `/db/library`, and has no tables yet. To make one, write a
@@ -47,13 +46,11 @@ hybase -m /sd/0/library.hdb
 -->
 
 ```session
-/> echo table books id:number title:text author:text year:number >/db/library/ctl
-/> cat /db/library/ctl
+0:/> echo table books id:number title:text author:text year:number >/db/library/ctl
+0:/> cat /db/library/ctl
 table books id:number title:text author:text year:number
-/> ls /db/library
-ctl
-ask
-books/
+0:/> ls /db/library
+ctl     ask     books/
 ```
 
 After `table` comes the table's name, and then each column's name and kind. The kind is `text` or `number`, and the
@@ -63,7 +60,7 @@ The next time you switch the Hydra on, type `hybase /sd/0/library.hdb`, without 
 there.
 
 > **NOTE:** If your shell is HyBASIC or hylang, `hybase` can't put `/db` in the shell's namespace for you. Until it's
-> there, writing to it fails with `no such call`. Type `mount '#h' /db` once, after `hybase`. To have `/db` always
+> there, writing to it fails with `read-only`. Type `mount '#h' /db` once, after `hybase`. To have `/db` always
 > there, in any shell, add the line `start hybase` to the end of your card's boot script, `/sd/0/lib/boot`. Step 7
 > of section 9.4 says how to make that file.
 
@@ -77,10 +74,10 @@ echo table books id:number title:text author:text year:number >/db/library/ctl
 -->
 
 ```session
-/> {echo title=The Hobbit; echo year=1937} >/db/library/books/1
-/> ls /db/library/books
+0:/> {echo title=The Hobbit; echo year=1937} >/db/library/books/1
+0:/> ls /db/library/books
 1
-/> cat /db/library/books/1
+0:/> cat /db/library/books/1
 id=1
 title=The Hobbit
 year=1937
@@ -98,13 +95,13 @@ echo table books id:number title:text author:text year:number >/db/library/ctl
 -->
 
 ```session
-/> echo author=J. R. R. Tolkien >>/db/library/books/1
-/> cat /db/library/books/1:title
+0:/> echo author=J. R. R. Tolkien >>/db/library/books/1
+0:/> cat /db/library/books/1:title
 The Hobbit
-/> cat /db/library/books/1:title,author
+0:/> cat /db/library/books/1:title,author
 The Hobbit      J. R. R. Tolkien
-/> echo 1938 >/db/library/books/1:year
-/> echo 1937 >/db/library/books/1:year
+0:/> echo 1938 >/db/library/books/1:year
+0:/> echo 1937 >/db/library/books/1:year
 ```
 
 A colon after the key picks out columns. `1:title` is a file with nothing in it but the title, and you can write to it
@@ -123,11 +120,11 @@ echo table books id:number title:text author:text year:number >/db/library/ctl
 -->
 
 ```session
-/> echo colour=green >>/db/library/books/1
+0:/> echo colour=green >>/db/library/books/1
 echo: write error: invalid argument
-/> echo year=long ago >>/db/library/books/1
+0:/> echo year=long ago >>/db/library/books/1
 echo: write error: invalid argument
-/> cat /db/library/books/1
+0:/> cat /db/library/books/1
 id=1
 title=The Hobbit
 year=1937
@@ -158,11 +155,11 @@ echo table books id:number title:text author:text year:number >/db/library/ctl
 -->
 
 ```session
-/> rc /ram/book 2 Dune 'Frank Herbert' 1965
-/> rc /ram/book 3 'A Wizard of Earthsea' 'Ursula K. Le Guin' 1968
-/> rc /ram/book 4 Foundation 'Isaac Asimov' 1951
-/> rc /ram/book 5 'The Dispossessed' 'Ursula K. Le Guin' 1974
-/> cat /db/library/books/:
+0:/> rc /ram/book 2 Dune 'Frank Herbert' 1965
+0:/> rc /ram/book 3 'A Wizard of Earthsea' 'Ursula K. Le Guin' 1968
+0:/> rc /ram/book 4 Foundation 'Isaac Asimov' 1951
+0:/> rc /ram/book 5 'The Dispossessed' 'Ursula K. Le Guin' 1974
+0:/> cat /db/library/books/:
 1       The Hobbit      J. R. R. Tolkien        1937
 2       Dune    Frank Herbert   1965
 3       A Wizard of Earthsea    Ursula K. Le Guin       1968
@@ -184,15 +181,13 @@ rc /ram/library
 -->
 
 ```session
-/> ls '/db/library/books/year=1960..'
-2
-3
-5
-/> cat '/db/library/books/year=1960..:title,year'
+0:/> ls '/db/library/books/year=1960..'
+2  3  5
+0:/> cat '/db/library/books/year=1960..:title,year'
 Dune    1965
 A Wizard of Earthsea    1968
 The Dispossessed        1974
-/> cat '/db/library/books/author=Ursula K. Le Guin:title'
+0:/> cat '/db/library/books/author=Ursula K. Le Guin:title'
 A Wizard of Earthsea
 The Dispossessed
 ```
@@ -221,10 +216,10 @@ rc /ram/library
 -->
 
 ```session
-/> cat '/db/library/books/author=Ursula*,year=1970..:title'
+0:/> cat '/db/library/books/author=Ursula*,year=1970..:title'
 The Dispossessed
-/> cat '/db/library/books/year=2020..:title'
-/> cat '/db/library/books/author=Ursula*:title' | wc -l
+0:/> cat '/db/library/books/year=2020..:title'
+0:/> cat '/db/library/books/author=Ursula*:title' | wc -l
       2
 ```
 
@@ -243,15 +238,12 @@ rc /ram/library
 -->
 
 ```session
-/> bind '/db/library/books/year=1960..' /mnt
-/> ls /mnt
-2
-3
-5
-/> rm /db/library/books/5
-/> ls /mnt
-2
-3
+0:/> bind '/db/library/books/year=1960..' /mnt
+0:/> ls /mnt
+2  3  5
+0:/> rm /db/library/books/5
+0:/> ls /mnt
+2  3
 ```
 
 (To put book 5 back, use the script again.)
@@ -271,11 +263,11 @@ rc /ram/library
 -->
 
 ```session
-/> echo table loans book:number who:text >/db/library/ctl
-/> echo who=Sam >/db/library/loans/3
-/> cat /db/library/loans/:
+0:/> echo table loans book:number who:text >/db/library/ctl
+0:/> echo who=Sam >/db/library/loans/3
+0:/> cat /db/library/loans/:
 3       Sam
-/> cat /db/library/books/3:title
+0:/> cat /db/library/books/3:title
 A Wizard of Earthsea
 ```
 
@@ -298,8 +290,8 @@ echo table loans book:number who:text >/db/library/ctl
 -->
 
 ```session
-/> echo column books lent:number >/db/library/ctl
-/> cat /db/library/ctl
+0:/> echo column books lent:number >/db/library/ctl
+0:/> cat /db/library/ctl
 table books id:number title:text author:text year:number lent:number
 table loans book:number who:text
 ```
@@ -322,18 +314,18 @@ rc /ram/library
 -->
 
 ```session
-/> cp /db/library/books/:id,title /sd/0/books.txt
-/> cat /sd/0/books.txt
+0:/> cp /db/library/books/:id,title /sd/0/books.txt
+0:/> cat /sd/0/books.txt
 1       The Hobbit
 2       Dune
 3       A Wizard of Earthsea
 4       Foundation
 5       The Dispossessed
-/> hybase -m /sd/0/friend.hdb
+0:/> hybase -m /sd/0/friend.hdb
 /db/friend
-/> cat /db/library/ctl >/db/friend/ctl
-/> cat /sd/0/books.txt >/db/friend/books/:id,title
-/> cat /db/friend/books/4
+0:/> cat /db/library/ctl >/db/friend/ctl
+0:/> cat /sd/0/books.txt >/db/friend/books/:id,title
+0:/> cat /db/friend/books/4
 id=4
 title=Foundation
 ```
@@ -358,11 +350,11 @@ rc /ram/library
 -->
 
 ```session
-/> echo close library >/db/ctl
-/> cp /sd/0/library.hdb /sd/0/library.old
-/> hybase /sd/0/library.hdb
+0:/> echo close library >/db/ctl
+0:/> cp /sd/0/library.hdb /sd/0/library.old
+0:/> hybase /sd/0/library.hdb
 /db/library
-/> hybase
+0:/> hybase
 open library /sd/0/library.hdb
 ```
 
@@ -400,10 +392,10 @@ rc /ram/library all
 -->
 
 ```session
-/> rc /ram/renumber 3 30
-/> cat /db/library/books/30:title
+0:/> rc /ram/renumber 3 30
+0:/> cat /db/library/books/30:title
 A Wizard of Earthsea
-/> cat /db/library/loans/:
+0:/> cat /db/library/loans/:
 30      Sam
 ```
 
@@ -469,16 +461,16 @@ rc /ram/library all
 -->
 
 ```session
-/> basic /ram/lend.bas
+0:/> basic /ram/lend.bas
 Sam has A Wizard of Earthsea
-/> basic /ram/lend.bas 4 Ada
+0:/> basic /ram/lend.bas 4 Ada
 Sam has A Wizard of Earthsea
 Ada has Foundation
-/> basic /ram/lend.bas 4 Sam
+0:/> basic /ram/lend.bas 4 Sam
 Ada has it
 Sam has A Wizard of Earthsea
 Ada has Foundation
-/> basic /ram/lend.bas 4
+0:/> basic /ram/lend.bas 4
 Sam has A Wizard of Earthsea
 ```
 
@@ -554,14 +546,14 @@ rc /ram/library all
 -->
 
 ```session
-/> hylang /ram/lend.hl 4 Ada
+0:/> hylang /ram/lend.hl 4 Ada
 Sam has A Wizard of Earthsea
 Ada has Foundation
-/> hylang /ram/lend.hl 4 Sam
+0:/> hylang /ram/lend.hl 4 Sam
 Ada has it
 Sam has A Wizard of Earthsea
 Ada has Foundation
-/> hylang /ram/lend.hl 4
+0:/> hylang /ram/lend.hl 4
 Sam has A Wizard of Earthsea
 ```
 
@@ -664,14 +656,14 @@ rc /ram/library all
 -->
 
 ```session
-/> forth /ram/lend.fs 4 Ada
+0:/> forth /ram/lend.fs 4 Ada
 Sam has A Wizard of Earthsea
 Ada has Foundation
-/> forth /ram/lend.fs 4 Sam
+0:/> forth /ram/lend.fs 4 Sam
 Ada has it
 Sam has A Wizard of Earthsea
 Ada has Foundation
-/> forth /ram/lend.fs 4
+0:/> forth /ram/lend.fs 4
 Sam has A Wizard of Earthsea
 ```
 
@@ -684,18 +676,18 @@ rc /ram/library
 -->
 
 ```session
-/> lib hybase
-/> s" library" db-open
-/> s" books/1:title" db-get type
+0:/> lib hybase
+0:/> s" library" db-open
+0:/> s" books/1:title" db-get type
 The Hobbit
-/> : .book ( c-addr u -- ) 2dup 2 db-field type ." : " 1 db-field type cr ;
-/> ' .book s" books/:title,author" db-each
+0:/> : .book ( c-addr u -- ) 2dup 2 db-field type ." : " 1 db-field type cr ;
+0:/> ' .book s" books/:title,author" db-each
 J. R. R. Tolkien: The Hobbit
 Frank Herbert: Dune
 Ursula K. Le Guin: A Wizard of Earthsea
 Isaac Asimov: Foundation
 Ursula K. Le Guin: The Dispossessed
-/> db-close
+0:/> db-close
 ```
 
 * `db-each` takes a word's execution token, and calls the word with each record of the answer, as a string. In that
@@ -738,10 +730,10 @@ rc /ram/library
 -->
 
 ```session
-/> cat /db/library/log >/ram/log &
-/> echo 1966 >/db/library/books/2:year
-/> rm /db/library/books/5
-/> cat /ram/log
+0:/> cat /db/library/log >/ram/log &
+0:/> echo 1966 >/db/library/books/2:year
+0:/> rm /db/library/books/5
+0:/> cat /ram/log
 put books 2
 drop books 5
 ```
@@ -753,9 +745,9 @@ So one program can write to a database while another shows what's new. The two n
 be in the same language. There's a pair of samples to try, in which a pretend thermometer is read once a second:
 
 ```text
-/> hybase -m /sd/0/lab.hdb
-/> forth /sd/0/sample/hybase/readings.fs 30 &
-/> hylang /sd/0/sample/hybase/watch.hl
+0:/> hybase -m /sd/0/lab.hdb
+0:/> forth /sd/0/sample/hybase/readings.fs 30 &
+0:/> hylang /sd/0/sample/hybase/watch.hl
 ```
 
 `readings.fs`, in HyForth, saves 30 readings. `watch.hl`, in hylang, draws a bar for each one as it arrives. It waits
@@ -774,11 +766,11 @@ rc /ram/library all
 -->
 
 ```session
-/> echo table members name:text phone:text >/db/library/ctl
-/> echo phone=555-0142 >/db/library/members/Sam
-/> echo phone=555-0199 >/db/library/members/Ada
-/> echo link loans who ../members >/db/library/ctl
-/> cat /db/library/loans/3
+0:/> echo table members name:text phone:text >/db/library/ctl
+0:/> echo phone=555-0142 >/db/library/members/Sam
+0:/> echo phone=555-0199 >/db/library/members/Ada
+0:/> echo link loans who ../members >/db/library/ctl
+0:/> cat /db/library/loans/3
 book=3
 who=../members/Sam
 ```
@@ -796,8 +788,8 @@ rc /ram/library members
 -->
 
 ```session
-/> echo who=Ada >/db/library/loans/4
-/> echo who=Bob >/db/library/loans/1
+0:/> echo who=Ada >/db/library/loans/4
+0:/> echo who=Bob >/db/library/loans/1
 echo: write error: not found
 ```
 
@@ -811,12 +803,12 @@ echo who=Ada >/db/library/loans/4
 -->
 
 ```session
-/> cat /db/library/loans/3:who.phone
+0:/> cat /db/library/loans/3:who.phone
 555-0142
-/> cat /db/library/loans/:book,who.name,who.phone
+0:/> cat /db/library/loans/:book,who.name,who.phone
 3       Sam     555-0142
 4       Ada     555-0199
-/> cat '/db/library/loans/who.phone=555-0199:book'
+0:/> cat '/db/library/loans/who.phone=555-0199:book'
 4
 ```
 
@@ -833,8 +825,8 @@ echo who=Ada >/db/library/loans/4
 -->
 
 ```session
-/> mv /db/library/members/Sam /db/library/members/Samuel
-/> cat /db/library/loans/3:who
+0:/> mv /db/library/members/Sam /db/library/members/Samuel
+0:/> cat /db/library/loans/3:who
 ../members/Samuel
 ```
 
@@ -848,10 +840,10 @@ echo who=Ada >/db/library/loans/4
 -->
 
 ```session
-/> rm /db/library/members/Ada
+0:/> rm /db/library/members/Ada
 rm: /db/library/members/Ada: directory not empty
-/> rm /db/library/loans/4
-/> rm /db/library/members/Ada
+0:/> rm /db/library/loans/4
+0:/> rm /db/library/members/Ada
 ```
 
 "Directory not empty" is what `rm` says of a directory with something in it. Here it means that other records link to
@@ -867,9 +859,9 @@ rc /ram/library members
 -->
 
 ```session
-/> echo link loans who ../members cascade >/db/library/ctl
-/> rm /db/library/members/Sam
-/> ls /db/library/loans
+0:/> echo link loans who ../members cascade >/db/library/ctl
+0:/> rm /db/library/members/Sam
+0:/> ls /db/library/loans
 ```
 
 Think before you use it. For a pupil's marks it's right, because marks mean nothing without the pupil. For a library
@@ -909,8 +901,8 @@ rc /ram/library
 -->
 
 ```session
-/> echo index books author >/db/library/ctl
-/> cat '/db/library/books/author=Isaac Asimov:title'
+0:/> echo index books author >/db/library/ctl
+0:/> cat '/db/library/books/author=Isaac Asimov:title'
 Foundation
 ```
 
@@ -931,12 +923,48 @@ index and leaves the column alone.
 
 > **WARNING:** `drop books`, with no column after it, removes the whole table and every record in it.
 
+**A compressed database.** The database's file can be a compressed one (section 16.8). Close the database first, or
+`compress` says `busy`:
+
+<!-- session
+hybase -m /sd/0/library.hdb
+!file samples/hybase/library /ram/library
+rc /ram/library
+-->
+
+```session
+0:/> echo close library >/db/ctl
+0:/> compress /sd/0/library.hdb
+0:/> ls -l /sd/0/library.hdb
+-zrw-rw-rw- f0    17408 2026-10-12 09:42 /sd/0/library.hdb
+0:/> hybase /sd/0/library.hdb
+/db/library
+0:/> cat /db/library/books/1:title
+The Hobbit
+```
+
+You use it just as before, and `compress -d` makes it plain again. A new database is compressed from the start if you make
+it in a compressed directory. The test database of 5,000 records took 256 KB of the card, not 512 KB. But look at what it
+does to the times:
+
+| Job | Plain | Compressed |
+|---|---|---|
+| Read a value by its key | 0.015 seconds | 0.057 seconds |
+| Read the whole table | 9.5 seconds | 12 seconds |
+| Change a value | 0.056 seconds | 0.34 seconds |
+| Change a value in a column with an index | 0.094 seconds | 0.54 seconds |
+| Make an index | 45 seconds | 163 seconds |
+
+So compress a database that you read far more often than you change. A power cut is no danger to your saved records, compressed
+or not. But if a fault in the card spoils the block that says where the file's pieces are, a compressed database is
+lost, and a plain one might not be. So keep a copy of any database that matters (section 29.6).
+
 ## 29.14 When it goes wrong
 
 | Message | What it usually means here |
 |---|---|
 | `not found` | There's no record with that key, no such table, or the database isn't open. Type `hybase` to see what's open |
-| `no such call`, when you write to `/db/...` | `/db` isn't in your shell's namespace. Type `mount '#h' /db` |
+| `read-only`, when you write to `/db/...` | `/db` isn't in your shell's namespace. Type `mount '#h' /db` |
 | `invalid argument` | There's no column of that name, or a value that should be a number isn't one |
 | `busy` | Another program has a transaction open. When you close a database, it means that a file in it is still open, such as its `log` |
 | `already exists` | `hybase -m` won't replace a file that's there. Leave out the `-m` to open it |

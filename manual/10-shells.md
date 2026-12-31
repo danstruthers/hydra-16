@@ -17,9 +17,9 @@ it's also a shell, because it hands every line that isn't Forth to a second shel
 * Otherwise, the line is a **command** for rc.
 
 ```session
-/> 2 3 + .
+0:/> 2 3 + .
 5
-/> echo Hello
+0:/> echo Hello
 Hello
 ```
 
@@ -32,7 +32,7 @@ program in its own task, as rc would. Anything more, such as the `|` and `;` you
 Sometimes a program has the same name as a Forth word. To make sure rc gets a line, start it with `%` and a space:
 
 ```session
-/> % echo This line is for rc
+0:/> % echo This line is for rc
 This line is for rc
 ```
 
@@ -40,14 +40,14 @@ You can also start rc itself, as a shell of its own, by typing `rc`. Its prompt 
 go back to HyForth:
 
 ```session
-/> rc
+0:/> rc
 % echo hello
 hello
 % exit
-/>
+0:/>
 ```
 
-The rest of this chapter's rc examples are typed at rc's `%` prompt, but they work just the same at HyForth's `/>`
+The rest of this chapter's rc examples are typed at rc's `%` prompt, but they work just the same at HyForth's `0:/>`
 prompt.
 
 If your Hydra starts in HyBASIC or hylang instead, that language and rc share the keyboard in the same way (section
@@ -151,7 +151,7 @@ special jobs:
 | `$apid` | The task number of the last command run in the background |
 | `$window` | The number of this shell's window (Chapter 12). In the first shell the Hydra starts, window 0's on the serial port, it isn't set |
 | `$console` | The console the window is on: `#c`, the serial port's, or `#k`, a Vera X's screen (Chapter 18) |
-| `$home` | Where `cd` goes with no directory |
+| `$home` | Where the shell starts, and where `cd` goes with no directory: `/sd/0`, or `/ram` if there was no SD card when the Hydra started. Change it if you like, and `cd` goes there |
 | `$*` | The arguments of a script or function. `$1`, `$2` ... are each one, and `$0` is the script's name. |
 
 rc gives each program it starts one more variable, `prog`, which isn't one of rc's own. It holds the path the
@@ -228,8 +228,8 @@ them, sorts those backwards, and shows the first three:
 ```session
 % ls /rom/bin | grep e | sort -r | head -3
 xmodem
+time
 test
-tee
 ```
 
 And `|[2]` pipes standard error instead of standard output.
@@ -290,8 +290,7 @@ files that match it:
 
 ```session
 % ls /rom/lib/[ns]*
-/rom/lib/namespace
-/rom/lib/shell
+/rom/lib/namespace  /rom/lib/shell
 help.idml
 ```
 
@@ -451,9 +450,9 @@ its own words for those jobs, and a few more. You type them as you'd type comman
 | `send n line` | Type a line into window *n*'s shell, as if you'd typed it there |
 
 ```session
-/> ls /nothing
+0:/> ls /nothing
 ls: /nothing: not found
-/> status .
+0:/> status .
 1
 ```
 
@@ -477,7 +476,7 @@ The usual format is `%v%d> `. It shows `/rom/lib> ` in `/rom/lib`, and `0:/games
 another, type it between `s" ` and `"`, then the word `prompt`:
 
 ```session 1_/rom/lib>_
-/> cd /rom/lib
+0:/> cd /rom/lib
 /rom/lib> s" %t %p> " prompt
 1 /rom/lib> s" %v%d> " prompt
 /rom/lib>

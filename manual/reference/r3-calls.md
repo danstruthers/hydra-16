@@ -322,7 +322,7 @@ r1
 : Old (a path: absolute)
 
 A
-: `MREPL`, `MBEFORE` or `MAFTER`, and `MCREATE`.
+: `MREPL`, `MBEFORE` or `MAFTER`, and `MCREATE`, `MCOMPRESS`.
 
 #### Result
 
@@ -330,7 +330,7 @@ Nothing, but the carry: C = 0 for success.
 
 #### Description
 
-Bind new at old: in old's place (`MREPL`), or a union with what's there, new first (`MBEFORE`) or last (`MAFTER`); with `MCREATE`, a `CREATE` in the union comes to new. New is what it is now: a mount point itself is all of its union's members, anything else the first of its candidates that's there. A union's first bind at a directory that's there (and isn't a mount point itself) keeps it as a member. Old, and new's path in its device, are `MOUNT_MAX` characters at most (`E_NAMETOOLONG`: nothing's changed); a name under old can be `PATH_MAX`.
+Bind new at old: in old's place (`MREPL`), or a union with what's there, new first (`MBEFORE`) or last (`MAFTER`); with `MCREATE`, a `CREATE` in the union comes to new. New is what it is now: a mount point itself is all of its union's members, anything else the first of its candidates that's there. A union's first bind at a directory that's there (and isn't a mount point itself) keeps it as a member. With `MCOMPRESS`, a file opened or made by a name under old is as if with `O_COMPRESS`, by programs that know nothing of it. Old, and new's path in its device, are `MOUNT_MAX` characters at most (`E_NAMETOOLONG`: nothing's changed); a name under old can be `PATH_MAX`.
 
 #### Errors
 
@@ -1870,7 +1870,7 @@ r0
 
 #### Result
 
-The entry in the buffer (`NI_*`): its mount point, its device letter and spec, the path in that device, its flags (`MCREATE`) and its place among the union's members.
+The entry in the buffer (`NI_*`): its mount point, its device letter and spec, the path in that device, its flags (`MCREATE`, `MCOMPRESS`) and its place among the union's members.
 
 #### Description
 
@@ -1915,7 +1915,7 @@ r0
 A
 : The mode: one of `O_READ` (0), `O_WRITE` (1) or `O_RDWR` (2), to which can be added `O_TRUNC` ($10), to empty
   the file as it is opened, `O_NONBLOCK` ($40), to make reads and writes of this descriptor return `E_AGAIN`
-  where they would otherwise wait, and `O_COMPRESS` ($20), to make them a compressed stream (`COMPRESS`).
+  where they would otherwise wait, and `O_COMPRESS` ($20), for compression, as described below.
 
 #### Result
 
@@ -1940,6 +1940,16 @@ it. When the directory is a union, the records of all its members follow one ano
 
 `OPEN` never makes a file. `CREATE` does, and opens it.
 
+`O_COMPRESS` does one of four things:
+
+* **A compressed file on a disk** is opened as it would be without it.
+* **An empty file opened to write, or one emptied by `O_TRUNC`,** becomes a compressed file, if its disk can have them.
+* **A plain file with something in it, opened to write and not emptied,** is refused with `E_INVAL`, and left as it was.
+* **Anything else** (a device, a pipe, a plain file opened to read) is a compressed stream: `READ` unpacks and `WRITE` packs,
+  as after `COMPRESS`.
+
+A name bound with `MCOMPRESS` (`BIND`) is opened as if `O_COMPRESS` had been given.
+
 #### Errors
 
 | Code | Name | Cause |
@@ -1950,6 +1960,7 @@ it. When the directory is a union, the records of all its members follow one ano
 | $26 | `E_MFILE` | The task has all 16 of its descriptors in use |
 | $27 | `E_NFILE` | All 48 of the system's channels are in use (every open file in every task takes one; `DUP`s share) |
 | $05 | `E_INTR` | A note arrived while the call was waiting for the driver |
+| $02 | `E_INVAL` | `O_COMPRESS`, to write a plain file that has something in it, without `O_TRUNC` |
 
 A driver adds its own: `E_ROFS` ($29) for a write mode on a read-only disk, and `E_ISDIR` ($23) for a write mode on
 a directory.
@@ -2481,7 +2492,7 @@ Remove a file, or an empty directory.
 | $2B | `E_NODEV` | no such device |  |
 | $0A | `E_NAMETOOLONG` | name too long |  |
 | $24 | `E_NOTEMPTY` | directory not empty |  |
-| $03 | `E_NOSYS` | no such call |  |
+| $29 | `E_ROFS` | read-only |  |
 
 #### From the languages
 
@@ -2654,7 +2665,7 @@ Move an fd's offset (shared by the fds that `DUP` or `SPAWN` made of it).
 | Code | Name | Message | Cause |
 |---|---|---|---|
 | $25 | `E_BADF` | bad file descriptor |  |
-| $02 | `E_INVAL` | invalid argument | Before the start, or no such from |
+| $02 | `E_INVAL` | invalid argument | Before the start, no such from, a compressed stream, or a union directory |
 
 #### From the languages
 
@@ -4174,6 +4185,7 @@ Every constant that `hydra.inc` defines for programs, by family. A value with a 
 | `MBEFORE` | 1 | `BIND`'s and `MOUNT`'s flags: a union, new first |
 | `MAFTER` | 2 | `BIND`'s and `MOUNT`'s flags: a union, new last |
 | `MCREATE` | 4 | `BIND`'s and `MOUNT`'s flags: a `CREATE` in the union comes to new |
+| `MCOMPRESS` | $20 | `BIND`'s and `MOUNT`'s flags: what's opened by a name under old is compressed (`O_COMPRESS`) |
 | `EXIT_MSG_MAX` | 31 | An exit message's length at most (`WAIT`'s buffer: 32 bytes) |
 | `KMESG_SIZE` | 4096 | `KMESG`: the kernel's messages held at most (then the oldest go) |
 | `TR_ARGS` | 0 | `TASKREAD`: a task's arguments (`ARGS_MAX` bytes) |
@@ -4199,7 +4211,7 @@ Every constant that `hydra.inc` defines for programs, by family. A value with a 
 | `NI_PATH` | 64 | `NSINFO`: the path in the device (`MOUNT_MAX` + 1 bytes, zero-terminated, no leading /) |
 | `NI_DEV` | 128 | `NSINFO`: the device letter |
 | `NI_SPEC` | 129 | `NSINFO`: the spec (8 bytes, zero-padded, and a 0) |
-| `NI_FLAGS` | 138 | `NSINFO`: the flags (`MCREATE`) |
+| `NI_FLAGS` | 138 | `NSINFO`: the flags (`MCREATE`, `MCOMPRESS`) |
 | `NI_SEQ` | 139 | `NSINFO`: its place among the union's members (lowest first) |
 | `NI_SIZE` | 140 |  |
 | `KEY_UP` | $80 | Keys: a raw console read gives the terminal's cursor and function keys as one code each |
@@ -4275,6 +4287,7 @@ Every constant that `hydra.inc` defines for programs, by family. A value with a 
 | `RQ_EVENT` | 28 | Request: the server's event count as it took it (after `E_AGAIN`, the client waits for a change) |
 | `RQ_SIZE` | 32 |  |
 | `RF_NONBLOCK` | $01 | Request flags: answer `E_AGAIN` rather than wait |
+| `RF_COMPRESS` | $02 | Request flags: an open or a create with `O_COMPRESS` (its mode hasn't the bit): a server that places pieces makes a file it empties a compressed one |
 | `RF_PACKED` | $04 | Request flags: a compressed file's packed bytes (its server answered the open with `QT_COMPRESS`): piece n's from offset n * `PIECE_SIZE`; out: `RQ_PERM` its form (`PF_*`), `RQ_COUNT` its length unpacked. A write: a piece whole, a block a request, in order (one request for a piece of zeros), these two in |
 | `PIECE_SIZE` | 4096 | A compressed file's piece, unpacked |
 | `PF_PACKED` | $80 | A piece's form: packed (else as it is) |

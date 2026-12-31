@@ -262,7 +262,7 @@ hylang> (use "disk")
 hylang> (map (fn {d} {d :disk}) (disks))
 => {"0" "r" "s" "x"}
 hylang> (map (fn {d} {list (d :label) (d :size)}) (df))
-=> {{"HYDRA-16" 16380} {"RAM" 255} {"SRAM" 511} {"ROM" 719}}
+=> {{"HYDRA-16" 16380} {"RAM" 255} {"SRAM" 511} {"ROM" 783}}
 hylang> (cards)
 => {0}
 ```
@@ -317,7 +317,7 @@ hylang> (use "proc")
 hylang> (task-args 1)
 => {"-l"}
 hylang> (task-cwd (pid))
-=> "/"
+=> "/sd/0"
 hylang> ((task-env (pid)) "prog")
 => "/bin/hylang"
 hylang> (fst (task-ns (pid)))
@@ -610,6 +610,8 @@ sprites and mouse.
 | `(sprite-at n x y)`, `(sprite-off n)` | Moves a sprite; hides it |
 | `(vsync)` | Waits for the next frame |
 | `(mouse)`, `(mouse-wait)` | The mouse now: a list of *x*, *y* and the buttons (1 left, 2 middle, 4 right, added together). And the same after waiting for its next change |
+| `(keys)` | The keys held down now on the Vera X's keyboard: a list, first 1 for Shift, 2 for Alt and 4 for Ctrl, added together, then a code for each other key, in the order they were pressed. A letter's code is the small letter's. The arrows are 128 up, 129 down, 130 right and 131 left |
+| `(held? code)` | Whether that key is down: `T` or `NIL` |
 
 #### Description
 

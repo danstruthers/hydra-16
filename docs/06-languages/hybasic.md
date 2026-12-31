@@ -276,7 +276,7 @@ CLOSE
 
 | | |
 | :--- | :--- |
-| `OPEN path FOR INPUT \| OUTPUT \| APPEND \| BINARY AS #n` | A file (made or emptied for `OUTPUT`), or a device (`/dev/cons`, `/pc/x`); `#n` 1 to 255, `FREEFILE` the next free.  A path goes through the namespace, as rc's do |
+| `OPEN path FOR INPUT \| OUTPUT \| APPEND \| BINARY [COMPRESSED] AS #n` | A file (made or emptied for `OUTPUT`), or a device (`/dev/cons`, `/pc/x`); `#n` 1 to 255, `FREEFILE` the next free.  A path goes through the namespace, as rc's do.  `COMPRESSED`: one made or emptied is a [compressed file](../04-drivers/storage.md) |
 | `CLOSE [#n, ...]` | Those files (one not open: nothing), or all |
 | `PRINT #n, ...`, `PRINT #n, USING ...`, `WRITE #n, ...` | As the console's |
 | `INPUT #n, a, b$`, `LINE INPUT #n, a$`, `INPUT$(k, #n)` | As the console's; past the end, `input past end of file` |
@@ -512,12 +512,11 @@ first (`print`, `run`, `list`), an assignment (`x = 5`, `a$(1) = "hi"`), or a ca
 any other is an rc command line, run by rc and waited for.
 
 ```
-/> print 2 ^ 70
+0:/> print 2 ^ 70
  1180591620717411303424
-/> ls /rom/lib/basic
-hybase.bas
-profile.bas
-/> cd /ram
+0:/> ls /rom/lib/basic
+hybase.bas   profile.bas
+0:/> cd /ram
 ```
 
 A name in both is BASIC's (`clear`, `if`, `for`), but for seven, which are rc's when what follows can't be the statement's:
@@ -613,6 +612,6 @@ runs `/lib/basic/profile.bas` before its first prompt (a card's or the RAM disk'
   made); on small fixed decimals (whose digits fit 32 bits), `+`, `-`, `*` and the comparisons.  An operand in the heap
   is passed to the numbers library's `ARITH` where it lies, not copied first.
 * **Inline assembly** is the asm library's assembler, the one `as` runs, given the blocks a line at a time.
-* **How fast**: over twenty benchmarks, 3.9 times HyForth's time and 1.7 times hylang's ([how fast](README.md#how-fast)).
+* **How fast**: over twenty benchmarks, 5.8 times HyForth's time and 1.7 times hylang's ([how fast](README.md#how-fast)).
   The first BASIC the Hydra had (Microsoft's, by way of EhyBASIC) was some 44 times HyForth's.
 * The design in full is `docs/design/basic.md`, and the plan it was built to `docs/design/plans/BASIC.md`.

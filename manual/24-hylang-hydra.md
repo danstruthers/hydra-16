@@ -55,7 +55,8 @@ hylang> (exists? "/rom/lib")
 ```
 
 **Streams.** To read or write a file a piece at a time, open a **stream** with `(open p [mode])`. The mode is
-`:read` (the usual one), `:write`, `:append` or `:update`. Then:
+`:read` (the usual one), `:write`, `:append` or `:update`. With `:compressed` after `:write`, the new file is a compressed
+one (section 16.8). Then:
 
 * `(read-line s)`, `(read-byte s)`, `(read-all s)` and `(read-bytes s n)` read the stream, and give `NIL` at its end.
 * `(print-to s x ...)`, `(write-to s x ...)` and `(write-bytes s bytes)` write it.
@@ -144,7 +145,7 @@ list. `(sys :name ...)` does the same.
 hylang> (sys-getpid)
 => 3
 hylang> (sys :ticks)
-=> 4508
+=> 4519
 ```
 
 ## 24.5 The devices
@@ -231,6 +232,10 @@ hylang> (tune {{"C4" 1} {"E4" 1} {"G4" 2}})
 * and `vpoke`, `vpeek`, `vram!`, `vram@`, `palette!`, `sprite!`, `sprite-at`, `sprite-off`, `vsync`, `mouse` and
   `mouse-wait`.
 
+`(held? code)` is for games. It gives `T` while a key is held down on the Vera X's keyboard (section 18.9). The code is the character's,
+as in `(held? (char-code "z"))`, or 128 for the up arrow, 129 for down, 130 for right and 131 for left. `(keys)` gives a list of all
+the keys that are down.
+
 If you type at the serial terminal, `(text-off)` hides the screen's own text, so you see the picture alone, and
 `(text-on)` brings the text back. At the screen itself, leave `(text-off)` out, because you couldn't see what you type:
 
@@ -288,7 +293,7 @@ hylang
 -->
 
 ```session
-/> hylang
+0:/> hylang
 hylang (danlang on the Hydra-16)
 Type 'exit' to Exit
 
@@ -464,8 +469,7 @@ cat /dev/ask/time
 ```text
 /ram> hylang time.hl &
 /ram> ls /dev/ask
-new
-time
+new   time
 /ram> cat /dev/ask/time
 It is 2026-10-12 09:41:34
 /ram> cat /dev/ask/time

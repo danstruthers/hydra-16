@@ -63,7 +63,7 @@ console from the other. Type this at the terminal, and the words appear on the s
 a `#` starts a comment:
 
 ```text
-/> echo Hello, screen! >'#k/cons'
+0:/> echo Hello, screen! >'#k/cons'
 ```
 
 `$console` is `#c` or `#k`, so a program can tell which console it's on. To start only one of the two, make a boot
@@ -96,7 +96,7 @@ Reading it shows the settings:
 -->
 
 ```session
-/> cat /dev/vid/ctl
+0:/> cat /dev/vid/ctl
 vera 47.0.2
 mode 80x60
 cursor blink
@@ -136,20 +136,20 @@ the text is off, nobody can see what they type at the screen. So if someone else
 you're typing at the screen itself, `clear` tidies the text away instead.
 
 ```text
-/> echo text off >/dev/vid/ctl
-/> echo bitmap 320 8 >/dev/vid/ctl
-/> echo clear 0 >/dev/vid/draw
-/> echo pen 12 >/dev/vid/draw
-/> echo circle 160 110 60 >/dev/vid/draw
-/> echo pen 10 >/dev/vid/draw
-/> echo box 40 30 280 190 >/dev/vid/draw
-/> echo pen 14 >/dev/vid/draw
-/> echo disc 160 110 20 >/dev/vid/draw
-/> echo pen 11 >/dev/vid/draw
-/> echo line 40 30 280 190 >/dev/vid/draw
-/> echo line 40 190 280 30 >/dev/vid/draw
-/> echo pen 15 >/dev/vid/draw
-/> echo text 108 210 Hello, Hydra! >/dev/vid/draw
+0:/> echo text off >/dev/vid/ctl
+0:/> echo bitmap 320 8 >/dev/vid/ctl
+0:/> echo clear 0 >/dev/vid/draw
+0:/> echo pen 12 >/dev/vid/draw
+0:/> echo circle 160 110 60 >/dev/vid/draw
+0:/> echo pen 10 >/dev/vid/draw
+0:/> echo box 40 30 280 190 >/dev/vid/draw
+0:/> echo pen 14 >/dev/vid/draw
+0:/> echo disc 160 110 20 >/dev/vid/draw
+0:/> echo pen 11 >/dev/vid/draw
+0:/> echo line 40 30 280 190 >/dev/vid/draw
+0:/> echo line 40 190 280 30 >/dev/vid/draw
+0:/> echo pen 15 >/dev/vid/draw
+0:/> echo text 108 210 Hello, Hydra! >/dev/vid/draw
 ```
 
 <figure>
@@ -174,13 +174,14 @@ blue, 13 bright magenta, 14 bright cyan and 15 white. Colours 16 to 255 are the 
 | `psg` | The PSG's registers. The sound driver uses this file (section 17.5) |
 | `pcm`, `pcmctl` | Recorded sound (section 18.7) |
 | `mouse`, `mousein`, `mousectl` | The mouse (section 18.8) |
+| `keys`, `keysin` | The keys being held down (section 18.9) |
 | `draw` | Drawing on the bitmap (section 18.4) |
 
 The console's font is ISO-8859-15, which is ASCII and the letters of Western European languages. The ROM disk also
 has the PC's font, with its line-drawing characters. To use it:
 
 ```text
-/> cat /lib/font/cp437 >/dev/vid/font
+0:/> cat /lib/font/cp437 >/dev/vid/font
 ```
 
 **The screen's terminal.** The screen's console draws its windows through `term`. It understands only part of the
@@ -272,6 +273,22 @@ a PC's terminal would send for it. So everything works the same at the screen as
 | The arrows, <kbd>HOME</kbd>, <kbd>END</kbd>, <kbd>INSERT</kbd>, <kbd>DELETE</kbd>, <kbd>PAGE UP</kbd>, <kbd>PAGE DOWN</kbd>, <kbd>F1</kbd>-<kbd>F12</kbd> | As xterm sends them |
 | The keypad | Digits with <kbd>NUM LOCK</kbd> on, the cursor keys with it off |
 | <kbd>SCROLL LOCK</kbd> | Holds the window (as <kbd>CTRL</kbd>-<kbd>]</kbd> <kbd>H</kbd>) |
+
+**Keys held down.** For most programs it's enough to know that a key was typed. A game wants to know which keys are down *right
+now*: the player holds an arrow to run, and presses another key to jump. That's what `/dev/vid/keys` is for. A read doesn't wait. It
+gives a digit first: 0, or 1 for <kbd>SHIFT</kbd>, 2 for <kbd>ALT</kbd> and 4 for <kbd>CTRL</kbd>, added together. Then comes one
+character for each other key that's down, ten at most, in the order they were pressed. A letter is always the small one.
+
+Each language has an easier way to ask:
+
+| Language | How | |
+|---|---|---|
+| HyBASIC | `KEYS$` | Section 26.2 |
+| hylang | `(keys)` and `(held? code)`, in the `video` library | Section 24.7 |
+| HyForth | `keys` and `held?`, in the `video` library | Section 22.7 |
+
+Only the Vera X's own keyboard can do this. A terminal never says when a key is let go. The keys are typed as well, so a game should
+read them and throw them away before it ends. Otherwise the shell gets them all.
 
 The keyboard's lights follow its lock keys. As the Hydra starts, `kdev` looks for the keyboard controller three
 times, a second apart. If it doesn't find one, it reads no keys, and doesn't look again.

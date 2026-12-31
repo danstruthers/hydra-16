@@ -32,7 +32,8 @@ they are used in a pipe.
 at rc's prompt or HyForth's, runs one in the shell's own task, from a RAM bank where it stays loaded for the next
 time; in a pipeline or in the background it has a task of its own. `as`, `new-window` and `tail` always have a
 task of their own. So do the programs that aren't bank programs, which are read into their task as they start:
-`bankrun`, `calc`, `db`, `diff`, `dis`, `ed`, `edit`, `exportfs`, `fat`, `grep`, `sed`, `sort` and `start`. None of the
+`bankrun`, `cal`, `calc`, `db`, `diff`, `dis`, `ed`, `edit`, `exportfs`, `fat`, `file`, `grep`, `more`, `sed`, `sort`, `start`, `sum`,
+`time` and `tr`. None of the
 programs that run in a shell's task changes its environment, namespace or current directory,
 but `bind`, `mount`, `unmount` and `newns`, whose purpose that is.
 
@@ -138,7 +139,7 @@ usage line, and the status is `1`.
 #### Example
 
 ```session
-/> bankrun /rom/lib/bank/hello.bp
+0:/> bankrun /rom/lib/bank/hello.bp
 hello from a bank program (/rom/lib/bank/hello.bp)
 ```
 
@@ -180,11 +181,11 @@ Empty. `usage` for bad arguments.
 #### Example
 
 ```session
-/> basename /ram/songs/tune.mml
+0:/> basename /ram/songs/tune.mml
 tune.mml
-/> basename /ram/songs/tune.mml .mml
+0:/> basename /ram/songs/tune.mml .mml
 tune
-/> basename -d /ram/songs/tune.mml
+0:/> basename -d /ram/songs/tune.mml
 /ram/songs
 ```
 
@@ -222,6 +223,54 @@ which is printed as `file:line: message`.
 #### See also
 
 Chapter 1 of this book; Chapters 25 and 26.
+
+## cal
+
+A program: prints a calendar.
+
+#### Syntax
+
+```text
+cal [-m] [month] [year]
+```
+
+#### Arguments
+
+*month*
+: 1 to 12. By itself, that month of this year.
+
+*year*
+: 1583 to 9999. By itself, all twelve months of it.
+
+`-m`
+: The weeks start on Monday. Without it, they start on Sunday.
+
+#### Description
+
+With no month and no year, it prints this month. When the output is a console, today is shown in reverse.
+
+The years are those of the Gregorian calendar, which began in 1582.
+
+#### Exit status
+
+Empty on success. `usage` for anything else, a month or a year out of range included.
+
+#### See also
+
+`date`.
+
+#### Example
+
+```session
+0:/> cal -m 2 2027
+   February 2027
+Mo Tu We Th Fr Sa Su
+ 1  2  3  4  5  6  7
+ 8  9 10 11 12 13 14
+15 16 17 18 19 20 21
+22 23 24 25 26 27 28
+
+```
 
 ## calc
 
@@ -273,15 +322,15 @@ Chapter 20.
 #### Example
 
 ```session
-/> calc 1/3 + 1/6
+0:/> calc 1/3 + 1/6
 1/2
-/> calc -b x 255
+0:/> calc -b x 255
 FF
-/> calc -d 5 sqrt 2
+0:/> calc -d 5 sqrt 2
 1.4142
-/> calc 'abs(3-4i)'
+0:/> calc 'abs(3-4i)'
 5
-/> calc 1 / 0
+0:/> calc 1 / 0
 calc: division by zero
 ```
 
@@ -467,6 +516,7 @@ that was reading its output has ended.
 | `this disk can't have compressed files` | The name is on a device that has none, such as `/env` or `/pc` |
 | `its folder's files are all compressed` | With `-d`: a file in a marked directory. Do the directory, or move the file out of it |
 | `disk full` | There is no room for the copy |
+| `busy` | A program has the file open, as HyBase has a database until it is closed |
 | `compress.tmp: already exists` | There is a file of that name beside the one to be done, perhaps from a time when the power went off. Look at it, and rename or remove it |
 | `not a compressed stream` | With `-d` and no names: the input doesn't start as a stream does |
 | `a stream, in a file that's compressed too: cat file \| compress -d` | With `-d` and no names: the stream is kept in a compressed file. Type what the message says, with the file's name |
@@ -481,6 +531,12 @@ becomes plain.
 
 A card's space is given out 4K at a time, so a file of 4K or less saves none on a card. On `/ram` the step is 1K. `df`
 shows what was saved. `du` doesn't, because it goes by the files' lengths.
+
+`bind -z` compresses by name: files made through the name it gives are compressed, and nothing is marked. Each language
+can make a compressed file of its own too (the manual's section 16.8).
+
+A HyBase database can be compressed while it is closed. It takes about half the room, and a change takes about six times as long
+(the manual's section 29.13).
 
 A card that has had a compressed file on it can't be read by a HydraOS from before there were any.
 
@@ -502,7 +558,7 @@ cd /ram
 ```session
 % cp /rom/doc/api.md api
 % compress api; ls -l api
--zrw-rw-rw- fr    56461 2026-10-12 09:41 api
+-zrw-rw-rw- fr    56643 2026-10-12 09:41 api
 % cmp api /rom/doc/api.md && echo the same
 the same
 % mkdir box; compress box; echo hello >box/a; ls -l box
@@ -523,14 +579,24 @@ A program: copies files, and with `-r` directories.
 #### Syntax
 
 ```text
-cp [-r] from to
-cp [-r] from ... dir
+cp [-riuv] from to
+cp [-riuv] from ... dir
 ```
 
 #### Arguments
 
 `-r`
 : Copy directories too: each one's whole tree.
+
+`-i`
+: Ask before replacing a file that is there: `replace NAME?` at the console. An answer that starts with `y` replaces it.
+  Any other leaves it.
+
+`-u`
+: Copy a file only if there is none there, or this one is newer than the one there, or their lengths differ.
+
+`-v`
+: Print each file as it is copied: `a/x -> b/x`.
 
 *from*
 : A file to copy, or with `-r` a directory. There can be several if the last name is a directory.
@@ -562,7 +628,7 @@ destination (one already there is used as it is), and then everything in it is c
 #### Exit status
 
 Empty if every file was copied. `1` if any was not. `usage`, after a line saying how `cp` is used, if there are
-fewer than two names or an option other than `-r`.
+fewer than two names or an unknown option.
 
 #### Errors
 
@@ -583,7 +649,10 @@ Any other reason is the system's own error message for what failed (Appendix G):
 
 If a read or a write fails part-way, the destination is left holding what was written up to then.
 
-`cp` doesn't ask before it overwrites.
+`cp` doesn't ask before it overwrites, except with `-i`.
+
+`cp -ru work backup` keeps a second copy up to date: only what has changed is copied. It doesn't remove from the copy
+what has gone from the original.
 
 #### See also
 
@@ -601,31 +670,30 @@ cd /ram
 % cp a.txt b.txt; cat b.txt
 hello
 % mkdir d; cp a.txt b.txt d; ls d
-a.txt
-b.txt
+a.txt  b.txt
 % cp d e; echo $status
 cp: d: is a directory
 1
 % cp -r d e; ls e
-a.txt
-b.txt
+a.txt  b.txt
 % cp a.txt a.txt
 cp: a.txt: the same file
 % cp a.txt /rom/x
 cp: /rom/x: read-only
 % cp a.txt; echo $status
-usage: cp [-r] from to, or cp [-r] from ... dir
+usage: cp [-riuv] from to, or cp [-riuv] from ... dir
 usage
 ```
 
 ## date
 
-A program: prints the date and the time.
+A program: prints the date and the time, or sets them.
 
 #### Syntax
 
 ```text
 date [-n]
+date [YYYY-MM-DD] [hh:mm[:ss]]
 date trim [N]
 ```
 
@@ -633,6 +701,10 @@ date trim [N]
 
 `-n`
 : Print the time as one number: the seconds since the start of 1 January 2000.
+
+`YYYY-MM-DD`, `hh:mm`, `hh:mm:ss`
+: Set the clock to this date, this time, or both. Every number has all its digits: `2026-03-05`, `09:05`. The hours are
+  00 to 23.
 
 `trim`
 : Print the time chip's rate correction, or with a number after it, set it.
@@ -646,14 +718,17 @@ date trim [N]
 Without `-n`, the date and time are printed as `yyyy-mm-dd hh:mm:ss`, which is what `/dev/time` reads as. The
 clock is the system's; on a Hydra with no clock chip it starts at 2000-01-01 00:00:00 when the system does.
 
-`date` doesn't set the clock. Write the time to it: `echo 2026-10-03 15:04:05 >/dev/time`.
+With a date, a time or both, the clock is set, and the time chip with it, and nothing is printed. What isn't given
+stays as it was, but the seconds are 0 if the time is given without them. `date` writes the whole of it to `/dev/time`,
+and `echo 2026-10-03 15:04:05 >/dev/time` does the same.
 
 `date trim` works on the time chip itself, through `/dev/i2c`: its battery keeps the correction. Setting the time
 leaves it as it is. With no time chip it's an error.
 
 #### Exit status
 
-Empty on success. `usage` for any other arguments. Not empty if there's no time chip to trim.
+Empty on success. `usage` for any other arguments. `1` for a date or a time that doesn't exist (`date 2027-02-29`),
+which is `invalid argument` and leaves the clock as it was. Not empty if there's no time chip to trim.
 
 #### See also
 
@@ -702,8 +777,13 @@ A program: lists the disks, with their sizes and the space free.
 #### Syntax
 
 ```text
-df
+df [name ...]
 ```
+
+#### Arguments
+
+*name*
+: A file or a directory: only the disk that it is on is listed. All the disks if there are none.
 
 #### Description
 
@@ -711,12 +791,11 @@ One line is printed for each disk the storage driver has started, under a headin
 under `/sd`, or the letter of a built-in disk), its kind, the size of its file system, how much of that is
 free, and its label. A disk that has no file system is listed with its own size.
 
-`df` takes no options: one (a word starting with `-`) prints the usage line, `usage: df`. Other arguments are
-ignored.
+A name that is on no disk, such as a device's file, is reported: `df: /dev: not on a disk`.
 
 #### Exit status
 
-Empty. `usage` for an option.
+Empty on success. `1` if a name isn't there, or is on no disk. `usage` for an option.
 
 #### See also
 
@@ -725,10 +804,10 @@ Empty. `usage` for an option.
 #### Example
 
 ```session
-/> df
+0:/> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    12988 KB    HYDRA-16
-x     rom    719 KB      15 KB       ROM
+0     sdhc   16380 KB    12892 KB    HYDRA-16
+x     rom    783 KB      5 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -864,7 +943,7 @@ A program: reports how much space files take.
 #### Syntax
 
 ```text
-du [-a] [name ...]
+du [-as] [name ...]
 ```
 
 #### Arguments
@@ -874,6 +953,9 @@ du [-a] [name ...]
 
 `-a`
 : Print a line for every file as well as for every directory.
+
+`-s`
+: Print only the total for each name.
 
 #### Description
 
@@ -946,7 +1028,7 @@ Empty on success. `write error` if the output can't be written.
 #### Example
 
 ```session
-/> echo a  b   c; echo -n x; echo y; echo -x z
+0:/> echo a  b   c; echo -n x; echo y; echo -x z
 a b c
 xy
 -x z

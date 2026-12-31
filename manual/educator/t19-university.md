@@ -49,12 +49,12 @@ half of the question to divide the class. It's the most important thing this ses
 **The answer.** For example:
 
 ```session
-/> sleep 60 &
-/> cat /proc/3/status
-sleep sleep 1 4 3
-/> cat /proc/3/regs
+0:/> sleep 60 &
+0:/> cat /proc/3/status
+sleep sleep 1 2 3
+0:/> cat /proc/3/regs
 PC=F672 A=06 X=3F Y=03 S=F9 P=34 W=01 U=00 RAM=00 ROM=00
-/> xd /proc/3/mem | head -3
+0:/> xd /proc/3/mem | head -3
 0000000  00 00 00 3c e0 2e 00 00 50 03 ce da 38 d8 bd 9b  ...<....P...8...
 0000010  03 d8 3e 86 e0 c7 b1 8f a3 0d e3 8f fe bc 2a fe  ..>...........*.
 0000020  ef ee 50 03 00 00 00 00 00 00 00 00 00 00 00 00  ..P.............
@@ -102,23 +102,23 @@ it.
 -->
 
 ```session
-/> lib hydra
-/> variable last variable gaps
-/> : look  sys-ticks dup last @ - 1 > if 1 gaps +! then last ! ;
-/> : probe  0 gaps ! sys-ticks last ! sys-ticks  5000 0 do look loop  sys-ticks swap - . gaps @ . ;
-/> probe
-111 0
-/> echo 'DO : LOOP' >/ram/spin.bas
-/> basic /ram/spin.bas &
-/> probe
-226 113
-/> basic /ram/spin.bas &
-/> probe
-339 113
+0:/> lib hydra
+0:/> variable last variable gaps
+0:/> : look  sys-ticks dup last @ - 1 > if 1 gaps +! then last ! ;
+0:/> : probe  0 gaps ! sys-ticks last ! sys-ticks  5000 0 do look loop  sys-ticks swap - . gaps @ . ;
+0:/> probe
+71 0
+0:/> echo 'DO : LOOP' >/ram/spin.bas
+0:/> basic /ram/spin.bas &
+0:/> probe
+144 72
+0:/> basic /ram/spin.bas &
+0:/> probe
+216 72
 ```
 
-Alone, the probe takes 111 ticks and is never interrupted. With one busy program, it takes twice as long, and loses the
-processor 113 times. That's once for each tick it runs. With two, it takes three times as long. It still loses the
+Alone, the probe takes 71 ticks and is never interrupted. With one busy program, it takes twice as long, and loses the
+processor 72 times. That's once for each tick it runs. With two, it takes three times as long. It still loses the
 processor after every tick it runs, but for two ticks each time. So a task runs for one tick, 5 milliseconds, and then
 the next ready task runs. That's a round robin with a slice of one tick.
 
@@ -168,26 +168,18 @@ a program first, then changes the shell's namespace, and then looks at both.
 **The answer.** For example:
 
 ```session
-/> sleep 100 &
-/> bind /sd/0/sample /mnt
-/> ls /mnt
-as/
-c/
-either
-events/
-hi
-hybase/
-hylang/
-nsum
-tick
+0:/> sleep 100 &
+0:/> bind /sd/0/sample /mnt
+0:/> ls /mnt
+as/      c/       either   events/  hi       hybase/  hylang/  nsum     tick
 upper
-/> ns | tail -2
+0:/> ns | tail -2
 mount '#P' /grid grid
 bind '#f/0/sample' /mnt
-/> ns 3 | tail -2
+0:/> ns 3 | tail -2
 bind '#P' /pc
 mount '#P' /grid grid
-/> unmount /mnt
+0:/> unmount /mnt
 ```
 
 `sleep`, in task 3, started with a copy of the shell's namespace. The `bind` after it changed only the shell's copy,

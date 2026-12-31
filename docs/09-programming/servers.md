@@ -28,7 +28,8 @@ write one.  A program that only has questions to answer needs none of it: a file
 Every server is built on **srvlib** (`base/sdk/asm/srvlib.inc` at the top of its source, `srvlib.s` at the end), so a new
 one is mostly tables: its files, and a routine for each that makes or takes its contents.  srvlib does the rest: it takes
 each request, keeps the fids, walks the tree, makes stat records and directory listings, slices text files at a read's
-offset, and parses `ctl` commands.  It answers what it doesn't know with `E_NOSYS`.
+offset, and parses `ctl` commands.  It answers what it doesn't know with `E_NOSYS`, but a
+`CREATE` or a `REMOVE` with `E_ROFS`: its tree is what it is.
 
 ---
 

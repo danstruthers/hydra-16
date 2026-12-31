@@ -26,11 +26,11 @@ and HyForth's dictionary are in the same memory (Appendix F).
 #### Example
 
 ```session
-/> variable v
-/> 42 v !
-/> v @ .
+0:/> variable v
+0:/> 42 v !
+0:/> v @ .
 42
-/> $FFFC @ u.
+0:/> $FFFC @ u.
 61440
 ```
 
@@ -59,11 +59,11 @@ These are how strings, and any table of bytes, are read and written: a character
 #### Example
 
 ```session
-/> variable v
-/> $1234 v !
-/> v c@ . v 1+ c@ .
+0:/> variable v
+0:/> $1234 v !
+0:/> v c@ . v 1+ c@ .
 52 18
-/> 65 v c! v c@ emit
+0:/> 65 v c! v c@ emit
 A
 ```
 
@@ -91,11 +91,11 @@ cell first in memory.
 #### Example
 
 ```session
-/> create pair 2 cells allot
-/> 100000. pair 2!
-/> pair 2@ . .
+0:/> create pair 2 cells allot
+0:/> 100000. pair 2!
+0:/> pair 2@ . .
 1 -31072
-/> pair @ .
+0:/> pair @ .
 1
 ```
 
@@ -121,9 +121,9 @@ away.
 #### Example
 
 ```session
-/> variable total  10 total !
-/> 5 total +!  -1 total +!
-/> total @ .
+0:/> variable total  10 total !
+0:/> 5 total +!  -1 total +!
+0:/> total @ .
 14
 ```
 
@@ -154,7 +154,7 @@ space up. Defining any word still moves `here`, by the size of its name.
 #### Example
 
 ```session
-/> here 10 allot here swap - .
+0:/> here 10 allot here swap - .
 10
 ```
 
@@ -188,10 +188,10 @@ With `create` it makes a table or a buffer: `create name 100 allot`.
 #### Example
 
 ```session
-/> create buf 16 allot
-/> buf 16 char * fill buf 16 type
+0:/> create buf 16 allot
+0:/> buf 16 char * fill buf 16 type
 ****************
-/> 40000 allot
+0:/> 40000 allot
 dictionary full
 ```
 
@@ -220,11 +220,11 @@ After `create` they build a table of values, in order, as the program is loaded.
 #### Example
 
 ```session
-/> create primes 2 , 3 , 5 , 7 ,
-/> primes 2 cells + @ .
+0:/> create primes 2 , 3 , 5 , 7 ,
+0:/> primes 2 cells + @ .
 5
-/> create msg 3 c, char a c, char b c, char c c,
-/> msg count type
+0:/> create msg 3 c, char a c, char b c, char c c,
+0:/> msg count type
 abc
 ```
 
@@ -253,7 +253,7 @@ unchanged.
 #### Example
 
 ```session
-/> 7 aligned .
+0:/> 7 aligned .
 7
 ```
 
@@ -285,9 +285,9 @@ item *i* of a table of cells is at `table i cells +`.
 #### Example
 
 ```session
-/> 1 cells . 3 cells . 5 chars .
+0:/> 1 cells . 3 cells . 5 chars .
 2 6 5
-/> 100 cell+ . 100 char+ .
+0:/> 100 cell+ . 100 char+ .
 102 101
 ```
 
@@ -315,10 +315,10 @@ It is also a way to step through bytes: it leaves the next address, and the byte
 #### Example
 
 ```session
-/> create msg 3 c, char a c, char b c, char c c,
-/> msg count type
+0:/> create msg 3 c, char a c, char b c, char c c,
+0:/> msg count type
 abc
-/> msg count . drop
+0:/> msg count . drop
 3
 ```
 
@@ -343,10 +343,10 @@ Stores the character in each of *u* bytes of memory, from *c-addr* on. With a *u
 #### Example
 
 ```session
-/> create buf 8 allot
-/> buf 8 char - fill
-/> buf 3 char * fill
-/> buf 8 type
+0:/> create buf 8 allot
+0:/> buf 8 char - fill
+0:/> buf 3 char * fill
+0:/> buf 8 type
 ***-----
 ```
 
@@ -372,10 +372,10 @@ table that must start as zeros is erased first.
 #### Example
 
 ```session
-/> create buf 8 allot
-/> buf 8 char A fill
-/> buf 4 erase
-/> buf c@ . buf 3 + c@ . buf 4 + c@ .
+0:/> create buf 8 allot
+0:/> buf 8 char A fill
+0:/> buf 4 erase
+0:/> buf c@ . buf 3 + c@ . buf 4 + c@ .
 0 0 65
 ```
 
@@ -401,10 +401,10 @@ as they were before the copy began, as if they had all been read first.
 #### Example
 
 ```session
-/> create buf 8 allot
-/> s" abcdefgh" buf swap move
-/> buf buf 2 + 6 move
-/> buf 8 type
+0:/> create buf 8 allot
+0:/> s" abcdefgh" buf swap move
+0:/> buf buf 2 + 6 move
+0:/> buf 8 type
 ababcdef
 ```
 
@@ -434,7 +434,7 @@ definitions has its own room, in RAM banks, unless `code-banks` says otherwise.
 The number depends on what has been loaded:
 
 ```text
-/> unused u.
+0:/> unused u.
 17272
 ```
 
@@ -462,8 +462,8 @@ The area is at a fixed place, not above `here`, so it does not move as words are
 #### Example
 
 ```session
-/> s" Hydra" pad swap move
-/> pad 5 type
+0:/> s" Hydra" pad swap move
+0:/> pad 5 type
 Hydra
 ```
 
@@ -497,13 +497,13 @@ is neater than a variable.
 #### Example
 
 ```session
-/> variable score
-/> score @ .
+0:/> variable score
+0:/> score @ .
 0
-/> 100 score ! score @ .
+0:/> 100 score ! score @ .
 100
-/> 60 constant minute
-/> minute 5 * .
+0:/> 60 constant minute
+0:/> minute 5 * .
 300
 ```
 
@@ -539,13 +539,13 @@ constant's or a variable's, is an error, `invalid name argument` (throw code −
 #### Example
 
 ```session
-/> 10 value limit
-/> limit .
+0:/> 10 value limit
+0:/> limit .
 10
-/> 20 to limit  limit .
+0:/> 20 to limit  limit .
 20
-/> : raise  limit 5 + to limit ;
-/> raise limit .
+0:/> : raise  limit 5 + to limit ;
+0:/> raise limit .
 25
 ```
 
@@ -578,9 +578,9 @@ not cleared. It is `create name u allot` in one word.
 #### Example
 
 ```session
-/> 64 buffer: line
-/> s" kept here" line swap move
-/> line 9 type
+0:/> 64 buffer: line
+0:/> s" kept here" line swap move
+0:/> line 9 type
 kept here
 ```
 
@@ -611,9 +611,9 @@ with the same behaviour.
 #### Example
 
 ```session
-/> create primes 2 , 3 , 5 , 7 ,
-/> : prime  cells primes + @ ;
-/> 3 prime .
+0:/> create primes 2 , 3 , 5 , 7 ,
+0:/> : prime  cells primes + @ ;
+0:/> 3 prime .
 7
 ```
 
@@ -641,10 +641,10 @@ For a word not made by `create` the result means nothing.
 #### Example
 
 ```session
-/> create box 5 ,
-/> ' box >body @ .
+0:/> create box 5 ,
+0:/> ' box >body @ .
 5
-/> ' box >body box = .
+0:/> ' box >body box = .
 -1
 ```
 
@@ -688,11 +688,11 @@ shortest words copied in place.
 #### Example
 
 ```session
-/> : square  dup * ;
-/> 7 square .
+0:/> : square  dup * ;
+0:/> 7 square .
 49
-/> : square  square square ;
-/> 3 square .
+0:/> : square  square square ;
+0:/> 3 square .
 81
 ```
 
@@ -729,10 +729,10 @@ HyForth does not check that the definition's control structures are complete. An
 #### Example
 
 ```session
-/> : hello  ." Hello!" ;
-/> hello
+0:/> : hello  ." Hello!" ;
+0:/> hello
 Hello!
-/> ;
+0:/> ;
 ;: compile only
 ```
 
@@ -759,8 +759,8 @@ table or a `defer`red word, or `execute` it.
 #### Example
 
 ```session
-/> :noname  dup * ;  constant squarer
-/> 7 squarer execute .
+0:/> :noname  dup * ;  constant squarer
+0:/> 7 squarer execute .
 49
 ```
 
@@ -799,13 +799,13 @@ finds the word as the definition is compiled, and compiles its token as a number
 #### Example
 
 ```session
-/> : square  dup * ;
-/> 5 ' square execute .
+0:/> : square  dup * ;
+0:/> 5 ' square execute .
 25
-/> : apply  ['] square execute ;
-/> 6 apply .
+0:/> : apply  ['] square execute ;
+0:/> 6 apply .
 36
-/> ' nothere
+0:/> ' nothere
 nothere ?
 ```
 
@@ -839,10 +839,10 @@ follows is most likely the end of this HyForth.
 #### Example
 
 ```session
-/> : hi  ." hi " ;  : bye-bye  ." bye " ;
-/> create acts  ' hi ,  ' bye-bye ,
-/> : act  cells acts + @ execute ;
-/> 0 act 1 act
+0:/> : hi  ." hi " ;  : bye-bye  ." bye " ;
+0:/> create acts  ' hi ,  ' bye-bye ,
+0:/> : act  cells acts + @ execute ;
+0:/> 0 act 1 act
 hi bye
 ```
 
@@ -869,9 +869,9 @@ definition is being compiled.
 #### Example
 
 ```session
-/> : dup,  ['] dup compile, ; immediate
-/> : square  dup, * ;
-/> 6 square .
+0:/> : dup,  ['] dup compile, ; immediate
+0:/> : square  dup, * ;
+0:/> 6 square .
 36
 ```
 
@@ -900,10 +900,10 @@ It is written straight after the `;` of the word it marks.
 #### Example
 
 ```session
-/> : shout  ." compiling! " ; immediate
-/> : quiet  shout ;
+0:/> : shout  ." compiling! " ; immediate
+0:/> : quiet  shout ;
 compiling!
-/> quiet
+0:/> quiet
 ```
 
 ## postpone
@@ -934,11 +934,11 @@ word into whatever definition is then being compiled.
 `twice` compiles `dup +` into the definition that uses it:
 
 ```session
-/> : twice  postpone dup postpone + ; immediate
-/> : quad  twice twice ;
-/> 3 quad .
+0:/> : twice  postpone dup postpone + ; immediate
+0:/> : quad  twice twice ;
+0:/> 3 quad .
 12
-/> see quad
+0:/> see quad
 : quad dup + dup + ;
 ```
 
@@ -987,10 +987,10 @@ every time the word ran.
 #### Example
 
 ```session
-/> : day-minutes  [ 24 60 * ] literal ;
-/> day-minutes .
+0:/> : day-minutes  [ 24 60 * ] literal ;
+0:/> day-minutes .
 1440
-/> see day-minutes
+0:/> see day-minutes
 : day-minutes 1440 ;
 ```
 
@@ -1017,8 +1017,8 @@ the word leaves that number when it runs. The number is usually worked out betwe
 #### Example
 
 ```session
-/> : five  [ 2 3 + ] literal ;
-/> five .
+0:/> : five  [ 2 3 + ] literal ;
+0:/> five .
 5
 ```
 
@@ -1046,10 +1046,10 @@ A program must not store into it: `[` and `]`, `:` and `;` are what change it.
 #### Example
 
 ```session
-/> state @ .
+0:/> state @ .
 0
-/> : compiling?  state @ . ; immediate
-/> : test  compiling? ;
+0:/> : compiling?  state @ . ; immediate
+0:/> : test  compiling? ;
 -1
 ```
 
@@ -1079,11 +1079,11 @@ old version without piling one copy on another.
 #### Example
 
 ```session
-/> marker fresh
-/> : temp  99 ;
-/> temp .
+0:/> marker fresh
+0:/> : temp  99 ;
+0:/> temp .
 99
-/> fresh
-/> ' temp
+0:/> fresh
+0:/> ' temp
 temp ?
 ```

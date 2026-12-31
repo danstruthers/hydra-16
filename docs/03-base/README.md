@@ -26,7 +26,7 @@ Booted on its own, the base is four tasks:
 
 | Task | Module | What it is |
 | :--- | :----- | :--------- |
-| 0 | the kernel | The BIOS ROM (`base/bin/bios_rockwell.bin` or `bios_wdc.bin`, from `base/kernel/`): the boot and POST, the scheduler and the tick, tasks, memory and banks, semaphores, shared segments, notes, the clock, files and the server protocol, namespaces, the loader; 103 system calls in a jump table of 192 slots at `$F800` |
+| 0 | the kernel | The BIOS ROM (`base/bin/bios_rockwell.bin` or `bios_wdc.bin`, from `base/kernel/`): the boot and POST, the scheduler and the tick, tasks, memory and banks, semaphores, shared segments, notes, the clock, files and the server protocol, namespaces, the loader; 104 system calls in a jump table of 192 slots at `$F800` |
 | F | `ser` | The console driver: the serial port as files (`#c`: `cons`, `consctl`, `ser`, `serctl`) |
 | E | `kdev` | The kernel's devices: the modules (`#m`), `null` and the kernel's messages (`#n`), the tasks (`#p`), pipes (`#\|`), the environment (`#e`), shared segments by name (`#s`), the ticks (`#t`), raw RAM (`#r`), the root (`#/`) |
 | 1 | `wozmon` | The monitor, as init: [Woz's Apple 1 monitor](monitor.md), with a disassembler |

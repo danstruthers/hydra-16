@@ -26,12 +26,12 @@ The library's words work through the files of `/dev/gpio`, and a failure is thro
 #### Example
 
 ```session
-/> lib gpio
-/> 2 gpio .
+0:/> lib gpio
+0:/> 2 gpio .
 1
-/> 2 0 gpio!  2 gpio .
+0:/> 2 0 gpio!  2 gpio .
 0
-/> 2 gpio-in
+0:/> 2 gpio-in
 ```
 
 ## gpio-in, gpio-out, gpio-ddr!
@@ -78,11 +78,11 @@ the levels of the pins that are outputs; those that are inputs stay inputs, and 
 #### Example
 
 ```session
-/> lib gpio
-/> 15 gpio-ddr!  5 gpio-port!
-/> gpio-port .
+0:/> lib gpio
+0:/> 15 gpio-ddr!  5 gpio-port!
+0:/> gpio-port .
 247
-/> 0 gpio-ddr!
+0:/> 0 gpio-ddr!
 ```
 
 ## gpio-ca1!, gpio-ca2!, gpio-wait
@@ -132,8 +132,8 @@ until its next word is used.
 #### Example
 
 ```session
-/> lib gpio
-/> gpio-state type
+0:/> lib gpio
+0:/> gpio-state type
 0 in 1
 1 in 1
 2 in 1
@@ -186,10 +186,10 @@ A chip that does not answer is the error `i/o error`, thrown with the word's nam
 With nothing on the bus:
 
 ```session
-/> lib i2c
-/> $50 i2c? .
+0:/> lib i2c
+0:/> $50 i2c? .
 0
-/> $50 0 pad 2 i2c-read
+0:/> $50 0 pad 2 i2c-read
 i2c-read: i/o error
 ```
 
@@ -225,10 +225,10 @@ can't be opened: `busy`.
 With nothing connected to device 3:
 
 ```session
-/> lib spi
-/> create tx  1 c, 2 c, 3 c,
-/> 3 tx 3 spi
-/> tx c@ . tx 1+ c@ . tx 2 + c@ .
+0:/> lib spi
+0:/> create tx  1 c, 2 c, 3 c,
+0:/> 3 tx 3 spi
+0:/> tx c@ . tx 1+ c@ . tx 2 + c@ .
 255 255 255
 ```
 
@@ -258,10 +258,10 @@ Reading the clock needs no library: `time&date`, in the Facility library, gives 
 #### Example
 
 ```session
-/> lib clock
-/> rtc type
+0:/> lib clock
+0:/> rtc type
 running
-/> s" nonsense" set-date
+0:/> s" nonsense" set-date
 set-date: invalid argument
 ```
 
@@ -298,13 +298,13 @@ The commands `df`, `fsck` and `label`; Chapter 16.
 #### Example
 
 ```session
-/> lib disk
-/> char x disk-ctl type
+0:/> lib disk
+0:/> char x disk-ctl type
 rom 4 MB 8192 blocks
 hydrafs label=ROM
-partition at block 1440
-free 15 KB of 719 KB
-/> cards .
+partition at block 1472
+free 5 KB of 783 KB
+0:/> cards .
 1
 ```
 
@@ -344,10 +344,10 @@ text of its status line, and `window-ctl` writes any line to its control file.
 #### Example
 
 ```session
-/> lib cons
-/> window .
+0:/> lib cons
+0:/> window .
 0
-/> windows type
+0:/> windows type
 0 0 80 24 *
 ```
 
@@ -385,12 +385,12 @@ the drivers can't be read: `not allowed`.
 #### Example
 
 ```session
-/> lib proc
-/> 1 task-args type
+0:/> lib proc
+0:/> 1 task-args type
 -l
-/> 1 task-cwd type
-/
-/> 9 task-args type
+0:/> 1 task-cwd type
+/sd/0
+0:/> 9 task-args type
 task-args: not found
 ```
 
@@ -506,10 +506,10 @@ A note sounds until it is ended, so a note of a given length is `snd-note`, a wa
 #### Example
 
 ```session
-/> lib sound
-/> lib facility
-/> 0 5 snd-patch
-/> 0 60 snd-note  500 ms  0 snd-off
+0:/> lib sound
+0:/> lib facility
+0:/> 0 5 snd-patch
+0:/> 0 60 snd-note  500 ms  0 snd-off
 ```
 
 ## snd-level, snd-volume, snd-pan
@@ -633,6 +633,37 @@ claimed stay claimed.
 
 `snd-off`, `snd-volume`, `snd-release`.
 
+## snd-writes, snd-psg-writes
+
+Sound; in the `sound` library (`lib sound`).
+
+#### Stack
+
+```text
+snd-writes       ( c-addr n -- )
+snd-psg-writes   ( c-addr n -- )
+```
+
+#### Description
+
+Each writes *n* pairs of bytes from memory, a register's number and its value, to a sound chip in one go. `snd-writes` is for the
+YM2151, and `snd-psg-writes` for the Vera X's PSG, whose registers are 0 to 63. It is much quicker than `snd-reg` for each. The
+driver waits for the YM2151 where it must.
+
+#### See also
+
+`snd-reg`, `snd-claim`.
+
+#### Example
+
+Register $20 is channel 0's voice, $28 its note, and 8 starts it:
+
+```text
+0:/> lib sound
+0:/> create beep  $20 c, $C7 c, $28 c, $4A c, 8 c, $78 c,
+0:/> beep 3 snd-writes
+```
+
 ## snd-regs
 
 Sound; in the `sound` library (`lib sound`).
@@ -655,9 +686,9 @@ for 256 bytes. The chip itself can't be read: these are the driver's record of w
 #### Example
 
 ```session
-/> lib sound
-/> create regs 256 allot
-/> 32 199 snd-reg  regs snd-regs  regs 32 + c@ .
+0:/> lib sound
+0:/> create regs 256 allot
+0:/> 32 199 snd-reg  regs snd-regs  regs 32 + c@ .
 199
 ```
 
@@ -689,10 +720,10 @@ there is one, and the octave. `C4` is middle C, 60.
 #### Example
 
 ```session
-/> lib sound
-/> s" A4" note-of .
+0:/> lib sound
+0:/> s" A4" note-of .
 69
-/> s" C#4" note-of . s" Db4" note-of .
+0:/> s" C#4" note-of . s" Db4" note-of .
 61 61
 ```
 
@@ -721,9 +752,9 @@ Each note is started on its beat and ended just before the next, in time with th
 #### Example
 
 ```session
-/> lib sound
-/> 0 5 snd-patch
-/> s" C4 1 E4 1 - 1 G4 2" 0 240 tune
+0:/> lib sound
+0:/> 0 5 snd-patch
+0:/> s" C4 1 E4 1 - 1 G4 2" 0 240 tune
 ```
 
 ## snd-mml, snd-chord, snd-play
@@ -756,10 +787,10 @@ HyForth has claimed first.
 #### Example
 
 ```session
-/> lib sound
-/> 0 s" cde" snd-mml .
+0:/> lib sound
+0:/> 0 s" cde" snd-mml .
 0
-/> s" /nothere.zsm" 1 snd-play .
+0:/> s" /nothere.zsm" 1 snd-play .
 play: /nothere.zsm: not found
 1
 ```
@@ -1056,6 +1087,249 @@ a button changes, and then leaves the same three.
 
 `ekey`, `vsync`; section 18.8.
 
+## held?, keys
+
+The screen; in the `video` library (`lib video`).
+
+#### Stack
+
+```text
+held?   ( char -- flag )
+keys    ( -- mods c-addr u )
+```
+
+#### Description
+
+The keys that are held down now on a Vera X's keyboard, for a game. Neither word waits.
+
+`held?` leaves true if the key that types *char* is down. The character is the one the key types without <kbd>SHIFT</kbd>, so a letter is
+a small one. The cursor keys are 128 up, 129 down, 130 right and 131 left.
+
+`keys` leaves all of them: *mods* is 1 for Shift, 2 for Alt and 4 for Ctrl, added together, and the string has a character for each
+other key, ten at most, in the order they were pressed. The string is overwritten by the next `keys` or `held?`.
+
+#### Errors
+
+With no Vera X, there is no file to read, and `not found` is thrown.
+
+#### Notes
+
+The keys are typed to the console as well. A program that uses `held?` should read them away before it ends, or the shell
+gets them: `begin key? while key drop repeat`.
+
+The `events` library has another word called `keys`. With both libraries loaded, the one loaded last is found. `held?` works
+either way.
+
+A terminal on the serial port doesn't say when a key is let go, so its keys are never here.
+
+#### See also
+
+`key?`, `ekey`, `mouse`; section 18.9.
+
+#### Example
+
+```text
+0:/> lib video
+0:/> : steer ( x -- x' )  130 held? if 1+ then  131 held? if 1- then ;
+```
+
+## code, end-code, ;code
+
+Assembly language; in the `asm` library (`lib asm`).
+
+#### Stack
+
+```text
+code       ( "name" -- )
+end-code   ( -- )
+;code      ( -- )
+```
+
+#### Description
+
+`code` starts a word whose body is assembly language, and `end-code` ends it. The lines between are written as in a file for
+the `as` program: instructions, labels, constants and directives such as `.byte`. A comment starts with `;` or `\`. The labels
+belong to the word, so another can use the same names.
+
+A Forth word in curly brackets stands for a number in an operand:
+
+| `{name}` | Is |
+|---|---|
+| A constant | Its value |
+| A variable, or another word made by `create` | The address of its memory |
+| A `value` | The address of the cell it is kept in |
+| Any other word | Its execution token: `jsr {dup}` calls it |
+
+**The data stack** is in page zero, and X points to its top. The top cell's low byte is at `$22,x` and its high byte at `$42,x`, the
+next cell's at `$23,x` and `$43,x`, and so on. `dex` makes room for a cell, and `inx` drops one. X must be left that way. A, Y, and the bytes
+`$62` to `$6D` can be used freely within the word, though a Forth word that it calls may change them. `$7B` to `$7F` are never used by HyForth, so they are the
+program's own. The 65C02's stack is the return stack.
+
+An `rts` is added after the last line.
+
+`;code` ends the first part of a defining word, as `does>` does. The lines from there to `end-code` are what its children do, with the
+address of the child's memory on the stack.
+
+#### Errors
+
+| Error | Cause |
+|---|---|
+| `line` *n*`:` and a message | A line that the assembler can't take. The messages are `as`'s |
+| *name* `?` | There is no word of the name in the brackets |
+| `control structure mismatch` | `end-code` with no `code` |
+| `end-code missing` | The file ended first |
+
+#### Notes
+
+The code is put in a RAM bank, as a colon definition's is, so it can't change the bank at $8000. `bank-c@` and the words with it do that
+safely: `jsr {bank-c@}`. Or say `false code-banks` first.
+
+#### See also
+
+`sys`, `code-banks`, `disasm`; section 31.21.
+
+#### Example
+
+```session
+0:/> lib asm
+0:/> code third ( a b c -- a b c a )
+        lda $24,x
+        ldy $44,x
+        dex
+        sta $22,x
+        sty $42,x
+        end-code
+0:/> 1 2 3 third .s
+<4> 1 2 3 1
+```
+
+## vera-claim, vera-release, vera-wait-frame
+
+The Vera X taken over; in the `vera` library (`lib vera`).
+
+#### Stack
+
+```text
+vera-claim        ( flag -- )
+vera-release      ( -- )
+vera-wait-frame   ( -- )
+```
+
+#### Description
+
+`vera-claim` takes the video chip for this program. The console stops drawing on the screen, and the driver leaves the chip alone, so
+the library's other words can drive it directly, much faster than through the files in `/dev/vid`. With *flag* false, the program can use the
+video RAM that is free for programs (section 18.5). With true, it can use all of it.
+
+`vera-release` gives the chip back, and the console is drawn again. The end of the program does that too. An error that brings back the
+prompt doesn't: type `vera-release`.
+
+`vera-wait-frame` waits for the start of the next frame. There are 59.5 in a second.
+
+#### Errors
+
+| Message | Cause |
+|---|---|
+| `busy` | Another program has claimed the chip |
+| `not allowed` | A word that sets an address or a register, before `vera-claim` |
+| `/dev/vid/ctl: not found` | There is no Vera X |
+
+#### See also
+
+`vera-addr`, `vsync`; section 18.6.
+
+## vera-addr, vera-addr1, vera!, vera@, vera1!, vera1@, vera-write, vera-read, vera-fill
+
+The Vera X taken over; in the `vera` library (`lib vera`).
+
+#### Stack
+
+```text
+vera-addr    ( addr bank step -- )
+vera-addr1   ( addr bank step -- )
+vera!        ( c -- )
+vera@        ( -- c )
+vera1!       ( c -- )
+vera1@       ( -- c )
+vera-write   ( c-addr u -- )
+vera-read    ( c-addr u -- )
+vera-fill    ( c u -- )
+```
+
+#### Description
+
+The VERA has two **data ports**, and each keeps an address in video RAM that moves on after every byte. `vera-addr` sets port 0's:
+*addr* is its low 16 bits, *bank* its 17th, and *step* how far it moves. The steps are 0, 1, 2, 4, 8 and so on to 512, and 40, 80, 160, 320 and
+640, which are the widths of rows. A step below 0 goes backwards. `vera-addr1` does the same for port 1.
+
+`vera!` and `vera@` write and read a byte at port 0, and `vera1!` and `vera1@` at port 1. They compile to a few instructions each.
+`vera-write` copies *u* bytes from memory to port 0, `vera-read` copies them from it, and `vera-fill` writes the byte *c* *u* times.
+
+#### Errors
+
+| Message | Cause |
+|---|---|
+| `not allowed` | `vera-addr` or `vera-addr1`, when the chip isn't claimed |
+| `invalid numeric argument` | A step that the VERA doesn't have |
+
+The words that read and write the ports don't look whether the chip is claimed, as that would make them slower.
+
+#### See also
+
+`vera-claim`, `vram!`.
+
+#### Example
+
+```session
+0:/> lib vera
+0:/> false vera-claim
+0:/> $1000 0 1 vera-addr  65 vera!  66 vera!
+0:/> $1000 0 1 vera-addr  vera@ . vera@ .
+65 66
+0:/> vera-release
+```
+
+## vera-reg!, vera-reg@, vera-tile!, vera-tile@, vera-palette!, vera-sprite!, vera-sprite-at, vera-sprite-off, vera-psg
+
+The Vera X taken over; in the `vera` library (`lib vera`).
+
+#### Stack
+
+```text
+vera-reg!         ( c reg -- )
+vera-reg@         ( reg -- c )
+vera-tile!        ( u x y layer -- )
+vera-tile@        ( x y layer -- u )
+vera-palette!     ( index rgb -- )
+vera-sprite!      ( n c-addr -- )
+vera-sprite-at    ( n x y -- )
+vera-sprite-off   ( n -- )
+vera-psg          ( c-addr n -- )
+```
+
+#### Description
+
+`vera-reg!` and `vera-reg@` write and read one of the chip's registers, 0 to 31, which are at $FF20 to $FF3F.
+
+`vera-tile!` puts a tile in the map of layer 0 or 1 at column *x* and row *y*, and `vera-tile@` reads it. The low byte of *u* is the tile's number, and
+the high byte its colours and the rest. Where the map is, and its width, come from the layer's own registers.
+
+`vera-palette!` sets one of the 256 colours, as $RGB. `vera-sprite!` writes a sprite's eight bytes from memory, `vera-sprite-at` moves it, and
+`vera-sprite-off` hides it.
+
+`vera-psg` writes *n* pairs of bytes to the PSG, a register (0 to 63) and its value each. Claim the PSG's channels first, with
+`snd-claim-psg`, or the sound driver writes them too.
+
+All but the register words use port 0, and leave its address after what they wrote.
+
+#### Errors
+
+`not allowed`, if the chip isn't claimed.
+
+#### See also
+
+`vera-claim`, `vera-addr`, `palette!`, `sprite!`.
+
 ## rand, rand32
 
 Random numbers; in the `random` library (`lib random`).
@@ -1100,8 +1374,8 @@ A random number from 0 to *u* − 1: `6 random 1+` is the throw of a die. For a 
 #### Example
 
 ```session
-/> lib random
-/> 42. rseed  6 random . 6 random .
+0:/> lib random
+0:/> 42. rseed  6 random . 6 random .
 1 1
 ```
 
@@ -1127,10 +1401,10 @@ again, for testing. (A seed of 0 is taken as 1.)
 #### Example
 
 ```session
-/> lib random
-/> 42. rseed rand u.
+0:/> lib random
+0:/> 42. rseed rand u.
 17704
-/> 42. rseed rand u.
+0:/> 42. rseed rand u.
 17704
 ```
 
@@ -1158,10 +1432,10 @@ Only the low four bits of *b* count: bit 16 is bit 0.
 #### Example
 
 ```session
-/> lib bits
-/> 5 0 tbit . drop
+0:/> lib bits
+0:/> 5 0 tbit . drop
 -1
-/> 5 1 tbit . drop
+0:/> 5 1 tbit . drop
 0
 ```
 
@@ -1188,10 +1462,10 @@ were.
 #### Example
 
 ```session
-/> lib bits
-/> 0 3 sbit .
+0:/> lib bits
+0:/> 0 3 sbit .
 8
-/> 15 0 cbit .
+0:/> 15 0 cbit .
 14
 ```
 
@@ -1224,14 +1498,14 @@ code bank, the token's address holds only the call that leads there.
 #### Example
 
 ```session
-/> lib disasm
-/> see dup
+0:/> lib disasm
+0:/> see dup
 code dup
- A2A4  CA        dex
- A2A5  B5 23     lda $23,x
- A2A7  95 22     sta $22,x
- A2A9  B5 43     lda $43,x
- A2AB  95 42     sta $42,x
- A2AD  60        rts
+ A2A7  CA        dex
+ A2A8  B5 23     lda $23,x
+ A2AA  95 22     sta $22,x
+ A2AC  B5 43     lda $43,x
+ A2AE  95 42     sta $42,x
+ A2B0  60        rts
 end-code
 ```

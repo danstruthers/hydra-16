@@ -28,14 +28,14 @@ one step.
 #### Example
 
 ```session
-/> lib search
-/> wordlist constant mine
-/> mine set-current
-/> : secret  42 ;
-/> definitions
-/> s" secret" mine search-wordlist . execute .
+0:/> lib search
+0:/> wordlist constant mine
+0:/> mine set-current
+0:/> : secret  42 ;
+0:/> definitions
+0:/> s" secret" mine search-wordlist . execute .
 -1 42
-/> s" secret" forth-wordlist search-wordlist .
+0:/> s" secret" forth-wordlist search-wordlist .
 0
 ```
 
@@ -141,14 +141,14 @@ every line is answered with the word and a `?`. There is no way back but to end 
 #### Example
 
 ```session
-/> lib search
-/> wordlist constant mine
-/> mine set-current  : secret 42 ;  definitions
-/> get-order mine swap 1+ set-order
-/> secret .
+0:/> lib search
+0:/> wordlist constant mine
+0:/> mine set-current  : secret 42 ;  definitions
+0:/> get-order mine swap 1+ set-order
+0:/> secret .
 42
-/> only forth
-/> [defined] secret .
+0:/> only forth
+0:/> [defined] secret .
 0
 ```
 
@@ -177,12 +177,12 @@ Capitals and small letters are the same in a name.
 #### Example
 
 ```session
-/> lib search
-/> s" dup" forth-wordlist search-wordlist . drop
+0:/> lib search
+0:/> s" dup" forth-wordlist search-wordlist . drop
 -1
-/> s" if" forth-wordlist search-wordlist . drop
+0:/> s" if" forth-wordlist search-wordlist . drop
 1
-/> s" nothere" forth-wordlist search-wordlist .
+0:/> s" nothere" forth-wordlist search-wordlist .
 0
 ```
 
@@ -215,13 +215,13 @@ A file written this way keeps its names apart from the system's: they can be sea
 #### Example
 
 ```session
-/> lib search
-/> library shapes
-/> : square  dup * ;
-/> end-library
-/> 5 square .
+0:/> lib search
+0:/> library shapes
+0:/> : square  dup * ;
+0:/> end-library
+0:/> 5 square .
 25
-/> s" square" shapes search-wordlist nip .
+0:/> s" square" shapes search-wordlist nip .
 -1
 ```
 
@@ -294,8 +294,8 @@ terminal is.
 #### Example
 
 ```session
-/> lib facility
-/> form . .
+0:/> lib facility
+0:/> form . .
 80 24
 ```
 
@@ -417,8 +417,8 @@ The eight colours, as constants, for `color` and `bgcolor`: `black` is 0, `red` 
 #### Example
 
 ```session
-/> lib facility
-/> black . red . green . yellow . blue . magenta . cyan . white .
+0:/> lib facility
+0:/> black . red . green . yellow . blue . magenta . cyan . white .
 0 1 2 3 4 5 6 7
 ```
 
@@ -444,8 +444,8 @@ already bright is left as it is.
 #### Example
 
 ```session
-/> lib facility
-/> red bright . 9 bright .
+0:/> lib facility
+0:/> red bright . 9 bright .
 9 9
 ```
 
@@ -570,8 +570,8 @@ code; for a special key it is the value of one of the `k-` constants, `k-up`, `k
 Here the up arrow was pressed:
 
 ```text
-/> lib facility
-/> ekey k-up = .
+0:/> lib facility
+0:/> ekey k-up = .
 -1
 ```
 
@@ -601,11 +601,11 @@ false if it is a character. Either way the number itself stays underneath.
 Here <kbd>A</kbd> and then the up arrow were pressed:
 
 ```text
-/> lib facility
-/> : show-key  ekey ekey>fkey if ." special " else ." character " then . ;
-/> show-key
+0:/> lib facility
+0:/> : show-key  ekey ekey>fkey if ." special " else ." character " then . ;
+0:/> show-key
 character 65
-/> show-key
+0:/> show-key
 special 128
 ```
 
@@ -731,9 +731,9 @@ The system's clock ticks 200 times a second, so the wait is to the nearest 5 mil
 #### Example
 
 ```session
-/> lib facility
-/> : slowly  3 0 do i . 200 ms loop ;
-/> slowly
+0:/> lib facility
+0:/> : slowly  3 0 do i . 200 ms loop ;
+0:/> slowly
 0 1 2
 ```
 
@@ -762,8 +762,8 @@ On a Hydra with no clock chip, whose clock has not been set, the time counts fro
 #### Example
 
 ```text
-/> lib facility
-/> time&date . . . . . .
+0:/> lib facility
+0:/> time&date . . . . . .
 2026 10 13 9 41 0
 ```
 
@@ -796,13 +796,13 @@ adds its field's offset to the address of a record.
 #### Example
 
 ```session
-/> lib facility
-/> begin-structure point  field: p.x  field: p.y  cfield: p.flag  end-structure
-/> point .
+0:/> lib facility
+0:/> begin-structure point  field: p.x  field: p.y  cfield: p.flag  end-structure
+0:/> point .
 5
-/> create here-i-am  point allot
-/> 3 here-i-am p.x !  4 here-i-am p.y !
-/> here-i-am p.x @ . here-i-am p.y @ .
+0:/> create here-i-am  point allot
+0:/> 3 here-i-am p.x !  4 here-i-am p.y !
+0:/> here-i-am p.x @ . here-i-am p.y @ .
 3 4
 ```
 
@@ -836,10 +836,10 @@ Used later, a field's name turns the address of a record into the address of tha
 #### Example
 
 ```session
-/> lib facility
-/> begin-structure person  16 +field p.name  field: p.age  end-structure
-/> person .
+0:/> lib facility
+0:/> begin-structure person  16 +field p.name  field: p.age  end-structure
+0:/> person .
 18
-/> 0 p.name . 0 p.age .
+0:/> 0 p.name . 0 p.age .
 0 16
 ```

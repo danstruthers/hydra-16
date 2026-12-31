@@ -66,10 +66,10 @@ The command's exit code is then in `status`. A line that ends in `&` is not wait
 #### Example
 
 ```session
-/> : free  ." my own word" ;
-/> free
+0:/> : free  ." my own word" ;
+0:/> free
 my own word
-/> % free
+0:/> % free
 ram     384 KB a task (3 modules)
 shared  1024 KB, 512 KB in segments (1), 512 KB free
 ```
@@ -109,13 +109,13 @@ finds the word as the definition is compiled, and compiles its token as a number
 #### Example
 
 ```session
-/> : square  dup * ;
-/> 5 ' square execute .
+0:/> : square  dup * ;
+0:/> 5 ' square execute .
 25
-/> : apply  ['] square execute ;
-/> 6 apply .
+0:/> : apply  ['] square execute ;
+0:/> 6 apply .
 36
-/> ' nothere
+0:/> ' nothere
 nothere ?
 ```
 
@@ -141,8 +141,8 @@ at the prompt and inside a definition, where its usual job is the word's stack p
 #### Example
 
 ```session
-/> : square  ( n -- n*n )  dup * ;
-/> 4 square ( this is skipped ) .
+0:/> : square  ( n -- n*n )  dup * ;
+0:/> 4 square ( this is skipped ) .
 16
 ```
 
@@ -181,11 +181,11 @@ The quotient itself must fit in a cell. One that does not is not reported: the r
 #### Example
 
 ```session
-/> 1000 1000 100 */ .
+0:/> 1000 1000 100 */ .
 10000
-/> 1000 1000 * 100 / .
+0:/> 1000 1000 * 100 / .
 169
-/> 100 7 3 */mod . .
+0:/> 100 7 3 */mod . .
 233 1
 ```
 
@@ -218,13 +218,13 @@ can have 255 bytes, or 614 digits.
 #### Example
 
 ```session
-/> 3 4 + .
+0:/> 3 4 + .
 7
-/> 3 4 - .
+0:/> 3 4 - .
 -1
-/> 3 4 * .
+0:/> 3 4 * .
 12
-/> 32767 1 + .
+0:/> 32767 1 + .
 -32768
 ```
 
@@ -250,9 +250,9 @@ away.
 #### Example
 
 ```session
-/> variable total  10 total !
-/> 5 total +!  -1 total +!
-/> total @ .
+0:/> variable total  10 total !
+0:/> 5 total +!  -1 total +!
+0:/> total @ .
 14
 ```
 
@@ -281,11 +281,11 @@ After `create` they build a table of values, in order, as the program is loaded.
 #### Example
 
 ```session
-/> create primes 2 , 3 , 5 , 7 ,
-/> primes 2 cells + @ .
+0:/> create primes 2 , 3 , 5 , 7 ,
+0:/> primes 2 cells + @ .
 5
-/> create msg 3 c, char a c, char b c, char c c,
-/> msg count type
+0:/> create msg 3 c, char a c, char b c, char c c,
+0:/> msg count type
 abc
 ```
 
@@ -315,13 +315,13 @@ In a base above ten the digits past 9 are capital letters.
 #### Example
 
 ```session
-/> 5 . -5 .
+0:/> 5 . -5 .
 5 -5
-/> -5 u.
+0:/> -5 u.
 65531
-/> 40000 . 40000 u.
+0:/> 40000 . 40000 u.
 -25536 40000
-/> 255 hex . decimal
+0:/> 255 hex . decimal
 FF
 ```
 
@@ -350,8 +350,8 @@ It can't be used at the prompt (`.": compile only`): there, use `.(`, or `s"` an
 #### Example
 
 ```session
-/> : greet  ." Hello, " type ." !" ;
-/> s" Ann" greet
+0:/> : greet  ." Hello, " type ." !" ;
+0:/> s" Ann" greet
 Hello, Ann!
 ```
 
@@ -377,7 +377,7 @@ middle of a definition as the definition is compiled. It is for messages from a 
 #### Example
 
 ```session
-/> .( loading...)
+0:/> .( loading...)
 loading...
 ```
 
@@ -414,15 +414,15 @@ HyForth's division is symmetric: the quotient is rounded toward zero, and the re
 #### Example
 
 ```session
-/> 7 2 / .
+0:/> 7 2 / .
 3
-/> -7 2 / .
+0:/> -7 2 / .
 -3
-/> -7 2 mod .
+0:/> -7 2 mod .
 -1
-/> 7 2 /mod . .
+0:/> 7 2 /mod . .
 3 1
-/> 1 0 /
+0:/> 1 0 /
 division by zero
 ```
 
@@ -466,11 +466,11 @@ shortest words copied in place.
 #### Example
 
 ```session
-/> : square  dup * ;
-/> 7 square .
+0:/> : square  dup * ;
+0:/> 7 square .
 49
-/> : square  square square ;
-/> 3 square .
+0:/> : square  square square ;
+0:/> 3 square .
 81
 ```
 
@@ -507,10 +507,10 @@ HyForth does not check that the definition's control structures are complete. An
 #### Example
 
 ```session
-/> : hello  ." Hello!" ;
-/> hello
+0:/> : hello  ." Hello!" ;
+0:/> hello
 Hello!
-/> ;
+0:/> ;
 ;: compile only
 ```
 
@@ -554,8 +554,8 @@ string in front.
 A number of pence as pounds and pence:
 
 ```session
-/> : .money  s>d <# # # [char] . hold #s [char] $ hold #> type ;
-/> 12345 .money
+0:/> : .money  s>d <# # # [char] . hold #s [char] $ hold #> type ;
+0:/> 12345 .money
 $123.45
 ```
 
@@ -585,13 +585,13 @@ the cell is greater than zero.
 #### Example
 
 ```session
-/> 1 2 <> . 1 1 <> .
+0:/> 1 2 <> . 1 1 <> .
 -1 0
-/> -1 1 u> .
+0:/> -1 1 u> .
 -1
-/> 5 0<> . 0 0<> .
+0:/> 5 0<> . 0 0<> .
 -1 0
-/> 5 0> . -5 0> . 0 0> .
+0:/> 5 0> . -5 0> . 0 0> .
 -1 0 0
 ```
 
@@ -625,11 +625,11 @@ There is no `<=` or `>=`: use `> 0=` and `< 0=`.
 #### Example
 
 ```session
-/> 1 1 = . 1 2 = .
+0:/> 1 1 = . 1 2 = .
 -1 0
-/> 1 2 < . 2 1 < .
+0:/> 1 2 < . 2 1 < .
 -1 0
-/> -1 1 < . -1 1 u< .
+0:/> -1 1 < . -1 1 u< .
 -1 0
 ```
 
@@ -654,8 +654,8 @@ Prints the cell stored at an address: it is `@ .`. It is for looking at a variab
 #### Example
 
 ```session
-/> variable v  42 v !
-/> v ?
+0:/> variable v  42 v !
+0:/> v ?
 42
 ```
 
@@ -687,11 +687,11 @@ and HyForth's dictionary are in the same memory (Appendix F).
 #### Example
 
 ```session
-/> variable v
-/> 42 v !
-/> v @ .
+0:/> variable v
+0:/> 42 v !
+0:/> v @ .
 42
-/> $FFFC @ u.
+0:/> $FFFC @ u.
 61440
 ```
 
@@ -720,10 +720,10 @@ every time the word ran.
 #### Example
 
 ```session
-/> : day-minutes  [ 24 60 * ] literal ;
-/> day-minutes .
+0:/> : day-minutes  [ 24 60 * ] literal ;
+0:/> day-minutes .
 1440
-/> see day-minutes
+0:/> see day-minutes
 : day-minutes 1440 ;
 ```
 
@@ -748,7 +748,7 @@ A comment: the rest of the line is skipped. It needs a space after it.
 #### Example
 
 ```session
-/> 1 2 + .  \ adds, and prints
+0:/> 1 2 + .  \ adds, and prints
 3
 ```
 
@@ -783,12 +783,12 @@ them; they can be used inside `do` loops.
 #### Example
 
 ```session
-/> lib locals
-/> : add3  {: a b c :}  a b + c + ;
-/> 1 2 3 add3 .
+0:/> lib locals
+0:/> : add3  {: a b c :}  a b + c + ;
+0:/> 1 2 3 add3 .
 6
-/> : hypot2  {: x y | sum -- n :}  x x * y y * + to sum  sum ;
-/> 3 4 hypot2 .
+0:/> : hypot2  {: x y | sum -- n :}  x x * y y * + to sum  sum ;
+0:/> 3 4 hypot2 .
 25
 ```
 
@@ -817,9 +817,9 @@ it turns any true value to false, and false to true.
 #### Example
 
 ```session
-/> 0 0= . 5 0= .
+0:/> 0 0= . 5 0= .
 -1 0
-/> -1 0< . 1 0< . 0 0< .
+0:/> -1 0< . 1 0< . 0 0< .
 -1 0 0
 ```
 
@@ -849,11 +849,11 @@ shifts it one bit to the right and keeps the sign bit as it was, which halves it
 #### Example
 
 ```session
-/> 5 1+ . 5 1- .
+0:/> 5 1+ . 5 1- .
 6 4
-/> 5 2* . 5 2/ .
+0:/> 5 2* . 5 2/ .
 10 2
-/> -5 2/ .
+0:/> -5 2/ .
 -3
 ```
 
@@ -902,11 +902,11 @@ cell first in memory.
 #### Example
 
 ```session
-/> create pair 2 cells allot
-/> 100000. pair 2!
-/> pair 2@ . .
+0:/> create pair 2 cells allot
+0:/> 100000. pair 2!
+0:/> pair 2@ . .
 1 -31072
-/> pair @ .
+0:/> pair @ .
 1
 ```
 
@@ -972,8 +972,8 @@ stored. At most *+n1* characters are stored: anything typed beyond that is dropp
 Here `Hydra` was typed:
 
 ```text
-/> : ask  ." name? " pad 20 accept  ." Hello, " pad swap type ;
-/> ask
+0:/> : ask  ." name? " pad 20 accept  ." Hello, " pad swap type ;
+0:/> ask
 name? Hydra
 Hello, Hydra
 ```
@@ -1019,12 +1019,12 @@ no harm.
 #### Example
 
 ```session
-/> lib events
-/> variable n  0 n !
-/> : beat ( -- ) 1 n +! ;
-/> ' beat 100 every constant heart  1050 run-events-for  n @ .
+0:/> lib events
+0:/> variable n  0 n !
+0:/> : beat ( -- ) 1 n +! ;
+0:/> ' beat 100 every constant heart  1050 run-events-for  n @ .
 10
-/> heart cancel  run-events n @ .
+0:/> heart cancel  run-events n @ .
 10
 ```
 
@@ -1090,7 +1090,7 @@ unchanged.
 #### Example
 
 ```session
-/> 7 aligned .
+0:/> 7 aligned .
 7
 ```
 
@@ -1120,13 +1120,13 @@ as the program runs, or which is needed for a while.
 #### Example
 
 ```session
-/> lib memory
-/> 100 allocate throw value m
-/> m 100 char A fill  m 5 type
+0:/> lib memory
+0:/> 100 allocate throw value m
+0:/> m 100 char A fill  m 5 type
 AAAAA
-/> m free .
+0:/> m free .
 0
-/> 40000 allocate nip .
+0:/> 40000 allocate nip .
 -59
 ```
 
@@ -1160,10 +1160,10 @@ With `create` it makes a table or a buffer: `create name 100 allot`.
 #### Example
 
 ```session
-/> create buf 16 allot
-/> buf 16 char * fill buf 16 type
+0:/> create buf 16 allot
+0:/> buf 16 char * fill buf 16 type
 ****************
-/> 40000 allot
+0:/> 40000 allot
 dictionary full
 ```
 
@@ -1195,11 +1195,11 @@ flag first, with `0<>`.
 #### Example
 
 ```session
-/> 12 10 and . 12 10 or . 12 10 xor .
+0:/> 12 10 and . 12 10 or . 12 10 xor .
 8 14 6
-/> $1234 $FF and .
+0:/> $1234 $FF and .
 52
-/> 3 5 < 3 0 > and .
+0:/> 3 5 < 3 0 > and .
 -1
 ```
 
@@ -1229,8 +1229,8 @@ At the prompt of an interactive HyForth there are none: `argc` is 0.
 #### Example
 
 ```session
-/> lib hydra
-/> argc .
+0:/> lib hydra
+0:/> argc .
 0
 ```
 
@@ -1290,13 +1290,13 @@ One used inside another's handler ends first: the outer one goes on when the inn
 #### Example
 
 ```session
-/> lib events
-/> 500 keys ev-press await-event . .
+0:/> lib events
+0:/> 500 keys ev-press await-event . .
 0 0
-/> event: ready
-/> : say-ready ( -- ) 42 1 ready signal ;
-/> ' say-ready 200 after drop
-/> true 1 ready await-event . .
+0:/> event: ready
+0:/> : say-ready ( -- ) 42 1 ready signal ;
+0:/> ' say-ready 200 after drop
+0:/> true 1 ready await-event . .
 -1 42
 ```
 
@@ -1336,15 +1336,64 @@ freely.
 #### Example
 
 ```session
-/> lib hydra
-/> 2 sys-banks-alloc throw value bk
-/> false code-banks
-/> : keep  ( n -- )  bk bank!  bank-window ! ;
-/> : kept  ( -- n )  bk bank!  bank-window @ ;
-/> true code-banks
-/> 1234 keep kept .
+0:/> lib hydra
+0:/> 2 sys-banks-alloc throw value bk
+0:/> false code-banks
+0:/> : keep  ( n -- )  bk bank!  bank-window ! ;
+0:/> : kept  ( -- n )  bk bank!  bank-window @ ;
+0:/> true code-banks
+0:/> 1234 keep kept .
 1234
-/> bk 2 sys-banks-free .
+0:/> bk 2 sys-banks-free .
+0
+```
+
+## bank-@, bank-!, bank-c@, bank-c!, bank-read, bank-write
+
+The Hydra; in the `hydra` library (`lib hydra`).
+
+#### Stack
+
+```text
+bank-@       ( bank offset -- x )
+bank-!       ( x bank offset -- )
+bank-c@      ( bank offset -- c )
+bank-c!      ( c bank offset -- )
+bank-read    ( c-addr u bank offset -- )
+bank-write   ( c-addr u bank offset -- )
+```
+
+#### Description
+
+These reach a place in one of the task's RAM banks without a `bank!`. *offset* is 0 to 8191. `bank-@` and `bank-!` read and write a cell,
+and `bank-c@` and `bank-c!` a byte. `bank-read` copies *u* bytes from the bank to memory at *c-addr*, and `bank-write` copies them from
+memory to the bank.
+
+The bank at `bank-window` is the same afterward as before. So they work in any definition, those compiled into the code
+banks and those made with `code` too.
+
+#### Errors
+
+| Throw code | Cause |
+|---|---|
+| −24 | The bytes would go past the end of the bank |
+| −9 | `bank-read` or `bank-write` with *c-addr* in `bank-window` |
+
+#### See also
+
+`bank!`, `bank-window`, `code`.
+
+#### Example
+
+```session
+0:/> lib hydra
+0:/> 1 sys-banks-alloc throw value bk
+0:/> 1234 bk 0 bank-!  bk 0 bank-@ .
+1234
+0:/> s" Hello" bk 100 bank-write
+0:/> pad 5 bk 100 bank-read  pad 5 type
+Hello
+0:/> bk 1 sys-banks-free .
 0
 ```
 
@@ -1395,11 +1444,11 @@ a character's code. A `-` goes before the mark: `-$10`.
 #### Example
 
 ```session
-/> 255 hex . decimal
+0:/> 255 hex . decimal
 FF
-/> 2 base ! 101 decimal .
+0:/> 2 base ! 101 decimal .
 5
-/> $FF . %101 . #10 . -$10 .
+0:/> $FF . %101 . #10 . -$10 .
 255 5 10 -16
 ```
 
@@ -1448,8 +1497,8 @@ after `until` are run. The words in the loop always run at least once.
 #### Example
 
 ```session
-/> : countdown  begin dup . 1- dup 0= until drop ;
-/> 5 countdown
+0:/> : countdown  begin dup . 1- dup 0= until drop ;
+0:/> 5 countdown
 5 4 3 2 1
 ```
 
@@ -1482,13 +1531,13 @@ adds its field's offset to the address of a record.
 #### Example
 
 ```session
-/> lib facility
-/> begin-structure point  field: p.x  field: p.y  cfield: p.flag  end-structure
-/> point .
+0:/> lib facility
+0:/> begin-structure point  field: p.x  field: p.y  cfield: p.flag  end-structure
+0:/> point .
 5
-/> create here-i-am  point allot
-/> 3 here-i-am p.x !  4 here-i-am p.y !
-/> here-i-am p.x @ . here-i-am p.y @ .
+0:/> create here-i-am  point allot
+0:/> 3 here-i-am p.x !  4 here-i-am p.y !
+0:/> here-i-am p.x @ . here-i-am p.y @ .
 3 4
 ```
 
@@ -1519,8 +1568,8 @@ The shell; in the `shell` library, which is loaded when HyForth starts as a shel
 #### Stack
 
 ```text
-bind      ( "[-a|-b] [-c] new old" -- )
-mount     ( "[-a|-b] [-c] #x old [spec]" -- )
+bind      ( "[-a|-b] [-cz] new old" -- )
+mount     ( "[-a|-b] [-cz] #x old [spec]" -- )
 unmount   ( "[new] old" -- )
 newns     ( -- )
 ```
@@ -1530,7 +1579,7 @@ newns     ( -- )
 Change HyForth's own namespace. Each takes the rest of the line as its arguments, written exactly as for
 rc's commands of the same names, whose entries in Chapter 2 of this book describe them in full: `bind` puts
 one directory at another's place, or joins it to what is there (`-a` after, `-b` before, `-c` taking new
-files); `mount` does the same with a device; `unmount` undoes them; `newns` builds the default namespace
+files, `-z` compressing them); `mount` does the same with a device; `unmount` undoes them; `newns` builds the default namespace
 again.
 
 They are Forth words because a command run by rc would change only the namespace of that command's task.
@@ -1546,13 +1595,13 @@ another shell shares that shell's `/ram` until its first `newns`, which gives it
 #### Example
 
 ```session
-/> mkdir /ram/a /ram/b
-/> echo 1 >/ram/a/one
-/> bind /ram/a /ram/b
-/> ls /ram/b
+0:/> mkdir /ram/a /ram/b
+0:/> echo 1 >/ram/a/one
+0:/> bind /ram/a /ram/b
+0:/> ls /ram/b
 one
-/> unmount /ram/b
-/> ls /ram/b
+0:/> unmount /ram/b
+0:/> ls /ram/b
 ```
 
 ## bitmap, bitmap-off
@@ -1612,7 +1661,7 @@ A constant: 32, the code of a space ("blank"). It is what `word` and `fill` are 
 #### Example
 
 ```session
-/> bl .
+0:/> bl .
 32
 ```
 
@@ -1638,8 +1687,8 @@ The eight colours, as constants, for `color` and `bgcolor`: `black` is 0, `red` 
 #### Example
 
 ```session
-/> lib facility
-/> black . red . green . yellow . blue . magenta . cyan . white .
+0:/> lib facility
+0:/> black . red . green . yellow . blue . magenta . cyan . white .
 0 1 2 3 4 5 6 7
 ```
 
@@ -1716,11 +1765,11 @@ is not there; `open-blocks` names another.
 #### Example
 
 ```session
-/> lib block
-/> s" /ram/work.fb" open-blocks
-/> 1 block 1024 bl fill
-/> s" .( block one ) 5 6 + ." 1 block swap move update flush
-/> 1 load
+0:/> lib block
+0:/> s" /ram/work.fb" open-blocks
+0:/> 1 block 1024 bl fill
+0:/> s" .( block one ) 5 6 + ." 1 block swap move update flush
+0:/> 1 load
 block one 11
 ```
 
@@ -1748,10 +1797,10 @@ For a word not made by `create` the result means nothing.
 #### Example
 
 ```session
-/> create box 5 ,
-/> ' box >body @ .
+0:/> create box 5 ,
+0:/> ' box >body @ .
 5
-/> ' box >body box = .
+0:/> ' box >body box = .
 -1
 ```
 
@@ -1777,8 +1826,8 @@ already bright is left as it is.
 #### Example
 
 ```session
-/> lib facility
-/> red bright . 9 bright .
+0:/> lib facility
+0:/> red bright . 9 bright .
 9 9
 ```
 
@@ -1811,9 +1860,9 @@ not cleared. It is `create name u allot` in one word.
 #### Example
 
 ```session
-/> 64 buffer: line
-/> s" kept here" line swap move
-/> line 9 type
+0:/> 64 buffer: line
+0:/> s" kept here" line swap move
+0:/> line 9 type
 kept here
 ```
 
@@ -1864,10 +1913,10 @@ Counted strings are the older form, kept for `find` and `word`. New code uses `s
 #### Example
 
 ```session
-/> : label  c" counted" ;
-/> label count type
+0:/> : label  c" counted" ;
+0:/> label count type
 counted
-/> label c@ .
+0:/> label c@ .
 7
 ```
 
@@ -1896,11 +1945,11 @@ These are how strings, and any table of bytes, are read and written: a character
 #### Example
 
 ```session
-/> variable v
-/> $1234 v !
-/> v c@ . v 1+ c@ .
+0:/> variable v
+0:/> $1234 v !
+0:/> v c@ . v 1+ c@ .
 52 18
-/> 65 v c! v c@ emit
+0:/> 65 v c! v c@ emit
 A
 ```
 
@@ -1938,8 +1987,8 @@ place, for `endcase` to drop.
 #### Example
 
 ```session
-/> : name  case 1 of ." one" endof 3 of ." three" endof ." other" endcase ;
-/> 3 name 7 name
+0:/> : name  case 1 of ." one" endof 3 of ." three" endof ." other" endcase ;
+0:/> 3 name 7 name
 threeother
 ```
 
@@ -1977,13 +2026,13 @@ survives division by zero, a file that isn't there, or a word of its own that gi
 #### Example
 
 ```session
-/> : safe/  ( n1 n2 -- n3 )  ['] / catch if 2drop 0 then ;
-/> 10 2 safe/ .
+0:/> : safe/  ( n1 n2 -- n3 )  ['] / catch if 2drop 0 then ;
+0:/> 10 2 safe/ .
 5
-/> 10 0 safe/ .
+0:/> 10 0 safe/ .
 0
-/> : risky  10 20 -99 throw ;
-/> 1 2 ' risky catch .s
+0:/> : risky  10 20 -99 throw ;
+0:/> 1 2 ' risky catch .s
 <3> 1 2 -99
 ```
 
@@ -2005,7 +2054,8 @@ If there is more on the line than a directory (`cd /ram; ls`, `cd /sd/0/g*`), th
 goes where rc ended. The same is true of a `cd` later in any line of rc's.
 
 The name is written as for rc's `cd`: `'`...`'` quotes one with spaces in it, and `$name` is a variable's
-value. With no name, the directory is the one in `$home`, if that is set.
+value. With no name, the directory is the one in `$home`, if that is set. As the
+system starts, it's `/sd/0`, or `/ram` with no SD card.
 
 The prompt shows the current directory. Inside a definition, use `set-dir`.
 
@@ -2022,7 +2072,7 @@ The prompt shows the current directory. Inside a definition, use `set-dir`.
 #### Example
 
 ```session
-/> cd /rom/lib
+0:/> cd /rom/lib
 /rom/lib> cd /nothere
 /nothere: not found
 /rom/lib> cd /
@@ -2056,9 +2106,9 @@ item *i* of a table of cells is at `table i cells +`.
 #### Example
 
 ```session
-/> 1 cells . 3 cells . 5 chars .
+0:/> 1 cells . 3 cells . 5 chars .
 2 6 5
-/> 100 cell+ . 100 char+ .
+0:/> 100 cell+ . 100 char+ .
 102 101
 ```
 
@@ -2090,14 +2140,14 @@ prompt and in a definition alike.
 #### Example
 
 ```session
-/> char A .
+0:/> char A .
 65
-/> char Apple .
+0:/> char Apple .
 65
-/> : star  [char] * emit ;
-/> star
+0:/> : star  [char] * emit ;
+0:/> star
 *
-/> 'A' .
+0:/> 'A' .
 65
 ```
 
@@ -2181,10 +2231,10 @@ is 0, or −549, `bad file descriptor`, for a fileid that is not open.
 #### Example
 
 ```session
-/> s" /rom/lib/shell" r/o open-file throw value fd
-/> fd close-file .
+0:/> s" /rom/lib/shell" r/o open-file throw value fd
+0:/> fd close-file .
 0
-/> fd close-file .
+0:/> fd close-file .
 -549
 ```
 
@@ -2216,13 +2266,83 @@ what is wanted.
 #### Example
 
 ```session
-/> lib string
-/> create buf 8 allot
-/> s" abcdefgh" buf swap cmove
-/> buf buf 1+ 7 cmove>  buf 8 type
+0:/> lib string
+0:/> create buf 8 allot
+0:/> s" abcdefgh" buf swap cmove
+0:/> buf buf 1+ 7 cmove>  buf 8 type
 aabcdefg
-/> buf buf 1+ 7 cmove  buf 8 type
+0:/> buf buf 1+ 7 cmove  buf 8 type
 aaaaaaaa
+```
+
+## code, end-code, ;code
+
+Assembly language; in the `asm` library (`lib asm`).
+
+#### Stack
+
+```text
+code       ( "name" -- )
+end-code   ( -- )
+;code      ( -- )
+```
+
+#### Description
+
+`code` starts a word whose body is assembly language, and `end-code` ends it. The lines between are written as in a file for
+the `as` program: instructions, labels, constants and directives such as `.byte`. A comment starts with `;` or `\`. The labels
+belong to the word, so another can use the same names.
+
+A Forth word in curly brackets stands for a number in an operand:
+
+| `{name}` | Is |
+|---|---|
+| A constant | Its value |
+| A variable, or another word made by `create` | The address of its memory |
+| A `value` | The address of the cell it is kept in |
+| Any other word | Its execution token: `jsr {dup}` calls it |
+
+**The data stack** is in page zero, and X points to its top. The top cell's low byte is at `$22,x` and its high byte at `$42,x`, the
+next cell's at `$23,x` and `$43,x`, and so on. `dex` makes room for a cell, and `inx` drops one. X must be left that way. A, Y, and the bytes
+`$62` to `$6D` can be used freely within the word, though a Forth word that it calls may change them. `$7B` to `$7F` are never used by HyForth, so they are the
+program's own. The 65C02's stack is the return stack.
+
+An `rts` is added after the last line.
+
+`;code` ends the first part of a defining word, as `does>` does. The lines from there to `end-code` are what its children do, with the
+address of the child's memory on the stack.
+
+#### Errors
+
+| Error | Cause |
+|---|---|
+| `line` *n*`:` and a message | A line that the assembler can't take. The messages are `as`'s |
+| *name* `?` | There is no word of the name in the brackets |
+| `control structure mismatch` | `end-code` with no `code` |
+| `end-code missing` | The file ended first |
+
+#### Notes
+
+The code is put in a RAM bank, as a colon definition's is, so it can't change the bank at $8000. `bank-c@` and the words with it do that
+safely: `jsr {bank-c@}`. Or say `false code-banks` first.
+
+#### See also
+
+`sys`, `code-banks`, `disasm`; section 31.21.
+
+#### Example
+
+```session
+0:/> lib asm
+0:/> code third ( a b c -- a b c a )
+        lda $24,x
+        ldy $44,x
+        dex
+        sta $22,x
+        sty $42,x
+        end-code
+0:/> 1 2 3 third .s
+<4> 1 2 3 1
 ```
 
 ## code-banks
@@ -2304,12 +2424,12 @@ The comparison is by code, so capitals come before small letters: `"ABC"` is bef
 #### Example
 
 ```session
-/> lib string
-/> s" abc" s" abc" compare .
+0:/> lib string
+0:/> s" abc" s" abc" compare .
 0
-/> s" abc" s" abd" compare .
+0:/> s" abc" s" abd" compare .
 -1
-/> s" abc" s" ab" compare .
+0:/> s" abc" s" ab" compare .
 1
 ```
 
@@ -2336,9 +2456,9 @@ definition is being compiled.
 #### Example
 
 ```session
-/> : dup,  ['] dup compile, ; immediate
-/> : square  dup, * ;
-/> 6 square .
+0:/> : dup,  ['] dup compile, ; immediate
+0:/> : square  dup, * ;
+0:/> 6 square .
 36
 ```
 
@@ -2384,11 +2504,46 @@ can also be typed directly, with digits before its `i`: `1+2i`, `2i`.
 #### Example
 
 ```session
-/> lib numbers
-/> 1 s>n 2 s>n complex n.
+0:/> lib numbers
+0:/> 1 s>n 2 s>n complex n.
 1+2i
-/> 5 s>n 1+2i n+ n.
+0:/> 5 s>n 1+2i n+ n.
 6+2i
+```
+
+## compressed
+
+File Access; in the `file` library, which is loaded as HyForth starts. The Hydra's own.
+
+#### Stack
+
+```text
+compressed   ( fam1 -- fam2 )
+```
+
+#### Description
+
+Changes a way of opening into the same way for a compressed file. A file that `create-file` makes with it takes less room
+on its disk, and the system unpacks and packs it for every program (see the command `compress`, Chapter 2). It is opened again
+with or without this word. The bytes of a device or a pipe are themselves packed as they are written, and unpacked as
+they are read.
+
+A plain file that has something in it can't be opened to write this way: `open-file` gives the ior for `invalid argument`,
+and the file is left as it was. Opened to read, it gives that ior when it is read.
+
+#### See also
+
+`w/o`, `create-file`, `open-file`; `compress`, the command.
+
+#### Example
+
+```session
+0:/> s" /ram/z.txt" w/o compressed create-file throw value fd
+0:/> s" hello" fd write-line throw  fd close-file throw
+0:/> ls -l /ram/z.txt
+-zrw-rw-rw- fr        6 2026-10-12 09:41 /ram/z.txt
+0:/> cat /ram/z.txt
+hello
 ```
 
 ## count
@@ -2415,10 +2570,10 @@ It is also a way to step through bytes: it leaves the next address, and the byte
 #### Example
 
 ```session
-/> create msg 3 c, char a c, char b c, char c c,
-/> msg count type
+0:/> create msg 3 c, char a c, char b c, char c c,
+0:/> msg count type
 abc
-/> msg count . drop
+0:/> msg count . drop
 3
 ```
 
@@ -2446,10 +2601,10 @@ none.
 #### Example
 
 ```session
-/> 65 emit cr 66 emit
+0:/> 65 emit cr 66 emit
 A
 B
-/> 67 emit 3 spaces 68 emit
+0:/> 67 emit 3 spaces 68 emit
 C   D
 ```
 
@@ -2480,9 +2635,9 @@ with the same behaviour.
 #### Example
 
 ```session
-/> create primes 2 , 3 , 5 , 7 ,
-/> : prime  cells primes + @ ;
-/> 3 prime .
+0:/> create primes 2 , 3 , 5 , 7 ,
+0:/> : prime  cells primes + @ ;
+0:/> 3 prime .
 7
 ```
 
@@ -2541,10 +2696,10 @@ command.
 #### Example
 
 ```session
-/> lib hydra
-/> s" /dev/gpio/ctl" s" out 2" ctl
-/> s" /dev/gpio/ctl" s" in 2" ctl
-/> s" /dev/gpio/ctl" s" fly" ctl
+0:/> lib hydra
+0:/> s" /dev/gpio/ctl" s" out 2" ctl
+0:/> s" /dev/gpio/ctl" s" in 2" ctl
+0:/> s" /dev/gpio/ctl" s" fly" ctl
 /dev/gpio/ctl: invalid argument
 ```
 
@@ -2695,7 +2850,7 @@ would be read.
 #### Example
 
 ```session
-/> hex 10 decimal .
+0:/> hex 10 decimal .
 16
 ```
 
@@ -2728,8 +2883,8 @@ them in the definition. A name that `defer` didn't make is an error, `invalid na
 #### Example
 
 ```session
-/> defer greet  : hi ." hi " ;  : yo ." yo " ;
-/> ' hi is greet greet  ' yo is greet greet
+0:/> defer greet  : hi ." hi " ;  : yo ." yo " ;
+0:/> ' hi is greet greet  ' yo is greet greet
 hi yo
 ```
 
@@ -2759,12 +2914,12 @@ needed.
 #### Example
 
 ```session
-/> [defined] dup .
+0:/> [defined] dup .
 -1
-/> [defined] nothere .
+0:/> [defined] nothere .
 0
-/> [undefined] 2rot [if] lib double [then]
-/> [defined] 2rot .
+0:/> [undefined] 2rot [if] lib double [then]
+0:/> [defined] 2rot .
 -1
 ```
 
@@ -2816,14 +2971,14 @@ strings are kept.
 #### Example
 
 ```session
-/> s" /ram/a.txt" w/o create-file throw close-file throw
-/> s" /ram/a.txt" s" b.txt" rename-file .
+0:/> s" /ram/a.txt" w/o create-file throw close-file throw
+0:/> s" /ram/a.txt" s" b.txt" rename-file .
 0
-/> s" /ram/b.txt" file-status nip .
+0:/> s" /ram/b.txt" file-status nip .
 0
-/> s" /ram/b.txt" delete-file .
+0:/> s" /ram/b.txt" delete-file .
 0
-/> s" /ram/b.txt" delete-file .
+0:/> s" /ram/b.txt" delete-file .
 -544
 ```
 
@@ -2848,9 +3003,9 @@ Leaves the number of cells that were on the stack before `depth` ran.
 #### Example
 
 ```session
-/> depth .
+0:/> depth .
 0
-/> 10 20 30 depth .
+0:/> 10 20 30 depth .
 3
 ```
 
@@ -2877,11 +3032,11 @@ always exact.
 #### Example
 
 ```session
-/> lib numbers
-/> 30 digits !
-/> 2 s>n nsqrt n.
+0:/> lib numbers
+0:/> 30 digits !
+0:/> 2 s>n nsqrt n.
 1.41421356237309504880168872421
-/> npi n.
+0:/> npi n.
 3.14159265358979323846264338328
 ```
 
@@ -2914,15 +3069,15 @@ code bank, the token's address holds only the call that leads there.
 #### Example
 
 ```session
-/> lib disasm
-/> see dup
+0:/> lib disasm
+0:/> see dup
 code dup
- A2A4  CA        dex
- A2A5  B5 23     lda $23,x
- A2A7  95 22     sta $22,x
- A2A9  B5 43     lda $43,x
- A2AB  95 42     sta $42,x
- A2AD  60        rts
+ A2A7  CA        dex
+ A2A8  B5 23     lda $23,x
+ A2AA  95 22     sta $22,x
+ A2AC  B5 43     lda $43,x
+ A2AE  95 42     sta $42,x
+ A2B0  60        rts
 end-code
 ```
 
@@ -2959,13 +3114,13 @@ The commands `df`, `fsck` and `label`; Chapter 16.
 #### Example
 
 ```session
-/> lib disk
-/> char x disk-ctl type
+0:/> lib disk
+0:/> char x disk-ctl type
 rom 4 MB 8192 blocks
 hydrafs label=ROM
-partition at block 1440
-free 15 KB of 719 KB
-/> cards .
+partition at block 1472
+free 5 KB of 783 KB
+0:/> cards .
 1
 ```
 
@@ -2993,10 +3148,10 @@ This is the one to use whenever the count comes from the program and might be 0,
 #### Example
 
 ```session
-/> : stars  0 ?do [char] * emit loop ;
-/> 5 stars
+0:/> : stars  0 ?do [char] * emit loop ;
+0:/> 5 stars
 *****
-/> 0 stars
+0:/> 0 stars
 ```
 
 ## do, loop, +loop
@@ -3037,14 +3192,14 @@ that can happen.
 #### Example
 
 ```session
-/> : count-up  3 0 do i . loop ;
-/> count-up
+0:/> : count-up  3 0 do i . loop ;
+0:/> count-up
 0 1 2
-/> : by-threes  10 0 do i . 3 +loop ;
-/> by-threes
+0:/> : by-threes  10 0 do i . 3 +loop ;
+0:/> by-threes
 0 3 6 9
-/> : down  0 10 do i . -3 +loop ;
-/> down
+0:/> : down  0 10 do i . -3 +loop ;
+0:/> down
 10 7 4 1
 ```
 
@@ -3074,8 +3229,8 @@ The data address is the one `>body` gives for the word. `does>` changes the most
 #### Example
 
 ```session
-/> : counter  create 0 ,  does> dup @ 1+ dup rot ! ;
-/> counter hits  hits . hits . hits .
+0:/> : counter  create 0 ,  does> dup @ 1+ dup rot ! ;
+0:/> counter hits  hits . hits . hits .
 1 2 3
 ```
 
@@ -3101,9 +3256,9 @@ of the line is not run.
 #### Example
 
 ```session
-/> 1 2 drop .s
+0:/> 1 2 drop .s
 <1> 1
-/> drop drop
+0:/> drop drop
 stack underflow
 ```
 
@@ -3129,10 +3284,10 @@ bytes in hex, and then the same bytes as characters, with a dot for any that can
 #### Example
 
 ```session
-/> create msg  char H c, char y c, char d c, char r c, char a c, 0 c, 1 c, 255 c, 16 c,
-/> msg 9 dump
-3D0C: 48 79 64 72 61 00 01 FF  Hydra...
-3D14: 10                       .
+0:/> create msg  char H c, char y c, char d c, char r c, char a c, 0 c, 1 c, 255 c, 16 c,
+0:/> msg 9 dump
+3F1E: 48 79 64 72 61 00 01 FF  Hydra...
+3F26: 10                       .
 ```
 
 ## ?dup
@@ -3158,9 +3313,9 @@ where `dup if ... else drop then` would be needed without it.
 #### Example
 
 ```session
-/> 5 ?dup .s
+0:/> 5 ?dup .s
 <2> 5 5
-/> 2drop 0 ?dup .s
+0:/> 2drop 0 ?dup .s
 <1> 0
 ```
 
@@ -3186,9 +3341,9 @@ it takes, so `dup` is how a value is kept for a second use.
 #### Example
 
 ```session
-/> 7 dup * .
+0:/> 7 dup * .
 49
-/> 1 2 dup .s
+0:/> 1 2 dup .s
 <3> 1 2 2
 ```
 
@@ -3221,8 +3376,8 @@ code; for a special key it is the value of one of the `k-` constants, `k-up`, `k
 Here the up arrow was pressed:
 
 ```text
-/> lib facility
-/> ekey k-up = .
+0:/> lib facility
+0:/> ekey k-up = .
 -1
 ```
 
@@ -3252,11 +3407,11 @@ false if it is a character. Either way the number itself stays underneath.
 Here <kbd>A</kbd> and then the up arrow were pressed:
 
 ```text
-/> lib facility
-/> : show-key  ekey ekey>fkey if ." special " else ." character " then . ;
-/> show-key
+0:/> lib facility
+0:/> : show-key  ekey ekey>fkey if ." special " else ." character " then . ;
+0:/> show-key
 character 65
-/> show-key
+0:/> show-key
 special 128
 ```
 
@@ -3282,9 +3437,9 @@ control characters: 10 moves down a line, 7 rings the bell.
 #### Example
 
 ```session
-/> 72 emit 105 emit
+0:/> 72 emit 105 emit
 Hi
-/> char A emit
+0:/> char A emit
 A
 ```
 
@@ -3333,7 +3488,7 @@ To find out whether a word is there, use `[defined]`.
 #### Example
 
 ```session
-/> s" /counted-string" environment? .
+0:/> s" /counted-string" environment? .
 0
 ```
 
@@ -3359,10 +3514,10 @@ table that must start as zeros is erased first.
 #### Example
 
 ```session
-/> create buf 8 allot
-/> buf 8 char A fill
-/> buf 4 erase
-/> buf c@ . buf 3 + c@ . buf 4 + c@ .
+0:/> create buf 8 allot
+0:/> buf 8 char A fill
+0:/> buf 4 erase
+0:/> buf c@ . buf 3 + c@ . buf 4 + c@ .
 0 0 65
 ```
 
@@ -3396,10 +3551,10 @@ close.
 #### Example
 
 ```session
-/> lib events
-/> : got ( file n -- ) dup . if drop ev-buf 3 type else close-file drop then ;
-/> s" echo one; sleep 1; echo two" sh-open  ' got over ev-ready on-event  drop constant job
-/> run-events  job wait
+0:/> lib events
+0:/> : got ( file n -- ) dup . if drop ev-buf 3 type else close-file drop then ;
+0:/> s" echo one; sleep 1; echo two" sh-open  ' got over ev-ready on-event  drop constant job
+0:/> run-events  job wait
 4 one4 two0
 ```
 
@@ -3429,12 +3584,12 @@ define words, and a word in it that isn't known is the same error as at the prom
 #### Example
 
 ```session
-/> s" 2 3 + ." evaluate
+0:/> s" 2 3 + ." evaluate
 5
-/> : thirty  s" 10 20 +" evaluate ;
-/> thirty .
+0:/> : thirty  s" 10 20 +" evaluate ;
+0:/> thirty .
 30
-/> s" nothere" evaluate
+0:/> s" nothere" evaluate
 nothere ?
 ```
 
@@ -3500,10 +3655,10 @@ follows is most likely the end of this HyForth.
 #### Example
 
 ```session
-/> : hi  ." hi " ;  : bye-bye  ." bye " ;
-/> create acts  ' hi ,  ' bye-bye ,
-/> : act  cells acts + @ execute ;
-/> 0 act 1 act
+0:/> : hi  ." hi " ;  : bye-bye  ." bye " ;
+0:/> create acts  ' hi ,  ' bye-bye ,
+0:/> : act  cells acts + @ execute ;
+0:/> 0 act 1 act
 hi bye
 ```
 
@@ -3535,10 +3690,10 @@ Typed at the prompt, where there is no word to return from, `exit` ends HyForth 
 #### Example
 
 ```session
-/> : half  dup 1 and if drop ." odd" exit then 2/ . ;
-/> 10 half
+0:/> : half  dup 1 and if drop ." odd" exit then 2/ . ;
+0:/> 10 half
 5
-/> 7 half
+0:/> 7 half
 odd
 ```
 
@@ -3591,11 +3746,11 @@ Used later, a field's name turns the address of a record into the address of tha
 #### Example
 
 ```session
-/> lib facility
-/> begin-structure person  16 +field p.name  field: p.age  end-structure
-/> person .
+0:/> lib facility
+0:/> begin-structure person  16 +field p.name  field: p.age  end-structure
+0:/> person .
 18
-/> 0 p.name . 0 p.age .
+0:/> 0 p.name . 0 p.age .
 0 16
 ```
 
@@ -3626,14 +3781,14 @@ that long, and the bytes between, which were never written, read as zeros.
 #### Example
 
 ```session
-/> s" /rom/lib/shell" r/o open-file throw value fd
-/> 5. fd reposition-file .
+0:/> s" /rom/lib/shell" r/o open-file throw value fd
+0:/> 5. fd reposition-file .
 0
-/> pad 5 fd read-file 2drop  pad 5 type
+0:/> pad 5 fd read-file 2drop  pad 5 type
 forth
-/> fd file-position . . .
+0:/> fd file-position . . .
 0 0 10
-/> fd close-file drop
+0:/> fd close-file drop
 ```
 
 ## file-size, resize-file
@@ -3659,15 +3814,15 @@ shorter loses what was beyond the new end, and one made longer gains bytes whose
 #### Example
 
 ```session
-/> s" /ram/g.txt" w/o create-file throw value fd
-/> s" 0123456789" fd write-file throw
-/> fd file-size . . .
+0:/> s" /ram/g.txt" w/o create-file throw value fd
+0:/> s" 0123456789" fd write-file throw
+0:/> fd file-size . . .
 0 0 10
-/> 4. fd resize-file .
+0:/> 4. fd resize-file .
 0
-/> fd file-size . . .
+0:/> fd file-size . . .
 0 0 4
-/> fd close-file drop
+0:/> fd close-file drop
 ```
 
 ## file-status
@@ -3693,9 +3848,9 @@ bits the system keeps for it (438, octal 666, for a file that can be read and wr
 #### Example
 
 ```session
-/> s" /rom/lib/shell" file-status nip .
+0:/> s" /rom/lib/shell" file-status nip .
 0
-/> s" /rom/nothere" file-status nip .
+0:/> s" /rom/nothere" file-status nip .
 -544
 ```
 
@@ -3720,10 +3875,10 @@ Stores the character in each of *u* bytes of memory, from *c-addr* on. With a *u
 #### Example
 
 ```session
-/> create buf 8 allot
-/> buf 8 char - fill
-/> buf 3 char * fill
-/> buf 8 type
+0:/> create buf 8 allot
+0:/> buf 8 char - fill
+0:/> buf 3 char * fill
+0:/> buf 8 type
 ***-----
 ```
 
@@ -3754,11 +3909,11 @@ easier.
 #### Example
 
 ```session
-/> : name  c" dup" ;
-/> name find . ' dup = .
+0:/> : name  c" dup" ;
+0:/> name find . ' dup = .
 -1 -1
-/> : none  c" nothere" ;
-/> none find . count type
+0:/> : none  c" nothere" ;
+0:/> none find . count type
 0 nothere
 ```
 
@@ -3805,8 +3960,8 @@ terminal is.
 #### Example
 
 ```session
-/> lib facility
-/> form . .
+0:/> lib facility
+0:/> form . .
 80 24
 ```
 
@@ -3899,8 +4054,8 @@ names that don't begin with `/` are looked for.
 #### Example
 
 ```session
-/> lib hydra
-/> s" /rom/lib" set-dir .
+0:/> lib hydra
+0:/> s" /rom/lib" set-dir .
 0
 /rom/lib> pad 80 get-dir type
 /rom/lib
@@ -3950,14 +4105,14 @@ every line is answered with the word and a `?`. There is no way back but to end 
 #### Example
 
 ```session
-/> lib search
-/> wordlist constant mine
-/> mine set-current  : secret 42 ;  definitions
-/> get-order mine swap 1+ set-order
-/> secret .
+0:/> lib search
+0:/> wordlist constant mine
+0:/> mine set-current  : secret 42 ;  definitions
+0:/> get-order mine swap 1+ set-order
+0:/> secret .
 42
-/> only forth
-/> [defined] secret .
+0:/> only forth
+0:/> [defined] secret .
 0
 ```
 
@@ -3993,13 +4148,13 @@ line typed afterward.
 #### Example
 
 ```session
-/> s" colour" s" red" setenv
-/> s" colour" getenv type
+0:/> s" colour" s" red" setenv
+0:/> s" colour" getenv type
 red
-/> echo my colour is $colour
+0:/> echo my colour is $colour
 my colour is red
-/> s" colour" unsetenv
-/> s" colour" getenv nip .
+0:/> s" colour" unsetenv
+0:/> s" colour" getenv nip .
 0
 ```
 
@@ -4031,12 +4186,12 @@ The library's words work through the files of `/dev/gpio`, and a failure is thro
 #### Example
 
 ```session
-/> lib gpio
-/> 2 gpio .
+0:/> lib gpio
+0:/> 2 gpio .
 1
-/> 2 0 gpio!  2 gpio .
+0:/> 2 0 gpio!  2 gpio .
 0
-/> 2 gpio-in
+0:/> 2 gpio-in
 ```
 
 ## gpio-ca1!, gpio-ca2!, gpio-wait
@@ -4107,11 +4262,11 @@ the levels of the pins that are outputs; those that are inputs stay inputs, and 
 #### Example
 
 ```session
-/> lib gpio
-/> 15 gpio-ddr!  5 gpio-port!
-/> gpio-port .
+0:/> lib gpio
+0:/> 15 gpio-ddr!  5 gpio-port!
+0:/> gpio-port .
 247
-/> 0 gpio-ddr!
+0:/> 0 gpio-ddr!
 ```
 
 ## gpio-state
@@ -4137,8 +4292,8 @@ until its next word is used.
 #### Example
 
 ```session
-/> lib gpio
-/> gpio-state type
+0:/> lib gpio
+0:/> gpio-state type
 0 in 1
 1 in 1
 2 in 1
@@ -4149,6 +4304,52 @@ until its next word is used.
 7 in 1
 ca1 fall 0
 ca2 in
+```
+
+## held?, keys
+
+The screen; in the `video` library (`lib video`).
+
+#### Stack
+
+```text
+held?   ( char -- flag )
+keys    ( -- mods c-addr u )
+```
+
+#### Description
+
+The keys that are held down now on a Vera X's keyboard, for a game. Neither word waits.
+
+`held?` leaves true if the key that types *char* is down. The character is the one the key types without <kbd>SHIFT</kbd>, so a letter is
+a small one. The cursor keys are 128 up, 129 down, 130 right and 131 left.
+
+`keys` leaves all of them: *mods* is 1 for Shift, 2 for Alt and 4 for Ctrl, added together, and the string has a character for each
+other key, ten at most, in the order they were pressed. The string is overwritten by the next `keys` or `held?`.
+
+#### Errors
+
+With no Vera X, there is no file to read, and `not found` is thrown.
+
+#### Notes
+
+The keys are typed to the console as well. A program that uses `held?` should read them away before it ends, or the shell
+gets them: `begin key? while key drop repeat`.
+
+The `events` library has another word called `keys`. With both libraries loaded, the one loaded last is found. `held?` works
+either way.
+
+A terminal on the serial port doesn't say when a key is let go, so its keys are never here.
+
+#### See also
+
+`key?`, `ekey`, `mouse`; section 18.9.
+
+#### Example
+
+```text
+0:/> lib video
+0:/> : steer ( x -- x' )  130 held? if 1+ then  131 held? if 1- then ;
 ```
 
 ## here
@@ -4178,7 +4379,7 @@ space up. Defining any word still moves `here`, by the size of its name.
 #### Example
 
 ```session
-/> here 10 allot here swap - .
+0:/> here 10 allot here swap - .
 10
 ```
 
@@ -4206,9 +4407,9 @@ For a single hex number among decimal ones, the `$` mark is simpler, and doesn't
 #### Example
 
 ```session
-/> hex ff . 10 . decimal
+0:/> hex ff . 10 . decimal
 FF 10
-/> $ff .
+0:/> $ff .
 255
 ```
 
@@ -4239,8 +4440,8 @@ by its `r>`. Used outside a loop, `i` leaves whatever is on the return stack.
 #### Example
 
 ```session
-/> : grid  2 0 do 3 0 do j . i . space loop cr loop ;
-/> grid
+0:/> : grid  2 0 do 3 0 do j . i . space loop cr loop ;
+0:/> grid
 0 0  0 1  0 2
 1 0  1 1  1 2
 ```
@@ -4285,10 +4486,10 @@ A chip that does not answer is the error `i/o error`, thrown with the word's nam
 With nothing on the bus:
 
 ```session
-/> lib i2c
-/> $50 i2c? .
+0:/> lib i2c
+0:/> $50 i2c? .
 0
-/> $50 0 pad 2 i2c-read
+0:/> $50 0 pad 2 i2c-read
 i2c-read: i/o error
 ```
 
@@ -4330,13 +4531,13 @@ An `if` with no `then` is not reported when the definition ends, and the word go
 #### Example
 
 ```session
-/> : sign  dup 0< if ." negative" else 0= if ." zero" else ." positive" then then ;
-/> -5 sign
+0:/> : sign  dup 0< if ." negative" else 0= if ." zero" else ." positive" then then ;
+0:/> -5 sign
 negative
-/> 0 sign
+0:/> 0 sign
 zero
-/> : warn  100 > if ." too big!" then ;
-/> 50 warn 500 warn
+0:/> : warn  100 > if ." too big!" then ;
+0:/> 50 warn 500 warn
 too big!
 ```
 
@@ -4371,11 +4572,11 @@ They work at the prompt and in a file. Inside a colon definition, they choose wh
 #### Example
 
 ```session
-/> 1 [if] .( yes) [else] .( no) [then]
+0:/> 1 [if] .( yes) [else] .( no) [then]
 yes
-/> 0 [if] .( yes) [else] .( no) [then]
+0:/> 0 [if] .( yes) [else] .( no) [then]
 no
-/> 0 [if] .( skipped) [then] .( after)
+0:/> 0 [if] .( skipped) [then] .( after)
 after
 ```
 
@@ -4404,10 +4605,10 @@ It is written straight after the `;` of the word it marks.
 #### Example
 
 ```session
-/> : shout  ." compiling! " ; immediate
-/> : quiet  shout ;
+0:/> : shout  ." compiling! " ; immediate
+0:/> : quiet  shout ;
 compiling!
-/> quiet
+0:/> quiet
 ```
 
 ## include-file
@@ -4433,9 +4634,9 @@ for a file that the program has opened and looked at first.
 #### Example
 
 ```session
-/> s" /ram/inc.fs" w/o create-file throw value fd
-/> s" .( from the file ) 1 2 + ." fd write-line throw  fd close-file throw
-/> s" /ram/inc.fs" r/o open-file throw include-file
+0:/> s" /ram/inc.fs" w/o create-file throw value fd
+0:/> s" .( from the file ) 1 2 + ." fd write-line throw  fd close-file throw
+0:/> s" /ram/inc.fs" r/o open-file throw include-file
 from the file 3
 ```
 
@@ -4478,13 +4679,13 @@ already, use `required`, or for a library, `lib`.
 #### Example
 
 ```session
-/> s" /ram/t.fs" w/o create-file drop
-/> dup s" : loaded 77 ; .( loading) " rot write-line drop close-file drop
-/> include /ram/t.fs
+0:/> s" /ram/t.fs" w/o create-file drop
+0:/> dup s" : loaded 77 ; .( loading) " rot write-line drop close-file drop
+0:/> include /ram/t.fs
 loading
-/> loaded .
+0:/> loaded .
 77
-/> include /ram/nothere.fs
+0:/> include /ram/nothere.fs
 /ram/nothere.fs: not found
 ```
 
@@ -4514,10 +4715,10 @@ Arithmetic gives its results in the simplest form, so `4/2` is an integer.
 #### Example
 
 ```session
-/> lib numbers
-/> 1/2 rational? . 1.5 fixed? . 2i complex? .
+0:/> lib numbers
+0:/> 1/2 rational? . 1.5 fixed? . 2i complex? .
 -1 -1 -1
-/> 1.0 int? . 4/2 int? .
+0:/> 1.0 int? . 4/2 int? .
 0 -1
 ```
 
@@ -4544,9 +4745,9 @@ number it is not: `5 invert` is −6, which is still true. For "is zero", which 
 #### Example
 
 ```session
-/> 0 invert . 5 invert .
+0:/> 0 invert . 5 invert .
 -1 -6
-/> 3 5 < invert .
+0:/> 3 5 < invert .
 0
 ```
 
@@ -4575,10 +4776,10 @@ is empty.
 #### Example
 
 ```session
-/> lib hydra
-/> -544 ior>text type
+0:/> lib hydra
+0:/> -544 ior>text type
 not found
-/> s" /ram/nothere" r/o open-file nip ior>text type
+0:/> s" /ram/nothere" r/o open-file nip ior>text type
 not found
 ```
 
@@ -4689,7 +4890,7 @@ library's `k-` constants (`k-up`, `k-f1` ...). `ekey`, in the same library, can 
 Here <kbd>A</kbd> was pressed:
 
 ```text
-/> key .
+0:/> key .
 65
 ```
 
@@ -4749,16 +4950,16 @@ In a handler for `ev-error`, `error-event` leaves the event that the failing wor
 
 #### See also
 
-`on-event`, `throw`; Appendix A, section A.19.
+`on-event`, `throw`; Appendix A, section A.21.
 
 #### Example
 
 ```session
-/> lib events
-/> : bad ( source data -- ) 1 0 / ;
-/> : oops ( source data -- ) ." error " . ." from source " . cr ;
-/> ' bad 5 300 on-event  ' oops 5 ev-error on-event
-/> 0 5 300 signal run-events
+0:/> lib events
+0:/> : bad ( source data -- ) 1 0 / ;
+0:/> : oops ( source data -- ) ." error " . ." from source " . cr ;
+0:/> ' bad 5 300 on-event  ' oops 5 ev-error on-event
+0:/> 0 5 300 signal run-events
 error -10 from source 5
 ```
 
@@ -4789,11 +4990,11 @@ a loop inside a loop, one `unloop` for each.
 #### Example
 
 ```session
-/> : to-five  10 0 do i 5 = if leave then i . loop ." done" ;
-/> to-five
+0:/> : to-five  10 0 do i 5 = if leave then i . loop ." done" ;
+0:/> to-five
 0 1 2 3 4 done
-/> : find-five  10 0 do i 5 = if unloop exit then i . loop ." not reached" ;
-/> find-five
+0:/> : find-five  10 0 do i 5 = if unloop exit then i . loop ." not reached" ;
+0:/> find-five
 0 1 2 3 4
 ```
 
@@ -4821,9 +5022,9 @@ This settles a clash, when two libraries have a word of the same name and the ot
 #### Example
 
 ```session
-/> lib bits
-/> -lib bits
-/> libs
+0:/> lib bits
+0:/> -lib bits
+0:/> libs
 forth coreext exception file tools shell (bits)
 ```
 
@@ -4865,8 +5066,8 @@ A compiled library is small and loads at once.
 #### Example
 
 ```session
-/> lib bits
-/> lib nothere
+0:/> lib bits
+0:/> lib nothere
 nothere.fs: not found
 ```
 
@@ -4899,13 +5100,13 @@ A file written this way keeps its names apart from the system's: they can be sea
 #### Example
 
 ```session
-/> lib search
-/> library shapes
-/> : square  dup * ;
-/> end-library
-/> 5 square .
+0:/> lib search
+0:/> library shapes
+0:/> : square  dup * ;
+0:/> end-library
+0:/> 5 square .
 25
-/> s" square" shapes search-wordlist nip .
+0:/> s" square" shapes search-wordlist nip .
 -1
 ```
 
@@ -4931,10 +5132,10 @@ library that `-lib` has hidden is shown in parentheses.
 #### Example
 
 ```session
-/> libs
+0:/> libs
 forth coreext exception file tools shell
-/> lib bits
-/> libs
+0:/> lib bits
+0:/> libs
 forth coreext exception file tools shell bits
 ```
 
@@ -5001,8 +5202,8 @@ the word leaves that number when it runs. The number is usually worked out betwe
 #### Example
 
 ```session
-/> : five  [ 2 3 + ] literal ;
-/> five .
+0:/> : five  [ 2 3 + ] literal ;
+0:/> five .
 5
 ```
 
@@ -5031,12 +5232,12 @@ Block 0 can't be loaded: by custom it holds a description of the file. `0 load` 
 #### Example
 
 ```session
-/> lib block
-/> s" /ram/two.fb" open-blocks
-/> 1 block 1024 bl fill  s" .( one ) " 1 block swap move update
-/> 2 block 1024 bl fill  s" .( two ) " 2 block swap move update
-/> flush
-/> 1 2 thru
+0:/> lib block
+0:/> s" /ram/two.fb" open-blocks
+0:/> 1 block 1024 bl fill  s" .( one ) " 1 block swap move update
+0:/> 2 block 1024 bl fill  s" .( two ) " 2 block swap move update
+0:/> flush
+0:/> 1 2 thru
 one two
 ```
 
@@ -5065,11 +5266,11 @@ For a right shift of a signed number by one place, keeping its sign, use `2/`.
 #### Example
 
 ```session
-/> 1 4 lshift . 256 4 rshift .
+0:/> 1 4 lshift . 256 4 rshift .
 16 16
-/> -1 1 rshift .
+0:/> -1 1 rshift .
 32767
-/> $1234 8 rshift .
+0:/> $1234 8 rshift .
 18
 ```
 
@@ -5099,12 +5300,12 @@ old version without piling one copy on another.
 #### Example
 
 ```session
-/> marker fresh
-/> : temp  99 ;
-/> temp .
+0:/> marker fresh
+0:/> : temp  99 ;
+0:/> temp .
 99
-/> fresh
-/> ' temp
+0:/> fresh
+0:/> ' temp
 temp ?
 ```
 
@@ -5133,11 +5334,11 @@ The comparison is signed: 65535 is −1, and is less than 1.
 #### Example
 
 ```session
-/> 3 9 min . 3 9 max .
+0:/> 3 9 min . 3 9 max .
 3 9
-/> -1 1 min .
+0:/> -1 1 min .
 -1
-/> 150 0 max 100 min .
+0:/> 150 0 max 100 min .
 100
 ```
 
@@ -5165,10 +5366,10 @@ The name has an `=` so that `mkdir` typed at the shell's prompt is still the `mk
 #### Example
 
 ```session
-/> lib hydra
-/> s" /ram/newdir" 0 =mkdir .
+0:/> lib hydra
+0:/> s" /ram/newdir" 0 =mkdir .
 0
-/> s" /ram/newdir" 0 =mkdir .
+0:/> s" /ram/newdir" 0 =mkdir .
 -545
 ```
 
@@ -5215,10 +5416,10 @@ as they were before the copy began, as if they had all been read first.
 #### Example
 
 ```session
-/> create buf 8 allot
-/> s" abcdefgh" buf swap move
-/> buf buf 2 + 6 move
-/> buf 8 type
+0:/> create buf 8 allot
+0:/> s" abcdefgh" buf swap move
+0:/> buf buf 2 + 6 move
+0:/> buf 8 type
 ababcdef
 ```
 
@@ -5246,9 +5447,9 @@ The system's clock ticks 200 times a second, so the wait is to the nearest 5 mil
 #### Example
 
 ```session
-/> lib facility
-/> : slowly  3 0 do i . 200 ms loop ;
-/> slowly
+0:/> lib facility
+0:/> : slowly  3 0 do i . 200 ms loop ;
+0:/> slowly
 0 1 2
 ```
 
@@ -5278,10 +5479,10 @@ it was one.
 #### Example
 
 ```session
-/> lib numbers
-/> s" 2/3" >n . n.
+0:/> lib numbers
+0:/> s" 2/3" >n . n.
 -1 2/3
-/> s" abc" >n . ndepth .
+0:/> s" abc" >n . ndepth .
 0 0
 ```
 
@@ -5322,14 +5523,14 @@ with no fractional part is an integer.
 #### Example
 
 ```session
-/> lib numbers
-/> 1/3 1/6 n+ n.
+0:/> lib numbers
+0:/> 1/3 1/6 n+ n.
 1/2
-/> 1.5 2 s>n n* n.
+0:/> 1.5 2 s>n n* n.
 3
-/> 7 s>n 2 s>n n/ n.
+0:/> 7 s>n 2 s>n n/ n.
 7/2
-/> 123456789012345678901234567890 ndup n* n.
+0:/> 123456789012345678901234567890 ndup n* n.
 15241578753238836750495351562536198787501905199875019052100
 ```
 
@@ -5358,12 +5559,12 @@ prefix.
 #### Example
 
 ```session
-/> lib numbers
-/> 2/3 n.
+0:/> lib numbers
+0:/> 2/3 n.
 2/3
-/> 255 s>n s" x" n.base 255 s>n s" b" n.base
+0:/> 255 s>n s" x" n.base 255 s>n s" b" n.base
 FF 11111111
-/> 255 s>n s" #16r" n.base
+0:/> 255 s>n s" #16r" n.base
 #16rFF
 ```
 
@@ -5389,8 +5590,8 @@ one, the top last. It is `.s` for the number stack.
 #### Example
 
 ```session
-/> lib numbers
-/> 2/3 1.25 100000000000 n.s
+0:/> lib numbers
+0:/> 2/3 1.25 100000000000 n.s
 <3> 2/3 1.25 100000000000
 ```
 
@@ -5424,10 +5625,10 @@ symmetric, as HyForth's `/mod` is: the quotient is rounded toward zero, and the 
 #### Example
 
 ```session
-/> lib numbers
-/> 10 s>n 3 s>n n/mod n. n.
+0:/> lib numbers
+0:/> 10 s>n 3 s>n n/mod n. n.
 3 1
-/> -7 s>n 2 s>n n/mod n. n.
+0:/> -7 s>n 2 s>n n/mod n. n.
 -3 -1
 ```
 
@@ -5484,12 +5685,12 @@ on the data stack, where `if` and the rest expect one. Numbers are compared by v
 #### Example
 
 ```session
-/> lib numbers
-/> 1/2 0.5 n= .
+0:/> lib numbers
+0:/> 1/2 0.5 n= .
 -1
-/> 1/3 1/2 n< .
+0:/> 1/3 1/2 n< .
 -1
-/> 0.0 n0= .
+0:/> 0.0 n0= .
 -1
 ```
 
@@ -5524,8 +5725,8 @@ stack, and HyForth stops.
 #### Example
 
 ```session
-/> : hide-three  1 2 3 3 n>r depth . nr> .s ;
-/> hide-three
+0:/> : hide-three  1 2 3 3 n>r depth . nr> .s ;
+0:/> hide-three
 0 <4> 1 2 3 3
 ```
 
@@ -5560,10 +5761,10 @@ fractional part loses it: the whole part, toward zero, is what arrives.
 #### Example
 
 ```session
-/> lib numbers
-/> 7/2 n>s .
+0:/> lib numbers
+0:/> 7/2 n>s .
 3
-/> 100000000000 n>s .
+0:/> 100000000000 n>s .
 result out of range
 ```
 
@@ -5637,10 +5838,10 @@ The bitwise operations `and`, `or`, `xor` and `invert`, on integers as long as a
 #### Example
 
 ```session
-/> lib numbers
-/> 12 s>n 10 s>n nand n. 12 s>n 10 s>n nor n. 12 s>n 10 s>n nxor n.
+0:/> lib numbers
+0:/> 12 s>n 10 s>n nand n. 12 s>n 10 s>n nor n. 12 s>n 10 s>n nxor n.
 8 14 6
-/> 0 s>n ninvert n.
+0:/> 0 s>n ninvert n.
 -1
 ```
 
@@ -5666,8 +5867,8 @@ A negative integer has every bit above its top one set.
 #### Example
 
 ```session
-/> lib numbers
-/> 5 s>n 0 nbit? . 5 s>n 1 nbit? .
+0:/> lib numbers
+0:/> 5 s>n 0 nbit? . 5 s>n 1 nbit? .
 -1 0
 ```
 
@@ -5699,10 +5900,10 @@ word is used.
 #### Example
 
 ```session
-/> lib numbers
-/> 258 s>n nbytes nip .
+0:/> lib numbers
+0:/> 258 s>n nbytes nip .
 3
-/> 258 s>n nbytes nfrom-bytes n.
+0:/> 258 s>n nbytes nfrom-bytes n.
 258
 ```
 
@@ -5729,10 +5930,10 @@ kind: 1/2 and 0.5 are equal.
 #### Example
 
 ```session
-/> lib numbers
-/> 1/2 0.5 ncompare .
+0:/> lib numbers
+0:/> 1/2 0.5 ncompare .
 0
-/> 1/3 0.5 ncompare .
+0:/> 1/3 0.5 ncompare .
 -1
 ```
 
@@ -5774,15 +5975,15 @@ still there.
 #### Example
 
 ```session
-/> lib numbers
-/> 2/3 1.25 ndepth .
+0:/> lib numbers
+0:/> 2/3 1.25 ndepth .
 2
-/> n.s
+0:/> n.s
 <2> 2/3 1.25
-/> n+
-/> n.
+0:/> n+
+0:/> n.
 23/12
-/> n+
+0:/> n+
 number stack underflow
 ```
 
@@ -5830,9 +6031,9 @@ leaves is right as the unsigned number 32,768.
 #### Example
 
 ```session
-/> 5 negate . -5 abs .
+0:/> 5 negate . -5 abs .
 -5 5
-/> -32768 abs u.
+0:/> -32768 abs u.
 32768
 ```
 
@@ -5860,10 +6061,10 @@ however long.
 #### Example
 
 ```session
-/> lib numbers
-/> 30 s>n nfib n.
+0:/> lib numbers
+0:/> 30 s>n nfib n.
 832040
-/> 100 s>n nfib n.
+0:/> 100 s>n nfib n.
 354224848179261915075
 ```
 
@@ -5892,10 +6093,10 @@ A place can name a base, as `{x}` does: that number is printed in it.
 #### Example
 
 ```session
-/> lib numbers
-/> 1/2 0.25 s" {} and {}" nformat
+0:/> lib numbers
+0:/> 1/2 0.25 s" {} and {}" nformat
 1/2 and 0.25
-/> 255 s>n s" hex {x}" nformat
+0:/> 255 s>n s" hex {x}" nformat
 hex FF
 ```
 
@@ -5922,9 +6123,9 @@ tuck   ( x1 x2 -- x2 x1 x2 )
 #### Example
 
 ```session
-/> 1 2 nip .s
+0:/> 1 2 nip .s
 <1> 2
-/> drop 1 2 tuck .s
+0:/> drop 1 2 tuck .s
 <3> 2 1 2
 ```
 
@@ -5956,10 +6157,10 @@ which is its `n!`.
 #### Example
 
 ```session
-/> lib numbers
-/> 1/3 nconstant third  nvariable acc  third third n+ acc n!  acc n@ n.
+0:/> lib numbers
+0:/> 1/3 nconstant third  nvariable acc  third third n+ acc n!  acc n@ n.
 2/3
-/> : big 100000000000 ;  big big n* n.
+0:/> : big 100000000000 ;  big big n* n.
 10000000000000000000000
 ```
 
@@ -5987,10 +6188,10 @@ rounding down, and keeps the sign.
 #### Example
 
 ```session
-/> lib numbers
-/> 1 s>n 100 nlshift n.
+0:/> lib numbers
+0:/> 1 s>n 100 nlshift n.
 1267650600228229401496703205376
-/> -8 s>n 1 nrshift n.
+0:/> -8 s>n 1 nrshift n.
 -4
 ```
 
@@ -6032,14 +6233,14 @@ or *y*, gives the principal value (`-8 s>n 1/3 npow` is `1+1.73205080757i`, `1i 
 #### Example
 
 ```session
-/> lib numbers
-/> 12 s>n 18 s>n ngcd n.
+0:/> lib numbers
+0:/> 12 s>n 18 s>n ngcd n.
 6
-/> 2 s>n 100 s>n npow n.
+0:/> 2 s>n 100 s>n npow n.
 1267650600228229401496703205376
-/> 2 s>n -1 s>n npow n.
+0:/> 2 s>n -1 s>n npow n.
 1/2
-/> 2 s>n 1/2 npow n.
+0:/> 2 s>n 1/2 npow n.
 1.41421356237
 ```
 
@@ -6066,8 +6267,8 @@ table or a `defer`red word, or `execute` it.
 #### Example
 
 ```session
-/> :noname  dup * ;  constant squarer
-/> 7 squarer execute .
+0:/> :noname  dup * ;  constant squarer
+0:/> 7 squarer execute .
 49
 ```
 
@@ -6098,10 +6299,10 @@ there, is thrown.
 #### Example
 
 ```session
-/> lib hydra
-/> sleep 30 &
-/> s" apid" getenv evaluate 9 note
-/> 99 4 note
+0:/> lib hydra
+0:/> sleep 30 &
+0:/> s" apid" getenv evaluate 9 note
+0:/> 99 4 note
 no such task
 ```
 
@@ -6133,10 +6334,10 @@ there is one, and the octave. `C4` is middle C, 60.
 #### Example
 
 ```session
-/> lib sound
-/> s" A4" note-of .
+0:/> lib sound
+0:/> s" A4" note-of .
 69
-/> s" C#4" note-of . s" Db4" note-of .
+0:/> s" C#4" note-of . s" Db4" note-of .
 61 61
 ```
 
@@ -6167,10 +6368,10 @@ clock.
 #### Example
 
 ```session
-/> lib numbers
-/> 42 nseed 6 s>n nrandom n.
+0:/> lib numbers
+0:/> 42 nseed 6 s>n nrandom n.
 5
-/> 42 nseed 6 s>n nrandom n.
+0:/> 42 nseed 6 s>n nrandom n.
 5
 ```
 
@@ -6208,16 +6409,16 @@ holds, 12 unless a program changes it. A complex argument gives the principal va
 #### Example
 
 ```session
-/> lib numbers
-/> 2 s>n nsqrt n.
+0:/> lib numbers
+0:/> 2 s>n nsqrt n.
 1.41421356237
-/> 16 s>n nsqrt n. -4 s>n nsqrt n.
+0:/> 16 s>n nsqrt n. -4 s>n nsqrt n.
 4 2i
-/> 1 s>n nexp n.
+0:/> 1 s>n nexp n.
 2.71828182846
-/> npi n.
+0:/> npi n.
 3.14159265359
-/> 3+4i nsqrt n. 1i nexp n.
+0:/> 3+4i nsqrt n. 1i nexp n.
 2+1i 0.540302305868+0.841470984808i
 ```
 
@@ -6258,16 +6459,16 @@ this an ambiguous condition.) To read a longer number (255 bytes at most), use t
 not converted:
 
 ```session
-/> 0 0 s" 123abc" >number nip .s
+0:/> 0 0 s" 123abc" >number nip .s
 <3> 123 0 3
-/> drop 2drop
-/> hex 0 0 s" ff zz" >number nip .s decimal
+0:/> drop 2drop
+0:/> hex 0 0 s" ff zz" >number nip .s decimal
 <3> FF 0 3
-/> drop 2drop
-/> 0 0 s" -5" >number nip .s
+0:/> drop 2drop
+0:/> 0 0 s" -5" >number nip .s
 <3> 0 0 2
-/> drop 2drop
-/> 0 0 s" 99999999999" >number nip .s
+0:/> drop 2drop
+0:/> 0 0 s" 99999999999" >number nip .s
 <3> 2839 -20518 0
 ```
 
@@ -6328,16 +6529,16 @@ A word that has been forgotten, with a `marker`, isn't called.
 #### Example
 
 ```session
-/> lib events
-/> event: opened
-/> : creak ( source data -- ) drop ." Door " . ." creaks." cr ;
-/> : bark ( source data -- ) 2drop ." Woof!" cr ;
-/> ' creak true opened on-event  ' bark 1 opened on-event
-/> 0 2 opened signal  0 1 opened signal  run-events
+0:/> lib events
+0:/> event: opened
+0:/> : creak ( source data -- ) drop ." Door " . ." creaks." cr ;
+0:/> : bark ( source data -- ) 2drop ." Woof!" cr ;
+0:/> ' creak true opened on-event  ' bark 1 opened on-event
+0:/> 0 2 opened signal  0 1 opened signal  run-events
 Door 2 creaks.
 Door 1 creaks.
 Woof!
-/> 1 opened off-event  0 1 opened signal  run-events
+0:/> 1 opened off-event  0 1 opened signal  run-events
 Door 1 creaks.
 ```
 
@@ -6371,12 +6572,12 @@ away again: with none, any note but <kbd>CTRL</kbd>-<kbd>C</kbd> ends HyForth.
 #### Example
 
 ```session
-/> lib hydra
-/> : heard  ( n -- flag )  ." note " . true ;
-/> ' heard on-note
-/> sys-getpid 20 note
+0:/> lib hydra
+0:/> : heard  ( n -- flag )  ." note " . true ;
+0:/> ' heard on-note
+0:/> sys-getpid 20 note
 note 20
-/> 0 on-note
+0:/> 0 on-note
 ```
 
 ## only, also, previous, forth, order
@@ -6400,8 +6601,8 @@ leaves its identifier, so `also` doesn't add it: `get-order` *wid* `swap 1+ set-
 #### Example
 
 ```session
-/> lib search
-/> only forth order
+0:/> lib search
+0:/> only forth order
 forth  current: forth
 ```
 
@@ -6463,7 +6664,7 @@ create-file   ( c-addr u fam -- fileid ior )
 : The file's name. One that doesn't start with `/` is looked for from the current directory.
 
 *fam*
-: `r/o`, `w/o` or `r/w`.
+: `r/o`, `w/o` or `r/w`, with `compressed` after it for a compressed file.
 
 #### Description
 
@@ -6491,14 +6692,36 @@ message: −544 is `not found`, −547 `is a directory`, −553 `read-only`.
 #### Example
 
 ```session
-/> s" /ram/f.txt" w/o create-file throw value fd
-/> s" line one" fd write-line throw
-/> fd close-file throw
-/> s" /ram/nothere" r/o open-file . .
+0:/> s" /ram/f.txt" w/o create-file throw value fd
+0:/> s" line one" fd write-line throw
+0:/> fd close-file throw
+0:/> s" /ram/nothere" r/o open-file . .
 -544 0
-/> s" /ram/nothere" r/o open-file throw
+0:/> s" /ram/nothere" r/o open-file throw
 not found
 ```
+
+## optimizing
+
+Programming-Tools; in the `tools` library, which is loaded as HyForth starts.
+
+#### Stack
+
+```text
+optimizing   ( flag -- )
+```
+
+#### Description
+
+With *flag* true, as HyForth starts, the compiler looks at pairs of words and puts something quicker in their place where it can: a
+variable and `@`, a number and `+`, a comparison and the `if` after it. The word does the same as before. With false, words compiled
+from then on are plain calls, one after another.
+
+There is seldom a reason to turn it off, except to see how much it helps.
+
+#### See also
+
+`see`, `code-banks`.
 
 ## output-of
 
@@ -6525,10 +6748,10 @@ If the word throws an error, the error is thrown again when the output has been 
 #### Example
 
 ```session
-/> : say  ." from forth" ;
-/> ' say output-of nip .
+0:/> : say  ." from forth" ;
+0:/> ' say output-of nip .
 10
-/> ' say output-of type
+0:/> ' say output-of type
 from forth
 ```
 
@@ -6553,7 +6776,7 @@ Copies the second cell to the top.
 #### Example
 
 ```session
-/> 1 2 over .s
+0:/> 1 2 over .s
 <3> 1 2 1
 ```
 
@@ -6581,8 +6804,8 @@ The area is at a fixed place, not above `here`, so it does not move as words are
 #### Example
 
 ```session
-/> s" Hydra" pad swap move
-/> pad 5 type
+0:/> s" Hydra" pad swap move
+0:/> pad 5 type
 Hydra
 ```
 
@@ -6665,11 +6888,11 @@ last.
 #### Example
 
 ```session
-/> : two-words  parse-name type ." |" parse-name type ." |" ;
-/> two-words one   two
+0:/> : two-words  parse-name type ." |" parse-name type ." |" ;
+0:/> two-words one   two
 one|two|
-/> : to-comma  [char] , parse type ." |" ;
-/> to-comma a b,
+0:/> : to-comma  [char] , parse type ." |" ;
+0:/> to-comma a b,
 a b|
 ```
 
@@ -6759,9 +6982,9 @@ whatever is in the memory there, and is not an error.
 #### Example
 
 ```session
-/> 10 20 30 1 pick .
+0:/> 10 20 30 1 pick .
 20
-/> 0 pick .
+0:/> 0 pick .
 30
 ```
 
@@ -6848,11 +7071,11 @@ word into whatever definition is then being compiled.
 `twice` compiles `dup +` into the definition that uses it:
 
 ```session
-/> : twice  postpone dup postpone + ; immediate
-/> : quad  twice twice ;
-/> 3 quad .
+0:/> : twice  postpone dup postpone + ; immediate
+0:/> : quad  twice twice ;
+0:/> 3 quad .
 12
-/> see quad
+0:/> see quad
 : quad dup + dup + ;
 ```
 
@@ -6892,12 +7115,12 @@ with a tab as the second prompt.
 #### Example
 
 ```text
-/> s" [task %t] " prompt
+0:/> s" [task %t] " prompt
 [task 1] s" %v%d> " prompt
-/> s" ... " prompt2
-/> : unfinished
+0:/> s" ... " prompt2
+0:/> : unfinished
 ... 1 2 + ;
-/> unfinished .
+0:/> unfinished .
 3
 ```
 
@@ -6925,8 +7148,8 @@ text and aborts (`-2 throw`), and if false it does nothing. It is the short way 
 #### Example
 
 ```session
-/> : half  dup 1 and abort" odd number" 2/ ;
-/> 10 half .  7 half .
+0:/> : half  dup 1 and abort" odd number" 2/ ;
+0:/> 10 half .  7 half .
 5 odd number
 ```
 
@@ -6954,11 +7177,11 @@ simply overrun. This is how columns of figures are lined up.
 #### Example
 
 ```session
-/> : row  dup 4 .r dup dup * 6 .r cr ;
-/> 7 row 12 row
+0:/> : row  dup 4 .r dup dup * 6 .r cr ;
+0:/> 7 row 12 row
    7    49
   12   144
-/> 12345 2 .r
+0:/> 12345 2 .r
 12345
 ```
 
@@ -6997,8 +7220,8 @@ They work only inside a definition.
 #### Example
 
 ```session
-/> : sum-and-keep  >r r@ + r> ;
-/> 10 5 sum-and-keep . .
+0:/> : sum-and-keep  >r r@ + r> ;
+0:/> 10 5 sum-and-keep . .
 5 15
 ```
 
@@ -7026,7 +7249,7 @@ They are the constants 0, 1 and 2, which are the system's own numbers for the th
 #### Example
 
 ```session
-/> r/o . w/o . r/w .
+0:/> r/o . w/o . r/w .
 0 1 2
 ```
 
@@ -7074,8 +7297,8 @@ A random number from 0 to *u* − 1: `6 random 1+` is the throw of a die. For a 
 #### Example
 
 ```session
-/> lib random
-/> 42. rseed  6 random . 6 random .
+0:/> lib random
+0:/> 42. rseed  6 random . 6 random .
 1 1
 ```
 
@@ -7104,16 +7327,16 @@ The bytes are read as they are, line ends included.
 #### Example
 
 ```session
-/> s" /rom/lib/shell" r/o open-file throw value fd
-/> pad 5 fd read-file . .
+0:/> s" /rom/lib/shell" r/o open-file throw value fd
+0:/> pad 5 fd read-file . .
 0 5
-/> pad 5 type
+0:/> pad 5 type
 /bin/
-/> pad 100 fd read-file . .
+0:/> pad 100 fd read-file . .
 0 9
-/> pad 100 fd read-file . .
+0:/> pad 100 fd read-file . .
 0 0
-/> fd close-file drop
+0:/> fd close-file drop
 ```
 
 ## read-line
@@ -7145,18 +7368,18 @@ while the flag is true.
 #### Example
 
 ```session
-/> s" /ram/f.txt" w/o create-file throw value fd
-/> s" line one" fd write-line throw  s" two" fd write-line throw  fd close-file throw
-/> s" /ram/f.txt" r/o open-file throw to fd
-/> pad 80 fd read-line . . .
+0:/> s" /ram/f.txt" w/o create-file throw value fd
+0:/> s" line one" fd write-line throw  s" two" fd write-line throw  fd close-file throw
+0:/> s" /ram/f.txt" r/o open-file throw to fd
+0:/> pad 80 fd read-line . . .
 0 -1 8
-/> pad 8 type
+0:/> pad 8 type
 line one
-/> pad 80 fd read-line . . .
+0:/> pad 80 fd read-line . . .
 0 -1 3
-/> pad 80 fd read-line . . .
+0:/> pad 80 fd read-line . . .
 0 0 0
-/> fd close-file drop
+0:/> fd close-file drop
 ```
 
 ## recurse
@@ -7180,8 +7403,8 @@ also has a loop or a `>r` going. HyForth does not check it: a word that goes dee
 #### Example
 
 ```session
-/> : fact  dup 1 > if dup 1- recurse * then ;
-/> 5 fact .
+0:/> : fact  dup 1 > if dup 1- recurse * then ;
+0:/> 5 fact .
 120
 ```
 
@@ -7280,13 +7503,13 @@ If it can't be done the ior is −61, `resize failed`, and the block is as it wa
 #### Example
 
 ```session
-/> lib memory
-/> 100 allocate throw value m
-/> m 100 char A fill
-/> m 200 resize throw to m
-/> m 5 type
+0:/> lib memory
+0:/> 100 allocate throw value m
+0:/> m 100 char A fill
+0:/> m 200 resize throw to m
+0:/> m 5 type
 AAAAA
-/> m free drop
+0:/> m free drop
 ```
 
 ## roll
@@ -7311,7 +7534,7 @@ were above it each move down one. `1 roll` is `swap`, `2 roll` is `rot`, and `0 
 #### Example
 
 ```session
-/> 1 2 3 2 roll .s
+0:/> 1 2 3 2 roll .s
 <3> 2 3 1
 ```
 
@@ -7337,9 +7560,9 @@ puts the top cell under the other two.
 #### Example
 
 ```session
-/> 1 2 3 rot .s
+0:/> 1 2 3 rot .s
 <3> 2 3 1
-/> rot rot .s
+0:/> rot rot .s
 <3> 1 2 3
 ```
 
@@ -7365,10 +7588,10 @@ again, for testing. (A seed of 0 is taken as 1.)
 #### Example
 
 ```session
-/> lib random
-/> 42. rseed rand u.
+0:/> lib random
+0:/> 42. rseed rand u.
 17704
-/> 42. rseed rand u.
+0:/> 42. rseed rand u.
 17704
 ```
 
@@ -7401,11 +7624,11 @@ and no redirection. A name with no `/` in it is looked for in `/bin`.
 #### Example
 
 ```session
-/> lib hydra
-/> s" echo one two" run .
+0:/> lib hydra
+0:/> s" echo one two" run .
 one two
 0
-/> s" nothere" run .
+0:/> s" nothere" run .
 not found
 ```
 
@@ -7471,9 +7694,9 @@ It is the most useful word there is for finding out what a line or a definition 
 #### Example
 
 ```session
-/> 1 2 3 .s
+0:/> 1 2 3 .s
 <3> 1 2 3
-/> 2drop drop .s
+0:/> 2drop drop .s
 <0>
 ```
 
@@ -7509,12 +7732,12 @@ There is no way to put a `"` in the text: for that, and for control characters, 
 #### Example
 
 ```session
-/> s" hello" type
+0:/> s" hello" type
 hello
-/> s" hello" nip .
+0:/> s" hello" nip .
 5
-/> : name  s" Hydra-16" ;
-/> name type
+0:/> : name  s" Hydra-16" ;
+0:/> name type
 Hydra-16
 ```
 
@@ -7542,9 +7765,9 @@ For an unsigned cell, the high cell is always 0: put a `0` on the stack.
 #### Example
 
 ```session
-/> 3 s>d . .
+0:/> 3 s>d . .
 0 3
-/> -3 s>d . .
+0:/> -3 s>d . .
 -1 -3
 ```
 
@@ -7571,10 +7794,10 @@ is how a small number, which HyForth reads as a cell, joins the big ones: `2 s>n
 #### Example
 
 ```session
-/> lib numbers
-/> 100 s>n 10 s>n npow n.
+0:/> lib numbers
+0:/> 100 s>n 10 s>n npow n.
 100000000000000000000
-/> 70000. d>n n.
+0:/> 70000. d>n n.
 70000
 ```
 
@@ -7611,10 +7834,10 @@ typed.
 #### Example
 
 ```session
-/> s\" one\ntwo" type
+0:/> s\" one\ntwo" type
 one
 two
-/> s\" a \"quoted\" word" type
+0:/> s\" a \"quoted\" word" type
 a "quoted" word
 ```
 
@@ -7641,10 +7864,10 @@ were.
 #### Example
 
 ```session
-/> lib bits
-/> 0 3 sbit .
+0:/> lib bits
+0:/> 0 3 sbit .
 8
-/> 15 0 cbit .
+0:/> 15 0 cbit .
 14
 ```
 
@@ -7673,10 +7896,10 @@ An empty second string is found at the start.
 #### Example
 
 ```session
-/> lib string
-/> s" hello world" s" o w" search . type
+0:/> lib string
+0:/> s" hello world" s" o w" search . type
 -1 o world
-/> s" hello world" s" xyz" search . type
+0:/> s" hello world" s" xyz" search . type
 0 hello world
 ```
 
@@ -7705,12 +7928,12 @@ Capitals and small letters are the same in a name.
 #### Example
 
 ```session
-/> lib search
-/> s" dup" forth-wordlist search-wordlist . drop
+0:/> lib search
+0:/> s" dup" forth-wordlist search-wordlist . drop
 -1
-/> s" if" forth-wordlist search-wordlist . drop
+0:/> s" if" forth-wordlist search-wordlist . drop
 1
-/> s" nothere" forth-wordlist search-wordlist .
+0:/> s" nothere" forth-wordlist search-wordlist .
 0
 ```
 
@@ -7751,16 +7974,16 @@ loaded (`lib disasm`), `see` shows its machine code; without it, just its name.
 #### Example
 
 ```session
-/> : square  ( n -- n*n )  dup * ;
-/> see square
+0:/> : square  ( n -- n*n )  dup * ;
+0:/> see square
 : square dup * ;
-/> : count-up  10 0 do i . loop ;
-/> see count-up
+0:/> : count-up  10 0 do i . loop ;
+0:/> see count-up
 : count-up 10 0 do i . loop ;
-/> : pick-one  if 1 else 2 then ;
-/> see pick-one
-: pick-one ?branch $804B 1 branch $8054 2 ;
-/> 5 constant five  see five
+0:/> : pick-one  if 1 else 2 then ;
+0:/> see pick-one
+: pick-one ?branch $806C 1 branch $8075 2 ;
+0:/> 5 constant five  see five
 : five 5 ;
 ```
 
@@ -7842,12 +8065,12 @@ sets it for both.
 #### Example
 
 ```session
-/> lib numbers
-/> get-base type
+0:/> lib numbers
+0:/> get-base type
 d
-/> s" x" set-base  255 s>n n.  decimal
+0:/> s" x" set-base  255 s>n n.  decimal
 255
-/> 255 s>n s" x" set-base n. decimal
+0:/> 255 s>n s" x" set-base n. decimal
 FF
 ```
 
@@ -7877,10 +8100,10 @@ Reading the clock needs no library: `time&date`, in the Facility library, gives 
 #### Example
 
 ```session
-/> lib clock
-/> rtc type
+0:/> lib clock
+0:/> rtc type
 running
-/> s" nonsense" set-date
+0:/> s" nonsense" set-date
 set-date: invalid argument
 ```
 
@@ -7930,11 +8153,11 @@ program with plain arguments, `run` does without the shell.
 #### Example
 
 ```session
-/> lib hydra
-/> s" echo hi | wc -c" sh .
+0:/> lib hydra
+0:/> s" echo hi | wc -c" sh .
       3
 0
-/> s" ls /nothere" sh .
+0:/> s" ls /nothere" sh .
 ls: /nothere: not found
 1
 ```
@@ -7964,10 +8187,10 @@ line's exit code in `status`. What it writes to standard error goes to the scree
 #### Example
 
 ```session
-/> s" echo one; echo two" sh-open constant f constant job
-/> pad 80 f read-line throw . pad swap type
+0:/> s" echo one; echo two" sh-open constant f constant job
+0:/> pad 80 f read-line throw . pad swap type
 -1 one
-/> f close-file drop  job wait  status .
+0:/> f close-file drop  job wait  status .
 0
 ```
 
@@ -7996,9 +8219,9 @@ only until something is added to the dictionary: use it, or copy it, before defi
 #### Example
 
 ```session
-/> s" echo hi" sh-out type
+0:/> s" echo hi" sh-out type
 hi
-/> s" ls /rom/lib/shell" sh-out nip .
+0:/> s" ls /rom/lib/shell" sh-out nip .
 15
 ```
 
@@ -8026,9 +8249,9 @@ so that the word leaves the copy's address and length when it runs. It is `liter
 #### Example
 
 ```session
-/> lib string
-/> : motto  [ s" compiled in" ] sliteral ;
-/> motto type
+0:/> lib string
+0:/> : motto  [ s" compiled in" ] sliteral ;
+0:/> motto type
 compiled in
 ```
 
@@ -8192,10 +8415,10 @@ HyForth has claimed first.
 #### Example
 
 ```session
-/> lib sound
-/> 0 s" cde" snd-mml .
+0:/> lib sound
+0:/> 0 s" cde" snd-mml .
 0
-/> s" /nothere.zsm" 1 snd-play .
+0:/> s" /nothere.zsm" 1 snd-play .
 play: /nothere.zsm: not found
 1
 ```
@@ -8225,10 +8448,10 @@ A note sounds until it is ended, so a note of a given length is `snd-note`, a wa
 #### Example
 
 ```session
-/> lib sound
-/> lib facility
-/> 0 5 snd-patch
-/> 0 60 snd-note  500 ms  0 snd-off
+0:/> lib sound
+0:/> lib facility
+0:/> 0 5 snd-patch
+0:/> 0 60 snd-note  500 ms  0 snd-off
 ```
 
 ## snd-patch
@@ -8274,9 +8497,9 @@ for 256 bytes. The chip itself can't be read: these are the driver's record of w
 #### Example
 
 ```session
-/> lib sound
-/> create regs 256 allot
-/> 32 199 snd-reg  regs snd-regs  regs 32 + c@ .
+0:/> lib sound
+0:/> create regs 256 allot
+0:/> 32 199 snd-reg  regs snd-regs  regs 32 + c@ .
 199
 ```
 
@@ -8339,6 +8562,37 @@ Sets the waveform of a PSG channel, 8 to 23: *w* is 0 for a pulse, 1 a sawtooth,
 
 `snd-patch`, `snd-note`.
 
+## snd-writes, snd-psg-writes
+
+Sound; in the `sound` library (`lib sound`).
+
+#### Stack
+
+```text
+snd-writes       ( c-addr n -- )
+snd-psg-writes   ( c-addr n -- )
+```
+
+#### Description
+
+Each writes *n* pairs of bytes from memory, a register's number and its value, to a sound chip in one go. `snd-writes` is for the
+YM2151, and `snd-psg-writes` for the Vera X's PSG, whose registers are 0 to 63. It is much quicker than `snd-reg` for each. The
+driver waits for the YM2151 where it must.
+
+#### See also
+
+`snd-reg`, `snd-claim`.
+
+#### Example
+
+Register $20 is channel 0's voice, $28 its note, and 8 starts it:
+
+```text
+0:/> lib sound
+0:/> create beep  $20 c, $C7 c, $28 c, $4A c, 8 c, $78 c,
+0:/> beep 3 snd-writes
+```
+
 ## spawn
 
 The shell; in the `shell` library, which is loaded when HyForth starts as a shell.
@@ -8364,7 +8618,7 @@ task number is also put in the environment variable `apid`, as rc does for a com
 #### Example
 
 ```session
-/> s" sleep 1" spawn wait status .
+0:/> s" sleep 1" spawn wait status .
 0
 ```
 
@@ -8400,10 +8654,10 @@ can't be opened: `busy`.
 With nothing connected to device 3:
 
 ```session
-/> lib spi
-/> create tx  1 c, 2 c, 3 c,
-/> 3 tx 3 spi
-/> tx c@ . tx 1+ c@ . tx 2 + c@ .
+0:/> lib spi
+0:/> create tx  1 c, 2 c, 3 c,
+0:/> 3 tx 3 spi
+0:/> tx c@ . tx 1+ c@ . tx 2 + c@ .
 255 255 255
 ```
 
@@ -8431,10 +8685,10 @@ A program must not store into it: `[` and `]`, `:` and `;` are what change it.
 #### Example
 
 ```session
-/> state @ .
+0:/> state @ .
 0
-/> : compiling?  state @ . ; immediate
-/> : test  compiling? ;
+0:/> : compiling?  state @ . ; immediate
+0:/> : test  compiling? ;
 -1
 ```
 
@@ -8460,13 +8714,13 @@ Leaves the exit code of the last command that was run and waited for: a command 
 #### Example
 
 ```session
-/> ls /nothere
+0:/> ls /nothere
 ls: /nothere: not found
-/> status .
+0:/> status .
 1
-/> echo fine
+0:/> echo fine
 fine
-/> status .
+0:/> status .
 0
 ```
 
@@ -8495,8 +8749,8 @@ start back.
 #### Example
 
 ```session
-/> lib string
-/> s" hello world" 6 /string type
+0:/> lib string
+0:/> s" hello world" 6 /string type
 world
 ```
 
@@ -8521,9 +8775,9 @@ Exchanges the top two cells.
 #### Example
 
 ```session
-/> 1 2 swap .s
+0:/> 1 2 swap .s
 <2> 2 1
-/> 10 3 swap - .
+0:/> 10 3 swap - .
 -7
 ```
 
@@ -8555,8 +8809,8 @@ and when it is compiled, and is immediate if the old one is.
 #### Example
 
 ```session
-/> synonym plus +
-/> 2 3 plus .
+0:/> synonym plus +
+0:/> 2 3 plus .
 5
 ```
 
@@ -8589,9 +8843,9 @@ keep clear of it. (The system's calls are easier to make with the `sys-` words.)
 The three bytes are `LDA #$2A` and `RTS`:
 
 ```session
-/> lib hydra
-/> create code  $A9 c, $2A c, $60 c,
-/> code 0 0 0 sys drop 2drop .
+0:/> lib hydra
+0:/> create code  $A9 c, $2A c, $60 c,
+0:/> code 0 0 0 sys drop 2drop .
 42
 ```
 
@@ -8616,8 +8870,8 @@ byte: `>z` ( *c-addr u* -- *z-addr* ) makes one from an ordinary string.
 #### Example
 
 ```session
-/> lib hydra
-/> sys-getpid .
+0:/> lib hydra
+0:/> sys-getpid .
 1
 ```
 
@@ -8655,12 +8909,12 @@ the drivers can't be read: `not allowed`.
 #### Example
 
 ```session
-/> lib proc
-/> 1 task-args type
+0:/> lib proc
+0:/> 1 task-args type
 -l
-/> 1 task-cwd type
-/
-/> 9 task-args type
+0:/> 1 task-cwd type
+/sd/0
+0:/> 9 task-args type
 task-args: not found
 ```
 
@@ -8688,10 +8942,10 @@ Only the low four bits of *b* count: bit 16 is bit 0.
 #### Example
 
 ```session
-/> lib bits
-/> 5 0 tbit . drop
+0:/> lib bits
+0:/> 5 0 tbit . drop
 -1
-/> 5 1 tbit . drop
+0:/> 5 1 tbit . drop
 0
 ```
 
@@ -8809,16 +9063,16 @@ Any other number is reported as `error` and the number.
 #### Example
 
 ```session
-/> : check  ( n -- )  100 > if 1 throw then ;
-/> 50 ' check catch .
+0:/> : check  ( n -- )  100 > if 1 throw then ;
+0:/> 50 ' check catch .
 0
-/> 500 ' check catch . drop
+0:/> 500 ' check catch . drop
 1
-/> -10 throw
+0:/> -10 throw
 division by zero
-/> 99 throw
+0:/> 99 throw
 error 99
-/> -544 throw
+0:/> -544 throw
 not found
 ```
 
@@ -8847,8 +9101,8 @@ On a Hydra with no clock chip, whose clock has not been set, the time counts fro
 #### Example
 
 ```text
-/> lib facility
-/> time&date . . . . . .
+0:/> lib facility
+0:/> time&date . . . . . .
 2026 10 13 9 41 0
 ```
 
@@ -8874,10 +9128,10 @@ rounded: two thirds to two places is 0.66. This is where a fraction is turned in
 #### Example
 
 ```session
-/> lib numbers
-/> 1 s>n 3 s>n n/ 4 to-fixed n.
+0:/> lib numbers
+0:/> 1 s>n 3 s>n n/ 4 to-fixed n.
 0.3333
-/> 2/3 2 to-fixed n.
+0:/> 2/3 2 to-fixed n.
 0.66
 ```
 
@@ -8906,10 +9160,10 @@ of that fraction, the numerator, and `rational.d` the bottom, the denominator; a
 #### Example
 
 ```session
-/> lib numbers
-/> 0.25 to-rational n.
+0:/> lib numbers
+0:/> 0.25 to-rational n.
 1/4
-/> 3/4 rational.n n. 3/4 rational.d n.
+0:/> 3/4 rational.n n. 3/4 rational.d n.
 3 4
 ```
 
@@ -8935,8 +9189,8 @@ string without them. A string of nothing but spaces becomes one of length 0.
 #### Example
 
 ```session
-/> lib string
-/> s" hi   " -trailing . drop
+0:/> lib string
+0:/> s" hi   " -trailing . drop
 2
 ```
 
@@ -8967,10 +9221,10 @@ A name token, *nt*, stands for one entry in the dictionary. The words below take
 #### Example
 
 ```session
-/> lib search
-/> : count-it  ( n nt -- n' flag )  drop 1+ true ;
-/> : first-three  ( n nt -- n' flag )  name>string type space  1+ dup 3 < ;
-/> 0 ' first-three forth-wordlist traverse-wordlist drop
+0:/> lib search
+0:/> : count-it  ( n nt -- n' flag )  drop 1+ true ;
+0:/> : first-three  ( n nt -- n' flag )  name>string type space  1+ dup 3 < ;
+0:/> 0 ' first-three forth-wordlist traverse-wordlist drop
 first-three count-it end-library
 ```
 
@@ -8996,7 +9250,7 @@ The two flags, as constants: `true` is −1, a cell with every bit set, and `fal
 #### Example
 
 ```session
-/> true . false .
+0:/> true . false .
 -1 0
 ```
 
@@ -9025,12 +9279,12 @@ between two goes away from zero: 0.5 to 1, 2.5 to 3, −2.5 to −3.
 #### Example
 
 ```session
-/> lib numbers
-/> 2.7 truncate n. -2.7 truncate n.
+0:/> lib numbers
+0:/> 2.7 truncate n. -2.7 truncate n.
 2 -2
-/> -2.7 nfloor n.
+0:/> -2.7 nfloor n.
 -3
-/> 2.5 nround n. -2.5 nround n.
+0:/> 2.5 nround n. -2.5 nround n.
 3 -3
 ```
 
@@ -9059,9 +9313,9 @@ Each note is started on its beat and ended just before the next, in time with th
 #### Example
 
 ```session
-/> lib sound
-/> 0 5 snd-patch
-/> s" C4 1 E4 1 - 1 G4 2" 0 240 tune
+0:/> lib sound
+0:/> 0 5 snd-patch
+0:/> s" C4 1 E4 1 - 1 G4 2" 0 240 tune
 ```
 
 ## type
@@ -9088,9 +9342,9 @@ so do `count`, `parse` and the file words.
 #### Example
 
 ```session
-/> s" hello" type
+0:/> s" hello" type
 hello
-/> s" hello" drop 4 type
+0:/> s" hello" drop 4 type
 hell
 ```
 
@@ -9117,12 +9371,12 @@ unsigned and leaves an unsigned double; `m*` takes them as signed and leaves a s
 #### Example
 
 ```session
-/> lib double
-/> 40000 3 um* d.
+0:/> lib double
+0:/> 40000 3 um* d.
 120000
-/> -2 3 m* d.
+0:/> -2 3 m* d.
 -6
-/> 300 300 m* d.
+0:/> 300 300 m* d.
 90000
 ```
 
@@ -9169,11 +9423,11 @@ The quotient must fit in a cell: one that does not is not reported.
 #### Example
 
 ```session
-/> 100000. 7 um/mod . .
+0:/> 100000. 7 um/mod . .
 14285 5
-/> -7. 2 fm/mod . .
+0:/> -7. 2 fm/mod . .
 -4 1
-/> -7. 2 sm/rem . .
+0:/> -7. 2 sm/rem . .
 -3 -1
 ```
 
@@ -9203,7 +9457,7 @@ definitions has its own room, in RAM banks, unless `code-banks` says otherwise.
 The number depends on what has been loaded:
 
 ```text
-/> unused u.
+0:/> unused u.
 17272
 ```
 
@@ -9269,13 +9523,13 @@ constant's or a variable's, is an error, `invalid name argument` (throw code −
 #### Example
 
 ```session
-/> 10 value limit
-/> limit .
+0:/> 10 value limit
+0:/> limit .
 10
-/> 20 to limit  limit .
+0:/> 20 to limit  limit .
 20
-/> : raise  limit 5 + to limit ;
-/> raise limit .
+0:/> : raise  limit 5 + to limit ;
+0:/> raise limit .
 25
 ```
 
@@ -9309,15 +9563,142 @@ is neater than a variable.
 #### Example
 
 ```session
-/> variable score
-/> score @ .
+0:/> variable score
+0:/> score @ .
 0
-/> 100 score ! score @ .
+0:/> 100 score ! score @ .
 100
-/> 60 constant minute
-/> minute 5 * .
+0:/> 60 constant minute
+0:/> minute 5 * .
 300
 ```
+
+## vera-addr, vera-addr1, vera!, vera@, vera1!, vera1@, vera-write, vera-read, vera-fill
+
+The Vera X taken over; in the `vera` library (`lib vera`).
+
+#### Stack
+
+```text
+vera-addr    ( addr bank step -- )
+vera-addr1   ( addr bank step -- )
+vera!        ( c -- )
+vera@        ( -- c )
+vera1!       ( c -- )
+vera1@       ( -- c )
+vera-write   ( c-addr u -- )
+vera-read    ( c-addr u -- )
+vera-fill    ( c u -- )
+```
+
+#### Description
+
+The VERA has two **data ports**, and each keeps an address in video RAM that moves on after every byte. `vera-addr` sets port 0's:
+*addr* is its low 16 bits, *bank* its 17th, and *step* how far it moves. The steps are 0, 1, 2, 4, 8 and so on to 512, and 40, 80, 160, 320 and
+640, which are the widths of rows. A step below 0 goes backwards. `vera-addr1` does the same for port 1.
+
+`vera!` and `vera@` write and read a byte at port 0, and `vera1!` and `vera1@` at port 1. They compile to a few instructions each.
+`vera-write` copies *u* bytes from memory to port 0, `vera-read` copies them from it, and `vera-fill` writes the byte *c* *u* times.
+
+#### Errors
+
+| Message | Cause |
+|---|---|
+| `not allowed` | `vera-addr` or `vera-addr1`, when the chip isn't claimed |
+| `invalid numeric argument` | A step that the VERA doesn't have |
+
+The words that read and write the ports don't look whether the chip is claimed, as that would make them slower.
+
+#### See also
+
+`vera-claim`, `vram!`.
+
+#### Example
+
+```session
+0:/> lib vera
+0:/> false vera-claim
+0:/> $1000 0 1 vera-addr  65 vera!  66 vera!
+0:/> $1000 0 1 vera-addr  vera@ . vera@ .
+65 66
+0:/> vera-release
+```
+
+## vera-claim, vera-release, vera-wait-frame
+
+The Vera X taken over; in the `vera` library (`lib vera`).
+
+#### Stack
+
+```text
+vera-claim        ( flag -- )
+vera-release      ( -- )
+vera-wait-frame   ( -- )
+```
+
+#### Description
+
+`vera-claim` takes the video chip for this program. The console stops drawing on the screen, and the driver leaves the chip alone, so
+the library's other words can drive it directly, much faster than through the files in `/dev/vid`. With *flag* false, the program can use the
+video RAM that is free for programs (section 18.5). With true, it can use all of it.
+
+`vera-release` gives the chip back, and the console is drawn again. The end of the program does that too. An error that brings back the
+prompt doesn't: type `vera-release`.
+
+`vera-wait-frame` waits for the start of the next frame. There are 59.5 in a second.
+
+#### Errors
+
+| Message | Cause |
+|---|---|
+| `busy` | Another program has claimed the chip |
+| `not allowed` | A word that sets an address or a register, before `vera-claim` |
+| `/dev/vid/ctl: not found` | There is no Vera X |
+
+#### See also
+
+`vera-addr`, `vsync`; section 18.6.
+
+## vera-reg!, vera-reg@, vera-tile!, vera-tile@, vera-palette!, vera-sprite!, vera-sprite-at, vera-sprite-off, vera-psg
+
+The Vera X taken over; in the `vera` library (`lib vera`).
+
+#### Stack
+
+```text
+vera-reg!         ( c reg -- )
+vera-reg@         ( reg -- c )
+vera-tile!        ( u x y layer -- )
+vera-tile@        ( x y layer -- u )
+vera-palette!     ( index rgb -- )
+vera-sprite!      ( n c-addr -- )
+vera-sprite-at    ( n x y -- )
+vera-sprite-off   ( n -- )
+vera-psg          ( c-addr n -- )
+```
+
+#### Description
+
+`vera-reg!` and `vera-reg@` write and read one of the chip's registers, 0 to 31, which are at $FF20 to $FF3F.
+
+`vera-tile!` puts a tile in the map of layer 0 or 1 at column *x* and row *y*, and `vera-tile@` reads it. The low byte of *u* is the tile's number, and
+the high byte its colours and the rest. Where the map is, and its width, come from the layer's own registers.
+
+`vera-palette!` sets one of the 256 colours, as $RGB. `vera-sprite!` writes a sprite's eight bytes from memory, `vera-sprite-at` moves it, and
+`vera-sprite-off` hides it.
+
+`vera-psg` writes *n* pairs of bytes to the PSG, a register (0 to 63) and its value each. Claim the PSG's channels first, with
+`snd-claim-psg`, or the sound driver writes them too.
+
+All but the register words use port 0, and leave its address after what they wrote.
+
+#### Errors
+
+`not allowed`, if the chip isn't claimed.
+
+#### See also
+
+`vera-claim`, `vera-addr`, `palette!`, `sprite!`.
 
 ## vpeek, vpoke, vram@, vram!
 
@@ -9390,10 +9771,10 @@ Unlike `begin` ... `until`, the work may be done no times at all, when the test 
 #### Example
 
 ```session
-/> : countdown  begin dup while dup . 1- repeat drop ;
-/> 5 countdown
+0:/> : countdown  begin dup while dup . 1- repeat drop ;
+0:/> 5 countdown
 5 4 3 2 1
-/> 0 countdown
+0:/> 0 countdown
 ```
 
 ## window, windows, new-window, new-group, show-window, window-label, window-status, window-ctl
@@ -9432,10 +9813,10 @@ text of its status line, and `window-ctl` writes any line to its control file.
 #### Example
 
 ```session
-/> lib cons
-/> window .
+0:/> lib cons
+0:/> window .
 0
-/> windows type
+0:/> windows type
 0 0 80 24 *
 ```
 
@@ -9465,9 +9846,9 @@ wrong order the result is not simply false: it is true for the numbers *outside*
 #### Example
 
 ```session
-/> 5 1 10 within . 1 1 10 within . 10 1 10 within .
+0:/> 5 1 10 within . 1 1 10 within . 10 1 10 within .
 -1 -1 0
-/> -1 -5 5 within .
+0:/> -1 -5 5 within .
 -1
 ```
 
@@ -9528,14 +9909,14 @@ one step.
 #### Example
 
 ```session
-/> lib search
-/> wordlist constant mine
-/> mine set-current
-/> : secret  42 ;
-/> definitions
-/> s" secret" mine search-wordlist . execute .
+0:/> lib search
+0:/> wordlist constant mine
+0:/> mine set-current
+0:/> : secret  42 ;
+0:/> definitions
+0:/> s" secret" mine search-wordlist . execute .
 -1 42
-/> s" secret" forth-wordlist search-wordlist .
+0:/> s" secret" forth-wordlist search-wordlist .
 0
 ```
 
@@ -9570,8 +9951,8 @@ since are at the top.
 The first lines, after two words were defined:
 
 ```text
-/> : square dup * ;  : cube dup square * ;
-/> words
+0:/> : square dup * ;  : cube dup square * ;
+0:/> words
  3B9E --f cube            3B91 --f square          387D --a unsetenv
  380E --a setenv          3798 --a getenv          3786 --a wait
  3768 -ia exit            3744 --a exits           3730 --a status
@@ -9603,15 +9984,15 @@ The file must have been opened `w/o` or `r/w`: writing to one opened `r/o` is th
 #### Example
 
 ```session
-/> s" /ram/f.txt" w/o create-file throw value fd
-/> s" one" fd write-line .
+0:/> s" /ram/f.txt" w/o create-file throw value fd
+0:/> s" one" fd write-line .
 0
-/> s" two" fd write-file .
+0:/> s" two" fd write-file .
 0
-/> fd close-file drop
-/> cat /ram/f.txt
+0:/> fd close-file drop
+0:/> cat /ram/f.txt
 one
-two/>
+two0:/>
 ```
 
 ## >z, zcount
@@ -9645,11 +10026,11 @@ number of characters before the zero.
 #### Example
 
 ```session
-/> lib hydra
-/> s" /rom/lib/shell" >z 0 sys-open throw value fd
-/> fd sys-close .
+0:/> lib hydra
+0:/> s" /rom/lib/shell" >z 0 sys-open throw value fd
+0:/> fd sys-close .
 0
-/> s" hello" >z zcount type
+0:/> s" hello" >z zcount type
 hello
 ```
 

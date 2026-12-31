@@ -15,7 +15,7 @@ Type `hylang`. It says hello, and shows its prompt, `hylang>`. Type an **express
 value, and shows it after `=>`:
 
 ```session
-/> hylang
+0:/> hylang
 hylang (danlang on the Hydra-16)
 Type 'exit' to Exit
 
@@ -437,8 +437,8 @@ Write longer programs in a file with `edit`, and give it a name ending in `.hl`.
 file's name, and any arguments. In the program, `args` is a list of the file's name and its arguments.
 
 ```session
-/> echo '(print "args are" args)' >/ram/a.hl
-/> hylang /ram/a.hl one two
+0:/> echo '(print "args are" args)' >/ram/a.hl
+0:/> hylang /ram/a.hl one two
 args are {"/ram/a.hl" "one" "two"}
 ```
 
@@ -510,10 +510,10 @@ hylang> (fun {die} {+ 1 (random 6)})
 hylang> (fun {roll} {do =(a (die)) =(b (die)) (print a b "makes" (+ a b))})
 => NIL
 hylang> (roll)
-6 2 makes 8
+5 6 makes 11
 => NIL
 hylang> (roll)
-2 2 makes 4
+2 4 makes 6
 => NIL
 ```
 

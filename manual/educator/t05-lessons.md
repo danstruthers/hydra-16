@@ -257,14 +257,14 @@ new-window
 -->
 
 ```session
-/> ps
+0:/> ps
 task  state   parent     cpu group  name
    0  ready   -         19.1     0  kernel
    1  event   -          0.1     1  basic
    2  event   -          0.1     2  basic
    3  ready    4         0.0     4  ps
    4  wait    -          0.0     4  basic
-  10  sleep   -          0.3    10  cons
+  10  sleep   -          0.4    10  cons
   11  event   -          0.1    11  cons
   12  idle    -          0.2    12  vid
   13  idle    -          0.0    13  snd

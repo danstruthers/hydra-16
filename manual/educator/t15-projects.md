@@ -376,8 +376,7 @@ echo there >/sd/0/bob/b.txt
 /ram> backup
 copied to /sd/0/backup/2026-10-12
 /ram> ls /sd/0/backup/2026-10-12
-a.txt
-b.txt
+a.txt  b.txt
 ```
 
 `STATUS` says whether the copy worked. A backup that says "copied" when it wasn't is worse than none. That's worth
@@ -834,16 +833,16 @@ the processor's time. It makes the game miss keys, or time them badly.
 to a file, and reads them back. The commas let `INPUT #` tell one number from the next.
 
 ```session
-/> N = 4 : APOINTS = 1 : LPOINTS = 2
-/> OPEN "/ram/match" FOR OUTPUT AS #1
-/> PRINT #1, N; ","; APOINTS; ","; LPOINTS
-/> CLOSE #1
-/> OPEN "/ram/match" FOR INPUT AS #1
-/> INPUT #1, A, B, C
-/> CLOSE #1
-/> PRINT A; B; C
+0:/> N = 4 : APOINTS = 1 : LPOINTS = 2
+0:/> OPEN "/ram/match" FOR OUTPUT AS #1
+0:/> PRINT #1, N; ","; APOINTS; ","; LPOINTS
+0:/> CLOSE #1
+0:/> OPEN "/ram/match" FOR INPUT AS #1
+0:/> INPUT #1, A, B, C
+0:/> CLOSE #1
+0:/> PRINT A; B; C
  4  1  2
-/> SHELL "test -f /ram/match" : PRINT STATUS
+0:/> SHELL "test -f /ram/match" : PRINT STATUS
  0
 ```
 

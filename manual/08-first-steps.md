@@ -4,10 +4,11 @@ You have a Hydra in front of you. It might be a real one you've just switched on
 PC (Chapter 2). Either way, it's showing you this, and waiting:
 
 ```text
-/>
+0:/>
 ```
 
-If you see `press Enter for a shell` instead, press <kbd>RETURN</kbd>, and the `/>` comes. A Hydra with a Vera X and
+If you see `press Enter for a shell` instead, press <kbd>RETURN</kbd>, and the `0:/>` comes. If you see `/ram>`, your Hydra has
+no SD card in it. Everything in this chapter but the SD card's own files works just the same. A Hydra with a Vera X and
 its keyboard does that, because its main console is the Vera X's screen.
 
 This chapter is your first hour with it. There's almost no theory here, just things to type. The chapters after
@@ -16,16 +17,17 @@ and get out of trouble.
 
 > **IN THIS CHAPTER:** You'll type your first commands, see what a mistake looks like and how to get out of one, make
 > a file and keep it, run the sample programs, and say hello in three programming languages. You'll also see how four
-> people can share one Hydra. **You need:** a Hydra at its `/>` prompt. Nothing else.
+> people can share one Hydra. **You need:** a Hydra at its `0:/>` prompt. Nothing else.
 
 ## 8.1 The prompt
 
-The `/>` is the **prompt**. It's the Hydra's way of saying "your turn". You type a line and press
+The `0:/>` is the **prompt**. It's the Hydra's way of saying "your turn". You type a line and press
 <kbd>RETURN</kbd>. The Hydra does what the line says, prints its answer, and shows the prompt again. That's the
 whole conversation, and everything in this book is built from it.
 
-The program that prints the prompt and reads your lines is called the **shell**. The `/` in the prompt tells you
-where you are among the Hydra's files (section 8.5). The `>` just points to where your typing goes.
+The program that prints the prompt and reads your lines is called the **shell**. The `0:/` in the prompt tells you
+where you are among the Hydra's files. It means "at the top of SD card number 0" (section 8.5). The `>` just points to
+where your typing goes.
 
 > **NOTE:** You can't hurt the Hydra by typing. Its system is kept in ROM chips, which a program can't change. If
 > you get into a muddle that you can't get out of, press the reset button. In the web emulator, it's the **Reset**
@@ -36,7 +38,7 @@ where you are among the Hydra's files (section 8.5). The `>` just points to wher
 Type `date` and press <kbd>RETURN</kbd>:
 
 ```session
-/> date
+0:/> date
 2026-10-12 09:41:21
 ```
 
@@ -50,45 +52,30 @@ Most commands take more words after their name, to tell them what to work on. Th
 **arguments**, and there's a space between each one. `echo` prints its arguments back to you:
 
 ```session
-/> echo Hello, Hydra!
+0:/> echo Hello, Hydra!
 Hello, Hydra!
 ```
 
-`ls` lists files. With no arguments, it lists the files where you are:
+`ls` lists files. With no arguments, it lists the files where you are, which is on the SD card:
 
 ```session
-/> ls
-bin/
-dev/
-env/
-lib/
-mnt/
-pc/
-proc/
-ram/
-rom/
-sd/
-sram/
-tmp/
+0:/> ls
+bench/   games/   pages/   sample/  songs/
 ```
 
 Each name that ends with a `/` is a **directory**. That's a folder, with more files inside. Give `ls` the name of a
-directory, and it lists what's in there. The SD card is the directory `/sd/0`:
+directory, and it lists what's in there. The ROM disk, which holds the Hydra's own files, is the directory `/rom`:
 
 ```session
-/> ls /sd/0
-bench/
-games/
-pages/
-sample/
-songs/
+0:/> ls /rom
+bin/    doc/    lib/    README  songs/
 ```
 
 The Hydra can do arithmetic too. Its shell is also a programming language called HyForth. In HyForth the numbers
 come first, then what to do with them, and `.` ("dot") prints the answer:
 
 ```session
-/> 2 3 + .
+0:/> 2 3 + .
 5
 ```
 
@@ -96,7 +83,7 @@ That looks back to front, but there's a good reason for it, which Chapter 21 exp
 Each number and each sign is a separate word.
 
 > **NOTE:** Your Hydra's shell may be another language. A class that learns HyBASIC has an SD card that starts
-> HyBASIC, and its prompt is `/>` too. Commands such as `date` and `ls` work just the same there. Only the lines of
+> HyBASIC, and its prompt is `0:/>` too. Commands such as `date` and `ls` work just the same there. Only the lines of
 > HyForth are different:
 >
 > * To add two and three, type `PRINT 2 + 3`.
@@ -121,7 +108,7 @@ Nothing happens until you press <kbd>RETURN</kbd>. Until then you can change the
 | <kbd>HOME</kbd> or <kbd>CTRL</kbd>-<kbd>A</kbd> | Go to the start of the line |
 | <kbd>END</kbd> or <kbd>CTRL</kbd>-<kbd>E</kbd> | Go to the end of the line |
 | <kbd>CTRL</kbd>-<kbd>U</kbd> | Rub out the whole line, and start again |
-| <kbd>↑</kbd> and <kbd>↓</kbd> | Bring back the last four lines you typed |
+| <kbd>↑</kbd> and <kbd>↓</kbd> | Bring back the lines you typed before |
 | <kbd>RETURN</kbd> | Send the line to the Hydra |
 
 You'll use the <kbd>↑</kbd> key most. When a line was nearly right, bring it back, fix it, and press
@@ -143,13 +130,13 @@ Everybody mistypes. The Hydra can't guess what you meant, so it tells you what i
 the prompt back. Nothing is harmed. Here are the mistakes everyone makes in their first hour:
 
 ```session
-/> dat
+0:/> dat
 rc: dat: not found
-/> LS
+0:/> LS
 rc: LS: not found
-/> 2 3 plus .
+0:/> 2 3 plus .
 plus ?
-/> 2 3+ .
+0:/> 2 3+ .
 3+ ?
 ```
 
@@ -168,7 +155,7 @@ PRNT: not found`, because the line isn't HyBASIC's any more. A line of HyBASIC t
 Other programs say what's wrong in their own way. Usually they give their name, the file's name, and the trouble:
 
 ```session
-/> cat /ram/nothing.txt
+0:/> cat /ram/nothing.txt
 cat: /ram/nothing.txt: not found
 ```
 
@@ -189,9 +176,9 @@ sleep 100
 -->
 
 ```session
-/> sleep 100
+0:/> sleep 100
 
-/>
+0:/>
 ```
 
 **It's waiting for you.** Some programs read what you type. `cat` with no arguments copies each line you type back
@@ -206,20 +193,20 @@ cat
 -->
 
 ```session
-/> cat
+0:/> cat
 Is anybody there?
 Is anybody there?
-/>
+0:/>
 ```
 
 ### When the prompt looks different
 
-The prompt tells you which program is listening. If it isn't `/>`, you've started another program that reads lines,
+The prompt tells you which program is listening. If it isn't `0:/>`, you've started another program that reads lines,
 and it's waiting for *its* kind of line:
 
 | The prompt | Who's listening | To get back |
 |---|---|---|
-| `/>`, `/ram>`, `0:/bob>` | HyForth, the Hydra's shell. This is home. | |
+| `0:/>`, `/ram>`, `0:/bob>` | HyForth, the Hydra's shell. This is home. | |
 | A tab (the line starts further in), and no `>` | HyForth, in the middle of a definition you began with `:` | Type `;` |
 | `%` | rc, the command shell (Chapter 10) | Type `exit` |
 | `>` | HyBASIC (Chapter 25) | Type `SYSTEM` |
@@ -228,7 +215,7 @@ and it's waiting for *its* kind of line:
 | `db>` | `db`, the debugger (Chapter 33) | Type `q` |
 
 Some programs take over the whole screen. Leave `edit` with <kbd>CTRL</kbd>-<kbd>X</kbd>, leave `more` with
-<kbd>Q</kbd> and <kbd>RETURN</kbd>, and stop `top` with <kbd>CTRL</kbd>-<kbd>C</kbd>. Two more, `textsurf` and
+<kbd>Q</kbd>, and stop `top` with <kbd>CTRL</kbd>-<kbd>C</kbd>. Two more, `textsurf` and
 `surf`, show the pages of Chapter 28. Leave them with <kbd>Q</kbd>.
 
 > **TIP:** Lost? Try <kbd>CTRL</kbd>-<kbd>C</kbd> first, then <kbd>CTRL</kbd>-<kbd>D</kbd>, then the table above. If
@@ -243,27 +230,26 @@ directories, in them are more directories and files, and so on. You're always *i
 working directory") tells you where you are:
 
 ```session
-/> cd /sd/0/sample
+0:/> pwd
+/sd/0
+0:/> cd sample
 0:/sample> ls
-as/
-c/
-either
-events/
-hi
-hybase/
-hylang/
-nsum
-tick
+as/      c/       either   events/  hi       hybase/  hylang/  nsum     tick
 upper
-0:/sample> pwd
-/sd/0/sample
 0:/sample> cd /
-/>
+/> ls
+bin/   dev/   env/   lib/   mnt/   pc/    proc/  ram/   rom/   sd/    sram/
+tmp/
+/> cd
 ```
 
-On an SD card, the prompt is short. `0:/sample` means "card 0, in `/sample`". A file's full name is its **path**.
-The path lists the directories you go through to reach the file from the root, with a `/` between them. So
-`/sd/0/sample/hi` is the file `hi`, in `sample`, on card 0.
+You start on the SD card, in `/sd/0`. `cd sample` goes into the directory `sample` there. `cd /` goes to the root, at the very
+top of the tree, and its listing shows the places where all the disks and devices are. `cd` on its own brings you back to
+where you started: the SD card, or `/ram` if there was no card when the Hydra started.
+
+A file's full name is its **path**. The path lists the directories you go through to reach the file from the root, with a
+`/` between them. So `/sd/0/sample/hi` is the file `hi`, in `sample`, on card 0. On an SD card, the prompt is short: it shows
+`/sd/0/sample` as `0:/sample`.
 
 These are the places you'll use most:
 
@@ -283,11 +269,11 @@ The quickest way to make a file is to send a command's output into one. A `>` an
 mean "don't print it, put it in this file". `cat` shows what's in a file:
 
 ```session
-/> echo Remember the milk >/ram/note.txt
-/> cat /ram/note.txt
+0:/> echo Remember the milk >/ram/note.txt
+0:/> cat /ram/note.txt
 Remember the milk
-/> echo Feed the cat >>/ram/note.txt
-/> cat /ram/note.txt
+0:/> echo Feed the cat >>/ram/note.txt
+0:/> cat /ram/note.txt
 Remember the milk
 Feed the cat
 ```
@@ -300,7 +286,7 @@ For anything longer than a line, use `edit`, the Hydra's **screen editor**. It w
 Type `edit` and the name of the file you want to make or change:
 
 ```text
-/> edit /ram/poem.txt
+0:/> edit /ram/poem.txt
 ```
 
 The screen clears. Type your text. The arrow keys move around it, <kbd>BACKSPACE</kbd> rubs out, and
@@ -355,9 +341,9 @@ echo Remember the milk >/ram/note.txt
 -->
 
 ```session
-/> mkdir /sd/0/bob
-/> cp /ram/note.txt /sd/0/bob/note.txt
-/> ls /sd/0/bob
+0:/> mkdir /sd/0/bob
+0:/> cp /ram/note.txt /sd/0/bob/note.txt
+0:/> ls /sd/0/bob
 note.txt
 ```
 
@@ -390,19 +376,19 @@ how `date` and `ls` worked. For any other program, type its path. The SD card th
 directory of sample programs:
 
 ```session
-/> /sd/0/sample/hi
+0:/> /sd/0/sample/hi
 Hello, you!
-I'm task 3, in /, in window 0.
-/> /sd/0/sample/hi Ann Bob
+I'm task 3, in /sd/0, in window 0.
+0:/> /sd/0/sample/hi Ann Bob
 Hello, Ann!
 Hello, Bob!
-I'm task 3, in /, in window 0.
+I'm task 3, in /sd/0, in window 0.
 ```
 
 Or go to the program's directory first. The shell looks for a program where you are, and then in `/bin`:
 
 ```session
-/> cd /sd/0/sample/c
+0:/> cd /sd/0/sample/c
 0:/sample/c> hello world
 hello from C, world
 ```
@@ -434,14 +420,14 @@ what they do.
 And there's music. `play` plays a song file. In the emulator, press the **Sound** button first:
 
 ```text
-/> play /rom/songs/scom.zsm
+0:/> play /rom/songs/scom.zsm
 ```
 
 With a Vera X there are pictures too. On its own screen, `surf` shows a gallery of them. Click on one to see it bigger,
 and press <kbd>Q</kbd> to leave (Chapter 28 has the rest):
 
 ```text
-/> surf /sd/0/pages/gallery
+0:/> surf /sd/0/pages/gallery
 ```
 
 > **TRY THIS:** Run `/sd/0/sample/c/chorus` and watch what happens to the song when four programs print at once with
@@ -455,9 +441,9 @@ again with exact numbers (Chapter 20), which takes longer. Run one with its lang
 many seconds it took:
 
 ```text
-/> basic /sd/0/bench/mandel.bas
-/> forth /sd/0/bench/mandel.fs
-/> hylang /sd/0/bench/mandel.hl
+0:/> basic /sd/0/bench/mandel.bas
+0:/> forth /sd/0/bench/mandel.fs
+0:/> hylang /sd/0/bench/mandel.hl
 ```
 
 `bench.bas`, `bench.fs` and `bench.hl` each time twenty smaller jobs. `benchasm.bas` times the same twenty, written
@@ -472,11 +458,11 @@ little job in all three, so you can see how they feel. The job is to print the s
 it with `;`. This one makes a copy of the number on top (`dup`), and multiplies the two together (`*`):
 
 ```session
-/> : square dup * ;
-/> 7 square .
+0:/> : square dup * ;
+0:/> 7 square .
 49
-/> : hi ." Hello, I'm a Hydra!" ;
-/> hi
+0:/> : hi ." Hello, I'm a Hydra!" ;
+0:/> hi
 Hello, I'm a Hydra!
 ```
 
@@ -485,7 +471,7 @@ then shows its prompt, `>`. Lines that begin with a number are kept as a program
 back to the shell:
 
 ```session
-/> basic
+0:/> basic
 HyBASIC (QuickBASIC's kind), BYE to end
 > 10 FOR I = 1 TO 5
 > 20 PRINT I; "squared is"; I * I
@@ -497,7 +483,7 @@ HyBASIC (QuickBASIC's kind), BYE to end
  4 squared is 16
  5 squared is 25
 > SYSTEM
-/>
+0:/>
 ```
 
 **hylang** is the Hydra's own language. Everything in it is written in parentheses, with what to do first. It grew
@@ -505,7 +491,7 @@ from **danlang**, a language its author wrote earlier, for PCs, and that's the n
 to start it, and `(exit)` to leave:
 
 ```session
-/> hylang
+0:/> hylang
 hylang (danlang on the Hydra-16)
 Type 'exit' to Exit
 
@@ -516,7 +502,7 @@ hylang> (* 7 7)
 => 49
 hylang> (exit)
 => exit
-/>
+0:/>
 ```
 
 Which should you learn first? If you've never programmed before, start with **HyBASIC** (Chapter 25). It reads
@@ -527,7 +513,17 @@ choose, Chapter 27 writes one game in all three, side by side.
 
 ## 8.10 Finding help
 
-The Hydra has no `help` command. This book is its help, and it's arranged for looking things up:
+Type `help`, and the Hydra shows a screen of the commands to start with. For the rest, it points you to `man`, which
+is short for "manual". The *Technical Reference*'s page about every command is on the Hydra itself:
+
+| Typed | What it shows |
+|---|---|
+| `help` | The commands to start with, on one screen |
+| `man` | Every command, with a line about each |
+| `man cp` | All about one command, `cp` |
+| `man -k disk` | The commands that have to do with a word, "disk" |
+
+This book says more, and it's arranged for looking things up:
 
 | You want to know | Look in |
 |---|---|
@@ -537,14 +533,14 @@ The Hydra has no `help` command. This book is its help, and it's arranged for lo
 | A word of HyForth, hylang or HyBASIC | Appendices A, B and C |
 | Where anything is explained | The index, at the very back |
 
-The Hydra can tell you a few things itself. A command with the wrong arguments usually shows its **usage**. That's
+The Hydra can tell you a few more things itself. A command with the wrong arguments usually shows its **usage**. That's
 a list of the arguments it takes, with the ones you can leave out in square brackets. And `whatis` says where the
 program for a command is:
 
 ```session
-/> cp
-usage: cp [-r] from to, or cp [-r] from ... dir
-/> whatis date
+0:/> cp
+usage: cp [-riuv] from to, or cp [-riuv] from ... dir
+0:/> whatis date
 /bin/date
 ```
 
@@ -607,9 +603,9 @@ Make a directory on the SD card for each person, with their name in small letter
 the work you do together:
 
 ```session
-/> mkdir /sd/0/bob
-/> mkdir /sd/0/team
-/> cd /sd/0/bob
+0:/> mkdir /sd/0/bob
+0:/> mkdir /sd/0/team
+0:/> cd /sd/0/bob
 0:/bob> echo My first file >first.txt
 0:/bob> ls
 first.txt
@@ -630,7 +626,7 @@ Some commands reach the other seat. Say what you're going to do, and wait until 
 
 | Before you | Remember |
 |---|---|
-| Switch off, press reset, or type `hwtest` | It stops both seats, and empties `/ram` |
+| Switch off, press reset, or type `reboot` or `hwtest` | It stops both seats, and empties `/ram` |
 | Take the SD card out | Everybody's work is on it |
 | Type `mkfs` | It erases the whole card, and doesn't ask first (section 16.2). In a class, it's a job for the teacher |
 | Play a sound | The whole room hears it. And if the other seat is using the same channels, `play` says `channels busy` (section 17.3) |
@@ -660,8 +656,8 @@ For step 4, start the PC tool with a folder (section 6.2). Make a directory ther
 it:
 
 ```text
-/> mkdir /pc/2026-10-12
-/> cp -r /sd/0/ann /sd/0/bob /sd/0/team /pc/2026-10-12
+0:/> mkdir /pc/2026-10-12
+0:/> cp -r /sd/0/ann /sd/0/bob /sd/0/team /pc/2026-10-12
 ```
 
 `cp -r` copies a directory, with everything in it. To get Bob's work back, copy it the other way, with

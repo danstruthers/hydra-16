@@ -46,7 +46,7 @@ The set has 21 marks.
 
 | | Question | Marks | Answer, and how to mark it |
 |---|---|---|---|
-| 1 | What does the prompt `/>` tell you? | 2 | HyBASIC, the shell, is ready for a line (1). The current directory is `/` (1). |
+| 1 | What does the prompt `0:/>` tell you? | 2 | HyBASIC, the shell, is ready for a line (1). The current directory is the top of the SD card, `/sd/0` (1). |
 | 2 | Which key stops a running program? Which says "my typing has ended"? | 2 | <kbd>CTRL</kbd>-<kbd>C</kbd> (1). <kbd>CTRL</kbd>-<kbd>D</kbd> (1). |
 | 3 | Why is `/ram` a poor place to keep work? Where is a good one? | 2 | It's memory, emptied at every reset and power-off (1). The SD card, `/sd/0` (1). On a Hydra with no card, `/pc` gets the mark. |
 | 4 | What's the difference between `>` and `>>`? | 2 | `>` sends output to a file, replacing what was there (1). `>>` adds it to the file's end (1). |
@@ -144,11 +144,11 @@ The set has 30 marks.
 **1.** A student typed three lines, and the Hydra answered each one. What went wrong in each line? *(3 marks)*
 
 ```session
-/> dat
+0:/> dat
 rc: dat: not found
-/> PRNT 2 + 3
+0:/> PRNT 2 + 3
 rc: PRNT: not found
-/> cat /ram/notes.txt
+0:/> cat /ram/notes.txt
 cat: /ram/notes.txt: not found
 ```
 
@@ -167,20 +167,20 @@ Which task is `sleep`, and what would you type to stop it? Why wouldn't <kbd>CTR
 *The paper shows the output alone.* It prints `/> ______` in place of `/> ps`.
 
 ```session
-/> sleep 60 &
-/> ps
+0:/> sleep 60 &
+0:/> ps
 task  state   parent     cpu group  name
    0  ready   -         18.8     0  kernel
    1  wait    -          0.1     1  basic
    2  event   -          0.1     2  basic
    3  sleep    1         0.0     3  sleep
    4  ready    1         0.0     1  ps
-  10  sleep   -          0.3    10  cons
+  10  sleep   -          0.4    10  cons
   11  event   -          0.1    11  cons
   12  idle    -          0.2    12  vid
   13  idle    -          0.0    13  snd
   14  sleep   -          0.1    14  kdev
-  15  idle    -          1.2    15  storage
+  15  idle    -          1.3    15  storage
 ```
 
 *Answer.* `ps`, which lists the tasks (1). Task 3, and `kill 3` stops it (1). Both halves are needed for the mark.
@@ -207,16 +207,16 @@ task 1: init
 HydraOS 2.0 for the Hydra-16
 init: up in task 01
 T ST FL PA CPU    NAME
-0 01 00 FF 000046 kernel
-1 01 00 FF 000014 init
-C 08 01 FF 000016 cons
-D 04 01 FF 000003 snd
-E 06 01 FF 000010 kdev
-F 04 01 FF 000076 storage
+0 01 00 FF 000048 kernel
+1 01 00 FF 000016 init
+C 08 01 FF 000018 cons
+D 04 01 FF 000002 snd
+E 06 01 FF 000011 kdev
+F 04 01 FF 000075 storage
 hello, from init
 init: hello ended: code $07 (bye)
 HyBASIC (QuickBASIC's kind), BYE to end
-/> free
+0:/> free
 ram     256 KB a task (2 modules)
 shared  1024 KB, 512 KB in segments (1), 512 KB free
 ```
@@ -233,9 +233,9 @@ type at the blank, and why was `one` lost? What should they have typed? *(2 mark
 *The paper shows the output alone.* It prints `/> ______` in place of `/> echo two >/ram/n.txt`.
 
 ```session
-/> echo one >/ram/n.txt
-/> echo two >/ram/n.txt
-/> cat /ram/n.txt
+0:/> echo one >/ram/n.txt
+0:/> echo two >/ram/n.txt
+0:/> cat /ram/n.txt
 two
 ```
 
@@ -247,13 +247,13 @@ because `>>` adds to the end of the file (1).
 program refused each line? Why was each one refused? Which pin is an output now, and is it on or off? *(3 marks)*
 
 ```session
-/> echo fly >/dev/gpio/ctl
+0:/> echo fly >/dev/gpio/ctl
 echo: write error: invalid argument
-/> echo out 2 >/dev/gpio/ctl
-/> echo 1 >/dev/gpio/2
-/> echo 9 >/dev/gpio/2
+0:/> echo out 2 >/dev/gpio/ctl
+0:/> echo 1 >/dev/gpio/2
+0:/> echo 9 >/dev/gpio/2
 echo: write error: invalid argument
-/> cat /dev/gpio/ctl
+0:/> cat /dev/gpio/ctl
 0 in 1
 1 in 1
 2 out 1
@@ -274,19 +274,19 @@ mark (1). Pin 2 is an output, and it's on, because its line says `2 out 1` (1). 
 file? How much less free space is there on the card? Why aren't the two the same? *(3 marks)*
 
 ```session
-/> df
+0:/> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14444 KB    HYDRA-16
-x     rom    719 KB      15 KB       ROM
+0     sdhc   16380 KB    14428 KB    HYDRA-16
+x     rom    783 KB      5 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
-/> echo x >/sd/0/tiny
-/> ls -l /sd/0/tiny
+0:/> echo x >/sd/0/tiny
+0:/> ls -l /sd/0/tiny
 --rw-rw-rw- f0        2 2026-10-12 09:41 /sd/0/tiny
-/> df
+0:/> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14440 KB    HYDRA-16
-x     rom    719 KB      15 KB       ROM
+0     sdhc   16380 KB    14424 KB    HYDRA-16
+x     rom    783 KB      5 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -299,12 +299,12 @@ differ by 4 KB (1). A disk gives space to a file a cluster at a time, and a clus
 *(3 marks)*
 
 ```session
-/> N = 3
-/> PRINT "I have " + N
+0:/> N = 3
+0:/> PRINT "I have " + N
 type mismatch
-/> PRINT "I have"; N
+0:/> PRINT "I have"; N
 I have 3
-/> PRINT "I have" + STR$(N)
+0:/> PRINT "I have" + STR$(N)
 I have 3
 ```
 
@@ -316,12 +316,12 @@ any kind, so nothing has to be added (1). `STR$` turns the number into a string,
 ways to put the program right. *(3 marks)*
 
 ```session
-/> 10 FOR I = 1 TO 4
-/> 20 READ N$
-/> 30 PRINT N$
-/> 40 NEXT
-/> 50 DATA Ana, Bob, Cy
-/> RUN
+0:/> 10 FOR I = 1 TO 4
+0:/> 20 READ N$
+0:/> 30 PRINT N$
+0:/> 40 NEXT
+0:/> 50 DATA Ana, Bob, Cy
+0:/> RUN
 Ana
 Bob
 Cy
@@ -338,15 +338,15 @@ why does that work? Why does the program print 10? *(3 marks)*
 *The paper shows the output alone.* It prints `/> ______` in place of `/> 50 PRINT T`.
 
 ```session
-/> 10 T = 0
-/> 20 FOR I = 1 TO 4
-/> 30 T = T + I
-/> 40 NEXT
-/> 50 PRNT T
-/> RUN
+0:/> 10 T = 0
+0:/> 20 FOR I = 1 TO 4
+0:/> 30 T = T + I
+0:/> 40 NEXT
+0:/> 50 PRNT T
+0:/> RUN
 line 50: syntax error
-/> 50 PRINT T
-/> RUN
+0:/> 50 PRINT T
+0:/> RUN
  10
 ```
 

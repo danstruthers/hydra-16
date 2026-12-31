@@ -68,7 +68,7 @@ from 0 to 15.
 #### Example
 
 ```session
-/> ns | head -3
+0:/> ns | head -3
 bind '#/' /
 bind '#/dev' /dev
 bind -a '#c' /dev
@@ -81,7 +81,8 @@ A program: plays a song, or a line of music.
 #### Syntax
 
 ```text
-play [-l] song [n]
+play [-l] song ...
+play song n
 play -o score.mml song.zsm
 play [-lx] -m channel mml ...
 play [-lx] -c channel note ...
@@ -90,13 +91,14 @@ play [-lx] -c channel note ...
 #### Arguments
 
 *song*
-: A ZSM file, a score in MML (a name ending `.mml`), or on a Vera X a WAV file.
+: A ZSM file, a score in MML (a name ending `.mml`), or on a Vera X a WAV file. Several are played one after another. One that
+  can't be played is reported, and the rest go on.
 
 *n*
 : Play the song's repeating part this many more times.
 
 `-l`
-: Play again and again, until <kbd>CTRL</kbd>-<kbd>C</kbd>.
+: Play again and again, until <kbd>CTRL</kbd>-<kbd>C</kbd>. With several songs, the whole list is repeated.
 
 `-o`
 : Don't play: turn the MML score into a ZSM file.
@@ -241,9 +243,36 @@ The status of the last command it ran, or the status given to `exit`. `1` if the
 #### Example
 
 ```session
-/> rc -c 'echo one; exit 3'
+0:/> rc -c 'echo one; exit 3'
 one
 ```
+
+## reboot
+
+A program: starts the Hydra again.
+
+#### Syntax
+
+```text
+reboot
+```
+
+#### Description
+
+`reboot: the system starts again` is printed, and the system starts again, as it does when the reset button is pressed. It
+doesn't ask first. Every task ends where it is, at both consoles: what a program hasn't written to its file is lost, and
+`/ram` and `/sram` start empty. What's been written to a disk is there already.
+
+It uses the system call `REBOOT` (Chapter 3), which quiets the serial chip and the timer. Only the reset button resets
+the chips themselves.
+
+#### Exit status
+
+None: the shell that ran it has gone. `usage` if there's an argument.
+
+#### See also
+
+`hwtest`; section 6.6.
 
 ## rm
 
@@ -377,8 +406,8 @@ A program: edits text as it goes past, by a script.
 #### Syntax
 
 ```text
-sed [-n] script [file ...]
-sed [-n] [-e script] [-f file] ... [file ...]
+sed [-in] script [file ...]
+sed [-in] [-e script] [-f file] ... [file ...]
 ```
 
 #### Arguments
@@ -392,6 +421,7 @@ sed [-n] [-e script] [-f file] ... [file ...]
 | Option | Effect |
 |---|---|
 | `-n` | Don't write each line at the end of the script: only what a command writes |
+| `-i` | In place: change the files themselves, and print nothing |
 | `-e` | The next argument is a script, or a piece of one: several are put together, as lines |
 | `-f` | The next argument is a file with a script, or a piece of one, in it |
 
@@ -400,11 +430,16 @@ sed [-n] [-e script] [-f file] ... [file ...]
 Each line is read in turn, the script's commands are done to it, and what has become of it is written to standard
 output. The files themselves aren't changed.
 
+With `-i`, what would have been written takes the file's place. Each file is edited on its own: its lines are counted from 1, and
+`$` is its last line. With `q`, the lines after it are gone from the file: `sed -i 5q file` keeps only the first five. While it works,
+`sed` keeps the new text in `sed.tmp`, in the file's own directory. A directory, or a file on a read-only disk, is reported and left as
+it was.
+
 A command can have an address before it, which says which lines it is for. Without one it is for every line.
 
 | Address | Lines |
 |---|---|
-| *N* | Line *N*. The files' lines are counted as one long file's |
+| *N* | Line *N*. The files' lines are counted as one long file's (with `-i`, each file's are its own) |
 | `$` | The last line |
 | `/`*pattern*`/` | Those that match the pattern, which is one of `grep`'s |
 | *a*`,`*b* | From a line that is *a* to the next one that is *b* |
@@ -588,7 +623,7 @@ sleep seconds
 #### Arguments
 
 *seconds*
-: A whole number of seconds.
+: How long, in seconds. It can have a part after a point, down to a hundredth: `0.5`, `.25`.
 
 #### Description
 
@@ -597,12 +632,11 @@ sleep seconds
 
 #### Exit status
 
-Empty when the time is up. `usage` if the argument is missing or is not a whole number: `sleep 0.5` is not
-accepted.
+Empty when the time is up. `usage` if the argument is missing or is not a number.
 
 #### See also
 
-`date`.
+`time`, `date`.
 
 ## sort
 
@@ -611,7 +645,7 @@ A program: sorts lines.
 #### Syntax
 
 ```text
-sort [-bfnru] [file ...]
+sort [-bfnru] [-k N[,M]] [-t C] [-o out] [file ...]
 ```
 
 #### Arguments
@@ -622,11 +656,14 @@ sort [-bfnru] [file ...]
 | `-f` | Fold: treat capitals and small letters as the same |
 | `-n` | Compare the numbers that the lines start with, not their text |
 | `-r` | Reverse the order |
-| `-u` | Unique: print one of each set of lines that compare equal |
+| `-u` | Unique: print one of each set of lines that compare equal, the first |
+| `-k` *N*[`,`*M*] | Key: compare from field *N* to the line's end, or from field *N* to field *M*. The first field is 1 |
+| `-t` *C* | The fields are separated by the character *C*. Without it, by spaces and tabs, however many |
+| `-o` *out* | Write to the file *out*, which can be one of those being sorted |
 
 #### Description
 
-All the lines of all the files (or of standard input) are read into memory, sorted, and written to standard
+All the lines of all the files (or of standard input) are read into RAM banks, sorted, and written to standard
 output. The order is that of the bytes' values, so every capital comes before every small letter, and digits
 before both, unless `-f` is given.
 
@@ -636,6 +673,9 @@ at anything else, a decimal point too, so `2.5` counts as 2. A line that doesn't
 0. Lines whose numbers are the same are put in the order of their bytes, so 2.15 comes before 2.5, but -2.1 comes
 before -2.5 too.
 
+With `-k`, only the fields named are compared, by `-n` and `-f` if they are given. Lines whose fields are the same are put in the order
+of the whole lines.
+
 #### Exit status
 
 Empty on success. `1` if a file can't be read; the others are still sorted. `too big` if the lines don't fit in
@@ -644,7 +684,8 @@ memory (`sort: too big: out of memory`), and then nothing is printed. `write err
 
 #### Notes
 
-The text must fit in memory, about 20K of it: `sort` is for files of a size a person would edit, not for megabytes.
+It can hold about 5,300 lines, and as much text as the task's RAM banks have room for: 128K for each RAM module, up to
+512K. A line longer than 254 characters is sorted in pieces.
 
 #### See also
 
@@ -664,6 +705,11 @@ cd /ram
 9
 9
 10
+% echo ann:9 >s; echo bob:12 >>s; echo cat:7 >>s
+% sort -t : -nk 2 s
+cat:7
+ann:9
+bob:12
 ```
 
 ## start
@@ -715,12 +761,66 @@ Empty when the driver has started. `1` otherwise, after a message that ends with
 #### Example
 
 ```session
-/> start snd
+0:/> start snd
 start: snd: already exists
-/> start cons screen
+0:/> start cons screen
 start: cons: already exists
-/> start rc
+0:/> start rc
 start: rc: not a driver
+```
+
+## sum
+
+A program: works out files' checksums, and checks files against them.
+
+#### Syntax
+
+```text
+sum [file ...]
+sum -c [list ...]
+```
+
+#### Arguments
+
+*file*
+: The files. Standard input if there are none.
+
+`-c`
+: Read a list that `sum` made, and look at each file in it again.
+
+#### Description
+
+A line is printed for each file: its checksum, its length in bytes, and its name. The checksum is a CRC-32, in eight hex
+digits. It is the same number that `.zip` files hold and the PC's tools for them show, so a file can be compared with its
+copy on a PC. The chance that two different files of the same length have the same one is about one in four thousand million.
+
+With `-c`, each file in the list is reported: `name: ok`, `name: differs`, or why it can't be read. The names are looked up from
+the current directory, as they were when the list was made.
+
+#### Exit status
+
+Empty on success. `1` if a file can't be read, or with `-c` unless all of them are `ok`. `usage` for an unknown option.
+
+#### See also
+
+`cmp`, `diff`.
+
+#### Example
+
+<!-- session
+rc
+cd /ram
+-->
+
+```session
+% echo one >a; echo two >b; sum a b
+f817a89f         4 a
+96170874         4 b
+% sum a b >list; echo three >>b
+% sum -c list; echo status $status
+a: ok
+b: differs
+status 1
 ```
 
 ## surf
@@ -785,13 +885,19 @@ A program: prints the last lines of a file.
 #### Syntax
 
 ```text
-tail [-N] [file]
+tail [-N | +N | -n N | -n +N] [-f] [file]
 ```
 
 #### Arguments
 
-`-`*N*
+`-`*N*, `-n` *N*
 : How many lines: a number. 10 if it is not given.
+
+`+`*N*, `-n +`*N*
+: From line *N* to the end. `tail +2` leaves out the first line.
+
+`-f`
+: Follow: then wait, and print what is added to the file, until <kbd>CTRL</kbd>-<kbd>C</kbd>. The file is looked at twice a second.
 
 *file*
 : One file. Standard input if it is left out.
@@ -802,8 +908,8 @@ The file's last *N* lines are written to standard output, or all of it if it has
 
 The file is read through to its end into 16K of memory; when that is full, the older half of it is let go to
 make room. So at the end between the last 8K and the last 16K of the file is kept, and the lines are found there.
-What `tail` prints can therefore be no more than that, however many lines are asked for: for a long file, count
-on the last 8K.
+What `tail -`*N* prints can therefore be no more than that, however many lines are asked for: for a long file, count
+on the last 8K. `+`*N* has no such limit.
 
 #### Exit status
 
@@ -1131,7 +1237,7 @@ textsurf /ram/tea.idml - cmds
 -->
 
 ```session
-/> cd /ram
+0:/> cd /ram
 /ram> echo '~h1{Tea}~p{How to ~link(surf: make.idml){make it}.}' >tea.idml
 /ram> echo 'Boil the water first.' >make.txt
 /ram> echo g make.txt >cmds
@@ -1163,6 +1269,43 @@ Tea
 
 How to make it[1].
 
+```
+
+## time
+
+A program: runs a command, and says how long it took.
+
+#### Syntax
+
+```text
+time command [argument ...]
+```
+
+#### Description
+
+The command is run, and when it ends the time it took is printed on standard error, in seconds and hundredths. The time to load the
+program is part of it.
+
+The command is a program, or a script of rc's. The shell's own commands aren't: `time cd` says `cd: not found`. To time one of
+those, a pipeline, or several commands, give them to rc: `time rc -c 'ls /rom | wc -l'`.
+
+#### Exit status
+
+The command's own.
+
+#### See also
+
+`sleep`, `top`.
+
+#### Example
+
+<!-- session
+rc
+-->
+
+```session
+% time sleep 0.5
+0.56 s
 ```
 
 ## top
@@ -1209,6 +1352,80 @@ Empty on success. `1` if any could not be made or changed.
 
 `ls`, `date`.
 
+## tr
+
+A program: changes characters, or leaves them out.
+
+#### Syntax
+
+```text
+tr [-cds] set1 [set2]
+```
+
+#### Arguments
+
+*set1*, *set2*
+: Sets of characters.
+
+| Option | Effect |
+|---|---|
+| `-c` | *set1* is all the characters that are not in it |
+| `-d` | Leave out the characters in *set1* |
+| `-s` | Of a run of the same character of the last set given, keep one. This is done after the rest |
+
+#### Description
+
+Standard input is copied to standard output. Each character that is in *set1* becomes the one at the same place in *set2*. If *set2* is
+shorter, its last character stands for all the places after it.
+
+A set is the characters in it, in their order. Some have a meaning:
+
+| In a set | Means |
+|---|---|
+| `a-z` | All the characters from a to z |
+| `\n`, `\t`, `\r` | A new line, a tab, a carriage return |
+| `\-`, and `\` before a `\` | A `-`, and a `\` |
+| `\`*NNN* | The character with that number, in octal |
+| `[:upper:]`, `[:lower:]`, `[:alpha:]` | The capitals, the small letters, both |
+| `[:digit:]`, `[:alnum:]` | The digits, the letters and digits |
+| `[:space:]`, `[:punct:]` | Spaces, tabs and new lines; the signs |
+
+The shell reads the command line first, so a set with any of rc's own characters in it goes in quotes.
+
+#### Exit status
+
+Empty on success. `bad set`, after a message. `usage` for bad arguments.
+
+#### Errors
+
+| Message | Cause |
+|---|---|
+| `a range the wrong way round` | `z-a` |
+| `no such kind of character` | A name in `[: :]` that isn't one of those above |
+| `too long a set` | More characters than there are |
+| `an empty set` | Nothing in it |
+
+#### See also
+
+`sed`.
+
+#### Example
+
+<!-- session
+rc
+-->
+
+```session
+% echo Hello, Hydra | tr a-z A-Z
+HELLO, HYDRA
+% echo Hello, Hydra | tr -d aeiou
+Hll, Hydr
+% echo 'one   two  three' | tr -s ' ' '\n'
+one
+two
+three
+```
+
 ## uniq
 
 A program: removes repeated lines that are next to each other.
@@ -1216,13 +1433,19 @@ A program: removes repeated lines that are next to each other.
 #### Syntax
 
 ```text
-uniq [-c] [file]
+uniq [-cdu] [file]
 ```
 
 #### Arguments
 
 `-c`
 : Put before each line the number of times it came in a row.
+
+`-d`
+: Print only the lines that came more than once in a row, once each.
+
+`-u`
+: Print only the lines that came once.
 
 #### Description
 
@@ -1409,8 +1632,7 @@ take 1 2 3 4
 take 5 6
 % echo one >a.txt; echo two >b.txt; mkdir old
 % ls | grep '\.txt$' | xargs cp '{}' old; ls old
-a.txt
-b.txt
+a.txt  b.txt
 ```
 
 ## xd
@@ -1440,7 +1662,7 @@ Empty on success. `1` if a file can't be read.
 #### Example
 
 ```session
-/> echo hello | xd
+0:/> echo hello | xd
 0000000  68 65 6c 6c 6f 0a                                hello.
 ```
 
@@ -1566,12 +1788,19 @@ Status: that of the file's last command; `not found` if there is no such file.
 ### bind
 
 ```text
-bind [-a | -b] [-c] new old
+bind [-a | -b] [-cz] new old
 ```
 
 Makes the directory or file *new* appear at the name *old* in this shell's namespace (Chapter 11). With no
 option *new* replaces what was at *old*; `-a` adds it after what is there, making a union directory, and `-b`
-before. `-c` lets files be created in it through the union. Each of the two paths can be at most 63 characters long; a
+before. `-c` lets files be created in it through the union.
+
+With `-z`, a file made or emptied by a name under *old* is compressed, by programs that know nothing of it (see
+`compress`). What is sent to a device bound this way is packed as it goes: `bind -z /dev/ser /dev/zser`. A plain file that has
+something in it can't be read or added to by the new name (`invalid argument`), only by its own. A later `bind` of a name
+under *old* is compressed too. `ns` shows the `-z`.
+
+Each of the two paths can be at most 63 characters long; a
 path that goes through *old* can still have 127.
 
 Status: `not found` if *new* doesn't exist; `name too long`. *old* needn't exist: it can be used from then on, though the
@@ -1593,7 +1822,7 @@ cd [dir]
 ```
 
 Makes *dir* the shell's current directory. With no *dir*, it goes to the directory named by `$home`, or to `/`
-if `$home` isn't set. Every program the shell starts afterwards begins there.
+if `$home` isn't set. As the system starts, `$home` is `/sd/0`, or `/ram` with no SD card, and the shell starts there. Every program the shell starts afterwards begins there.
 
 Status: `not found`; `not a directory`.
 
@@ -1628,7 +1857,7 @@ Ends the shell. The words given are its exit status; with none, the status is th
 ### mount
 
 ```text
-mount [-a | -b] [-c] '#x' old [spec]
+mount [-a | -b] [-cz] '#x' old [spec]
 ```
 
 Attaches a driver's files, named by its device letter, at *old* in this shell's namespace. *spec* chooses among

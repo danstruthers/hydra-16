@@ -14,12 +14,12 @@
 **2.**
 
 ```session
-/> cat /dev/serctl
+0:/> cat /dev/serctl
 b9600
 x1
 pc 0 req, 0 cut short, 0 unanswered, 0 damaged, 0 nak, 0 gone
 line 0 overruns, 0 framing errors, 0 dropped
-/> cat /dev/consctl
+0:/> cat /dev/consctl
 rawoff
 keys hydra
 scroll smooth
@@ -27,12 +27,12 @@ group 1
 window 0
 size 80 24
 terminal serial
-/> cat /dev/sd/0/ctl
+0:/> cat /dev/sd/0/ctl
 sdhc 17 MB 34816 blocks
 hydrafs label=HYDRA-16
 partition at block 2048
-free 14444 KB of 16380 KB
-/> cat /dev/time
+free 14428 KB of 16380 KB
+0:/> cat /dev/time
 2026-10-12 09:41:23
 ```
 
@@ -41,19 +41,19 @@ from the driver, which didn't know the command `fly`. Students often guess that 
 Hydra will say `not found`. The point of the guess is that a device can answer back.
 
 ```session
-/> echo fly >/dev/gpio/ctl
+0:/> echo fly >/dev/gpio/ctl
 echo: write error: invalid argument
 ```
 
 **4.** `1`, and then `0`.
 
 ```session
-/> echo out 2 >/dev/gpio/ctl
-/> echo 1 >/dev/gpio/2
-/> cat /dev/gpio/2
+0:/> echo out 2 >/dev/gpio/ctl
+0:/> echo 1 >/dev/gpio/2
+0:/> cat /dev/gpio/2
 1
-/> echo 0 >/dev/gpio/2
-/> cat /dev/gpio/2
+0:/> echo 0 >/dev/gpio/2
+0:/> cat /dev/gpio/2
 0
 ```
 
@@ -111,27 +111,24 @@ PRINT E$; "[13;32H"; "m"; BAR$; "j"; E$; "(B"
 **1.**
 
 ```session
-/> ls /dev/sd
-0/
-x/
-r/
-s/
-/> cat /dev/sd/0/ctl
+0:/> ls /dev/sd
+0/  r/  s/  x/
+0:/> cat /dev/sd/0/ctl
 sdhc 17 MB 34816 blocks
 hydrafs label=HYDRA-16
 partition at block 2048
-free 14444 KB of 16380 KB
-/> cat /dev/sd/x/ctl
+free 14428 KB of 16380 KB
+0:/> cat /dev/sd/x/ctl
 rom 4 MB 8192 blocks
 hydrafs label=ROM
-partition at block 1440
-free 15 KB of 719 KB
-/> cat /dev/sd/r/ctl
+partition at block 1472
+free 5 KB of 783 KB
+0:/> cat /dev/sd/r/ctl
 ram 256 KB 512 blocks
 hydrafs label=RAM
 free 252 KB of 255 KB
 banks $00-$1f
-/> cat /dev/sd/s/ctl
+0:/> cat /dev/sd/s/ctl
 sram 512 KB 1024 blocks
 hydrafs label=SRAM
 free 510 KB of 511 KB
@@ -141,14 +138,14 @@ segment 15
 | Disk | What kind | Its size | Seen at |
 |---|---|---|---|
 | `0` | An SD card (`sdhc`) | 17 MB, on the manual's Hydra | `/sd/0` |
-| `x` | The ROM disk | 719 KB, nearly full, in the 4 MB of paged ROM | `/rom` |
+| `x` | The ROM disk | 783 KB, nearly full, in the 4 MB of paged ROM | `/rom` |
 | `r` | A RAM disk, in RAM banks | 256 KB | `/ram` |
 | `s` | A RAM disk, in a shared segment | 512 KB | `/sram` |
 
 **2.** `read-only`. The ROM disk is in ROM chips, which a running Hydra can't write.
 
 ```session
-/> echo hello >/rom/test
+0:/> echo hello >/rom/test
 rc: /rom/test: read-only
 ```
 
@@ -157,19 +154,19 @@ bytes, or none at all. A disk hands out space in whole **clusters**, and on a ca
 file takes one, and a file of 4,097 bytes takes two.
 
 ```session
-/> df
+0:/> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14444 KB    HYDRA-16
-x     rom    719 KB      15 KB       ROM
+0     sdhc   16380 KB    14428 KB    HYDRA-16
+x     rom    783 KB      5 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
-/> echo x >/sd/0/tiny
-/> ls -l /sd/0/tiny
+0:/> echo x >/sd/0/tiny
+0:/> ls -l /sd/0/tiny
 --rw-rw-rw- f0        2 2026-10-12 09:41 /sd/0/tiny
-/> df
+0:/> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14440 KB    HYDRA-16
-x     rom    719 KB      15 KB       ROM
+0     sdhc   16380 KB    14424 KB    HYDRA-16
+x     rom    783 KB      5 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -177,7 +174,7 @@ s     sram   511 KB      510 KB      SRAM
 **4.** There are no faults. Nothing is lost, nothing is unmarked, and nothing is used twice.
 
 ```session
-/> fsck s
+0:/> fsck s
 hydrafs label=SRAM
 free 510 KB of 511 KB
 check: lost 0, unmarked 0, twice 0
@@ -187,17 +184,17 @@ segment 15
 **5.** The sizes are in kilobytes.
 
 ```session
-/> du /sd/0/sample
-201     /sd/0/sample/as/lib
-218     /sd/0/sample/as
-78      /sd/0/sample/c
+0:/> du /sd/0/sample
+210     /sd/0/sample/as/lib
+227     /sd/0/sample/as
+79      /sd/0/sample/c
 16      /sd/0/sample/events
-7       /sd/0/sample/hybase
+8       /sd/0/sample/hybase
 46      /sd/0/sample/hylang/lib
 46      /sd/0/sample/hylang
-372     /sd/0/sample
-/> du /rom/bin
-304     /rom/bin
+383     /sd/0/sample
+0:/> du /rom/bin
+374     /rom/bin
 ```
 
 **6.** `HYDRA-16`, on the sample card.
@@ -223,18 +220,18 @@ of 8K banks, so 16 makes a disk of 128 KB, and 64 puts back the usual 512 KB. Th
 segment. `free` shows the segments' share fall to nothing at `stop`, and come back at `start`.
 
 ```session
-/> echo stop >/dev/sd/s/ctl
-/> free
+0:/> echo stop >/dev/sd/s/ctl
+0:/> free
 ram     384 KB a task (3 modules)
 shared  1024 KB, 0 KB in segments (0), 1024 KB free
-/> echo start 16 >/dev/sd/s/ctl
-/> df
+0:/> echo start 16 >/dev/sd/s/ctl
+0:/> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14444 KB    HYDRA-16
-x     rom    719 KB      15 KB       ROM
+0     sdhc   16380 KB    14428 KB    HYDRA-16
+x     rom    783 KB      5 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   127 KB      127 KB      SRAM
-/> free
+0:/> free
 ram     384 KB a task (3 modules)
 shared  1024 KB, 128 KB in segments (1), 896 KB free
 ```
@@ -266,7 +263,7 @@ each of channels 0, 1 and 2. That's a chord of C major.
 lengths or more, and a rest (`r`). Ask them to play it for you. This one has all three:
 
 ```session
-/> play -m 0 'o4 l4 c d e c l8 e f g4 r4 l4 g e c2'
+0:/> play -m 0 'o4 l4 c d e c l8 e f g4 r4 l4 g e c2'
 ```
 
 `l4` and `l8` set two lengths, `g4` and `c2` give a note its own length, and `r4` is a rest of a quarter note.
@@ -377,12 +374,12 @@ CLOSE #1
 and its level. Then come the two handshake lines, CA1 and CA2.
 
 ```session
-/> echo out 2 >/dev/gpio/ctl
-/> echo 1 >/dev/gpio/2
-/> cat /dev/gpio/2
+0:/> echo out 2 >/dev/gpio/ctl
+0:/> echo 1 >/dev/gpio/2
+0:/> cat /dev/gpio/2
 1
-/> echo 0 >/dev/gpio/2
-/> cat /dev/gpio/ctl
+0:/> echo 0 >/dev/gpio/2
+0:/> cat /dev/gpio/ctl
 0 in 1
 1 in 1
 2 out 0
@@ -410,13 +407,13 @@ can give out.
 **6.** On the manual's Hydra:
 
 ```session
-/> cat /proc/1/status
-basic wait - 29 1
-/> cat /proc/1/fd
-/
-0 rw #c 98 #c/cons
-1 rw #c 98 #c/cons
-2 rw #c 98 #c/cons
+0:/> cat /proc/1/status
+basic wait - 23 1
+0:/> cat /proc/1/fd
+/sd/0
+0 rw #c 102 #c/cons
+1 rw #c 102 #c/cons
+2 rw #c 102 #c/cons
 ```
 
 `status` gives the task's name, its state, its parent, the processor time it's had in ticks, and its note group.
@@ -426,15 +423,10 @@ the window's keyboard and screen. The state is `wait`, because the shell is wait
 **7.**
 
 ```session
-/> ls /env
-window
-console
-prompt
-path
-task
-prog
-/> cat /env/path
-./bin/>
+0:/> ls /env
+console  home     path     prog     prompt   task     window
+0:/> cat /env/path
+./bin0:/>
 ```
 
 `cat` printed the value of `/env/path` with the next prompt stuck to its end. The value has no new line of its
@@ -446,10 +438,10 @@ Setting the time starts the chip. It keeps time on its CR2032 cell while the Hyd
 tomorrow.
 
 ```session
-/> echo 2026-10-12 09:41:00 >/dev/time
-/> date
-2026-10-12 09:41:01
-/> cat /dev/rtc
+0:/> echo 2026-10-12 09:41:00 >/dev/time
+0:/> date
+2026-10-12 09:41:00
+0:/> cat /dev/rtc
 running
 ```
 
@@ -483,17 +475,17 @@ Without a real Hydra, do the task names instead. A task number that isn't in use
 message is thrown away:
 
 ```session
-/> FOR T = 0 TO 15 : SHELL "head -1 /proc/" + LTRIM$(STR$(T)) + "/status >[2]/dev/null" : NEXT T
-kernel ready - 3715 0
-basic wait - 39 1
+0:/> FOR T = 0 TO 15 : SHELL "head -1 /proc/" + LTRIM$(STR$(T)) + "/status >[2]/dev/null" : NEXT T
+kernel ready - 3710 0
+basic wait - 29 1
 basic event - 24 2
-rc call 1 3 1
-cons sleep - 73 10
-cons event - 65 11
-vid idle - 44 12
-snd idle - 2 13
-kdev ready - 54 14
-storage idle - 363 15
+rc call 1 4 1
+cons sleep - 83 10
+cons event - 69 11
+vid idle - 41 12
+snd idle - 4 13
+kdev ready - 51 14
+storage idle - 384 15
 ```
 
 ## Lab 15. Numbers and Bases
@@ -501,27 +493,27 @@ storage idle - 363 15
 **1.**
 
 ```session
-/> calc '2^10'
+0:/> calc '2^10'
 1024
-/> calc '2^64'
+0:/> calc '2^64'
 18446744073709551616
-/> calc '10 / 4'
+0:/> calc '10 / 4'
 5/2
-/> calc '1/3 + 1/6'
+0:/> calc '1/3 + 1/6'
 1/2
-/> calc '0.1 + 0.2'
+0:/> calc '0.1 + 0.2'
 0.3
-/> calc '1/3 * 3'
+0:/> calc '1/3 * 3'
 1
-/> calc 'sqrt 16'
+0:/> calc 'sqrt 16'
 4
-/> calc 'sqrt 2'
+0:/> calc 'sqrt 2'
 1.41421356237
-/> calc 'sqrt(-4)'
+0:/> calc 'sqrt(-4)'
 2i
-/> calc 'abs(3-4i)'
+0:/> calc 'abs(3-4i)'
 5
-/> calc 'sqrt(3+4i)'
+0:/> calc 'sqrt(3+4i)'
 2+1i
 ```
 
@@ -534,7 +526,7 @@ somewhere. It also keeps decimals in base ten, not in binary, so 0.1 really is a
 **3.**
 
 ```session
-/> calc -d 30 'sqrt 2'
+0:/> calc -d 30 'sqrt 2'
 1.41421356237309504880168872421
 ```
 
@@ -550,13 +542,13 @@ somewhere. It also keeps decimals in base ten, not in binary, so 0.1 really is a
 **5.**
 
 ```session
-/> calc '#b1010'
+0:/> calc '#b1010'
 10
-/> calc '#xFF'
+0:/> calc '#xFF'
 255
-/> calc '#b1010 + #x0F'
+0:/> calc '#b1010 + #x0F'
 25
-/> calc -b x '#xFF + 1'
+0:/> calc -b x '#xFF + 1'
 100
 ```
 
@@ -564,9 +556,9 @@ somewhere. It also keeps decimals in base ten, not in binary, so 0.1 really is a
 letters.
 
 ```session
-/> calc -b t 10
+0:/> calc -b t 10
 101
-/> calc -b z 1000000
+0:/> calc -b z 1000000
 LFLS
 ```
 
@@ -582,7 +574,7 @@ LFLS
    Each language's chapter shows how.
 
 ```session
-/> calc 1/0
+0:/> calc 1/0
 calc: division by zero
 ```
 
@@ -592,7 +584,7 @@ calc: division by zero
 **Challenge.** 302 digits. `wc -c` says one more, because it counts the new line at the end.
 
 ```session
-/> calc '2^1000' | wc -c
+0:/> calc '2^1000' | wc -c
     303
 ```
 
@@ -605,10 +597,10 @@ Balanced ternary is written least digit first.
 | 7 | `+-+` | 1 − 3 + 9 |
 
 ```session
-/> calc -b c 5
+0:/> calc -b c 5
 --+
-/> calc -b c 6
+0:/> calc -b c 6
 0-+
-/> calc -b c 7
+0:/> calc -b c 7
 +-+
 ```

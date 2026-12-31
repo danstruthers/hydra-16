@@ -55,16 +55,16 @@ A word that has been forgotten, with a `marker`, isn't called.
 #### Example
 
 ```session
-/> lib events
-/> event: opened
-/> : creak ( source data -- ) drop ." Door " . ." creaks." cr ;
-/> : bark ( source data -- ) 2drop ." Woof!" cr ;
-/> ' creak true opened on-event  ' bark 1 opened on-event
-/> 0 2 opened signal  0 1 opened signal  run-events
+0:/> lib events
+0:/> event: opened
+0:/> : creak ( source data -- ) drop ." Door " . ." creaks." cr ;
+0:/> : bark ( source data -- ) 2drop ." Woof!" cr ;
+0:/> ' creak true opened on-event  ' bark 1 opened on-event
+0:/> 0 2 opened signal  0 1 opened signal  run-events
 Door 2 creaks.
 Door 1 creaks.
 Woof!
-/> 1 opened off-event  0 1 opened signal  run-events
+0:/> 1 opened off-event  0 1 opened signal  run-events
 Door 1 creaks.
 ```
 
@@ -141,12 +141,12 @@ no harm.
 #### Example
 
 ```session
-/> lib events
-/> variable n  0 n !
-/> : beat ( -- ) 1 n +! ;
-/> ' beat 100 every constant heart  1050 run-events-for  n @ .
+0:/> lib events
+0:/> variable n  0 n !
+0:/> : beat ( -- ) 1 n +! ;
+0:/> ' beat 100 every constant heart  1050 run-events-for  n @ .
 10
-/> heart cancel  run-events n @ .
+0:/> heart cancel  run-events n @ .
 10
 ```
 
@@ -216,13 +216,13 @@ One used inside another's handler ends first: the outer one goes on when the inn
 #### Example
 
 ```session
-/> lib events
-/> 500 keys ev-press await-event . .
+0:/> lib events
+0:/> 500 keys ev-press await-event . .
 0 0
-/> event: ready
-/> : say-ready ( -- ) 42 1 ready signal ;
-/> ' say-ready 200 after drop
-/> true 1 ready await-event . .
+0:/> event: ready
+0:/> : say-ready ( -- ) 42 1 ready signal ;
+0:/> ' say-ready 200 after drop
+0:/> true 1 ready await-event . .
 -1 42
 ```
 
@@ -256,10 +256,10 @@ close.
 #### Example
 
 ```session
-/> lib events
-/> : got ( file n -- ) dup . if drop ev-buf 3 type else close-file drop then ;
-/> s" echo one; sleep 1; echo two" sh-open  ' got over ev-ready on-event  drop constant job
-/> run-events  job wait
+0:/> lib events
+0:/> : got ( file n -- ) dup . if drop ev-buf 3 type else close-file drop then ;
+0:/> s" echo one; sleep 1; echo two" sh-open  ' got over ev-ready on-event  drop constant job
+0:/> run-events  job wait
 4 one4 two0
 ```
 
@@ -287,15 +287,15 @@ In a handler for `ev-error`, `error-event` leaves the event that the failing wor
 
 #### See also
 
-`on-event`, `throw`; Appendix A, section A.19.
+`on-event`, `throw`; Appendix A, section A.21.
 
 #### Example
 
 ```session
-/> lib events
-/> : bad ( source data -- ) 1 0 / ;
-/> : oops ( source data -- ) ." error " . ." from source " . cr ;
-/> ' bad 5 300 on-event  ' oops 5 ev-error on-event
-/> 0 5 300 signal run-events
+0:/> lib events
+0:/> : bad ( source data -- ) 1 0 / ;
+0:/> : oops ( source data -- ) ." error " . ." from source " . cr ;
+0:/> ' bad 5 300 on-event  ' oops 5 ev-error on-event
+0:/> 0 5 300 signal run-events
 error -10 from source 5
 ```

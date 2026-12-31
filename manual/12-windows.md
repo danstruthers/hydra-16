@@ -32,7 +32,7 @@ a group of its own (section 12.3). The screen clears, and the new shell says hel
 
 ```text
 HyForth (Forth 2012), bye to end
-/>
+0:/>
 ```
 
 This is window 1. Everything you do here is separate from window 0. Type a command, then go back to window 0 with
@@ -143,7 +143,7 @@ On the Vera X's screen, which is a console of its own with its own windows (sect
 serial terminal they're off, to leave you as many lines as possible, but you can turn them on for a window:
 
 ```text
-/> echo chrome serial on >/dev/wctl
+0:/> echo chrome serial on >/dev/wctl
 ```
 
 <figure>
@@ -206,8 +206,8 @@ These are the same in every window: `snarf` (the snarf buffer), `ser` and `serct
 console).
 
 ```session
-/> echo my window >/dev/label
-/> cat /dev/label; echo
+0:/> echo my window >/dev/label
+0:/> cat /dev/label; echo
 my window
 ```
 
@@ -217,7 +217,7 @@ Reading `wctl` lists the windows. It shows each one's number, group, columns and
 with your keys:
 
 ```session
-/> cat /dev/wctl
+0:/> cat /dev/wctl
 0 0 80 24 *
 ```
 
@@ -226,7 +226,7 @@ Each window's files are also in the console device, `#c`, under the window's num
 `#cN/kbdin` to type a line into the shell of another of the console's windows:
 
 ```text
-/> send 1 ls /rom
+0:/> send 1 ls /rom
 ```
 
 This types `ls /rom` and <kbd>RETURN</kbd> into window 1.

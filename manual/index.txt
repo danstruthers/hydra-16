@@ -6,13 +6,19 @@
 arguments: 8.2, 10.2
 backing up your work: 8.7, 8.12, 16.7
 capital letters in names: 8.4, 11.1
+calendar, a: 13
+checksum of a file: 13
 clearing the screen: 13, 22.4
 compressing a file: 16.8, 13
+compressing a database: 29.13
+finding words in files: 13
+how long a command takes: 13
+PC's card, reading and writing a: 13, 16.7
 copying a file: 8.6
 Technical Reference, the: 13
 `CTRL`-`C` (stopping a program): 8.3, 8.4
 `CTRL`-`D` (the end of your typing): 8.4
-date and time, setting: 19.5
+date and time, setting: 13, 19.5
 flow control (XON/XOFF): 6.2, 15.6
 image file as `/pc`: 2.5, 6.2
 pasting text into the Hydra: 2.1, 8.7, 15.2, 15.6
@@ -22,7 +28,7 @@ editing a file: 8.6
 editing a line: 8.3
 errors, when you type: 8.4
 files, making: 8.6
-help: 8.10
+help: 8.10, 13
 keeping your work: 8.7, 8.12
 leaving a program: 8.4
 mistakes, typing: 8.4
@@ -33,6 +39,7 @@ renaming a file: 8.6
 the Hydra's files, from a PC: 11.10
 rc's own commands: 10.14, 13
 reset button: 6.6, 8.4
+restarting the Hydra: 6.6, 13
 sample programs: 8.8
 saving a file: 8.6, 8.7
 sharing one Hydra: 8.12
@@ -133,6 +140,7 @@ links: 28.3
 colours, in a page: 28.4
 programs in a page: 28.5
 mouse, the: 18.8, 28.7
+keys being held down (for games): 18.9, 22.7, 24.7, 26.2
 guest book: 28.9
 conversation with a reader: 28.10
 

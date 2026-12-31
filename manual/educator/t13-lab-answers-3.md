@@ -8,19 +8,19 @@
 -->
 
 ```session
-/> 1 2 3 .s
+0:/> 1 2 3 .s
 <3> 1 2 3
-/> drop drop drop 1 2 3 swap .s
+0:/> drop drop drop 1 2 3 swap .s
 <3> 1 3 2
-/> drop drop drop 1 2 3 rot .s
+0:/> drop drop drop 1 2 3 rot .s
 <3> 2 3 1
-/> drop drop drop 1 2 over .s
+0:/> drop drop drop 1 2 over .s
 <3> 1 2 1
-/> drop drop drop 5 dup * .s
+0:/> drop drop drop 5 dup * .s
 <1> 25
-/> drop 10 2 3 + * .s
+0:/> drop 10 2 3 + * .s
 <1> 50
-/> drop 10 2 * 3 + .s
+0:/> drop 10 2 * 3 + .s
 <1> 23
 ```
 
@@ -30,15 +30,15 @@
 -->
 
 ```session
-/> 4 5 + .
+0:/> 4 5 + .
 9
-/> 4 5 + 2 * .
+0:/> 4 5 + 2 * .
 18
-/> 100 7 8 * - .
+0:/> 100 7 8 * - .
 44
-/> 12 4 + 9 5 - / .
+0:/> 12 4 + 9 5 - / .
 4
-/> 100 7 mod .
+0:/> 100 7 mod .
 2
 ```
 
@@ -49,10 +49,10 @@ skips everything between `(` and `)`, so the diagram is only for the reader.
 -->
 
 ```session
-/> : square ( n -- n*n ) dup * ;
-/> 9 square .
+0:/> : square ( n -- n*n ) dup * ;
+0:/> 9 square .
 81
-/> see square
+0:/> see square
 : square dup * ;
 ```
 
@@ -62,13 +62,13 @@ skips everything between `(` and `)`, so the diagram is only for the reader.
 -->
 
 ```session
-/> : double ( n -- 2n ) 2 * ;
-/> : cube ( n -- n^3 ) dup dup * * ;
-/> : average ( a b -- avg ) + 2 / ;
-/> : hello ( -- ) ." Hello from Sam" cr ;
-/> 21 double . 3 cube . 10 20 average .
+0:/> : double ( n -- 2n ) 2 * ;
+0:/> : cube ( n -- n^3 ) dup dup * * ;
+0:/> : average ( a b -- avg ) + 2 / ;
+0:/> : hello ( -- ) ." Hello from Sam" cr ;
+0:/> 21 double . 3 cube . 10 20 average .
 42 27 15
-/> hello
+0:/> hello
 Hello from Sam
 ```
 
@@ -81,9 +81,9 @@ Hello from Sam
 -->
 
 ```session
-/> drop
+0:/> drop
 stack underflow
-/> 1 0 /
+0:/> 1 0 /
 division by zero
 ```
 
@@ -101,7 +101,7 @@ division by zero
 -->
 
 ```session
-/> : double 2*;
+0:/> : double 2*;
 2*; ?
 ```
 
@@ -114,11 +114,11 @@ division by zero
 -->
 
 ```session
-/> : f>c ( f -- c ) 32 - 5 * 9 / ;
-/> 212 f>c . 32 f>c . 98 f>c .
+0:/> : f>c ( f -- c ) 32 - 5 * 9 / ;
+0:/> 212 f>c . 32 f>c . 98 f>c .
 100 0 36
-/> : c>f ( c -- f ) 9 * 5 / 32 + ;
-/> 100 c>f . 37 c>f .
+0:/> : c>f ( c -- f ) 9 * 5 / 32 + ;
+0:/> 100 c>f . 37 c>f .
 212 98
 ```
 
@@ -133,7 +133,7 @@ by 5, and read the answer 366 as 36.6.
 -->
 
 ```session
-/> 5 3 > . 5 3 < . 7 7 = . 0 0= .
+0:/> 5 3 > . 5 3 < . 7 7 = . 0 0= .
 -1 0 -1 -1
 ```
 
@@ -145,12 +145,12 @@ would leave a number behind.
 -->
 
 ```session
-/> : sign ( n -- ) dup 0< if ." negative" else ." not negative" then drop cr ;
-/> 5 sign
+0:/> : sign ( n -- ) dup 0< if ." negative" else ." not negative" then drop cr ;
+0:/> 5 sign
 not negative
-/> -5 sign
+0:/> -5 sign
 negative
-/> 0 sign
+0:/> 0 sign
 not negative
 ```
 
@@ -160,10 +160,10 @@ not negative
 -->
 
 ```session
-/> : big? ( n -- ) 100 > if ." big" else ." small" then cr ;
-/> 500 big?
+0:/> : big? ( n -- ) 100 > if ." big" else ." small" then cr ;
+0:/> 500 big?
 big
-/> 5 big?
+0:/> 5 big?
 small
 ```
 
@@ -174,17 +174,17 @@ counts in twos.
 -->
 
 ```session
-/> : a 5 0 do i . loop ;
-/> a
+0:/> : a 5 0 do i . loop ;
+0:/> a
 0 1 2 3 4
-/> : b 11 1 do i . loop ;
-/> b
+0:/> : b 11 1 do i . loop ;
+0:/> b
 1 2 3 4 5 6 7 8 9 10
-/> : c 10 0 do i . 2 +loop ;
-/> c
+0:/> : c 10 0 do i . 2 +loop ;
+0:/> c
 0 2 4 6 8
-/> : d 3 0 do ." Hip! " loop ." Hooray!" ;
-/> d
+0:/> : d 3 0 do ." Hip! " loop ." Hooray!" ;
+0:/> d
 Hip! Hip! Hip! Hooray!
 ```
 
@@ -194,9 +194,9 @@ Hip! Hip! Hip! Hooray!
 -->
 
 ```session
-/> : stars ( n -- ) 0 ?do [char] * emit loop cr ;
-/> : triangle ( n -- ) 1+ 1 do i stars loop ;
-/> 4 triangle
+0:/> : stars ( n -- ) 0 ?do [char] * emit loop cr ;
+0:/> : triangle ( n -- ) 1+ 1 do i stars loop ;
+0:/> 4 triangle
 *
 **
 ***
@@ -210,11 +210,11 @@ alone leaves the variable's *address* on the stack. That's a number saying where
 -->
 
 ```session
-/> variable score
-/> 0 score !
-/> : hit ( -- ) 10 score +! ;
-/> hit hit hit
-/> score @ .
+0:/> variable score
+0:/> 0 score !
+0:/> : hit ( -- ) 10 score +! ;
+0:/> hit hit hit
+0:/> score @ .
 30
 ```
 
@@ -239,10 +239,10 @@ from `include` is probably still at `/`. The new shell doesn't know where the ol
 -->
 
 ```session
-/> : divides? ( a b -- flag ) mod 0= ;
-/> : prime? ( n -- flag ) dup 2 ?do dup i divides? if drop false unloop exit then loop drop true ;
-/> : primes ( n -- ) 1+ 2 do i prime? if i . then loop cr ;
-/> 50 primes
+0:/> : divides? ( a b -- flag ) mod 0= ;
+0:/> : prime? ( n -- flag ) dup 2 ?do dup i divides? if drop false unloop exit then loop drop true ;
+0:/> : primes ( n -- ) 1+ 2 do i prime? if i . then loop cr ;
+0:/> 50 primes
 2 3 5 7 11 13 17 19 23 29 31 37 41 43 47
 ```
 
@@ -515,19 +515,19 @@ any size, and that costs time on every sum (the manual's section 27.6).
 **1.**
 
 ```session
-/> PRINT 2 + 3 * 4
+0:/> PRINT 2 + 3 * 4
  14
-/> PRINT (2 + 3) * 4
+0:/> PRINT (2 + 3) * 4
  20
-/> PRINT 10 / 4
+0:/> PRINT 10 / 4
  5/2
-/> PRINT 10 \ 4
+0:/> PRINT 10 \ 4
  2
-/> PRINT 10 MOD 4
+0:/> PRINT 10 MOD 4
  2
-/> PRINT 2 ^ 10
+0:/> PRINT 2 ^ 10
  1024
-/> PRINT "Hy" + "dra"
+0:/> PRINT "Hy" + "dra"
 Hydra
 ```
 
@@ -536,26 +536,26 @@ column, 14 characters on. `AGE = AGE + 1` means "work out `AGE + 1`, and put the
 command, "becomes", not a statement that two things are equal.
 
 ```session
-/> AGE = 12
-/> NAME$ = "Sam"
-/> PRINT NAME$; " is"; AGE
+0:/> AGE = 12
+0:/> NAME$ = "Sam"
+0:/> PRINT NAME$; " is"; AGE
 Sam is 12
-/> PRINT NAME$, AGE
+0:/> PRINT NAME$, AGE
 Sam            12
-/> AGE = AGE + 1
-/> PRINT AGE
+0:/> AGE = AGE + 1
+0:/> PRINT AGE
  13
 ```
 
 **3.** Typing a line again replaces it, and a new number adds a line:
 
 ```session
-/> 10 FOR I = 1 TO 5
-/> 20 PRINT I; "times 7 is"; I * 7
-/> 30 NEXT I
-/> 10 FOR I = 1 TO 12
-/> 5 PRINT "The seven times table"
-/> LIST
+0:/> 10 FOR I = 1 TO 5
+0:/> 20 PRINT I; "times 7 is"; I * 7
+0:/> 30 NEXT I
+0:/> 10 FOR I = 1 TO 12
+0:/> 5 PRINT "The seven times table"
+0:/> LIST
 5 PRINT "The seven times table"
 10 FOR I = 1 TO 12
 20 PRINT I; "times 7 is"; I * 7
@@ -573,15 +573,15 @@ up there, and nowhere else. HyBASIC answers a word with `?Redo from start`, and 
 and a word isn't a number.
 
 ```session What's_your_name?_ How_old_are_you?_
-/> 10 INPUT "What's your name"; N$
-/> 20 INPUT "How old are you"; A
-/> 30 IF A < 18 THEN P = 6 ELSE P = 9
-/> 40 PRINT N$; ", that's"; P; "dollars, please."
-/> RUN
+0:/> 10 INPUT "What's your name"; N$
+0:/> 20 INPUT "How old are you"; A
+0:/> 30 IF A < 18 THEN P = 6 ELSE P = 9
+0:/> 40 PRINT N$; ", that's"; P; "dollars, please."
+0:/> RUN
 What's your name? Sam
 How old are you? 17
 Sam, that's 6 dollars, please.
-/> RUN
+0:/> RUN
 What's your name? Ann
 How old are you? old
 ?Redo from start
@@ -677,30 +677,30 @@ cd /ram
 **4.**
 
 ```session
-/> A$ = "Hydra-16"
-/> PRINT LEN(A$)
+0:/> A$ = "Hydra-16"
+0:/> PRINT LEN(A$)
  8
-/> PRINT LEFT$(A$, 5)
+0:/> PRINT LEFT$(A$, 5)
 Hydra
-/> PRINT RIGHT$(A$, 2)
+0:/> PRINT RIGHT$(A$, 2)
 16
-/> PRINT MID$(A$, 2, 3)
+0:/> PRINT MID$(A$, 2, 3)
 ydr
-/> PRINT UCASE$(A$)
+0:/> PRINT UCASE$(A$)
 HYDRA-16
-/> PRINT INSTR(A$, "-")
+0:/> PRINT INSTR(A$, "-")
  6
 ```
 
 **5.** One way:
 
 ```session Word?_
-/> 10 INPUT "Word"; W$
-/> 20 FOR I = LEN(W$) TO 1 STEP -1
-/> 30   PRINT MID$(W$, I, 1);
-/> 40 NEXT I
-/> 50 PRINT
-/> RUN
+0:/> 10 INPUT "Word"; W$
+0:/> 20 FOR I = LEN(W$) TO 1 STEP -1
+0:/> 30   PRINT MID$(W$, I, 1);
+0:/> 40 NEXT I
+0:/> 50 PRINT
+0:/> RUN
 Word? Hydra
 ardyH
 ```
@@ -761,21 +761,21 @@ There are many right answers to each job. Here's one for each.
 **Steps 1 to 3, and 6.**
 
 ```session
-/> PRINT "There are"; VAL(SHELL$("ls /rom/bin | wc -l")); "programs."
-There are 65 programs.
-/> OPEN "/ram/log.txt" FOR OUTPUT AS #1
-/> PRINT #1, "one" : PRINT #1, "two" : PRINT #1, "three"
-/> CLOSE #1
-/> 10 OPEN "/ram/log.txt" FOR INPUT AS #1
-/> 20 N = 0
-/> 30 DO UNTIL EOF(1)
-/> 40   LINE INPUT #1, L$
-/> 50   N = N + 1
-/> 60   PRINT N; L$
-/> 70 LOOP
-/> 80 CLOSE #1
-/> 90 PRINT "Ready..." : SLEEP 2 : PRINT "Go!"
-/> RUN
+0:/> PRINT "There are"; VAL(SHELL$("ls /rom/bin | wc -l")); "programs."
+There are 72 programs.
+0:/> OPEN "/ram/log.txt" FOR OUTPUT AS #1
+0:/> PRINT #1, "one" : PRINT #1, "two" : PRINT #1, "three"
+0:/> CLOSE #1
+0:/> 10 OPEN "/ram/log.txt" FOR INPUT AS #1
+0:/> 20 N = 0
+0:/> 30 DO UNTIL EOF(1)
+0:/> 40   LINE INPUT #1, L$
+0:/> 50   N = N + 1
+0:/> 60   PRINT N; L$
+0:/> 70 LOOP
+0:/> 80 CLOSE #1
+0:/> 90 PRINT "Ready..." : SLEEP 2 : PRINT "Go!"
+0:/> RUN
  1 one
  2 two
  3 three
@@ -808,13 +808,13 @@ RUN
 -->
 
 ```text
-/> 10 ON TIMER(0.5) GOSUB 100 : TIMER ON
-/> 20 ON KEY(11) GOSUB 200 : KEY(11) ON
-/> 30 DO UNTIL DONE : SLEEP : LOOP
-/> 40 END
-/> 100 PRINT "."; : RETURN
-/> 200 PRINT "a key!" : DONE = -1 : RETURN
-/> RUN
+0:/> 10 ON TIMER(0.5) GOSUB 100 : TIMER ON
+0:/> 20 ON KEY(11) GOSUB 200 : KEY(11) ON
+0:/> 30 DO UNTIL DONE : SLEEP : LOOP
+0:/> 40 END
+0:/> 100 PRINT "."; : RETURN
+0:/> 200 PRINT "a key!" : DONE = -1 : RETURN
+0:/> RUN
 ......a key!
 ```
 
@@ -844,7 +844,7 @@ mkdir /sd/0/bob
 -->
 
 ```session
-/> cat /sd/0/bob/go.bas
+0:/> cat /sd/0/bob/go.bas
 PRINT "Ready..."
 SLEEP 2
 PLAY "o4 l4 c e g"
@@ -852,10 +852,10 @@ PRINT "Go!"
 OPEN "/ram/log.txt" FOR OUTPUT AS #1
 PRINT #1, "We started."
 CLOSE #1
-/> basic /sd/0/bob/go.bas
+0:/> basic /sd/0/bob/go.bas
 Ready...
 Go!
-/> cat /ram/log.txt
+0:/> cat /ram/log.txt
 We started.
 ```
 
@@ -924,10 +924,10 @@ about four times as long. hylang does it as four counts of 10,000, as the sheet 
 -->
 
 ```session
-/> : count-up ( n -- count ) 0 swap 0 do 1+ loop ;
-/> 40000 count-up .
+0:/> : count-up ( n -- count ) 0 swap 0 do 1+ loop ;
+0:/> 40000 count-up .
 -25536
-/> 40000 count-up u.
+0:/> 40000 count-up u.
 40000
 ```
 
@@ -954,16 +954,16 @@ about four times as long. hylang does it as four counts of 10,000, as the sheet 
 **Challenge.** Here is one way, in HyBASIC:
 
 ```session s,_b_or_r?_
-/> 10 LO = 1 : HI = 100
-/> 20 DO
-/> 30   G = (LO + HI) \ 2
-/> 40   PRINT "Is it"; G
-/> 50   INPUT "s, b or r"; A$
-/> 60   IF A$ = "s" THEN LO = G + 1
-/> 70   IF A$ = "b" THEN HI = G - 1
-/> 80 LOOP UNTIL A$ = "r"
-/> 90 PRINT "I knew it."
-/> RUN
+0:/> 10 LO = 1 : HI = 100
+0:/> 20 DO
+0:/> 30   G = (LO + HI) \ 2
+0:/> 40   PRINT "Is it"; G
+0:/> 50   INPUT "s, b or r"; A$
+0:/> 60   IF A$ = "s" THEN LO = G + 1
+0:/> 70   IF A$ = "b" THEN HI = G - 1
+0:/> 80 LOOP UNTIL A$ = "r"
+0:/> 90 PRINT "I knew it."
+0:/> RUN
 Is it 50
 s, b or r? s
 Is it 75

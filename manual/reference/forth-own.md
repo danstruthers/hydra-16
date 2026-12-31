@@ -78,8 +78,8 @@ string in front.
 A number of pence as pounds and pence:
 
 ```session
-/> : .money  s>d <# # # [char] . hold #s [char] $ hold #> type ;
-/> 12345 .money
+0:/> : .money  s>d <# # # [char] . hold #s [char] $ hold #> type ;
+0:/> 12345 .money
 $123.45
 ```
 
@@ -193,8 +193,8 @@ place, for `endcase` to drop.
 #### Example
 
 ```session
-/> : name  case 1 of ." one" endof 3 of ." three" endof ." other" endcase ;
-/> 3 name 7 name
+0:/> : name  case 1 of ." one" endof 3 of ." three" endof ." other" endcase ;
+0:/> 3 name 7 name
 threeother
 ```
 
@@ -227,8 +227,8 @@ them in the definition. A name that `defer` didn't make is an error, `invalid na
 #### Example
 
 ```session
-/> defer greet  : hi ." hi " ;  : yo ." yo " ;
-/> ' hi is greet greet  ' yo is greet greet
+0:/> defer greet  : hi ." hi " ;  : yo ." yo " ;
+0:/> ' hi is greet greet  ' yo is greet greet
 hi yo
 ```
 
@@ -258,8 +258,8 @@ The data address is the one `>body` gives for the word. `does>` changes the most
 #### Example
 
 ```session
-/> : counter  create 0 ,  does> dup @ 1+ dup rot ! ;
-/> counter hits  hits . hits . hits .
+0:/> : counter  create 0 ,  does> dup @ 1+ dup rot ! ;
+0:/> counter hits  hits . hits . hits .
 1 2 3
 ```
 
@@ -421,10 +421,10 @@ which is its `n!`.
 #### Example
 
 ```session
-/> lib numbers
-/> 1/3 nconstant third  nvariable acc  third third n+ acc n!  acc n@ n.
+0:/> lib numbers
+0:/> 1/3 nconstant third  nvariable acc  third third n+ acc n!  acc n@ n.
 2/3
-/> : big 100000000000 ;  big big n* n.
+0:/> : big 100000000000 ;  big big n* n.
 10000000000000000000000
 ```
 
@@ -449,8 +449,8 @@ leaves its identifier, so `also` doesn't add it: `get-order` *wid* `swap 1+ set-
 #### Example
 
 ```session
-/> lib search
-/> only forth order
+0:/> lib search
+0:/> only forth order
 forth  current: forth
 ```
 
@@ -512,8 +512,8 @@ text and aborts (`-2 throw`), and if false it does nothing. It is the short way 
 #### Example
 
 ```session
-/> : half  dup 1 and abort" odd number" 2/ ;
-/> 10 half .  7 half .
+0:/> : half  dup 1 and abort" odd number" 2/ ;
+0:/> 10 half .  7 half .
 5 odd number
 ```
 
@@ -538,8 +538,8 @@ also has a loop or a `>r` going. HyForth does not check it: a word that goes dee
 #### Example
 
 ```session
-/> : fact  dup 1 > if dup 1- recurse * then ;
-/> 5 fact .
+0:/> : fact  dup 1 > if dup 1- recurse * then ;
+0:/> 5 fact .
 120
 ```
 
@@ -655,8 +655,8 @@ byte: `>z` ( *c-addr u* -- *z-addr* ) makes one from an ordinary string.
 #### Example
 
 ```session
-/> lib hydra
-/> sys-getpid .
+0:/> lib hydra
+0:/> sys-getpid .
 1
 ```
 
@@ -724,15 +724,15 @@ this an ambiguous condition.) To read a longer number (255 bytes at most), use t
 not converted:
 
 ```session
-/> 0 0 s" 123abc" >number nip .s
+0:/> 0 0 s" 123abc" >number nip .s
 <3> 123 0 3
-/> drop 2drop
-/> hex 0 0 s" ff zz" >number nip .s decimal
+0:/> drop 2drop
+0:/> hex 0 0 s" ff zz" >number nip .s decimal
 <3> FF 0 3
-/> drop 2drop
-/> 0 0 s" -5" >number nip .s
+0:/> drop 2drop
+0:/> 0 0 s" -5" >number nip .s
 <3> 0 0 2
-/> drop 2drop
-/> 0 0 s" 99999999999" >number nip .s
+0:/> drop 2drop
+0:/> 0 0 s" 99999999999" >number nip .s
 <3> 2839 -20518 0
 ```

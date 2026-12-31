@@ -25,11 +25,11 @@
 1. ⚠ First read the caution in section 19.1. Then make pin PA2 an output, and switch it on and off:
 
 ```text
-/> echo out 2 >/dev/gpio/ctl
-/> echo 1 >/dev/gpio/2
-/> cat /dev/gpio/2
-/> echo 0 >/dev/gpio/2
-/> cat /dev/gpio/ctl
+0:/> echo out 2 >/dev/gpio/ctl
+0:/> echo 1 >/dev/gpio/2
+0:/> cat /dev/gpio/2
+0:/> echo 0 >/dev/gpio/2
+0:/> cat /dev/gpio/ctl
 ```
 
    ✎ What does the `ctl` file tell you about the eight pins?
@@ -54,11 +54,11 @@
 5. Make it blink. Type this program at the prompt:
 
 ```text
-/> NEW
-/> 10 SHELL "echo 0 >/dev/gpio/2" : SLEEP 1
-/> 20 SHELL "echo 1 >/dev/gpio/2" : SLEEP 1
-/> 30 GOTO 10
-/> RUN
+0:/> NEW
+0:/> 10 SHELL "echo 0 >/dev/gpio/2" : SLEEP 1
+0:/> 20 SHELL "echo 1 >/dev/gpio/2" : SLEEP 1
+0:/> 30 GOTO 10
+0:/> RUN
 ```
 
    `GOTO 10` goes back to line 10, so the program goes round for ever. ✎ How do you stop it? How would you
@@ -73,9 +73,9 @@
    because it's waiting for `ps` to end:
 
 ```text
-/> ps
-/> cat /proc/1/status
-/> cat /proc/1/fd
+0:/> ps
+0:/> cat /proc/1/status
+0:/> cat /proc/1/fd
 ```
 
    ✎ What does `status` tell you? Which files does your shell have open? That's what `fd` lists.
@@ -93,9 +93,9 @@
 8. Set the clock. Use today's date and the time now, in exactly this form:
 
 ```text
-/> echo 2026-10-12 09:41:00 >/dev/time
-/> date
-/> cat /dev/rtc
+0:/> echo 2026-10-12 09:41:00 >/dev/time
+0:/> date
+0:/> cat /dev/rtc
 ```
 
    ✎ What did `/dev/rtc` say? Will your Hydra still know the date tomorrow?

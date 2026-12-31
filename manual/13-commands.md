@@ -10,7 +10,7 @@ commands. Each entry shows how to type the command, what its options mean, and a
 **How to read the usage lines.** Each entry starts with a line like this one:
 
 ```text
-ls [-ld] [name ...]
+ls [-ldUtSrC1] [name ...]
 ```
 
 Words in `this type` are typed as they are. Words in *italics*, like *name*, stand for something you choose. Square
@@ -24,17 +24,17 @@ or if you give it an option it doesn't take. Try `cp`, or `ls -z`.
 with a **status** that isn't success, so that a shell can tell (section 10.9):
 
 ```session
-/> ls /nothing
+0:/> ls /nothing
 ls: /nothing: not found
 ```
 
 Most of the examples use a few small files. To make them, type:
 
 ```session
-/> echo apple >/ram/fruits
-/> echo cherry >>/ram/fruits
-/> echo banana >>/ram/fruits
-/> echo apple >>/ram/fruits
+0:/> echo apple >/ram/fruits
+0:/> echo cherry >>/ram/fruits
+0:/> echo banana >>/ram/fruits
+0:/> echo apple >>/ram/fruits
 ```
 
 ## as: the assembler
@@ -61,7 +61,7 @@ hundred to a second.
 `/rom/lib/bank/hello.bp` is a child to try. It prints its arguments, and gives back the number of them:
 
 ```session
-/> bankrun /rom/lib/bank/hello.bp Sam
+0:/> bankrun /rom/lib/bank/hello.bp Sam
 hello from a bank program (/rom/lib/bank/hello.bp) Sam
 ```
 
@@ -80,11 +80,11 @@ there doesn't have to be a file.
 | `-d` | Print the directory part instead |
 
 ```session
-/> basename /ram/songs/tune.mml
+0:/> basename /ram/songs/tune.mml
 tune.mml
-/> basename /ram/songs/tune.mml .mml
+0:/> basename /ram/songs/tune.mml .mml
 tune
-/> basename -d /ram/songs/tune.mml
+0:/> basename -d /ram/songs/tune.mml
 /ram/songs
 ```
 
@@ -98,6 +98,32 @@ basic [-l] [file [argument ...]]
 
 Starts HyBASIC, the Hydra's BASIC. Given a file, it runs it, and gives the program the arguments after it.
 Chapters 25 and 26, and Appendix C, are all about it.
+
+## cal: a calendar
+
+```text
+cal [-m] [month] [year]
+```
+
+Prints a month's calendar. With nothing after it, it's this month's, and at the console today is shown in reverse. A number
+from 1 to 12 is a month of this year. A bigger number by itself is a year, and `cal` prints all twelve months of it.
+
+| Option | What it does |
+|---|---|
+| `-m` | Start the weeks on Monday, instead of Sunday |
+
+```session
+0:/> cal 7 2026
+     July 2026
+Su Mo Tu We Th Fr Sa
+          1  2  3  4
+ 5  6  7  8  9 10 11
+12 13 14 15 16 17 18
+19 20 21 22 23 24 25
+26 27 28 29 30 31
+```
+
+It knows the years from 1583, when today's calendar began, to 9999. What day of the week were you born on?
 
 ## calc: the calculator
 
@@ -122,27 +148,27 @@ have hundreds of digits, numbers can be written in any base, and the functions t
 * the constants `pi`, `e` and `i`.
 
 ```session
-/> calc 2/3 + 0.5
+0:/> calc 2/3 + 0.5
 7/6
-/> calc 1/3 + 1/6
+0:/> calc 1/3 + 1/6
 1/2
-/> calc sqrt 2
+0:/> calc sqrt 2
 1.41421356237
-/> calc -d 30 pi
+0:/> calc -d 30 pi
 3.14159265358979323846264338328
-/> calc '2^100'
+0:/> calc '2^100'
 1267650600228229401496703205376
-/> calc 17 % 5
+0:/> calc 17 % 5
 2
-/> calc -b x 255
+0:/> calc -b x 255
 FF
-/> calc '#xFF + #b101'
+0:/> calc '#xFF + #b101'
 260
-/> calc 'gcd(12, 18)'
+0:/> calc 'gcd(12, 18)'
 6
-/> calc 'abs(3-4i)'
+0:/> calc 'abs(3-4i)'
 5
-/> calc 1/0
+0:/> calc 1/0
 calc: division by zero
 ```
 
@@ -166,9 +192,9 @@ echo apple >>/ram/fruits
 -->
 
 ```session
-/> cat /rom/lib/shell
+0:/> cat /rom/lib/shell
 /bin/forth -l
-/> cat /ram/fruits
+0:/> cat /ram/fruits
 apple
 cherry
 banana
@@ -198,11 +224,11 @@ Compares two files, byte by byte. If they're the same, it says nothing, and ends
 where the first difference is.
 
 ```session
-/> echo hello >/ram/a
-/> echo help >/ram/b
-/> cmp /ram/a /ram/b
+0:/> echo hello >/ram/a
+0:/> echo help >/ram/b
+0:/> cmp /ram/a /ram/b
 /ram/a /ram/b differ: byte 4
-/> cmp /ram/a /ram/a
+0:/> cmp /ram/a /ram/a
 ```
 
 The first byte of a file is byte 1, so byte 4 is the fourth letter: `l` in one file, `p` in the other.
@@ -223,14 +249,14 @@ it. Section 16.8 says more.
 | `-d` | Undo it: make the file ordinary again |
 
 ```session
-/> cp /rom/doc/api.md /ram/api
-/> compress /ram/api
-/> ls -l /ram/api
--zrw-rw-rw- fr    56461 2026-10-12 09:41 /ram/api
+0:/> cp /rom/doc/api.md /ram/api
+0:/> compress /ram/api
+0:/> ls -l /ram/api
+-zrw-rw-rw- fr    56643 2026-10-12 09:41 /ram/api
 ```
 
 If the name is a directory, `compress` does everything in it. It also marks the directory, so any file you make there later
-is compressed too.
+is compressed too. A database has to be closed first (section 29.13).
 
 With no names, `compress` works on its standard input, and writes a smaller version to its standard output. That's for a file
 that has to go down a slow line, such as the one to your PC. What comes out isn't readable until it has been through
@@ -241,13 +267,13 @@ cp /rom/doc/api.md /ram/api
 -->
 
 ```session
-/> compress </ram/api >/ram/api.z
-/> wc -c /ram/api /ram/api.z
-  56461 /ram/api
-  33357 /ram/api.z
-  89818 total
-/> compress -d </ram/api.z >/ram/back
-/> cmp /ram/api /ram/back && echo the same
+0:/> compress </ram/api >/ram/api.z
+0:/> wc -c /ram/api /ram/api.z
+  56643 /ram/api
+  33473 /ram/api.z
+  90116 total
+0:/> compress -d </ram/api.z >/ram/back
+0:/> cmp /ram/api /ram/back && echo the same
 the same
 ```
 
@@ -258,8 +284,8 @@ To send a big file to your PC, type `compress <big.txt >/pc/big.z`. Then unpack 
 ## cp: copy files
 
 ```text
-cp [-r] from to
-cp [-r] from ... dir
+cp [-riuv] from to
+cp [-riuv] from ... dir
 ```
 
 Copies the file *from* to a new file *to*. If the last name is a directory, it copies each file into it, keeping
@@ -268,38 +294,62 @@ their names. A file that's already at *to* is replaced.
 | Option | What it does |
 |---|---|
 | `-r` | Copy whole directories too, with everything in them |
+| `-i` | Ask before replacing a file. Type `y` and <kbd>RETURN</kbd> to replace it, or just <kbd>RETURN</kbd> to leave it |
+| `-u` | Copy only what's new: a file that isn't there, or is newer than the one there, or is a different length |
+| `-v` | Print each file's name as it's copied |
 
 ```session
-/> cp /rom/lib/shell /ram/shell
-/> cp -r /rom/lib/forth /ram/forth
-/> ls /ram
-bin/
-lib/
-shell
-forth/
+0:/> cp /rom/lib/shell /ram/shell
+0:/> cp -r /rom/lib/forth /ram/forth
+0:/> ls /ram
+bin/    forth/  lib/    shell
+```
+
+`-r` and `-u` together keep a second copy of your work up to date, and `-v` shows what was copied. The second time, there's
+only one file to copy:
+
+<!-- session
+mkdir /sd/0/bob
+echo one >/sd/0/bob/a.txt
+echo two >/sd/0/bob/b.txt
+-->
+
+```session
+0:/> mkdir /ram/copy
+0:/> cp -ruv /sd/0/bob /ram/copy
+/sd/0/bob/a.txt -> /ram/copy/bob/a.txt
+/sd/0/bob/b.txt -> /ram/copy/bob/b.txt
+0:/> echo more >>/sd/0/bob/b.txt
+0:/> cp -ruv /sd/0/bob /ram/copy
+/sd/0/bob/b.txt -> /ram/copy/bob/b.txt
 ```
 
 ## date: the date and time
 
 ```text
 date [-n]
+date [YYYY-MM-DD] [hh:mm[:ss]]
 date trim [N]
 ```
 
-Shows the date and time. With `-n`, it shows the time as the number of seconds since the start of January 1, 2000.
+Shows the date and time, or sets them. With `-n`, it shows the time as the number of seconds since the start of January 1, 2000.
 
 ```session
-/> date
+0:/> date
 2026-10-12 09:41:21
-/> date -n
+0:/> date -n
 845113281
 ```
 
-To set the clock, write the date and time to `/dev/time`, in the same form:
+To set the clock, give `date` the date, the time, or both. The hours go from 00 to 23:
 
 ```text
-/> echo 2026-10-12 09:41:00 >/dev/time
+0:/> date 2026-10-12 09:41
+0:/> date 09:41:30
 ```
+
+What you leave out stays as it was, except that the seconds start from 0 if you give a time without them. A date that
+doesn't exist, such as February 30, gives `invalid argument`, and the clock isn't changed.
 
 This sets the time chip's clock too (section 5.5), and the Hydra remembers the time when it's switched off. `cat
 /dev/rtc` says how the time chip is: `running`, `stopped` (its clock needs setting), or `none`, if there isn't one.
@@ -320,19 +370,21 @@ Runs a program one instruction at a time, so you can watch what it does. Chapter
 ## df: free disk space
 
 ```text
-df
+df [name ...]
 ```
 
 Lists the disks that have started, with each one's kind, size, free space and label:
 
 ```session
-/> df
+0:/> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    12988 KB    HYDRA-16
-x     rom    719 KB      15 KB       ROM
+0     sdhc   16380 KB    12892 KB    HYDRA-16
+x     rom    783 KB      5 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
+
+After the name of a file or a directory, it shows only the disk that it's on, as in `df /ram`.
 
 The kinds are `sdhc` and `sdsc` (big and small SD cards), `rom` (the ROM disk), `ram` and `sram` (the RAM
 disks).
@@ -363,9 +415,9 @@ diff /ram/fruits /ram/mine
 -->
 
 ```text
-/> sed 's/cherry/plum/' /ram/fruits >/ram/mine
-/> echo pear >>/ram/mine
-/> diff /ram/fruits /ram/mine
+0:/> sed 's/cherry/plum/' /ram/fruits >/ram/mine
+0:/> echo pear >>/ram/mine
+0:/> diff /ram/fruits /ram/mine
 2c2
 < cherry
 ---
@@ -390,7 +442,7 @@ Turns a program back into assembly language, so you can read it. Chapter 32 is a
 ## du: disk usage
 
 ```text
-du [-a] [name ...]
+du [-as] [name ...]
 ```
 
 Shows how many kilobytes each directory takes, with everything in it, deepest first. With no name, it looks at
@@ -399,20 +451,21 @@ the current directory.
 | Option | What it does |
 |---|---|
 | `-a` | A line for each file too |
+| `-s` | Only the total for each name |
 
 ```session
-/> du /rom/lib
-54      /rom/lib/as
+0:/> du /rom/lib
+56      /rom/lib/as
 7       /rom/lib/bank
-5       /rom/lib/basic
+6       /rom/lib/basic
 2       /rom/lib/edit
 4       /rom/lib/font
-123     /rom/lib/forth
-118     /rom/lib/hylang
-46      /rom/lib/man
+130     /rom/lib/forth
+119     /rom/lib/hylang
+53      /rom/lib/man
 2       /rom/lib/surf
 1       /rom/lib/textsurf
-370     /rom/lib
+388     /rom/lib
 ```
 
 ## echo: print words
@@ -428,7 +481,7 @@ Prints its words, with a space between each, and a new line at the end.
 | `-n` | No new line at the end |
 
 ```session
-/> echo Hello there
+0:/> echo Hello there
 Hello there
 ```
 
@@ -461,7 +514,7 @@ prompt is `*`. You type the lines you add after an `a`, `i` or `c` command, and 
 A line number can be `$`, which means the last line. When something goes wrong, `ed` prints a `?` and why.
 
 ```session *
-/> ed /ram/poem
+0:/> ed /ram/poem
 /ram/poem: new file
 *a
 » Roses are red,
@@ -559,33 +612,77 @@ the background, with `&`: it keeps going until you kill it.
 It shares the tree that its shell sees, so a `bind` or a `mount` typed first is shared too. Only one `exportfs` at
 a time can use the serial port: a second says `exportfs: /dev/ser9p: busy`.
 
-## fat: read a PC's card
+## fat: a PC's card
 
 ```text
 fat [-l] disk [path ...]
 fat -c disk path ... to
+fat -w[v] disk path ... [:folder]
+fat -m disk folder ...
+fat -d[r] disk path ...
 ```
 
-Reads an SD card that a PC, a camera or a phone wrote. Those arrange their files in a way called **FAT**, not as
-HydraFS, so `ls` and `cp` can't see them. *disk* is the card's number, as in `/dev/sd` (section 16.2).
+Reads and writes an SD card that belongs to a PC, a camera or a phone. Those arrange their files in a way called **FAT**, not
+as HydraFS, so `ls` and `cp` can't see them. *disk* is the card's number, as in `/dev/sd` (section 16.2).
 
 | Option | What it does |
 |---|---|
 | `-l` | List with each file's length, date and time |
-| `-c` | Copy files or directories from the card to the directory *to* |
+| `-c` | Copy files or directories from the card to the Hydra's directory *to* |
+| `-w` | Copy the Hydra's files or directories to the card. The last name can be a directory on the card, with a `:` in front |
+| `-wv` | The same, and print each name as it's copied |
+| `-m` | Make directories on the card |
+| `-d` | Remove files, or empty directories, from the card |
+| `-dr` | Remove directories from the card, with everything in them |
 
-Without `-c`, it lists a directory, or prints a file. `fat` never changes the card.
+With no option, `fat` lists a directory of the card, or prints a file. Here it looks at the card in `/dev/sd/1`, prints one of
+its files, and copies two things from it to the shared RAM disk:
 
 ```text
-/> fat -l 1
+0:/> fat -l 1
       512 2026-12-25 13:45 notes.txt
         0 2026-12-25 13:45 Photos/
-/> fat 1 notes.txt | more
-/> fat -c 1 notes.txt Photos /sram
+0:/> fat 1 notes.txt | more
+0:/> fat -c 1 notes.txt Photos /sram
 ```
 
+And here a file and a directory go the other way, into a new directory on the card. Then the card can go in a PC:
+
+```text
+0:/> fat -m 1 Hydra
+0:/> fat -w 1 /sd/0/bob/poem.txt /sd/0/bob/songs :Hydra
+```
+
+> **CAUTION:** `fat -w` replaces a file of the same name on the card, and doesn't ask first. `fat -dr` removes a whole
+> directory without asking, too. If a card holds the only copy of something that matters, copy it to a PC first.
+
 If you put the card in while the Hydra was running, type `echo init >/dev/sd/1/ctl` first. A card of 64 GB or more is
-usually sold as **exFAT**, which `fat` can't read. Format it as FAT32 on the PC.
+usually sold as **exFAT**, which `fat` can't use. Format it as FAT32 on the PC.
+
+`fat` won't write to a card that was taken out of a PC before the PC had finished with it. It says `check it on a PC first`. Put
+the card back in the PC, let the PC check it, and use the PC's *Eject* before you take it out. `fat` can use only the first
+2 GB of a card, so a bigger card may be full for the Hydra when it isn't for the PC.
+
+## file: what kind of file?
+
+```text
+file name ...
+```
+
+Says what each file is, by looking at what's in it. The name doesn't matter, so it's a way to find out what a strange file
+might be:
+
+```session
+0:/> file /rom /bin/ls /bin/rc /rom/README /rom/songs/scom.zsm
+/rom: a directory
+/bin/ls: a program: ls, run in a bank
+/bin/rc: a program: rc, in the ROM
+/rom/README: text
+/rom/songs/scom.zsm: a ZSM song
+```
+
+It knows programs, scripts, text, pictures, songs, HyBase databases, tar files and the images of disks, among others. What
+it doesn't know is `data`. It doesn't read a device's file, because that might make the device do something.
 
 ## forth: HyForth
 
@@ -606,7 +703,7 @@ Shows how much memory there is. The first line is each task's own RAM, in banks 
 the shared RAM, which tasks can share as **segments**, and how much of it is in use:
 
 ```session
-/> free
+0:/> free
 ram     384 KB a task (3 modules)
 shared  1024 KB, 512 KB in segments (1), 512 KB free
 ```
@@ -627,7 +724,7 @@ Checks the HydraFS on a disk, and shows what it found. *disk* is the disk's name
 | `-f` | Fix what it finds wrong |
 
 ```session
-/> fsck s
+0:/> fsck s
 hydrafs label=SRAM
 free 510 KB of 511 KB
 check: lost 0, unmarked 0, twice 0
@@ -641,7 +738,7 @@ explains more.
 ## grep: find lines
 
 ```text
-grep [-chilnsv] [-e] pattern [file ...]
+grep [-chilnrsv] [-e] pattern [file ...]
 ```
 
 Prints the lines of the files, or of its standard input, that match a **pattern**. The pattern is a **regular
@@ -669,6 +766,7 @@ expression**, a small language for describing text:
 | `-i` | Ignore the difference between capital and small letters |
 | `-l` | Print only the names of the files with a matching line |
 | `-n` | Print each line's number before it |
+| `-r` | Look in every file in a directory, and in the directories in it. With no name, look in the current one |
 | `-s` | Say nothing about files that can't be read |
 | `-v` | Print the lines that *don't* match |
 | `-e` | The pattern comes next (for a pattern that starts with `-`) |
@@ -681,29 +779,42 @@ echo apple >>/ram/fruits
 -->
 
 ```session
-/> grep an /ram/fruits
+0:/> grep an /ram/fruits
 banana
-/> grep -n '^a' /ram/fruits
+0:/> grep -n '^a' /ram/fruits
 1:apple
 4:apple
-/> grep -c e /ram/fruits
+0:/> grep -c e /ram/fruits
 3
-/> grep -v e /ram/fruits
+0:/> grep -v e /ram/fruits
 banana
 ```
 
 Put patterns in quotes, so the shell leaves their special characters alone.
 
+With `-r`, `grep` finds the file when you remember only a word that was in it. It prints each line's file in front, or with `-l`, only
+the files' names:
+
+```session
+0:/> grep -rl square /sd/0/sample
+/sd/0/sample/as/lib/hydra.inc
+/sd/0/sample/as/lib/numbers.inc
+/sd/0/sample/as/nsum.s
+```
+
+A program isn't text, so `grep` doesn't print its lines. It says `not text, but it matches`.
+
 ## head: the first lines
 
 ```text
-head [-N] [file ...]
+head [-N | -n N] [file ...]
 ```
 
-Prints the first 10 lines of each file, or of its standard input. `-`*N* prints the first *N*, as in `head -3`.
+Prints the first 10 lines of each file, or of its standard input. `-`*N* prints the first *N*, as in `head -3`. You can write
+that `head -n 3` too.
 
 ```session
-/> ls /rom/bin | head -3
+0:/> ls /rom/bin | head -3
 as
 bankrun
 basename
@@ -718,9 +829,40 @@ hello [word]
 A tiny program that greets its first argument. init runs it as the Hydra starts, to check that programs work.
 
 ```session
-/> hello there
+0:/> hello there
 hello, there
 ```
+
+## help: where to begin
+
+```text
+help
+```
+
+Shows the commands to start with, and how to find out about the rest:
+
+```session
+0:/> help
+Type a command, then Enter.  Some to start with:
+
+  ls              the files here          cd /sd/0        go to the SD card
+  more NAME       read a file             pwd             where am I?
+  edit NAME       write or change one     cp FROM TO      copy a file
+  mkdir NAME      make a folder           mv FROM TO      move or rename one
+  rm NAME         delete a file (it's gone for good)
+  date            the date and time       df              the disks' free space
+
+Finding the rest:
+
+  man             every command, a line each
+  man ls          all about one of them
+  man -k disk     those that have to do with a word
+
+Your files are kept on the SD card, /sd/0; /ram is emptied when the power goes.
+Up and Down bring back lines typed before.  Ctrl-C stops a command.
+```
+
+It takes no arguments. For help with one command, use `man` and its name.
 
 ## hwtest: the hardware test
 
@@ -742,9 +884,9 @@ directory in `/db`, called *name*, or the file's own name up to its first dot. `
 file, it lists the databases that are open:
 
 ```session
-/> hybase -m /sd/0/school.hdb
+0:/> hybase -m /sd/0/school.hdb
 /db/school
-/> hybase
+0:/> hybase
 open school /sd/0/school.hdb
 ```
 
@@ -772,7 +914,7 @@ stopped this way (`not allowed`).
 | `-i` | Interrupt the task instead, as <kbd>CTRL</kbd>-<kbd>C</kbd> does. A program can catch an interrupt and carry on. |
 
 ```session
-/> kill 99
+0:/> kill 99
 kill: 99: no such task
 ```
 
@@ -788,37 +930,59 @@ label disk [text ...]
 Shows a disk's **label**, which is its name. Or it sets the label to the words after the disk's name.
 
 ```session
-/> label s
+0:/> label s
 SRAM
-/> label s scratch
-/> label s
+0:/> label s scratch
+0:/> label s
 scratch
 ```
 
 ## ls: list files
 
 ```text
-ls [-ld] [name ...]
+ls [-ldUtSrC1] [name ...]
 ```
 
 Lists each directory's files, with a `/` after each directory's name, or shows each file. With no name, it lists
-the current directory.
+the current directory. The names are in alphabetical order, and capital letters don't matter to the order. At the console
+they're in columns: read across, then down.
 
 | Option | What it does |
 |---|---|
-| `-l` | A long listing: each file's mode, device, length and time (section 11.2) |
+| `-l` | A long listing: a line for each file, with its mode, device, length and time (section 11.2) |
+| `-t` | The newest first |
+| `-S` | The longest first |
+| `-r` | The other way round |
 | `-d` | A directory itself, not its files |
+| `-1` | One name to a line (a one, not a letter l) |
+| `-C` | Columns, even into a file or a pipe |
+| `-U` | Unsorted: in the order the directory keeps them |
 
 ```session
-/> ls /rom
-README
-bin/
-doc/
-lib/
-songs/
-/> ls -l /rom/lib/shell
+0:/> ls /rom
+bin/    doc/    lib/    README  songs/
+0:/> ls -l /rom/lib/shell
 --r--r--r-- fx       14 2000-01-01 00:00 /rom/lib/shell
 ```
+
+`ls -lt` answers a useful question: what did I change last?
+
+<!-- session
+echo one >/ram/first
+sleep 2
+echo twenty-two >/ram/second
+-->
+
+```session
+0:/> ls -lt /ram
+--rw-rw-rw- fr       11 2026-10-12 09:41 second
+--rw-rw-rw- fr        4 2026-10-12 09:41 first
+d-rw-rw-rw- fr        0 2026-10-12 09:41 bin
+d-rw-rw-rw- fr        0 2026-10-12 09:41 lib
+```
+
+Into a pipe or a file, `ls` writes one name to a line, because that's what the next program wants. So `ls | wc -l` counts the
+files.
 
 ## man: a command's page in the reference
 
@@ -828,14 +992,14 @@ man -k word
 ```
 
 Shows a command's entry from Chapter 2 of the *Technical Reference*, so you can look up its options without the book.
-<kbd>RETURN</kbd> shows the next screenful, and <kbd>Q</kbd> then <kbd>RETURN</kbd> stops.
+At `--more--`, any key shows the next screenful, and <kbd>Q</kbd> stops.
 
 | Option | What it does |
 |---|---|
 | `-k` *word* | List the commands with this word in their name or in the line about them |
 
 ```session
-/> man -k disk
+0:/> man -k disk
 df           lists the disks, with their sizes and the space free
 fsck         checks a disk's file system, and can repair it
 label        shows or sets a disk's label
@@ -857,8 +1021,8 @@ Makes each directory.
 | `-p` | Make the directories it's in too, if they aren't there. Don't complain if it's there already. |
 
 ```session
-/> mkdir -p /ram/a/b/c
-/> ls /ram/a/b
+0:/> mkdir -p /ram/a/b/c
+0:/> ls /ram/a/b
 c/
 ```
 
@@ -878,11 +1042,11 @@ SD card before you use the card with the Hydra (Chapter 16). The words after the
 | `-p` | Put the file system in a **partition** of its own, after the card's others |
 
 ```session
-/> mkfs s
-/> df
+0:/> mkfs s
+0:/> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    12988 KB    HYDRA-16
-x     rom    719 KB      15 KB       ROM
+0     sdhc   16380 KB    12892 KB    HYDRA-16
+x     rom    783 KB      5 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      511 KB
 ```
@@ -900,32 +1064,32 @@ driver that the kernel starts as the Hydra starts. A `driver` is one that the bo
 disk in `/rom/bin`.
 
 ```session
-/> mods
+0:/> mods
 bank   type     name
-  8+1B program  init
- 36    library  clib
+  4+11 program  init
+ 38    library  clib
   2- 4 driver   cons
   5- 6 boot     storage
  35    boot     kdev
-  4+10 driver   snd
-  0+0A driver   vid
- 38    program  rc
+  0+0A driver   snd
+ 41    driver   vid
+ 39    program  rc
   7- 8 program  play
- 39    program  forth
+ 36    program  forth
   9-13 program  basic
  14-21 program  hylang
  22-23 library  hysnap
- 41    library  hywire
+ 42    library  hywire
  24-25 library  numbers
  26-28 library  math
  37    library  asm
- 42    library  idml
+ 43    library  idml
  40    library  layout
  29-30 program  textsurf
  31-32 program  surf
- 43    library  sha
+ 44    library  sha
  33-34 driver   hybase
- 44    library  unpack
+ 45    library  unpack
 ```
 
 `clib` is a library for programs written in the language C, as some of the tools and samples are. The last one is a
@@ -940,31 +1104,62 @@ program's RAM banks. `hybase` is the driver for databases (Chapter 29). It isn't
 more [file ...]
 ```
 
-Shows each file, or its standard input, 22 lines at a time. After each screenful it shows `--more--`. Press
-<kbd>RETURN</kbd> for the next, or <kbd>Q</kbd> and <kbd>RETURN</kbd> to stop.
+Shows each file, or its standard input, one screenful at a time. At the bottom of each screenful it shows `--more--`, and waits
+for a key. You don't press <kbd>RETURN</kbd> after it:
+
+| Key | What it does |
+|---|---|
+| <kbd>SPACE</kbd>, <kbd>RETURN</kbd> or <kbd>PAGE DOWN</kbd> | Go on a screenful |
+| <kbd>B</kbd> or <kbd>PAGE UP</kbd> | Go back a screenful |
+| <kbd>↓</kbd> or <kbd>J</kbd>, <kbd>↑</kbd> or <kbd>K</kbd> | Go on a line, or back a line |
+| <kbd>HOME</kbd> or <kbd>G</kbd>, <kbd>END</kbd> or <kbd>SHIFT</kbd>-<kbd>G</kbd> | Go to the start, or to the end |
+| <kbd>/</kbd>, then a word and <kbd>RETURN</kbd> | Find the next line with the word in it. The word is a pattern, as `grep`'s are |
+| <kbd>N</kbd> | Find it again, further on |
+| <kbd>H</kbd> | Show the keys |
+| <kbd>Q</kbd> | Stop |
 
 <figure>
-<img src="figures/cmd-more.svg" alt="The first 22 programs in /rom/bin, then --more--">
+<img src="figures/cmd-more.svg" alt="The first 23 programs in /rom/bin, then --more--">
 <figcaption>Figure 13-3. <code>ls /rom/bin | more</code></figcaption>
 </figure>
+
+`more` stops by itself after the last line. If you jumped to the end, it shows `--end--` and waits, so that you can go
+back.
 
 ## mv: move or rename
 
 ```text
-mv from to
-mv from ... dir
+mv [-iv] from to
+mv [-iv] from ... dir
 ```
 
-Moves a file to *to*, or gives a directory that new name. If the last name is a directory, it moves the files into
-it. A file moved within the same directory is just **renamed**. A directory can only be renamed, in the directory
-it's in. It can't be moved into another directory at all, and if you try, `mv` says `is a directory`.
+Moves a file or a directory to *to*, or gives it that new name. If the last name is a directory, it moves them into
+it. A file moved within the same directory is just **renamed**.
+
+| Option | What it does |
+|---|---|
+| `-i` | Ask before replacing a file |
+| `-v` | Print each name as it's moved |
 
 ```session
-/> echo hello >/ram/old
-/> mv /ram/old /ram/new
-/> cat /ram/new
+0:/> echo hello >/ram/old
+0:/> mv /ram/old /ram/new
+0:/> cat /ram/new
 hello
 ```
+
+A directory moves with everything in it, even to another disk. `mv` copies all of it first, and removes the old one only
+when the copy is complete. So if the new disk is too full, you still have the original:
+
+```session
+0:/> mkdir /ram/club
+0:/> echo tea >/ram/club/drinks
+0:/> mv /ram/club /sram
+0:/> cat /sram/club/drinks
+tea
+```
+
+`mv` won't replace a directory. If there's one of the same name already, it says `already exists`.
 
 ## new-window: open a window
 
@@ -980,7 +1175,7 @@ runs a shell. The window goes away when the command ends.
 | `-g` | Put the window in a new group of its own |
 
 ```text
-/> new-window edit /ram/notes
+0:/> new-window edit /ram/notes
 ```
 
 ## ns: show the namespace
@@ -995,7 +1190,8 @@ Shows the namespace of a task, or of this shell, as the `bind` and `mount` comma
 ## play: play a song
 
 ```text
-play [-l] song [n]
+play [-l] song ...
+play song n
 play -o score.mml song.zsm
 play [-lx] -m channel mml ...
 play [-lx] -c channel notes ...
@@ -1003,11 +1199,11 @@ play [-lx] -c channel notes ...
 
 Plays a song on the sound chips. *song* can be a ZSM file, a score in MML, or a WAV file. ZSM is the music format
 of the Commander X16, and music programs like Furnace can make it. MML is the Hydra's music language. A WAV file
-needs a Vera X.
+needs a Vera X. After several songs' names, it plays them one after another.
 
 | Option | What it does |
 |---|---|
-| `-l` | Play the song again and again, until you press <kbd>CTRL</kbd>-<kbd>C</kbd> |
+| `-l` | Play the song, or all the songs, again and again, until you press <kbd>CTRL</kbd>-<kbd>C</kbd> |
 | *n* | Play the song's repeating part *n* more times |
 | `-o` | Turn an MML score into a ZSM file, instead of playing it |
 | `-m` *channel* | Play a line of MML on one channel |
@@ -1015,7 +1211,7 @@ needs a Vera X.
 | `-x` | Use the Commander X16's version of MML |
 
 ```text
-/> play /rom/songs/scom.zsm
+0:/> play /rom/songs/scom.zsm
 ```
 
 Chapter 17 tells you all about the Hydra's sound, and MML.
@@ -1035,17 +1231,17 @@ list.
 | `-a` | Show each program's arguments too |
 
 ```session
-/> ps -a
+0:/> ps -a
 task  state   parent     cpu group  name
    0  ready   -         17.9     0  kernel
    1  ready   -          0.2     1  forth -l
-   2  event   -          0.2     2  forth -l
+   2  event   -          0.1     2  forth -l
   10  sleep   -          0.3    10  cons screen
   11  event   -          0.0    11  cons serial
-  12  idle    -          0.1    12  vid
+  12  idle    -          0.2    12  vid
   13  idle    -          0.0    13  snd
   14  sleep   -          0.1    14  kdev
-  15  idle    -          1.5    15  storage
+  15  idle    -          1.7    15  storage
 ```
 
 | State | Means |
@@ -1073,7 +1269,7 @@ pwd
 Prints the current directory.
 
 ```session
-/> cd /rom/lib
+0:/> cd /rom/lib
 /rom/lib> pwd
 /rom/lib
 ```
@@ -1085,6 +1281,20 @@ rc [-l] [-i] [-c command | file [arg ...]]
 ```
 
 Starts the rc shell. Chapter 10 is all about it.
+
+## reboot: start the Hydra again
+
+```text
+reboot
+```
+
+Starts the Hydra again, just as the reset button does. It doesn't ask first. Every program stops where it is, at both
+consoles, so save your work before you type it. `/ram` and `/sram` are empty afterward. What's on the SD card is safe.
+
+```text
+0:/> reboot
+reboot: the system starts again
+```
 
 ## rm: remove files
 
@@ -1100,11 +1310,11 @@ Removes each file, or empty directory. There's no wastebasket, so a removed file
 | `-f` | Say nothing about what can't be removed |
 
 ```session
-/> mkdir -p /ram/junk/more
-/> echo rubbish >/ram/junk/more/file
-/> rm /ram/junk
+0:/> mkdir -p /ram/junk/more
+0:/> echo rubbish >/ram/junk/more/file
+0:/> rm /ram/junk
 rm: /ram/junk: directory not empty
-/> rm -r /ram/junk
+0:/> rm -r /ram/junk
 ```
 
 ## rmdir: remove directories
@@ -1116,8 +1326,8 @@ rmdir dir ...
 Removes each directory, which must be empty.
 
 ```session
-/> mkdir /ram/x
-/> rmdir /ram/x
+0:/> mkdir /ram/x
+0:/> rmdir /ram/x
 ```
 
 ## scom: a song
@@ -1132,11 +1342,11 @@ Plays a short tune, the first song the Hydra ever played. With `-l` it plays unt
 ## sed: edit text on its way past
 
 ```text
-sed [-n] script [file ...]
+sed [-in] script [file ...]
 ```
 
 Reads the files, or its standard input, a line at a time, changes each line as the *script* says, and prints it. The
-files themselves stay as they are.
+files themselves stay as they are, unless you use `-i`.
 
 The command you'll use most is `s`, which **s**ubstitutes one thing for another. `s/cat/dog/` changes the first `cat`
 in each line to `dog`, and `s/cat/dog/g` changes all of them. What's between the first two slashes is a pattern, as
@@ -1150,18 +1360,18 @@ echo apple >>/ram/fruits
 -->
 
 ```session
-/> sed 's/an/AN/g' /ram/fruits
+0:/> sed 's/an/AN/g' /ram/fruits
 apple
 cherry
 bANANa
 apple
-/> sed 's/^/a ripe /' /ram/fruits | head -2
+0:/> sed 's/^/a ripe /' /ram/fruits | head -2
 a ripe apple
 a ripe cherry
-/> sed '/apple/d' /ram/fruits
+0:/> sed '/apple/d' /ram/fruits
 cherry
 banana
-/> sed -n '2,3p' /ram/fruits
+0:/> sed -n '2,3p' /ram/fruits
 cherry
 banana
 ```
@@ -1177,6 +1387,9 @@ In front of a command you can say which lines it's for: a line number, `$` for t
 slashes, or two of those with a comma between them, for all the lines from one to the other. Put a `;` between two
 commands. There are more commands, for bigger jobs, and `man sed` has them all.
 
+With `-i`, `sed` prints nothing, and changes the files themselves. That's how to change one word in twenty files at once:
+`sed -i 's/colour/color/g' *.txt`. Try the script without `-i` first, and look at what it prints, because there's no undo.
+
 ## seq: count
 
 ```text
@@ -1191,7 +1404,7 @@ are.
 | `-w` | Make them all the same width, with zeros in front |
 
 ```session
-/> seq 0 5 15
+0:/> seq 0 5 15
 0
 5
 10
@@ -1210,8 +1423,8 @@ Like `kill`, but stops every task running a program of that name. If you share t
 too (section 8.12).
 
 ```session
-/> sleep 30 &
-/> slay sleep
+0:/> sleep 30 &
+0:/> slay sleep
 ```
 
 ## sleep: wait
@@ -1220,13 +1433,13 @@ too (section 8.12).
 sleep seconds
 ```
 
-Does nothing for that many seconds. <kbd>CTRL</kbd>-<kbd>C</kbd> ends it sooner. It's useful in scripts, and for
-trying out background tasks.
+Does nothing for that many seconds, which can be a part of one, as in `sleep 0.5`. <kbd>CTRL</kbd>-<kbd>C</kbd> ends it sooner.
+It's useful in scripts, and for trying out background tasks.
 
 ## sort: sort lines
 
 ```text
-sort [-bfnru] [file ...]
+sort [-bfnru] [-k N[,M]] [-t C] [-o out] [file ...]
 ```
 
 Prints the lines of the files, or of its standard input, in order.
@@ -1238,16 +1451,19 @@ Prints the lines of the files, or of its standard input, in order.
 | `-b` | Ignore spaces at the start of the lines |
 | `-r` | Sort the other way round |
 | `-u` | Print each different line only once |
+| `-k` *N* | Sort by the line's words from the *N*th on, and not from its start. `-k` *N*`,`*M* stops at the *M*th |
+| `-t` *C* | For `-k`, words are separated by the character *C*, and not by spaces |
+| `-o` *out* | Write to the file *out*, which can be the one that's being sorted |
 
 ```session
-/> echo 10 >/ram/n
-/> echo 9 >>/ram/n
-/> echo 100 >>/ram/n
-/> sort /ram/n
+0:/> echo 10 >/ram/n
+0:/> echo 9 >>/ram/n
+0:/> echo 100 >>/ram/n
+0:/> sort /ram/n
 10
 100
 9
-/> sort -n /ram/n
+0:/> sort -n /ram/n
 9
 10
 100
@@ -1255,6 +1471,23 @@ Prints the lines of the files, or of its standard input, in order.
 
 Without `-n`, `sort` compares the lines letter by letter. So `100` comes before `9`, just as "ab" comes before "b"
 in a dictionary.
+
+`-k` sorts a table by one of its columns. Here are three scores, with the best first:
+
+<!-- session
+echo Ann 9 >/ram/scores
+echo Bob 12 >>/ram/scores
+echo Cat 7 >>/ram/scores
+-->
+
+```session
+0:/> sort -nr -k 2 /ram/scores
+Bob 12
+Ann 9
+Cat 7
+```
+
+It can sort about 5,300 lines at a time. With more, it says `too big`, and prints nothing.
 
 ## start: start a driver
 
@@ -1269,13 +1502,44 @@ console it is: `serial` or `screen`.
 If the driver can't be started, `start` says why:
 
 ```session
-/> start snd
+0:/> start snd
 start: snd: already exists
-/> start vid
+0:/> start vid
 start: vid: busy
 ```
 
 Both drivers are running already. On a Hydra with no Vera X, `start vid` says `no such device`.
+
+## sum: has it changed?
+
+```text
+sum [file ...]
+sum -c [list ...]
+```
+
+Works out a **checksum** for each file. That's a number made from every byte in it, printed as eight hex digits, with the
+file's length and name after it. Change one letter, and the checksum is different. So two files with the same checksum and
+length are almost certainly the same, even if one is on the Hydra and the other on a PC. (It's a CRC-32, which programs for
+`.zip` files on a PC show too.)
+
+Keep the sums in a file, and `sum -c` tells you later which files are still as they were:
+
+<!-- session
+echo tea >/ram/drinks
+echo cake >/ram/food
+cd /ram
+-->
+
+```session
+/ram> sum drinks food
+173652e4         4 drinks
+27f738db         5 food
+/ram> sum drinks food >sums
+/ram> echo biscuits >>food
+/ram> sum -c sums
+drinks: ok
+food: differs
+```
 
 ## surf: the grid's pages, with pictures
 
@@ -1291,17 +1555,24 @@ It needs a Vera X, and it must be started on the Vera X's own screen. If you typ
 so:
 
 ```session
-/> surf
+0:/> surf
 surf: this isn't the Vera X's screen: run it there, or textsurf here
 ```
 
 ## tail: the last lines
 
 ```text
-tail [-N] [file]
+tail [-N | +N] [-f] [file]
 ```
 
-Prints the last 10 lines of the file, or of its standard input. `-`*N* prints the last *N*, as in `tail -20`.
+Prints the last 10 lines of the file, or of its standard input. `-`*N* prints the last *N*, as in `tail -20`. `+`*N* prints
+from line *N* to the end, so `tail +2` leaves out the first line. You can write those `-n 20` and `-n +2` too.
+
+| Option | What it does |
+|---|---|
+| `-f` | Then go on, and show whatever's added to the end of the file, until you press <kbd>CTRL</kbd>-<kbd>C</kbd> |
+
+`-f` is for watching a file that another program is writing, such as a log.
 
 <!-- session
 echo apple >/ram/fruits
@@ -1311,7 +1582,7 @@ echo apple >>/ram/fruits
 -->
 
 ```session
-/> tail -2 /ram/fruits
+0:/> tail -2 /ram/fruits
 banana
 apple
 ```
@@ -1337,7 +1608,7 @@ own `tar` makes them.
 | `f` | The tar file's name comes next |
 
 ```session
-/> cd /ram
+0:/> cd /ram
 /ram> mkdir club
 /ram> echo tea >club/drinks
 /ram> echo cake >club/food
@@ -1368,9 +1639,9 @@ the middle of a pipeline, to keep a copy of what's passing through.
 | `-a` | Add to the end of the files, instead of replacing them |
 
 ```session
-/> ls /rom/bin | tee /ram/progs | wc -l
-     65
-/> head -2 /ram/progs
+0:/> ls /rom/bin | tee /ram/progs | wc -l
+     72
+0:/> head -2 /ram/progs
 as
 bankrun
 ```
@@ -1443,6 +1714,22 @@ Bring an apple.
 
 ```
 
+## time: how long does it take?
+
+```text
+time command [argument ...]
+```
+
+Runs the command, and then says how many seconds it took, from asking for it to its end:
+
+```session
+0:/> time sleep 0.5
+0.56 s
+```
+
+It times a program or a script. The shell's own commands, such as `cd`, aren't programs, so `time cd` says `not found`. To time
+several commands together, or one of the shell's own, give them to rc: `time rc -c 'ls /rom | wc -l'`.
+
 ## top: the busiest tasks
 
 ```text
@@ -1466,15 +1753,40 @@ touch name ...
 Makes each file, empty, if it isn't there. If it is there, `touch` sets its time to now.
 
 ```session
-/> touch /ram/empty
-/> ls -l /ram/empty
+0:/> touch /ram/empty
+0:/> ls -l /ram/empty
 --rw-rw-rw- fr        0 2026-10-12 09:41 /ram/empty
 ```
+
+## tr: change characters
+
+```text
+tr [-cds] set1 [set2]
+```
+
+Copies its standard input to its standard output, and changes characters on the way. Each character that's in *set1* becomes
+the one at the same place in *set2*. `a-z` stands for all the letters from a to z, so this makes capitals:
+
+```session
+0:/> echo Hello, Hydra | tr a-z A-Z
+HELLO, HYDRA
+0:/> echo Hello, Hydra | tr -d aeiou
+Hll, Hydr
+```
+
+| Option | What it does |
+|---|---|
+| `-d` | Leave out the characters in *set1* |
+| `-s` | **S**queeze: where one of the characters comes several times in a row, print it once |
+| `-c` | Use every character that is*n't* in *set1* |
+
+In a set, `\n` is a new line and `\t` a tab. So `tr -s ' ' '\n'` puts each word of a text on a line of its own. `man tr` has the
+rest. Put a set in quotes if it has any of the shell's special characters in it.
 
 ## uniq: remove repeats
 
 ```text
-uniq [-c] [file]
+uniq [-cdu] [file]
 ```
 
 Prints the lines of the file, or of its standard input, but prints each run of the same line only once. It's
@@ -1483,6 +1795,8 @@ usually used after `sort`, which puts the same lines together.
 | Option | What it does |
 |---|---|
 | `-c` | Print how many times each line came, before it |
+| `-d` | Print only the lines that were repeated |
+| `-u` | Print only the lines that weren't |
 
 <!-- session
 echo apple >/ram/fruits
@@ -1492,7 +1806,7 @@ echo apple >>/ram/fruits
 -->
 
 ```session
-/> sort /ram/fruits | uniq -c
+0:/> sort /ram/fruits | uniq -c
       2 apple
       1 banana
       1 cherry
@@ -1514,7 +1828,7 @@ Lists everything in a directory, and in the directories in it, however deep. Wit
 With `grep` after it, it finds a file when you've forgotten where you put it:
 
 ```session
-/> walk /rom | grep '\.zsm$'
+0:/> walk /rom | grep '\.zsm$'
 /rom/songs/scom.zsm
 ```
 
@@ -1541,9 +1855,9 @@ echo apple >>/ram/fruits
 -->
 
 ```session
-/> wc /ram/fruits
+0:/> wc /ram/fruits
       4       4      26 /ram/fruits
-/> wc -l /ram/fruits
+0:/> wc -l /ram/fruits
       4 /ram/fruits
 ```
 
@@ -1558,8 +1872,8 @@ program prints can be what the next one works on. This counts the lines of every
 deep:
 
 ```session
-/> walk /rom/lib/forth | grep '\.fs$' | xargs wc -l | tail -1
-   1078 total
+0:/> walk /rom/lib/forth | grep '\.fs$' | xargs wc -l | tail -1
+   1094 total
 ```
 
 | Option | What it does |
@@ -1591,7 +1905,7 @@ echo apple >>/ram/fruits
 -->
 
 ```session
-/> xd /ram/fruits
+0:/> xd /ram/fruits
 0000000  61 70 70 6c 65 0a 63 68 65 72 72 79 0a 62 61 6e  apple.cherry.ban
 0000010  61 6e 61 0a 61 70 70 6c 65 0a                    ana.apple.
 ```
@@ -1637,7 +1951,8 @@ program.
 cd [dir]
 ```
 
-Makes *dir* the current directory. With no *dir*, it goes to `$home`, or to `/` if `$home` isn't set.
+Makes *dir* the current directory. With no *dir*, it goes to `$home`, or to `/` if `$home` isn't set. The Hydra sets
+`$home` as it starts, to `/sd/0`, or to `/ram` if there's no SD card.
 
 ```session
 % cd /rom/lib
@@ -1669,10 +1984,10 @@ Runs the command in the shell's place. The shell ends, and the command takes ove
 an `rc` that you started from HyForth, the command runs, and when it ends you're back at HyForth:
 
 ```session
-/> rc
+0:/> rc
 % exec echo replaced
 replaced
-/>
+0:/>
 ```
 
 ### exit: leave the shell

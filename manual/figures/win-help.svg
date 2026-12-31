@@ -44,25 +44,25 @@
 <text x="12.0" y="42" fill="#d9d9d9" xml:space="preserve">HyForth (Forth 2012), ^] then                                                   </text>
 <path d="M192.6 46V54.5M192.6 54.5V63" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
 <path d="M503.4 46V54.5M503.4 54.5V63" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
-<text x="12.0" y="59" fill="#d9d9d9" xml:space="preserve">/&gt; ls /rom             Tab    next window                                       </text>
+<text x="12.0" y="59" fill="#d9d9d9" xml:space="preserve">0:/&gt; ls /rom           Tab    next window                                       </text>
 <path d="M192.6 63V71.5M192.6 71.5V80" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
 <path d="M503.4 63V71.5M503.4 71.5V80" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
-<text x="12.0" y="76" fill="#d9d9d9" xml:space="preserve">README                 S-Tab  previous window                                   </text>
+<text x="12.0" y="76" fill="#d9d9d9" xml:space="preserve">bin/    doc/    lib/   S-Tab  previous window                                   </text>
 <path d="M192.6 80V88.5M192.6 88.5V97" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
 <path d="M503.4 80V88.5M503.4 88.5V97" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
-<text x="12.0" y="93" fill="#d9d9d9" xml:space="preserve">bin/                   ?      these keys                                        </text>
+<text x="12.0" y="93" fill="#d9d9d9" xml:space="preserve">0:/&gt;                   ?      these keys                                        </text>
 <path d="M192.6 97V105.5M192.6 105.5V114" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
 <path d="M503.4 97V105.5M503.4 105.5V114" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
-<text x="12.0" y="110" fill="#d9d9d9" xml:space="preserve">doc/                   [      scrollback                                        </text>
+<text x="12.0" y="110" fill="#d9d9d9" xml:space="preserve">                       [      scrollback                                        </text>
 <path d="M192.6 114V122.5M192.6 122.5V131" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
 <path d="M503.4 114V122.5M503.4 122.5V131" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
-<text x="12.0" y="127" fill="#d9d9d9" xml:space="preserve">lib/                   c      new group, a shell                                </text>
+<text x="12.0" y="127" fill="#d9d9d9" xml:space="preserve">                       c      new group, a shell                                </text>
 <path d="M192.6 131V139.5M192.6 139.5V148" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
 <path d="M503.4 131V139.5M503.4 139.5V148" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
-<text x="12.0" y="144" fill="#d9d9d9" xml:space="preserve">songs/                 h      hold                                              </text>
+<text x="12.0" y="144" fill="#d9d9d9" xml:space="preserve">                       h      hold                                              </text>
 <path d="M192.6 148V156.5M192.6 156.5V165" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
 <path d="M503.4 148V156.5M503.4 156.5V165" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
-<text x="12.0" y="161" fill="#d9d9d9" xml:space="preserve">/&gt;                     n      next group                                        </text>
+<text x="12.0" y="161" fill="#d9d9d9" xml:space="preserve">                       n      next group                                        </text>
 <path d="M192.6 165V173.5M192.6 173.5V182" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
 <path d="M503.4 165V173.5M503.4 173.5V182" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
 <text x="12.0" y="178" fill="#d9d9d9" xml:space="preserve">                       p      previous group                                    </text>

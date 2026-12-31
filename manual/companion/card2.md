@@ -7,11 +7,11 @@ HyBASIC too, and they're on Card 6.
 
 | Command | What it does |
 |---|---|
-| `ls` [`-l`] [*dir*] | List a directory. `-l` adds sizes and dates |
+| `ls` [`-l`] [*dir*] | List a directory. `-l` adds sizes and dates, and `-lt` puts the newest first |
 | `pwd` | Say which directory you're in |
-| `cd` [*dir*] | Go to a directory. `cd ..` goes up one, and `cd /` to the top |
+| `cd` [*dir*] | Go to a directory. `cd ..` goes up one, `cd /` to the top, and `cd` alone to the SD card |
 | `cat` *file* | Show a file |
-| `more` *file* | Show it a screenful at a time. <kbd>Q</kbd> and then <kbd>RETURN</kbd> leave |
+| `more` *file* | Show it a screenful at a time. <kbd>SPACE</kbd> goes on, <kbd>B</kbd> goes back, and <kbd>Q</kbd> leaves |
 | `head -5` *file*, `tail -5` *file* | Show its first five lines, or its last five |
 | `xd` *file* | Show its bytes, in hex |
 
@@ -31,12 +31,15 @@ HyBASIC too, and they're on Card 6.
 | Command | What it does |
 |---|---|
 | `wc` [`-l`] *file* | Count its lines, words and bytes. `-l` counts just lines |
-| `grep` *word file* | Show the lines with a word in them. `-n` adds line numbers, and `-c` just counts them |
+| `grep` *word file* | Show the lines with a word in them. `-n` adds line numbers, `-c` just counts them, and `-r` looks in a whole directory |
 | `sort` [`-r`] *file* | Show its lines in order. `-r` sorts them backwards |
 | `cmp` *file1 file2* | Say whether two files are the same |
+| `file` *file* | Say what kind of file it is |
 | `df`, `du` *dir* | Show how full the disks are, or how much a directory holds |
 | `fsck` *disk* | Check a disk for faults. `fsck 0` checks the SD card (section 16.6) |
-| `date` | Show the date and time |
+| `help`, `man` *command* | Show the commands to start with, or all about one command |
+| `cal` | Show this month's calendar |
+| `date` | Show the date and time. `date 2026-10-12 09:41` sets them |
 | `free` | Show how much memory there is |
 | `mods` | List the pieces of HydraOS that live in the paged ROM |
 | `calc` `'`*sum*`'` | Work out a sum, like `calc '2^64'` or `calc -b x 255` |
@@ -50,6 +53,7 @@ HyBASIC too, and they're on Card 6.
 | *command* `&` | Start a command in the background |
 | `kill` *task*, `slay` *name* | Stop a task by its number, or by its name |
 | `sleep` *seconds* | Wait |
+| `time` *command* | Run it, and say how long it took |
 | `new-window` [*command*] | Open a window, and run the command in it. Card 1 has the window keys |
 
 ### Languages and tools
@@ -77,7 +81,7 @@ HyBASIC too, and they're on Card 6.
 
 | Directory | What's there |
 |---|---|
-| `/sd/0` | The SD card. **Keep your work here**, in a directory with your name |
+| `/sd/0` | The SD card, where you start. **Keep your work here**, in a directory with your name |
 | `/ram` | A RAM disk. It's quick, and it's emptied at every reset |
 | `/rom` | HydraOS's own files. You can read them, but never change them |
 | `/bin` | Every command |

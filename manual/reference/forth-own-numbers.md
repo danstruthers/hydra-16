@@ -36,15 +36,15 @@ still there.
 #### Example
 
 ```session
-/> lib numbers
-/> 2/3 1.25 ndepth .
+0:/> lib numbers
+0:/> 2/3 1.25 ndepth .
 2
-/> n.s
+0:/> n.s
 <2> 2/3 1.25
-/> n+
-/> n.
+0:/> n+
+0:/> n.
 23/12
-/> n+
+0:/> n+
 number stack underflow
 ```
 
@@ -85,14 +85,14 @@ with no fractional part is an integer.
 #### Example
 
 ```session
-/> lib numbers
-/> 1/3 1/6 n+ n.
+0:/> lib numbers
+0:/> 1/3 1/6 n+ n.
 1/2
-/> 1.5 2 s>n n* n.
+0:/> 1.5 2 s>n n* n.
 3
-/> 7 s>n 2 s>n n/ n.
+0:/> 7 s>n 2 s>n n/ n.
 7/2
-/> 123456789012345678901234567890 ndup n* n.
+0:/> 123456789012345678901234567890 ndup n* n.
 15241578753238836750495351562536198787501905199875019052100
 ```
 
@@ -126,10 +126,10 @@ symmetric, as HyForth's `/mod` is: the quotient is rounded toward zero, and the 
 #### Example
 
 ```session
-/> lib numbers
-/> 10 s>n 3 s>n n/mod n. n.
+0:/> lib numbers
+0:/> 10 s>n 3 s>n n/mod n. n.
 3 1
-/> -7 s>n 2 s>n n/mod n. n.
+0:/> -7 s>n 2 s>n n/mod n. n.
 -3 -1
 ```
 
@@ -198,14 +198,14 @@ or *y*, gives the principal value (`-8 s>n 1/3 npow` is `1+1.73205080757i`, `1i 
 #### Example
 
 ```session
-/> lib numbers
-/> 12 s>n 18 s>n ngcd n.
+0:/> lib numbers
+0:/> 12 s>n 18 s>n ngcd n.
 6
-/> 2 s>n 100 s>n npow n.
+0:/> 2 s>n 100 s>n npow n.
 1267650600228229401496703205376
-/> 2 s>n -1 s>n npow n.
+0:/> 2 s>n -1 s>n npow n.
 1/2
-/> 2 s>n 1/2 npow n.
+0:/> 2 s>n 1/2 npow n.
 1.41421356237
 ```
 
@@ -232,10 +232,10 @@ kind: 1/2 and 0.5 are equal.
 #### Example
 
 ```session
-/> lib numbers
-/> 1/2 0.5 ncompare .
+0:/> lib numbers
+0:/> 1/2 0.5 ncompare .
 0
-/> 1/3 0.5 ncompare .
+0:/> 1/3 0.5 ncompare .
 -1
 ```
 
@@ -265,12 +265,12 @@ on the data stack, where `if` and the rest expect one. Numbers are compared by v
 #### Example
 
 ```session
-/> lib numbers
-/> 1/2 0.5 n= .
+0:/> lib numbers
+0:/> 1/2 0.5 n= .
 -1
-/> 1/3 1/2 n< .
+0:/> 1/3 1/2 n< .
 -1
-/> 0.0 n0= .
+0:/> 0.0 n0= .
 -1
 ```
 
@@ -300,10 +300,10 @@ Arithmetic gives its results in the simplest form, so `4/2` is an integer.
 #### Example
 
 ```session
-/> lib numbers
-/> 1/2 rational? . 1.5 fixed? . 2i complex? .
+0:/> lib numbers
+0:/> 1/2 rational? . 1.5 fixed? . 2i complex? .
 -1 -1 -1
-/> 1.0 int? . 4/2 int? .
+0:/> 1.0 int? . 4/2 int? .
 0 -1
 ```
 
@@ -330,10 +330,10 @@ is how a small number, which HyForth reads as a cell, joins the big ones: `2 s>n
 #### Example
 
 ```session
-/> lib numbers
-/> 100 s>n 10 s>n npow n.
+0:/> lib numbers
+0:/> 100 s>n 10 s>n npow n.
 100000000000000000000
-/> 70000. d>n n.
+0:/> 70000. d>n n.
 70000
 ```
 
@@ -368,10 +368,10 @@ fractional part loses it: the whole part, toward zero, is what arrives.
 #### Example
 
 ```session
-/> lib numbers
-/> 7/2 n>s .
+0:/> lib numbers
+0:/> 7/2 n>s .
 3
-/> 100000000000 n>s .
+0:/> 100000000000 n>s .
 result out of range
 ```
 
@@ -400,12 +400,12 @@ between two goes away from zero: 0.5 to 1, 2.5 to 3, −2.5 to −3.
 #### Example
 
 ```session
-/> lib numbers
-/> 2.7 truncate n. -2.7 truncate n.
+0:/> lib numbers
+0:/> 2.7 truncate n. -2.7 truncate n.
 2 -2
-/> -2.7 nfloor n.
+0:/> -2.7 nfloor n.
 -3
-/> 2.5 nround n. -2.5 nround n.
+0:/> 2.5 nround n. -2.5 nround n.
 3 -3
 ```
 
@@ -431,10 +431,10 @@ rounded: two thirds to two places is 0.66. This is where a fraction is turned in
 #### Example
 
 ```session
-/> lib numbers
-/> 1 s>n 3 s>n n/ 4 to-fixed n.
+0:/> lib numbers
+0:/> 1 s>n 3 s>n n/ 4 to-fixed n.
 0.3333
-/> 2/3 2 to-fixed n.
+0:/> 2/3 2 to-fixed n.
 0.66
 ```
 
@@ -463,10 +463,10 @@ of that fraction, the numerator, and `rational.d` the bottom, the denominator; a
 #### Example
 
 ```session
-/> lib numbers
-/> 0.25 to-rational n.
+0:/> lib numbers
+0:/> 0.25 to-rational n.
 1/4
-/> 3/4 rational.n n. 3/4 rational.d n.
+0:/> 3/4 rational.n n. 3/4 rational.d n.
 3 4
 ```
 
@@ -492,10 +492,10 @@ can also be typed directly, with digits before its `i`: `1+2i`, `2i`.
 #### Example
 
 ```session
-/> lib numbers
-/> 1 s>n 2 s>n complex n.
+0:/> lib numbers
+0:/> 1 s>n 2 s>n complex n.
 1+2i
-/> 5 s>n 1+2i n+ n.
+0:/> 5 s>n 1+2i n+ n.
 6+2i
 ```
 
@@ -526,10 +526,10 @@ clock.
 #### Example
 
 ```session
-/> lib numbers
-/> 42 nseed 6 s>n nrandom n.
+0:/> lib numbers
+0:/> 42 nseed 6 s>n nrandom n.
 5
-/> 42 nseed 6 s>n nrandom n.
+0:/> 42 nseed 6 s>n nrandom n.
 5
 ```
 
@@ -557,10 +557,10 @@ however long.
 #### Example
 
 ```session
-/> lib numbers
-/> 30 s>n nfib n.
+0:/> lib numbers
+0:/> 30 s>n nfib n.
 832040
-/> 100 s>n nfib n.
+0:/> 100 s>n nfib n.
 354224848179261915075
 ```
 
@@ -590,10 +590,10 @@ The bitwise operations `and`, `or`, `xor` and `invert`, on integers as long as a
 #### Example
 
 ```session
-/> lib numbers
-/> 12 s>n 10 s>n nand n. 12 s>n 10 s>n nor n. 12 s>n 10 s>n nxor n.
+0:/> lib numbers
+0:/> 12 s>n 10 s>n nand n. 12 s>n 10 s>n nor n. 12 s>n 10 s>n nxor n.
 8 14 6
-/> 0 s>n ninvert n.
+0:/> 0 s>n ninvert n.
 -1
 ```
 
@@ -621,10 +621,10 @@ rounding down, and keeps the sign.
 #### Example
 
 ```session
-/> lib numbers
-/> 1 s>n 100 nlshift n.
+0:/> lib numbers
+0:/> 1 s>n 100 nlshift n.
 1267650600228229401496703205376
-/> -8 s>n 1 nrshift n.
+0:/> -8 s>n 1 nrshift n.
 -4
 ```
 
@@ -650,8 +650,8 @@ A negative integer has every bit above its top one set.
 #### Example
 
 ```session
-/> lib numbers
-/> 5 s>n 0 nbit? . 5 s>n 1 nbit? .
+0:/> lib numbers
+0:/> 5 s>n 0 nbit? . 5 s>n 1 nbit? .
 -1 0
 ```
 
@@ -683,10 +683,10 @@ word is used.
 #### Example
 
 ```session
-/> lib numbers
-/> 258 s>n nbytes nip .
+0:/> lib numbers
+0:/> 258 s>n nbytes nip .
 3
-/> 258 s>n nbytes nfrom-bytes n.
+0:/> 258 s>n nbytes nfrom-bytes n.
 258
 ```
 
@@ -715,12 +715,12 @@ prefix.
 #### Example
 
 ```session
-/> lib numbers
-/> 2/3 n.
+0:/> lib numbers
+0:/> 2/3 n.
 2/3
-/> 255 s>n s" x" n.base 255 s>n s" b" n.base
+0:/> 255 s>n s" x" n.base 255 s>n s" b" n.base
 FF 11111111
-/> 255 s>n s" #16r" n.base
+0:/> 255 s>n s" #16r" n.base
 #16rFF
 ```
 
@@ -746,8 +746,8 @@ one, the top last. It is `.s` for the number stack.
 #### Example
 
 ```session
-/> lib numbers
-/> 2/3 1.25 100000000000 n.s
+0:/> lib numbers
+0:/> 2/3 1.25 100000000000 n.s
 <3> 2/3 1.25 100000000000
 ```
 
@@ -777,10 +777,10 @@ it was one.
 #### Example
 
 ```session
-/> lib numbers
-/> s" 2/3" >n . n.
+0:/> lib numbers
+0:/> s" 2/3" >n . n.
 -1 2/3
-/> s" abc" >n . ndepth .
+0:/> s" abc" >n . ndepth .
 0 0
 ```
 
@@ -817,12 +817,12 @@ sets it for both.
 #### Example
 
 ```session
-/> lib numbers
-/> get-base type
+0:/> lib numbers
+0:/> get-base type
 d
-/> s" x" set-base  255 s>n n.  decimal
+0:/> s" x" set-base  255 s>n n.  decimal
 255
-/> 255 s>n s" x" set-base n. decimal
+0:/> 255 s>n s" x" set-base n. decimal
 FF
 ```
 
@@ -851,10 +851,10 @@ A place can name a base, as `{x}` does: that number is printed in it.
 #### Example
 
 ```session
-/> lib numbers
-/> 1/2 0.25 s" {} and {}" nformat
+0:/> lib numbers
+0:/> 1/2 0.25 s" {} and {}" nformat
 1/2 and 0.25
-/> 255 s>n s" hex {x}" nformat
+0:/> 255 s>n s" hex {x}" nformat
 hex FF
 ```
 
@@ -892,16 +892,16 @@ holds, 12 unless a program changes it. A complex argument gives the principal va
 #### Example
 
 ```session
-/> lib numbers
-/> 2 s>n nsqrt n.
+0:/> lib numbers
+0:/> 2 s>n nsqrt n.
 1.41421356237
-/> 16 s>n nsqrt n. -4 s>n nsqrt n.
+0:/> 16 s>n nsqrt n. -4 s>n nsqrt n.
 4 2i
-/> 1 s>n nexp n.
+0:/> 1 s>n nexp n.
 2.71828182846
-/> npi n.
+0:/> npi n.
 3.14159265359
-/> 3+4i nsqrt n. 1i nexp n.
+0:/> 3+4i nsqrt n. 1i nexp n.
 2+1i 0.540302305868+0.841470984808i
 ```
 
@@ -928,10 +928,10 @@ always exact.
 #### Example
 
 ```session
-/> lib numbers
-/> 30 digits !
-/> 2 s>n nsqrt n.
+0:/> lib numbers
+0:/> 30 digits !
+0:/> 2 s>n nsqrt n.
 1.41421356237309504880168872421
-/> npi n.
+0:/> npi n.
 3.14159265358979323846264338328
 ```
