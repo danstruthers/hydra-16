@@ -87,15 +87,15 @@ const RC_LINES = [
   ["rc -c 'exit oops'; echo $status","oops"],
   ["echo (a","rc: syntax error"],
   ["whatis echo x; q=('it''s' '' a.b); whatis q","/bin/echo\nx=(a b c)\nq=('it''s' '' a.b)"],
-  ["bind '#n' /mnt; ls /mnt","null\nzero\nkmesg"],
+  ["bind '#n' /mnt; ls -U /mnt","null\nzero\nkmesg"],
   ["{mount /mnt}","usage: mount [-abcz] '#x' old [spec]"],
   ["{bind /mnt}","usage: bind [-abcz] new old"],
-  ["ls /rom/lib","as/\nbank/\nbasic/\nboot\nedit/\nfont/\nforth/\nhylang/\nman/\nnamespace\nprofile\nshell\nsurf/\ntextsurf/\nwindows"],
+  ["ls -U /rom/lib","as/\nbank/\nbasic/\nboot\nedit/\nfont/\nforth/\nhylang/\nman/\nnamespace\nprofile\nshell\nsurf/\ntextsurf/\nwindows"],
   ["cat /bin/echo >/ram/hi; cd /ram; hi from dot; cd","from dot"],
   ["cat /nothing >[2]/ram/e; cat /ram/e","cat: /nothing: not found"],
   ["cat /nothing |[2] cat >/ram/p; echo -n 'p: '; cat /ram/p","p: cat: /nothing: not found"],
   ["echo $task $#path $path # a comment","2 2 . /bin"],
-  ["path=(); ls; path=(. /bin); ls /rom/lib","rc: ls: not found\nas/\nbank/\nbasic/\nboot\nedit/\nfont/\nforth/\nhylang/\nman/\nnamespace\nprofile\nshell\nsurf/\ntextsurf/\nwindows"],
+  ["path=(); ls; path=(. /bin); ls -U /rom/lib","rc: ls: not found\nas/\nbank/\nbasic/\nboot\nedit/\nfont/\nforth/\nhylang/\nman/\nnamespace\nprofile\nshell\nsurf/\ntextsurf/\nwindows"],
   ["! ~ a b && echo not; echo $status","not\n"],
 ];
 

@@ -35,20 +35,20 @@ const RC_FAULTS = [
 // bind, mount, unmount and newns: programs that change the shell's own namespace, wherever it runs them itself
 const RC_NS = [
   ['whatis bind mount unmount newns', '/bin/bind\n/bin/mount\n/bin/unmount\n/bin/newns'],
-  ["builtin bind '#n' /mnt; ls /mnt; echo $status", 'null\nzero\nkmesg\n'],
-  ['unmount /mnt; echo status $status; ls /mnt', 'status'],
+  ["builtin bind '#n' /mnt; ls -U /mnt; echo $status", 'null\nzero\nkmesg\n'],
+  ['unmount /mnt; echo status $status; ls -U /mnt', 'status'],
   ['unmount /mnt; echo $status', 'unmount: not found\nnot found'],
-  ["fn b {bind -a '#n' /mnt}; b; ls /mnt; unmount '#n' /mnt; ls /mnt; fn b", 'null\nzero\nkmesg'],
-  ["echo 'bind /rom/songs /mnt' >/ram/b; . /ram/b; ls /mnt; unmount /mnt", 'scom.zsm'],
+  ["fn b {bind -a '#n' /mnt}; b; ls -U /mnt; unmount '#n' /mnt; ls -U /mnt; fn b", 'null\nzero\nkmesg'],
+  ["echo 'bind /rom/songs /mnt' >/ram/b; . /ram/b; ls -U /mnt; unmount /mnt", 'scom.zsm'],
   ["if(bind /rom/songs /mnt) ls /mnt; unmount /mnt", 'scom.zsm'],
-  ['rc /ram/b; ls /mnt; bind /rom/songs /mnt | cat; ls /mnt; bind /rom/songs /mnt & wait; ls /mnt', ''],   // (A child's: its own)
-  ["mount -c '#f' /mnt x; ls /mnt/songs; unmount /mnt", 'scom.zsm'],
+  ['rc /ram/b; ls -U /mnt; bind /rom/songs /mnt | cat; ls -U /mnt; bind /rom/songs /mnt & wait; ls -U /mnt', ''],   // (A child's: its own)
+  ["mount -c '#f' /mnt x; ls -U /mnt/songs; unmount /mnt", 'scom.zsm'],
   ['bind /none /mnt; echo $status', 'bind: not found\nnot found'],
   ["mount '#Z' /mnt; echo $status", 'mount: no such device\nno such device'],
   ['bind /mnt; mount /mnt; mount x /mnt; unmount',
     "usage: bind [-abcz] new old\nusage: mount [-abcz] '#x' old [spec]\nusage: mount [-abcz] '#x' old [spec]\nusage: unmount [new] old"],
   ['echo kept >/ram/k; bind /rom/songs /bin; cat /bin/scom.zsm | wc -l', 'rc: cat: not found\nrc: wc: not found'],
-  ["/rom/bin/unmount /bin; '#fx/bin/newns'; ls /mnt; cat /ram/k; whatis cat", 'kept\n/bin/cat'],
+  ["/rom/bin/unmount /bin; '#fx/bin/newns'; ls -U /mnt; cat /ram/k; whatis cat", 'kept\n/bin/cat'],
 ];
 
 // A card with folders to glob: many (300 files), long (300 with names of 31), and tree (three folders of 20, and a file).
@@ -75,7 +75,7 @@ const RC_GLOB = [
   ['echo $x(300) $x(301) $x(298-)', 'f299 f297 f298 f299'], ['echo $x(299-300) $x(255-257)', 'f298 f299 f254 f255 f256'],
   ['y=$x^.c; echo $#y $y(300); fn n {shift 298; echo $#* $1 $2}; n $x', '300 f299.c\n2 f298 f299'],
   ['echo f29[0-3] f00? *8[79] none*', 'f290 f291 f292 f293 f000 f001 f002 f003 f004 f005 f006 f007 f008 f009 f087 f089 f187 f189 f287 f289 none*'],
-  ['echo f00* | wc -w; for(l in 28 29) echo $l `{ls f$l^* | wc -l}; echo f28* & wait', '     10\n28 10\n29 10\nf280 f281 f282 f283 f284 f285 f286 f287 f288 f289'],
+  ['echo f00* | wc -w; for(l in 28 29) echo $l `{ls -U f$l^* | wc -l}; echo f28* & wait', '     10\n28 10\n29 10\nf280 f281 f282 f283 f284 f285 f286 f287 f288 f289'],
   ['cd /sd/0/tree; x=(*/*); echo $#x $x(1) $x(20) $x(21) $x(60)', '60 a/a000 a/a019 b/b000 c/c019'],
   ['echo */?01[89] file/* */', 'a/a018 a/a019 b/b018 b/b019 c/c018 c/c019 file/* a/ b/ c/'],   // (A file isn't a folder)
   ['x=kept; x=(/sd/0/long/*); echo WRONG', 'rc: out of memory'],
@@ -101,10 +101,10 @@ const LONG_ARGS = [
 // Programs in the shell's task, with more names than a byte counts (cp's and mv's last the directory); tar has room for 254
 const LONG_LISTS = [
   ['cd /ram; echo x >a; echo y >b; x=(a a a a a a a a a a); x=($x $x $x $x $x $x $x $x $x $x); x=($x $x $x); echo $#x', '300'],
-  ['mkdir d e; cp $x b d; echo $status; ls d; cd d; mv $x b ../e >[2]../n; echo $status; cd ..; wc -l n; ls d; ls e', '\na\nb\n1\n    299 n\na\nb'],
+  ['mkdir d e; cp $x b d; echo $status; ls -U d; cd d; mv $x b ../e >[2]../n; echo $status; cd ..; wc -l n; ls -U d; ls -U e', '\na\nb\n1\n    299 n\na\nb'],
   ['tar -cf t.tar a b; tar -tf t.tar $x b; echo $status; tar -tf t.tar b', 'tar: t.tar: too many names (254 at most)\n1\nb'],
-  ['cd /sd/0/many; ls * | wc -l; wc -c * | tail -1', '    300\n    300 total'],
-  ['cd /ram; rm -f $x b; echo $status; ls', '\nbin/\nlib/\nd/\ne/\nn\nt.tar'],
+  ['cd /sd/0/many; ls -U * | wc -l; wc -c * | tail -1', '    300\n    300 total'],
+  ['cd /ram; rm -f $x b; echo $status; ls -U', '\nbin/\nlib/\nd/\ne/\nn\nt.tar'],
 ];
 
 // ---- HyForth's faults of the same review (1.4, 1.5 and 1.10), at its shell's prompt
@@ -149,20 +149,20 @@ const KEPT = n => 'rm: ' + n + ': another disk, or a mount point: not removed';
 const RM_DISK = [                               // (/pc left out of the ones in /: a look at it calls a PC, on the console's line)
   ['mkdir -p /ram/t/a/b /ram/u; echo hi >/ram/t/a/f; echo k >/sram/k', ''],
   ['rm -r /ram; echo $status; cat /ram/t/a/f', KEPT('/ram') + '\n1\nhi'],
-  ['rm -rf /ram/ /sram /sd/0 /sd/0// /sd /rom /bin /; echo $status; cat /sram/k; ls /sd/0',
+  ['rm -rf /ram/ /sram /sd/0 /sd/0// /sd /rom /bin /; echo $status; cat /sram/k; ls -U /sd/0',
     ['/ram', '/sram', '/sd/0', '/sd/0', '/sd', '/rom', '/bin', '/'].map(KEPT).join('\n') + '\n1\nk\nmany/\nlong/\ntree/'],
-  ['cd /; rm -rf [a-oq-z]* proc >[2]/ram/said; grep -v dev/ /ram/said; ls -d /ram/t/a/f /sram/k /sd/0/tree/file /bin/rm',
+  ['cd /; rm -rf [a-oq-z]* proc >[2]/ram/said; grep -v dev/ /ram/said; ls -dU /ram/t/a/f /sram/k /sd/0/tree/file /bin/rm',
     ['bin', 'env', 'lib', 'ram', 'rom', 'sd', 'sram', 'proc'].map(KEPT).join('\n') + '\n/ram/t/a/f\n/sram/k\n/sd/0/tree/file\n/bin/rm'],
-  ['cd /ram; rm -r . .. t/. t/a/..; echo $status; ls t', ['.', '..', 't/.', 't/a/..'].map(n => 'rm: ' + n + ': invalid argument').join('\n') + '\n1\na/'],
+  ['cd /ram; rm -r . .. t/. t/a/..; echo $status; ls -U t', ['.', '..', 't/.', 't/a/..'].map(n => 'rm: ' + n + ': invalid argument').join('\n') + '\n1\na/'],
   // Bound inside the tree: a card, a directory of the same disk, a file
-  ['mkdir t/m; bind /sd/0/tree t/m; rm -r t; echo $status; ls t t/m; unmount t/m',
+  ['mkdir t/m; bind /sd/0/tree t/m; rm -r t; echo $status; ls -U t t/m; unmount t/m',
     KEPT('t/m') + '\nrm: t: directory not empty\n1\nm/\na/\nb/\nc/\nfile'],
-  ['echo u >u/f; bind u t/m; rm -rf t; echo $status; unmount t/m; cat u/f; ls t', KEPT('t/m') + '\n1\nu\nm/'],
+  ['echo u >u/f; bind u t/m; rm -rf t; echo $status; unmount t/m; cat u/f; ls -U t', KEPT('t/m') + '\n1\nu\nm/'],
   ['echo own >t/g; bind /sd/0/tree/file t/g; rm -rf t; echo $status; unmount t/g; cat t/g; wc -c /sd/0/tree/file', KEPT('t/g') + '\n1\nown\n   2000 /sd/0/tree/file'],
   // And trees that are what they're called: every form of a name, in a big directory, a union's, on each disk
-  ['rm -r t; echo $status; mkdir -p t/a t2/a; rm -r t/ ../ram/t2//; echo $status; ls -d t t2', '\n\nls: t: not found\nls: t2: not found'],
-  ['mkdir -p /ram/lib/x/y; rm -r /lib/x; echo $status; ls -d /ram/lib/x', '\nls: /ram/lib/x: not found'],
-  ['mkdir -p /sram/d/e /sd/0/many/zz/y; rm -r /sram/d /sd/0/many/zz /sd/0/tree; echo $status; ls /sram /sd/0', '\nbin/\nlib/\nk\nmany/\nlong/'],
+  ['rm -r t; echo $status; mkdir -p t/a t2/a; rm -r t/ ../ram/t2//; echo $status; ls -dU t t2', '\n\nls: t: not found\nls: t2: not found'],
+  ['mkdir -p /ram/lib/x/y; rm -r /lib/x; echo $status; ls -dU /ram/lib/x', '\nls: /ram/lib/x: not found'],
+  ['mkdir -p /sram/d/e /sd/0/many/zz/y; rm -r /sram/d /sd/0/many/zz /sd/0/tree; echo $status; ls -U /sram /sd/0', '\nbin/\nlib/\nk\nmany/\nlong/'],
   ['rm -r none; rm -rf none; echo $status', 'rm: none: not found\n'],
 ];
 
@@ -173,7 +173,7 @@ const CD_LINES = [
   ['cd /ram; mkdir cc; cd cc', '', '/ram/cc'], ['pwd', '/ram/cc'], ['cd /rom/lib; pwd', '/rom/lib', '/rom/lib'], ['cd /ram && pwd', '/ram', '/ram'],
   ['cd /none; echo on', 'rc: cd: not found\non'], ['cd /none || cd /rom', 'rc: cd: not found', '/rom'],
   ['cd /ram | cat', ''], ['cd /ram &', ''], ['echo $#apid; {cd /ram} | cat', '1'], ['cd /ra*', '', '/ram'],   // (A child's cd: its own)
-  ['cd /rom; ls -d lib', 'lib/', '/rom'], ['fn up {cd ..}; cd /rom/lib/forth; up; up', '', '/rom'],
+  ['cd /rom; ls -dU lib', 'lib/', '/rom'], ['fn up {cd ..}; cd /rom/lib/forth; up; up', '', '/rom'],
   ["echo 'cd /ram/cc' >/ram/go; . /ram/go", '', '/ram/cc'], ['cd ..; exit 3', '', '/ram'], ['echo $status', '3'],
   ['cd /rom; nosuch', 'rc: nosuch: not found', '/rom'], ['cd /ram/cc; {echo b >[1=3]} >[3]/ram/y; cat /ram/y', 'b', '/ram/cc'],
   ['cd /ram; cat', '', '/ram', '\x03'], ['echo $status', 'interrupt'], ['cd /; bind /ram /mnt; cd /mnt/cc; pwd', '/mnt/cc'],   // (/mnt/cc: rc's alone)

@@ -58,8 +58,8 @@ function entries(name, taken, attr, first, size) {
   return Buffer.concat(out);
 }
 
-function make({ bits, mbr, scatter, files }) {
-  const per = bits === 12 ? 4 : 1, clusters = bits === 12 ? 700 : bits === 16 ? 4300 : 65600;
+function make({ bits, mbr, scatter, files, per = bits === 12 ? 4 : 1 }) {
+  const clusters = bits === 12 ? 700 : bits === 16 ? 4300 : 65600;
   const reserved = bits === 32 ? 32 : 1, rootents = bits === 32 ? 0 : 112;
   const perfat = Math.ceil((clusters + 2) * bits / 8 / SECTOR), start = mbr ? 2048 : 0;
   const root = reserved + 2 * perfat, data = root + rootents / 16, total = data + clusters * per;

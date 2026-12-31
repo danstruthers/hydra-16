@@ -15,8 +15,9 @@ lib/edit/help       lib/edit/help       ; edit's keys (its ^G)
 lib/textsurf/help.idml ../lib/surfer/textsurf.idml ; textsurf's keys (its ?)
 lib/surf/help.idml  ../lib/surfer/surf.idml ; ... and surf's
 ; ".compress" and paths: their files compressed (docs/design/plans/COMPRESS.md), each that takes less room so.  Not
-; programs, the languages' libraries nor what a shell reads as it starts: those are to start soon.
-.compress README doc lib/as lib/man lib/bank lib/edit lib/surf lib/textsurf
+; programs, the languages' libraries nor what a shell reads as it starts: those are to start soon.  But for the big
+; programs that aren't started often (11K less for the three; fat starts 0.1 s later).
+.compress README doc lib/as lib/man lib/bank lib/edit lib/surf lib/textsurf bin/fat bin/dis bin/db
 ; as's include files (/lib/as: .include finds them there): the SDK's ...
 lib/as/hydra.inc    ../../base/sdk/asm/hydra.inc bare /sd/0/sample/as/lib
 lib/as/hyx2.inc     ../../base/sdk/asm/hyx2.inc bare /sd/0/sample/as/lib

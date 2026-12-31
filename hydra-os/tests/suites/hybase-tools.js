@@ -110,9 +110,9 @@ const LIB_LINES = [['hybase /sd/0/school.hdb', '/db/school'], ['cp /sd/0/school.
 
 // ---- The tool: the driver started, a database opened or made, by any of a file's names; /db in the namespace a shell makes
 const TOOL_LINES = [
-  ['ls /db', 'ls: /db: not found'],
+  ['ls -1 /db', 'ls: /db: not found'],
   ['hybase', null],
-  ['ls /db', 'ctl'],
+  ['ls -1 /db', 'ctl'],
   ['hybase /sd/0/school.hdb', '/db/school'],
   ['cd /sd/0; hybase school.hdb', '/db/school'],
   ['hybase ./school.hdb x', 'hybase: ./school.hdb: busy'],
@@ -121,20 +121,20 @@ const TOOL_LINES = [
   ['hybase -m mine.hdb; hybase -m /ram/tmp.1.hdb; cd /ram; hybase tmp.1.hdb', '/db/mine\n/db/tmp\n/db/tmp'],
   ['cd /; hybase', 'open school /sd/0/school.hdb\nopen mine /sd/0/mine.hdb\nopen tmp #fr/2/tmp.1.hdb'],
   ['hybase -m; hybase a b c; hybase -x', 'usage: hybase [-m] [file [name]]\nusage: hybase [-m] [file [name]]\nusage: hybase [-m] [file [name]]'],
-  ['echo table t k:text >/db/tmp/ctl; ls /db/tmp; ls /ram', 'ctl\nask\nt/\nbin/\nlib/\ntmp.1.hdb'],
-  ['rc -l', null], ['ls /db', 'ctl\nschool/\nmine/\ntmp/'], ['ns | grep h', 'bind \'#h\' /db'],
+  ['echo table t k:text >/db/tmp/ctl; ls -1 /db/tmp; ls -1 /ram', 'ctl\nask\nt/\nbin/\nlib/\ntmp.1.hdb'],
+  ['rc -l', null], ['ls -1 /db', 'ctl\nschool/\nmine/\ntmp/'], ['ns | grep h', 'bind \'#h\' /db'],
 ];
 
 // ---- Views and layers, by the kernel's binds: a question's folder somewhere else; and a database laid over another, which is only read
 const VIEW_LINES = [
   ['start hybase 4; hybase /sd/0/school.hdb; s=/db/school/students; m=/db/mine/students', '/db/school'],
-  ['bind $s/\'grade=11..\' /mnt; ls /mnt; cat /mnt/:name,grade', 'ada\ngrace\nalan\nada\t11\ngrace\t11\nalan\t12'],
-  ['echo grade=9 >>/mnt/ada; ls /mnt; cat $s/ada:grade; echo grade=11 >>$s/ada; unmount /mnt', 'grace\nalan\n9'],
+  ['bind $s/\'grade=11..\' /mnt; ls -1 /mnt; cat /mnt/:name,grade', 'ada\ngrace\nalan\nada\t11\ngrace\t11\nalan\t12'],
+  ['echo grade=9 >>/mnt/ada; ls -1 /mnt; cat $s/ada:grade; echo grade=11 >>$s/ada; unmount /mnt', 'grace\nalan\n9'],
   ['hybase -m /sd/0/mine.hdb; cat /db/school/ctl >/db/mine/ctl; echo grade=1 >$m/ada; bind -b -c $m $s', '/db/mine'],
-  ['cat $s/ada:grade $s/grace:grade; echo grade=2 >$s/new; ls $m; echo --; ls $s', '1\n11\nada\nnew\n--\nada\nnew\nada\nalan\ngrace\nkate'],
+  ['cat $s/ada:grade $s/grace:grade; echo grade=2 >$s/new; ls -1 $m; echo --; ls -1 $s', '1\n11\nada\nnew\n--\nada\nnew\nada\nalan\ngrace\nkate'],
   // (A record changed: a copy of it made in the first)
   ['cp $s/grace /ram/g; echo grade=3 >>/ram/g; cp /ram/g $m/grace; cat $s/grace:grade $s/\'grade=1..:name,grade\'', '3\nada\t1\nnew\t2\ngrace\t3'],
-  ['unmount $m $s; cat $s/ada:grade $s/grace:grade; ls $s', '11\n11\nada\nalan\ngrace\nkate'],
+  ['unmount $m $s; cat $s/ada:grade $s/grace:grade; ls -1 $s', '11\n11\nada\nalan\ngrace\nkate'],
 ];
 
 // ---- /db from the PC, by exportfs: read, asked, changed, and a transaction
@@ -196,7 +196,7 @@ const LINE_FILES = {
     'db-close bye'].map(l => l + '\n').join(''),
 };
 const LINE_LINES = [['hybase /sd/0/l.hdb', '/db/l'], ['basic /sd/0/a.bas', null], ['hylang /sd/0/a.hl', null], ['forth /sd/0/a.fs', null], ['echo end', 'end']];
-const BENCH_LINES = [['forth /sd/0/hybase.fs /sd/0 400', null], ['ls /sd/0', 'hybase.fs']];
+const BENCH_LINES = [['forth /sd/0/hybase.fs /sd/0 400', null], ['ls -1 /sd/0', 'hybase.fs']];
 
 const files = f => ({ 'school.hdb': school().file(), ...Object.fromEntries(Object.entries(f).map(([n, t]) => [n, Buffer.from(t)])) });
 module.exports = {

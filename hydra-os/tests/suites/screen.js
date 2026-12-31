@@ -29,7 +29,7 @@ const CLAIM_FRAMES = [0, 95, 9990, 65500, 1000000, 123456789, 999999900, 4000000
 // a font from the ROM disk; a bad command
 const SCREEN_LINES = [
   ["start cons screen", null],
-  ["ls /dev/vid", "ctl\nterm\nvram\npal\nsprites\nfont\nframe\npsg\npcm\npcmctl\nmouse\nmousein\nmousectl\ndraw\nkeys\nkeysin"],
+  ["ls -U /dev/vid", "ctl\nterm\nvram\npal\nsprites\nfont\nframe\npsg\npcm\npcmctl\nmouse\nmousein\nmousectl\ndraw\nkeys\nkeysin"],
   ["cat /dev/vid/ctl", "vera 47.0.2\nmode 80x60\ncursor blink\nborder 0\nbitmap off\ntext on\noutput vga\nclaimed"],
   ["echo text off >/dev/vid/ctl; grep text /dev/vid/ctl; echo text on >/dev/vid/ctl; grep text /dev/vid/ctl", "text off\ntext on"],
   ["echo text dim >/dev/vid/ctl", "echo: write error: invalid argument"],
@@ -287,9 +287,9 @@ const RAMW_LINES = ['variable fd', ': w ( a u -- ) w/o create-file throw fd ! ;'
   ': t ( a u -- ) w 70 0 do s" 0123456789" p loop 5 at s" abc" p 508 at s" XYZWV" p 699 at s" !+" p c ;',
   ': n ( -- ) 100 0 do s" 0123456789abcdef" p loop ;',
   's" /ram/w" t', 's" /sram/w" t', 's" /sd/0/w" t', 'cat /ram/w; echo; cat /sram/w; echo; cat /sd/0/w; echo',
-  ': h ( a u -- ) w s" ab" p 3000 at s" Z" p c ;', 's" /ram/h" h s" /sram/h" h s" /sd/0/h" h', 'ls -l /ram/h /sram/h /sd/0/h',
+  ': h ( a u -- ) w s" ab" p 3000 at s" Z" p c ;', 's" /ram/h" h s" /sram/h" h s" /sd/0/h" h', 'ls -lU /ram/h /sram/h /sd/0/h',
   's" /ram/n" w', '91 emit .( b0 A])', '91 emit .( b0 B])', '91 emit .( rw A])', 'n', '91 emit .( rw B])', 'c',
-  's" /sd/0/n" w', '91 emit .( cw A])', 'n', '91 emit .( cw B])', 'c', 'ls -l /ram/n /sd/0/n',
+  's" /sd/0/n" w', '91 emit .( cw A])', 'n', '91 emit .( cw B])', 'c', 'ls -lU /ram/n /sd/0/n',
   's" /sd/0/k" w s" first part, written. " p s" then synced" p', 'echo sync >/dev/sd/0/ctl',
   's" /sd/0/u" w s" first part, written. " p s" second part: kept back" p', '91 emit .( ramw done.)'];
 const RAMW_TEXT = (() => { const b = [...'0123456789'.repeat(70)]; b.splice(5, 3, ...'abc'); b.splice(508, 5, ...'XYZWV'); b.splice(699, 1, '!', '+'); return b.join(''); })();
@@ -339,7 +339,7 @@ const VSD_LINES = [
   ['cat /dev/sd/v/ctl', 'sdhc 8 MB 16384 blocks\nhydrafs label=VERASD\nfree 8180 KB of 8188 KB'],
   ['cat /sd/v/hello.txt', 'hello from the vera'],
   ['echo written >/sd/v/new.txt; cat /sd/v/new.txt', 'written'],
-  ['ls /sd', 'v/'],
+  ['ls -U /sd', 'v/'],
 ];
 
 // The pointer test's: [what, what's done (p: pointer.js's, smc), where the pointer is then], the last two with 40 columns and 80
@@ -1033,15 +1033,15 @@ module.exports = {
           'spin\r' + W + '\x03' + W + CRB + '0' + W + 'send 1 .( s^ent) cr\r' + W + "new-window 'echo in $console$window; sleep 30'\r" + W + W + W + '\u0103' + '\r' +
           "ācat '#k/wctl'\r" + 'ācat /dev/wctl\r' + "ācat '#k1/text'\r" + "ācat '#k2/text'\r" + 'ā' };
       },
-      expect: ["cat '#k/wctl'\n0 0 80 57\n1 1 80 57\n2 0 80 57 *\n", 'cat /dev/wctl\n0 0 80 24 *\n/> ', 'at #k1\n', 'spin\ninterrupt\n', '\ns^ent\n', 'in #k2\n'],
+      expect: ["cat '#k/wctl'\n0 0 80 57\n1 1 80 57\n2 0 80 57 *\n", 'cat /dev/wctl\n0 0 80 24 *\n/ram> ', 'at #k1\n', 'spin\ninterrupt\n', '\ns^ent\n', 'in #k2\n'],
     },
     {
       name: 'winmouse', what: 'the mouse in the windows (W8b): the input controller\'s reports (kdev\'s) (CSI < B ; X ; Y M and m) to a program that asks for them (?1000, ?1006: HyForth\'s ekey, keys vt), at its own cell; a click in a tile not focused (Ctrl-] s\'s rows: window 0\'s, above) focuses it; the wheel over a window that doesn\'t ask, its scrollback\'s view (Enter: its cursor\'s line into /dev/snarf, the view left); the PC terminal\'s reports from the serial port (the console\'s ?1000 and ?1006 sent it as its window asks), its tile\'s cell (row 3, its header row 1: the window\'s 2)',
       init: 'init', cycles: 600e6,
       get machine() {
         const P = '\u0100', W = P + P + P, M = '\u0400', CRB = '\u033A\u021C\u03BA';
-        const T = 'require facility.fl\r' + W + ': t s" /dev/consctl" w/o open-file throw >r s" keys vt" r@ write-file throw\r' +
-          W + '  27 emit ." [?1000h" 27 emit ." [?1006h" 0 do ekey . loop\r' + W + '  27 emit ." [?1000l" r> close-file throw ;\r' + W;
+        const T = 'require facility.fl\r' + W + ': t s" /dev/consctl" w/o open-file throw >r s" keys vt" r@ write-file\r' +
+          W + '  throw 27 emit ." [?1000h" 27 emit ." [?1006h" 0 do ekey . loop\r' + W + '  27 emit ." [?1000l" r> close-file throw ;\r' + W;
         return { vera: true, smc: { moves: [[0, -160, 0], [0, 0, 1], [0, 0, 0], [0, 0, 1], [0, 0, 0], [0, 0, 0, -1]] },
           // (The arrows apart: the view's drawn again at each, and the SMC holds 15 codes)
           // (The serial port's terminal's own reports first; then the screen's, its text read back here)
@@ -1051,11 +1051,11 @@ module.exports = {
       },
       // (The pointer from the screen's middle up 160: its row 10, the window's 9 below the bar and header; its column 41)
       expect: ['18 t\n\x1b[?1000;1006h', '27 91 60 48 59 53 59 51 77 27 91 60 48 59 53 59 51 109 \x1b[?1000l',
-        '/> 20 t\n27 91 60 48 59 52 49 59 57 77 27 91 60 48 59 52 49 59 57 109',
-        "cat '#k/wctl'\n0 0 80 29\n1 0 80 28 *\n", "cat '#k/wctl'\n0 0 80 29 *\n1 0 80 28\n", "cat '#k/snarf'\nF 04 01 FF", '/> echo copied\ncopied\n'],   // (The last: that line's all there)
+        '/ram> 20 t\n27 91 60 48 59 52 49 59 57 77 27 91 60 48 59 52 49 59 57 109',
+        "cat '#k/wctl'\n0 0 80 29\n1 0 80 28 *\n", "cat '#k/wctl'\n0 0 80 29 *\n1 0 80 28\n", "cat '#k/snarf'\nF 04 01 FF", '/ram> echo copied\ncopied\n'],   // (The last: that line's all there)
       check(m) {
         const out = m.out.replace(/\r/g, ''), line = (out.match(/^F 04 01 FF [0-9A-F]{6} storage$/m) || [])[0];
-        return line && out.includes(line + '\n/> ') ? [] : ['cat /dev/snarf: not the task table\'s storage line' + (line ? ' (' + line + ')' : '')];
+        return line && out.includes(line + '\n/ram> ') ? [] : ['cat /dev/snarf: not the task table\'s storage line' + (line ? ' (' + line + ')' : '')];
       },
     },
     {
@@ -1185,7 +1185,7 @@ module.exports = {
           W + CAPS + '.( shout)' + CAPS + '\r' + W + '.( ' + KP1 + KP2 + ')\r' + W + '.( xz)' + NUM + KP4 + KP4 + 'y' + NUM + '\r' +
           W + ': spin begin again ;\r' + W + 'spin\r\u0100\x03' + W + '.( back)\r' + W + 'require facility.fl\r' + W + 'ekey .\r' + W + '\x1b' + W + '\u0103' + '\r' + "\u0101cat '#k/text'\r" + '\u0101' };
       },
-      expect: ['/> .( Hello, World!) cr\nHello, World!\n/> ', '\n/> .( abc)\nabc\n/> .( abc)\nabc\n/> .( SHOUT)\nSHOUT\n/> .( 12)\n12\n/> .( xyz)\nxyz\n/> : spin begin again ;\n/> spin\ninterrupt\n/> .( back)\nback\n/>', '/> ekey .\n27\n/>'],
+      expect: ['/ram> .( Hello, World!) cr\nHello, World!\n/ram> ', '\n/ram> .( abc)\nabc\n/ram> .( abc)\nabc\n/ram> .( SHOUT)\nSHOUT\n/ram> .( 12)\n12\n/ram> .( xyz)\nxyz\n/ram> : spin begin again ;\n/ram> spin\ninterrupt\n/ram> .( back)\nback\n/ram>', '/ram> ekey .\n27\n/ram>'],
       check(m) {
         const s = m.smc, f = [], leds = s.commands.filter(c => c[0] === 0xED).map(c => c[1]).join(' ');
         if (leds !== '2 6 2 0 2') f.push('the LEDs: ' + leds + ' (2 6 2 0 2 wanted: Num Lock, Caps Lock on and off, Num Lock off and on)');
@@ -1207,10 +1207,10 @@ module.exports = {
       get machine() {
         const W = '\u0101', MARK = '\u0102\u0400\u0103';
         return { vera: true, smc: true, input: '\u0100'.repeat(12) + '\r' + W + MARK + 'cat /sd/0/songs/test.zsm >/dev/null; sleep 1\r' +
-          W + MARK + 'cat /sd/0/sample/hi >/dev/null; sleep 1\r' + W + MARK + 'cat /sd/0/sample/hi >/dev/null; ls /rom/bin >/dev/null; sleep 1\r' +
+          W + MARK + 'cat /sd/0/sample/hi >/dev/null; sleep 1\r' + W + MARK + 'cat /sd/0/sample/hi >/dev/null; ls -U /rom/bin >/dev/null; sleep 1\r' +
           W + MARK + 'echo act >/dev/i2c/ctl; sleep 1\r' + W + MARK + 'echo act done\r' };
       },
-      expect: ['\nact done\n/> '],
+      expect: ['\nact done\n0:/> '],
       sdcard: true,
       check(m) {
         const f = [], acts = m.smc.acts, mk = this.marks, SEC = 3579545 * clockOf(m), S = c => (c / SEC).toFixed(2) + ' s';
@@ -1242,8 +1242,8 @@ module.exports = {
             W + '/sd/0/sample/c/shapes\r' + W + '/sd/0/sample/c/sketch\r' + '\u0102' + P + P + (M + P).repeat(9) + '\u0103x' + P + 'echo $status\r' };
       },
       get expect() {
-        return [DRAW_FORTH.map(l => '/> ' + l[0] + '\n' + (l[1] ? l[1] + '\n' : '')).join('') + '/> hylang\n',
-          DRAW_HY.map(l => 'hylang> ' + l[0] + '\n=> ' + l[1] + '\n').join(''), '/> /sd/0/sample/c/shapes\n320x240, 256 colours: 4 4 2 14 11, text 165 dots\n/> /sd/0/sample/c/sketch\n/> echo $status\n0\n'];
+        return [DRAW_FORTH.map(l => '0:/> ' + l[0] + '\n' + (l[1] ? l[1] + '\n' : '')).join('') + '0:/> hylang\n',
+          DRAW_HY.map(l => 'hylang> ' + l[0] + '\n=> ' + l[1] + '\n').join(''), '0:/> /sd/0/sample/c/shapes\n320x240, 256 colours: 4 4 2 14 11, text 165 dots\n0:/> /sd/0/sample/c/sketch\n0:/> echo $status\n0\n'];
       },
       check(m) {
         const v = m.vera.vram, f = [];
@@ -1293,7 +1293,7 @@ module.exports = {
       name: 'vsd', what: 'the Vera X\'s SD card (the storage driver\'s disk v, on the VERA\'s own SPI controller: the emulator\'s card there), at the login shell: its ctl (an SDHC card, its HydraFS), a file read, one written, /sd listing it',
       init: 'init', cycles: 120e6,
       get machine() { this.card = veraCard(); return { vera: { sd: this.card }, input: VSD_LINES.map(l => '\u0101' + l[0] + '\r').join('') + '\u0101' }; },
-      get expect() { return VSD_LINES.map(l => '/> ' + l[0] + '\n' + l[1] + '\n/> '); },
+      get expect() { return VSD_LINES.map(l => '/ram> ' + l[0] + '\n' + l[1] + '\n/ram> '); },
       check() {
         this.card.save();
         const v = new hydrafs.Volume(this.card.file);

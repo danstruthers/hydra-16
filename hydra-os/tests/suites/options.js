@@ -40,18 +40,18 @@ const COPY = [
 ];
 const MOVE = [
   ['cd /ram; mkdir -p t/a/b t/e; for(i in 1 2 3 4 5 6 7 8 9) echo $i >t/a/f$i; cp /rom/README t/a/b/r; cp -r t keep', ''],
-  ['mv t /sd/0/moved && ls; diff -r keep /sd/0/moved && echo same', 'bin/\nlib/\nkeep/\nsame'],
+  ['mv t /sd/0/moved && ls -U; diff -r keep /sd/0/moved && echo same', 'bin/\nlib/\nkeep/\nsame'],
   ['mv -v /sd/0/moved/a/ back && ls /sd/0/moved; diff -r keep/a back && echo same',
     ['b/r', 1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => n > 0 ? 'f' + n : n).map(n => '/sd/0/moved/a/' + n + ' -> back/' + n + '\n').join('') + '/sd/0/moved/a -> back\ne/\nsame'],
-  ['ls /sd/0/moved /ram; diff -r keep/a back && echo same', 'e/\nbin/\nlib/\nback/\nkeep/\nsame'],
+  ['ls -U /sd/0/moved /ram; diff -r keep/a back && echo same', 'e/\nbin/\nlib/\nback/\nkeep/\nsame'],
   ['mkdir /sd/0/z; compress /sd/0/z; cp -r keep/a /sd/0/z; ls -ld /sd/0/z/a | sed \'s/ .*//\'', 'dzrw-rw-rw-'],
   ['mkdir /sd/0/w; mv /sd/0/z/a /sd/0/w; ls -l /sd/0/w | sed \'s/ .*//\'; ls -l /sd/0/w/a | grep -c z; ls /sd/0/z', 'dzrw-rw-rw-\n10'],
   ['mv /sd/0/w/a/b/r r; mv r /sd/0/w; ls -l /sd/0/w | grep -c z; diff -r keep/a/b/r /sd/0/w/r && echo same', '1\nsame'],         // (Out of a compressed folder: not compressed)
   // What isn't moved stays: onto something, into itself, a disk's root, a bound folder in it
   ['mkdir q o o/q; mv keep/a q; mkdir q/x; mv q o; echo $status; mv q q/x; echo $status; mv /sd/0 q; echo $status', 'mv: o/q: already exists\n1\n' +
     'mv: q/x/q: a directory can\'t go into itself\n1\nmv: /sd/0: another disk, or a mount point: not removed\n1'],
-  ['mv back q/a; ls q/a/back | wc -l; diff -r q/a/b q/a/back/b && ls o/q q', '     10\na/\nx/'],
-  ['bind /rom/lib q/x; mv q /sd/0/q; echo $status; unmount q/x; ls q; ls q/a | wc -l; ls /sd/0/q',
+  ['mv back q/a; ls q/a/back | wc -l; diff -r q/a/b q/a/back/b && ls -U o/q q', '     10\na/\nx/'],
+  ['bind /rom/lib q/x; mv q /sd/0/q; echo $status; unmount q/x; ls -U q; ls q/a | wc -l; ls /sd/0/q',
     'mv: q/x: another disk, or a mount point: not removed\nmv: q: not moved: some of it can\'t be copied\n1\na/\nx/\n     11\na/'],
   ['cd q/a; mv -i f1 f2; cat f1; mv -iv f1 f2; cat f2', 'replace f2? n\n1\nreplace f2? y\nf1 -> f2\n1', 'n\r\u0100\u0100y\r'],
   ['mv -i f3 /sd/0/w/r; ls f3; mv -i f3 /sd/0/w/r; cat /sd/0/w/r', 'replace /sd/0/w/r? n\nf3\nreplace /sd/0/w/r? y\n3', 'n\r\u0100\u0100y\r'],
@@ -64,15 +64,16 @@ const FULL = [
 
 // ls in order: a small folder, then one of more than are kept at a time (LSMANY: 100), and /bin (a union)
 const LS = [
-  ['cd /ram; mkdir d d/Sub; echo 1 >d/b; sleep 2; echo 333 >d/C; sleep 2; echo 22 >d/a; ls -n d', 'a\nb\nC\nSub/'],
-  ['ls -r d; echo; ls -S d; echo; ls -Sr d', 'Sub/\nC\nb\na\n\nC\na\nb\nSub/\n\nSub/\nb\na\nC'],
-  ['rmdir d/Sub; ls -t d; echo; ls -tr d; ls -lt d | sed \'s/.*:.. //\'', 'a\nC\nb\n\nb\nC\na\na\nC\nb'],
-  ['cd d; ls -t b C a none; ls -tC a b C /ram/d; ls -ldt . | sed \'s/.* //\'', 'ls: none: not found\na\nC\nb\na  C  b\na  C  b\n.'],
+  ['cd /ram; mkdir d d/Sub; echo 1 >d/b; sleep 2; echo 333 >d/C; sleep 2; echo 22 >d/a; ls -1 d', 'a\nb\nC\nSub/'],
+  ['ls -1r d; echo; ls -1S d; echo; ls -1Sr d', 'Sub/\nC\nb\na\n\nC\na\nb\nSub/\n\nSub/\nb\na\nC'],
+  ['rmdir d/Sub; ls -1t d; echo; ls -1tr d; ls -lt d | sed \'s/.*:.. //\'', 'a\nC\nb\n\nb\nC\na\na\nC\nb'],
+  ['cd d; ls -1t b C a none; ls -tC a b C /ram/d; ls -ldt . | sed \'s/.* //\'', 'ls: none: not found\na\nC\nb\na  C  b\na  C  b\n.'],
   ['cd /ram; mkdir m; for(i in `{seq 100}) echo $i >m/n$i; ls -C m',
     Array.from({ length: 100 }, (_, i) => 'n' + (i + 1)).sort().map((n, i) => i % 13 === 12 || i === 99 ? n + '\n' : n.padEnd(6)).join('').trimEnd()],
-  ['ls -n m >1; ls m | sort >2; cmp 1 2 && ls -nr m | sort >3; cmp 2 3 && ls -r m | sort -r >1; ls -r m >2; cmp 1 2 && echo same', 'same'],
-  ['ls -n /bin >1; ls /bin | sort >2; cmp 1 2 && ls -C /bin', null],
-  ['ls -C d/a; ls -C /none; echo $status; mkdir e; ls -C e; ls -n e; ls -tS d', 'd/a\nls: /none: not found\n1\na\nC\nb'],
+  ['ls m >1; ls m | sort >2; cmp 1 2 && ls -r m | sort >3; cmp 2 3 && ls -r m | sort -r >1; ls -r m >2; cmp 1 2 && echo same', 'same'],
+  ['ls d; ls d | cat; ls -C d | cat; ls -U d | wc -l; ls -lU d | wc -l', 'a  b  C\na\nb\nC\na  b  C\n      3\n      3'],
+  ['ls /bin >1; ls /bin | sort >2; cmp 1 2 && ls -C /bin', null],
+  ['ls -C d/a; ls -C /none; echo $status; mkdir e; ls -C e; ls -1 e; ls -1tS d', 'd/a\nls: /none: not found\n1\na\nC\nb'],
   ['echo all done', 'all done'],
 ];
 
@@ -147,10 +148,10 @@ const LINES2 = [
     'c:10:x\nb:2:z\na::y\na::y\nb:2:z\nc:10:x\nc:10:x\na::y\nb:2:z'],
   ['sort -o f f; cat f; sort -t ab f; echo $status; sort -k 0 f; sort -k 2,1 f; sort -o /none/x f; echo $status',
     'apple 10 a\nfig 9 b\nkiwi 100 c\npear 10 x\nusage: sort [-bfnru] [-k N[,M]] [-t C] [-o out] [file ...]\nusage\nusage: sort [-bfnru] [-k N[,M]] [-t C] [-o out] [file ...]\nusage: sort [-bfnru] [-k N[,M]] [-t C] [-o out] [file ...]\nsort: /none/x: read-only\n1'],
-  ['sed -i s/1/one/ f c; cat f c; ls; cp f g; sed -i -e 1d -e \'$s/$/!/\' f g; cat f g; sed -in 2p g; cat g; sed -i 1q f; cat f',
+  ['sed -i s/1/one/ f c; cat f c; ls -U; cp f g; sed -i -e 1d -e \'$s/$/!/\' f g; cat f g; sed -in 2p g; cat g; sed -i 1q f; cat f',
     'apple one0 a\nfig 9 b\nkiwi one00 c\npear one0 x\nb:2:z\na::y\nc:one0:x\nbin/\nlib/\nc\nf\nfig 9 b\nkiwi one00 c\npear one0 x!\n' +
     'fig 9 b\nkiwi one00 c\npear one0 x!\nkiwi one00 c\nfig 9 b'],
-  ['mkdir d; sed -i s/a/b/ d none; echo $status; ls d; sed -i p; echo $status; sed -i s/b/B/ /ram/c /rom/README; ls; cat c',
+  ['mkdir d; sed -i s/a/b/ d none; echo $status; ls d; sed -i p; echo $status; sed -i s/b/B/ /ram/c /rom/README; ls -U; cat c',
     'sed: d: a directory\nsed: none: not found\n1\nusage: sed [-in] [-e script] [-f file] [script] [file ...]\nusage\nsed: /rom/sed.tmp: read-only\nbin/\nlib/\ng\nf\nd/\nc\nB:2:z\na::y\nc:one0:x'],
   ['echo all done', 'all done'],
 ];
@@ -243,7 +244,7 @@ module.exports = {
       expect: printed(GREP),
     },
     {
-      name: 'lsorder', what: 'ls -n, -t, -S and -r: by name, time and length, and the other way; -C in columns; folders of more than it keeps at a time, and a union',
+      name: 'lsorder', what: 'ls: by name, -t, -S and -r: by time and length, and the other way; columns at a console, lines in a pipe, -1, -C; -U; folders of many, and a union',
       init: 't_rc', cycles: 1500e6,
       machine: { input: input(LS) },
       expect: printed(LS),

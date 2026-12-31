@@ -128,7 +128,7 @@ const WC_LINES = [
   ["cat /lib/nothere", "cat: /lib/nothere: not found"],
   ["echo c >/lib/nothere; cat /lib/nothere /ram/lib/nothere", "c\nc"],
   ["rm /lib/nothere; cat /lib/nothere", "cat: /lib/nothere: not found"],
-  ["ls /rom/lib/forth/gpio.fs /lib/forth/gpio.fs", "/rom/lib/forth/gpio.fs\n/lib/forth/gpio.fs"],
+  ["ls -U /rom/lib/forth/gpio.fs /lib/forth/gpio.fs", "/rom/lib/forth/gpio.fs\n/lib/forth/gpio.fs"],
 ];
 
 module.exports = {
@@ -335,23 +335,23 @@ module.exports = {
       // stopped by Ctrl-C; and a word that loops, its output into cat, stopped by Ctrl-C.  head -c: a usage, so head
       // ends before the word's output has: forth goes on)
       machine: {
-        input: 'āecho b115200 >/dev/serctl\r' + 'āforth -l\r' + 'ā2 3 + .\r' + 'ā.\r' + 'ālib numbers\r' + 'ā2/3 1/6 n+ n. ndepth .\r' + 'āls /ram\r' + 'ācd /rom/lib/forth\r' + 'āpwd\r' +
-          'āls startup.fs profile.fs | wc -l\r' + 'ā: twice\rĀ2 * ;\r' + 'ā3 twice .\r' + 'ācmp startup.fs profile.fs >/dev/null\r' +
+        input: 'āecho b115200 >/dev/serctl\r' + 'āforth -l\r' + 'ā2 3 + .\r' + 'ā.\r' + 'ālib numbers\r' + 'ā2/3 1/6 n+ n. ndepth .\r' + 'āls -U /ram\r' + 'ācd /rom/lib/forth\r' + 'āpwd\r' +
+          'āls -U startup.fs profile.fs | wc -l\r' + 'ā: twice\rĀ2 * ;\r' + 'ā3 twice .\r' + 'ācmp startup.fs profile.fs >/dev/null\r' +
           'āstatus .\r' + 'āecho $status\r' + 'ās" [%p] %% " prompt\r' + 'āsleep 1 &\r' + 'ās" apid" getenv evaluate wait status .\r' +
-          'ā: free 1 ;\r' + 'āfree .\r' + 'ā% free\r' + 'ās" ls startup.fs" sh-out type status .\r' + 'ās" exit 3" sh-out nip . status .\r' +
+          'ā: free 1 ;\r' + 'āfree .\r' + 'ā% free\r' + 'ās" ls -U startup.fs" sh-out type status .\r' + 'ās" exit 3" sh-out nip . status .\r' +
           'ā: hi ." hello there" cr ;\r' + 'ā\' hi | wc -w\r' + 'ā\' hi s" wc -c" piped status .\r' + 'ā\' hi output-of type\r' +
           'ā: lots 300 0 do i . loop ;\r' + 'ā\' lots | head -c 20\r' + 'ā\' lots output-of nip .\r' + 'ās" sleep 1" spawn wait status .\r' +
           'ā: forever begin 1 . again ;\r' + 'ā\' forever | cat >/dev/null\rĀĀ\x03' +
           'ācat\rĀ\x03' + 'āecho $status\r' + 'ācd /none\r' + 'ābind -x a b\r' + 'ānosuch\r' + 'ā-lib shell\rĀ' + 'ls\rĀ' +
           'lib shell\r' + 'āecho back\r' + 'āexit\r' + 'āecho $status\r',
       },
-      expect: ['% forth -l\nHyForth (Forth 2012), bye to end\n/> 2 3 + .\n5 \n/> .\nstack underflow\n/> lib numbers\n/> 2/3 1/6 n+ n. ndepth .\n5/6 0 \n/> ls /ram\nbin/\nlib/\n/> cd /rom/lib/forth\n' +
-        '/rom/lib/forth> pwd\n/rom/lib/forth\n/rom/lib/forth> ls startup.fs profile.fs | wc -l\n      2\n' +
+      expect: ['% forth -l\nHyForth (Forth 2012), bye to end\n/> 2 3 + .\n5 \n/> .\nstack underflow\n/> lib numbers\n/> 2/3 1/6 n+ n. ndepth .\n5/6 0 \n/> ls -U /ram\nbin/\nlib/\n/> cd /rom/lib/forth\n' +
+        '/rom/lib/forth> pwd\n/rom/lib/forth\n/rom/lib/forth> ls -U startup.fs profile.fs | wc -l\n      2\n' +
         '/rom/lib/forth> : twice\n\t2 * ;\n/rom/lib/forth> 3 twice .\n6 \n/rom/lib/forth> cmp startup.fs profile.fs >/dev/null\n' +
         '/rom/lib/forth> status .\n1 \n/rom/lib/forth> echo $status\n1\n/rom/lib/forth> s" [%p] %% " prompt\n[/rom/lib/forth] % sleep 1 &\n' +
         '[/rom/lib/forth] % s" apid" getenv evaluate wait status .\n0 \n[/rom/lib/forth] % : free 1 ;\n[/rom/lib/forth] % free .\n1 \n' +
         '[/rom/lib/forth] % % free\nram ',
-        '[/rom/lib/forth] % s" ls startup.fs" sh-out type status .\nstartup.fs\n0 \n[/rom/lib/forth] % s" exit 3" sh-out nip . status .\n0 3 \n' +
+        '[/rom/lib/forth] % s" ls -U startup.fs" sh-out type status .\nstartup.fs\n0 \n[/rom/lib/forth] % s" exit 3" sh-out nip . status .\n0 3 \n' +
         '[/rom/lib/forth] % : hi ." hello there" cr ;\n[/rom/lib/forth] % \' hi | wc -w\n      2\n' +
         '[/rom/lib/forth] % \' hi s" wc -c" piped status .\n     12\n0 \n[/rom/lib/forth] % \' hi output-of type\nhello there\n' +
         '[/rom/lib/forth] % : lots 300 0 do i . loop ;\n[/rom/lib/forth] % \' lots | head -c 20\nusage: head [-N | -n N] [file ...]\n' +
@@ -484,9 +484,9 @@ module.exports = {
         return { input: 'ā2 3 + .\r' + 'āecho $window\r' + 'ā\x1dc' + 'āecho $window\r' + 'āsend 0 echo hi from 1\r' +
           'āsend 0 echo ' + SEND_LONG + '\r' + 'ā\x1d0' + 'āecho back in 0\r' };
       },
-      expect: ['HyForth (Forth 2012), bye to end\n/> 2 3 + .\n5 \n/> echo $window\n\n/> ', '/> echo $window\n1\n/> send 0 echo hi from 1\n/> ',
-        '/> send 0 echo ' + SEND_LONG + '\n/> ',
-        '/> echo hi from 1\nhi from 1\n/> echo ' + SEND_LONG + '\n' + SEND_LONG + '\n/>', 'echo back in 0\nback in 0\n/> '],
+      expect: ['HyForth (Forth 2012), bye to end\n/ram> 2 3 + .\n5 \n/ram> echo $window\n\n/ram> ', '/ram> echo $window\n1\n/ram> send 0 echo hi from 1\n/ram> ',
+        '/ram> send 0 echo ' + SEND_LONG + '\n/ram> ',
+        '/ram> echo hi from 1\nhi from 1\n/ram> echo ' + SEND_LONG + '\n' + SEND_LONG + '\n/ram>', 'echo back in 0\nback in 0\n/ram> '],
       // (Window 0's screen drawn again as it's shown: its prompt there already, the cursor put after it, or not yet)
     },
   ],
