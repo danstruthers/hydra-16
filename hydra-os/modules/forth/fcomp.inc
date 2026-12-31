@@ -71,6 +71,8 @@ comp_jmp:
 comp_lit:
             sta         pp_val
             sty         pp_val + 1
+            lda         #2                                  ; (The native library told)
+            jsr         nat_call
             jsr         pp_mark
             LDR         w3, lit_tpl
             stz         tmp2
@@ -279,9 +281,9 @@ comp_hdr:
             sta         w + 1
             jsr         hdr_xt
 @hdr:
-            lda         opt_off                             ; (A better way, if there is one: opt_word's)
+            lda         opt_off                             ; (A better way, if there is one: nat_word's)
             bne         :+
-            jsr         opt_word
+            jsr         nat_word
             bcs         :+
             rts
 :
@@ -311,6 +313,24 @@ copy_w2:
             rts
 
 ; ---- The optimizer: a word compiled a better way than its call (or its code copied), as opt_word finds one
+
+; The word whose xt is w2 compiled the native library's way (nat_call's 0: C = 0), or else opt_word's
+nat_word:
+            lda         #0
+            jsr         nat_call
+            bcs         opt_word
+            rts
+
+; The native library's routine (nat_vec: native.fl's), .A the call: 0, the word whose xt is w2, compiled (C = 0);
+; 1, the test the peephole has (CT_LIB, tmp2 the kind: CT_INV), compiled with a branch past the jmp after it when
+; it's true; 2, a literal (pp_val) about to be compiled at HERE.  None (or not its): C = 1
+nat_call:
+            sec
+            ldy         nat_vec + 1
+            beq         :+
+            jmp         (nat_vec)
+:
+            rts
 
 ; The word whose xt is w2 compiled a better way, if there is one: C = 0; or C = 1, nothing done.  A word made by
 ; CREATE (a VARIABLE's too) is the literal of its body's address; a constant (a word whose code is a literal, then
@@ -541,6 +561,11 @@ pp_test:
 cmp_emit:
             sta         tmp2
             and         #CT_MASK
+            cmp         #CT_LIB                             ; (The native library's: its code)
+            bne         :+
+            lda         #1
+            jmp         nat_call
+:
             sta         tmp3
             LDR         w3, cmp_tpl
 :
@@ -1610,6 +1635,12 @@ domarker:
             jsr         since
             bcs         :+
             jsr         num_none
+:
+            lda         nat_vec                             ; And the native code library
+            ldy         nat_vec + 1
+            jsr         since
+            bcs         :+
+            stz         nat_vec + 1
 :
             ldx         xsave
             rts

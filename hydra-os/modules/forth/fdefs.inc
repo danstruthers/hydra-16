@@ -101,6 +101,7 @@ CT_LUGT         = 11
 CT_LAND         = 12            ; (A literal's AND, and one whose high byte is 0)
 CT_LAND0        = 13
 CT_N            = 14            ;   (how many)
+CT_LIB          = 14            ; (The native library's: nat_call's 1, its code for its test)
 LOOP_LEN        = 24            ; LOOP's code's length (fcomp.inc's loop_tpl, then jmp and jsr unloop: SEE's)
 
 ; ****************************************************************************

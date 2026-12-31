@@ -64,7 +64,9 @@ function take({ modules, names, rc, hwtest, bios, files, labels, id }) {
   const { boot } = require('../sim/run.js');
   const mods = names.filter(n => n !== 'hysnap').map(n => ({ file: n, data: modules[n] }));
   mods.push({ file: 't_rc', data: rc });
-  const { image, entries } = romimg.build({ modules: mods, init: 't_rc', hwtest, bios, romfs: files });
+  // (Its ROM disk without HyForth's libraries, which hylang doesn't read: its modules aren't packed yet, so they take
+  // more of the paged ROM than the real one's, and the disk wouldn't fit with them)
+  const { image, entries } = romimg.build({ modules: mods, init: 't_rc', hwtest, bios, romfs: files.filter(f => !/^\/?lib\/forth\//.test(f.path)) });
   const bank1 = entries.find(e => e.name === 'hylang').bank;
   const L = name => { const v = labels[name]; if (v === undefined) throw new Error('hylang: no label ' + name); return v; };
   let task = -1, m = null;

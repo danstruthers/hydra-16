@@ -115,6 +115,8 @@ pp_at:      .res        2                                   ; The peephole: HERE
 pp_start:   .res        2                                   ;   where it begins ...
 pp_kind:    .res        1                                   ;   what it is (PK_LIT, or a test: cmp_tpl's) ...
 pp_val:     .res        4                                   ;   and a literal's value (and it + 1)
+nat_vec:    .res        2                                   ; The native code library's routine (native.fl's, nat_call);
+                                                            ;   0: none
 loop_i:     .res        2                                   ; The innermost DO's index ...
 loop_lim:   .res        2                                   ;   and its limit (fcomp.inc's xdo)
 state:      .res        2                                   ; STATE: 0 interpreting, -1 compiling
@@ -273,6 +275,7 @@ main:
             stz         cbanks
             stz         cb_off
             stz         opt_off
+            stz         nat_vec + 1
             lda         #1
             sta         lp + 1
             stz         idx_lastw
