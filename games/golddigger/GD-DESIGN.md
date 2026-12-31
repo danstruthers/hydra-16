@@ -177,7 +177,9 @@ Plain text, editable by hand. Lines starting with `;` are notes. Each level is:
 The bottom row stands on bedrock. A level's start must be fair (the gdstart test): the miner, reacting within half a
 second, must reach the first way up before the nearest gloomer, and standing still it mustn't be caught in 2 s. A new
 level wants its opening in that test. `count-levels` counts the `level` lines, so levels can be added at the end.
-The file is read 512 bytes at a time and cut into lines by a code word (`lscan`). `read-line` took far longer.
+The file is read 512 bytes at a time and cut into lines by `lscan` (plain Forth since 2026-12-30: it looks for the LF,
+an LF put after the bytes read stopping it, then `move`s the line; the CR of a CR LF is left out). `read-line` took
+far longer.
 
 ### The levels
 
@@ -198,7 +200,7 @@ The file is read 512 bytes at a time and cut into lines by a code word (`lscan`)
 |---|---|
 | `golddigger` | the one-word start (a #!/bin/forth script) |
 | `gd.fs` | loads the rest from the game's folder (`gd-home`: the first of /sd/0-3/games/lib/golddigger/, /games/lib/golddigger/, ./ with a levels.txt) |
-| `gdrules.fs` | the rules run every tick: the maps (a flag byte per tile, built at load; a live byte per tile: kind, hole bit, actor), the actors, the holes, the tick; `code gdcode` (14 entries: tile lookups, moving an actor in and out of the work record, the pace and the in-tile steps, the walls and floors) and `code gdmore` (the file's line cutter, an art row, an actor's sprite bytes) |
+| `gdrules.fs` | the rules run every tick: the maps (a flag byte per tile, built at load; a live byte per tile: kind, hole bit, actor), the actors, the holes, the tick; `code gdcode` (14 entries: tile lookups, moving an actor in and out of the work record, the pace and the in-tile steps, the walls and floors) and `code gdmore` (an actor's sprite bytes) |
 | `gdsearch.fs` | the gloomers' search, in plain Forth, and its tables (`vt`, `ht`: built by `tables` when a level starts, again in part by `retable` when the escape ladders appear) |
 | `gdlevel.fs` | the rules seldom run: trapping, digging begun and ended, holes filling, the flags built, the way out, a lost gloomer back, a level read, the next life or level |
 | `gdscreen.fs` | the Vera X: its setup, the art read (`art.txt`), the font, tiles and sprites drawn (only what changed: a ring of changed tiles, the sprite bytes compared with what was last sent), the status line, the sound |

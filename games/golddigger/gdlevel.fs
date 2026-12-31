@@ -83,15 +83,24 @@ variable 'reveal   \ (reveal, below)
 
 \ ---- A level: read from levels.txt ("level N name", "pace M P" (the miner's and the pursuers' speeds, sixteenths of
 \ a pixel a tick), then 16 rows of 28 letters; ; a comment) into lv, its flags built, the actors put at their places
-\ The text files are read 512 bytes at a time and cut into lines here (read-line, a line at a time, takes far longer)
+\ The text files are read 512 bytes at a time (fbuf: fpos the next byte, flen the bytes read, an LF after them) and
+\ cut into lines here (read-line, a line at a time, takes far longer): a line in lbuf, lu its length (at most 80, the
+\ CR of a CR LF left out)
 variable nlev
+create lbuf 82 allot  variable lfid  variable lu  create fbuf 513 allot  variable fpos  variable flen
+: lscan ( -- f )  \ the buffer's bytes up to an LF added to the line: true at its end (the LF), false with the buffer used
+  fpos @ flen @ = if false exit then
+  fpos @ fbuf + dup begin dup c@ 10 <> while 1+ repeat   \ (the LF after the bytes stops it)
+  2dup swap - 80 lu @ - min 0 max >r swap lbuf lu @ + r@ move r> lu +!
+  fbuf - dup flen @ = if fpos ! false exit then  1+ fpos !
+  lu @ if lbuf lu @ + 1- c@ 13 = if -1 lu +! then then true ;
 : fopen ( c-addr u -- ) path r/o open-file throw lfid !  0 fpos ! 0 flen ! ;
 create lfile 16 allot  s" levels.txt" lfile c! lfile 1+ 10 move   \ (the levels' file: the tests' scenes are another)
 : lopen ( -- ) lfile count fopen ;
 : lclose ( -- ) lfid @ close-file throw ;
 : lline ( -- flag )  \ the next line in lbuf (lu its length, at most 80); false at the file's end
   0 lu ! begin lscan if true exit then
-    fbuf 512 lfid @ read-file throw dup flen ! 0 fpos ! 0= if lu @ 0<> exit then again ;
+    fbuf 512 lfid @ read-file throw dup flen ! 0 fpos !  10 over fbuf + c!  0= if lu @ 0<> exit then again ;
 : word? ( c-addr u -- f )  \ the line starts with it
   dup lu @ > if 2drop false exit then  over c@ lbuf c@ <> if 2drop false exit then
   0 ?do dup i + c@ lbuf i + c@ <> if drop false unloop exit then loop drop true ;

@@ -15,6 +15,13 @@ decimal
   16 0 do i vera-sprite-off loop ;
 
 \ ---- The art (art.txt: "p N rgb ...", "t N" / "s N" and 16 rows of 16 hex digits)
+\ An art row: its 16 digits made 8 bytes (arow), by tables of the digits' values (hx, and hx16 the values times 16,
+\ by the character's code)
+create hx 128 allot  create hx16 128 allot  create arow 8 allot
+: hx! ( c v -- ) 2dup swap hx + c!  16 * swap hx16 + c! ;
+: hx-fill ( -- ) hx 128 0 fill  hx16 128 0 fill  10 0 do [char] 0 i + i hx! loop  6 0 do [char] A i + i 10 + hx! loop ;
+hx-fill
+: art-row ( -- ) arow  lbuf 16 + lbuf do  i c@ hx16 + c@  i 1+ c@ hx + c@ or  over c! 1+  2 +loop drop ;
 
 : art-load ( -- )
   s" art.txt" fopen

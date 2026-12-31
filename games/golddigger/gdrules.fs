@@ -65,17 +65,9 @@ create hole-o 32 allot  create hole-t 32 allot  create hole-s 32 allot  variable
 \ ---- The pursuers' tiles (lv's low bits): vacated (another there taking it), occupied
 : occupy ( o -- ) lv + dup c@ 248 and who @ or swap c! ;
 
-\ The text files' lines (gdlevel.fs's lline: the files read 512 bytes at a time, cut into lines by lscan)
-create lbuf 82 allot  variable lfid  variable lu  create fbuf 512 allot  variable fpos  variable flen
-\ The art's rows (gdscreen.fs's): a line's 16 digits' values (hx, and hx16 the values times 16, by the character's
-\ code) made 8 bytes, arow, by art-row
-create hx 128 allot  create hx16 128 allot  create arow 8 allot
 \ The sprites' bytes (gdscreen.fs's): sbytes makes an actor's 8 in sbuf, and says whether they differ from what's
 \ shown (sshown, 8 a sprite; a first byte of 255: off); runs, the running images in turn
 create sbuf 8 allot  create sshown 56 allot  create runs 1 c, 0 c, 2 c, 0 c,
-: hx! ( c v -- ) 2dup swap hx + c!  16 * swap hx16 + c! ;
-: hx-fill ( -- ) hx 128 0 fill  hx16 128 0 fill  10 0 do [char] 0 i + i hx! loop  6 0 do [char] A i + i 10 + hx! loop ;
-hx-fill
 
 \ The busy words start a code bank of their own: what's left of this one taken (a definition starts in the next bank
 \ when less than 2K is left; HERE is the bank's while a definition is compiled)
@@ -714,74 +706,11 @@ end-code
   macc @ mpace @ + dup 15 > if 16 - macc ! mmove else macc ! drop then
   mode @ 0= if pursuers then  now @ hnext @ - 0< 0= if 'holes @ execute then ;
 
-\ ---- The code words the files and the screen use (not every tick's: in another code word, as the assembler takes a
-\ word's lines in one RAM bank): a text file's next line cut from its buffer (lscan), an art row's digits made bytes
-\ (art-row), an actor's sprite bytes (sbytes)
+\ ---- The code word the screen uses (not every tick's: in another code word, as the assembler takes a word's lines in
+\ one RAM bank): an actor's sprite bytes (sbytes)
 : gd-pad3 [ here negate 40960 + 2047 - 0 max allot ] ;
 code gdmore ( -- )
- jmp e_lscan
- jmp e_artrow
  jmp e_sbytes
-e_lscan:
- dex
-@lp: lda {fpos}
- cmp {flen}
- bne @go
- lda {fpos}+1
- cmp {flen}+1
- beq @no
-@go: clc
- lda {fpos}
- adc #<{fbuf}
- sta $62
- lda {fpos}+1
- adc #>{fbuf}
- sta $63
- inc {fpos}
- bne @n1
- inc {fpos}+1
-@n1: lda ($62)
- cmp #10
- beq @yes
- cmp #13
- beq @lp
- ldy {lu}
- cpy #80
- bcs @lp
- sta {lbuf},y
- inc {lu}
- bra @lp
-@yes: lda #255
- sta $22,x
- sta $42,x
- rts
-@no: stz $22,x
- stz $42,x
- rts
-e_artrow:
- phx
- ldx #0
- ldy #0
-@lp: phy
- lda {lbuf},y
- tay
- lda {hx16},y
- ply
- iny
- sta $62
- phy
- lda {lbuf},y
- tay
- lda {hx},y
- ply
- iny
- ora $62
- sta {arow},x
- inx
- cpx #8
- bne @lp
- plx
- rts
 e_sbytes:
  lda $22,x
  sta $6c
@@ -1024,7 +953,5 @@ e_sbytes:
  bra @ret
 end-code
 ' gdmore 4 + @ constant gdm
-: lscan ( -- f )  [ 76 c, gdm 0 + , ] ;
-: art-row ( -- )  [ 76 c, gdm 3 + , ] ;
-: sbytes ( n -- t )  [ 76 c, gdm 6 + , ] ;
+: sbytes ( n -- t )  [ 76 c, gdm 0 + , ] ;
 ' gdmore ' sbytes in-bank
