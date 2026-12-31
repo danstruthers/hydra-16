@@ -121,7 +121,9 @@ Plain text, editable by hand. Lines starting with `;` are notes. Each level is:
 | `M` | the miner's start |
 | `G` | a gloomer's start (6 at most) |
 
-The bottom row stands on bedrock. `count-levels` counts the `level` lines, so levels can be added at the end.
+The bottom row stands on bedrock. A level's start must be fair (the gdstart test): the miner, reacting within half a
+second, must reach the first way up before the nearest gloomer, and standing still it mustn't be caught in 2 s. A new
+level wants its opening in that test. `count-levels` counts the `level` lines, so levels can be added at the end.
 The file is read 512 bytes at a time and cut into lines by a code word (`lscan`). `read-line` took far longer.
 
 ### The levels
@@ -196,7 +198,8 @@ The rules' budget in the brief is about 20,000 cycles a tick, leaving room for d
 | level 7, 5 gloomers, not safe | 1,152 | 6,983 | 14,547 | 16,142 |
 | level 5, 3 gloomers, not safe | 1,632 | 5,434 | 10,857 | 13,991 |
 
-On the 2.0A board (the suite's default) the gdtime run gives 10,737, 16,970 and 19,466: the same code, a different BIOS. The plain-Forth version of the rules (before the code words and the in-asm fast paths) averaged about 28,900 a
+On the 2.0A board (the suite's default) the gdtime run gives 10,877, 15,557 and 17,257 (since the level starts were
+mended, 2026-12-30: level 8's miner starts elsewhere; before, 10,737, 16,970 and 19,466): the same code, a different BIOS. The plain-Forth version of the rules (before the code words and the in-asm fast paths) averaged about 28,900 a
 tick on the same safe level-8 run.
 
 **Drawing** (`draw`: changed tiles, sprites, status, sound), per drawn frame on level 8: mean 9,325. The full
@@ -221,7 +224,7 @@ sound 0.55M, counting the levels 2.05M, a new game 2.85M, the first screen 1.1M:
 
 ## The tests (games/golddigger/tests/golddigger.js, run with the games' tests)
 
-`node sim/test.js gdreplay gdrules gdtime gdshow gdcard` from hydra-os/ (all five run in the whole suite; their area is
+`node sim/test.js gdreplay gdrules gdtime gdshow gdstart gdcard` from hydra-os/ (all six run in the whole suite; their area is
 `golddigger`).
 
 - **gdreplay**: three key logs replayed with no screen from a fixed seed, each to the exact state it reached when
@@ -244,6 +247,11 @@ sound 0.55M, counting the levels 2.05M, a new game 2.85M, the first screen 1.1M:
 - **gdshow**: on a Vera X, 871 ticks of the level-1 log replayed with no screen and then shown (`gd-show-run`).
   Both reach the same state. The screen's frame, earth, ladder and gold tiles, and the miner's and the gloomer's
   sprite positions, are checked against the rules' state.
+- **gdstart**: each level's start is fair. For levels 1-8, the miner not safe, a key log waits out GET READY and 45
+  more ticks (3/4 s: a half second to react and a quarter more), then takes the obvious route up the nearest ladder
+  (level 8: on along the middle floor to its two nuggets); the miner must get there with its lives unchanged. And a
+  miner standing still must not be caught in the first 120 ticks (2 s). The latest starts that still got away when it
+  was made: 145, 300+, 300+, 95, 140, 100, 75, 120 ticks after GO (levels 1-8).
 
 - **gdcard**: the one-word start from the SD card image as built (`bin/sdcard.img`), on a board with no Vera X:
   all five packed files load, the Vera X claim is refused (no /dev/vid), and the shell comes back.
