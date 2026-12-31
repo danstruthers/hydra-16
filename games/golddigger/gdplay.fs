@@ -2,9 +2,9 @@
 decimal
 
 \ ---- The rules' tick with its markers (the tests time a tick of play between them, not the ticks of the pauses that
-\ start a level: the emulator watches their code)
+\ start a level: the emulator watches their code); in a pause, a part of the search's tables built (gdsearch.fs)
 : m-tick 0 drop ;  : m-end 0 drop ;  : m-draw 0 drop ;  : m-dend 0 drop ;
-: tick1 ( act -- ) mode @ if tick exit then m-tick tick m-end ;
+: tick1 ( act -- ) mode @ if tables-tick tick exit then m-tick tick m-end ;
 
 \ ---- The keys held (/dev/vid/keys: a digit, the modifiers, then the keys in the order they were pressed): the
 \ action is the last pressed of the game's keys.  Arrows run and climb, z and x dig left and right, r gives up the

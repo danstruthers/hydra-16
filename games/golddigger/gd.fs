@@ -1,7 +1,7 @@
 \ gd.fs - Gold Digger, in HyForth: its parts loaded (its folder found: gd-home).  The game's own start is the
 \ golddigger script beside its folder (/sd/0/games/golddigger); gd-play runs it once this file is loaded.
 \   gdrules.fs   the rules run every tick: the maps, the actors, the holes, the tick (no drawing)
-\   gdsearch.fs  the pursuers' search (code words)
+\   gdsearch.fs  the pursuers' search (in Forth, on tables made when a level starts)
 \   gdlevel.fs   the rules seldom run: a level read and started, the flags built, the next life or level
 \   gdscreen.fs  the Vera X claimed: the art (art.txt), the tiles and sprites drawn, the sound
 \   gdplay.fs    the keys, the title, the game's loop; the replays and checks the tests use

@@ -17,7 +17,7 @@ The game is on the SD card image (`hydra-os/bin/sdcard.img`, through `games/sdca
 The script prints `Gold Digger: loading .....` (a dot for each file), loads `games/lib/golddigger/gd.fs` from the
 first card that has it (/sd/0, 1, 2, then /games), and runs `gd-play`. That claims the Vera X, shows the title, plays,
 and hands the chip and the console back when the player presses Esc, or after an error. The keys typed during play
-are read before the shell gets them. Loading takes about 14 seconds on a 1.8C/1.8D board (3.58 MHz) and starting
+are read before the shell gets them. Loading takes about 13 seconds on a 1.8C/1.8D board (3.58 MHz) and starting
 the game about 4 more. From HyForth, `include /sd/0/games/lib/golddigger/gd.fs` then `gd-play` does the same.
 
 ## The look
@@ -92,13 +92,66 @@ else, so a game is exactly reproducible from its seed, its start level and its l
 - **The gloomers' search**: each gloomer keeps its last answer (which way to go) and a "dirty" flag. The flag is
   set when the gloomer enters a new tile, or when the miner changes tile on a row the answer depended on (the miner
   changing row marks every gloomer). At most one gloomer searches again per tick. The search goes straight along
-  the row when the gloomer and the miner are on the same row with clear floor between them. Otherwise it scans
-  the ladders and drops to the left and right (code words) and picks the column that gets nearest the miner's row,
-  then the miner's column.
+  the row when the gloomer and the miner are on the same row with clear floor between them. Otherwise it rates
+  the ladders and drops to the left and right and picks the column that gets nearest the miner's row, then the
+  nearest column (see "The gloomers' search" below: plain Forth on tables made when a level starts).
 - **The seed**: the random numbers (where a lost gloomer returns, how long gold is carried) come from a 16-bit
   generator seeded from the frame count when space is pressed on the title (fixed for tests and replays).
 - **Never put off**: every tick's rules run. If a frame comes late, the ticks owed (at most 4) run back to back and
   that frame's drawing is skipped. The rules never depend on how fast the board is.
+
+## The gloomers' search (gdsearch.fs, plain Forth)
+
+`search` takes the gloomer's tile (gx, gy) and the miner's (rx, ry, and rf: falling) and gives 0 (no way), 1 left,
+2 right, 3 up, 4 down or 6 (the miner's tile: step towards its pixels).
+
+1. **The same row**, the miner not falling: straight at it, if every tile from the gloomer's (not counted) to the
+   miner's (counted) is one an actor can walk on (the flags' walk bit).
+2. **Otherwise the columns are rated.** The gloomer's own column first, then the floor is walked left and then right
+   (out to the first solid tile, which is left out, or the first tile with no floor, which is the last). Each column
+   with a way down (the tile below isn't solid) or a ladder is rated by the row each way reaches:
+   - **down**: down the column to the floor, but stopping at the first row at or below the miner's with an exit (a
+     neighbour left or right an actor can walk on);
+   - **up**: up the ladder to its top, but stopping at the first row at or above the miner's with an exit.
+
+   A way that reaches the miner's row is rated by its distance from the gloomer; one that ends above the miner by
+   the rows above, then the distance; one below, worse, by the rows below, then the distance. The least wins; on a
+   tie, the first rated (its own column, down before up, then the left side outwards, then the right). Once a column
+   reaches the miner's row, the walks go no further than it. The answer: left or right towards the winning column,
+   or up or down in its own; 0 when no column has a way.
+
+**Tables, so that nothing is scanned at search time.** The flags (`fl`) change only when a level starts and when the
+escape ladders appear, so the scans are worked out then, into two 960-byte tables laid out as `fl` is (o = (x+1)*32
++ y), each holding two: rows 0-15 one, and at o+16 (the border rows, never searched) the other.
+
+- `vt`: at o, F*16 + T: F the row a way down column x from row y ends on with no exit to stop it (the floor), T the
+  row a climb up the ladder ends on; at o+16, NX*16 + PX: NX the first row at or below y with an exit (15: none),
+  PX the last at or above (0: none). A way down from row y then ends on min(F, NX(max(y+1, ry))) and a way up on
+  max(T, PX(min(y-1, ry))): two table reads each, whatever the column's height. (The min of the two packed bytes,
+  ANDed with 240, is the min of their high nibbles times 16.)
+- `ht`: at o, the step left to the next tile where the walk along the floor has something to do and what it is; at
+  o+16, the same to the right. Something: solid (32: stop before it), a way down or a ladder (64: rate it), no
+  floor (128 with 64: rate it, then stop); the step (1-28) in the low five bits. The walks, and the same-row check,
+  step from one such tile to the next and never look at the tiles between.
+- **Columns passed by.** A column rated just as the one rated before it on the same walk (`same?`: the same ways
+  down and up, ending on the same floor or ladder top, with the same exits on the way, so the same rows for every
+  miner row) can never win: the same rating, further away, and a tie goes to the first. So `ht`'s step from a
+  column goes past the columns like it, unless one ends the walk. A rope's tiles, for one, are each a way down and
+  mostly all alike: without this a gloomer by a long rope rated every tile of it (up to some 37,000 cycles, where
+  the code word's worst was 9,400). Not past a column by an escape ladder not yet shown (`esc`), so that
+  the ladders shown change only their own rows' steps.
+
+The tables are built a part a tick (`tpart`: 28 columns' `vcol`, about 20,000 cycles each, then 16 rows' `hrow`,
+45,000-95,000) in a level's GET READY pause (`tick1` in gdplay.fs), and whatever's left at once as play begins
+(`mode-over`). `reveal` marks, for each escape ladder shown, its column and the two beside it (their exits) and its
+row and the one above (walk), and `retable` builds those again.
+
+The answers are the same as the earlier search's (the 65C02 code word `gdscan` that scanned the columns tile by
+tile, 2026-12-29): checked for every open tile of every level, before and after the escape ladders appear, for
+every miner row (and every miner column on the gloomer's row, falling and not), so the replays and every test's
+numbers are unchanged. Only the ratings' numbers differ (the order they give is the same): the miner's row d, else
+1024 + 32 * the rows above + d, or 2048 + 32 * the rows below + d, the class read from a 31-cell table (`rt`, by the
+rows reached less the miner's) so a column costs two table reads and a compare.
 
 ## The level format (levels.txt)
 
@@ -146,7 +199,7 @@ The file is read 512 bytes at a time and cut into lines by a code word (`lscan`)
 | `golddigger` | the one-word start (a #!/bin/forth script) |
 | `gd.fs` | loads the rest from the game's folder (`gd-home`: the first of /sd/0-3/games/lib/golddigger/, /games/lib/golddigger/, ./ with a levels.txt) |
 | `gdrules.fs` | the rules run every tick: the maps (a flag byte per tile, built at load; a live byte per tile: kind, hole bit, actor), the actors, the holes, the tick; `code gdcode` (14 entries: tile lookups, moving an actor in and out of the work record, the pace and the in-tile steps, the walls and floors) and `code gdmore` (the file's line cutter, an art row, an actor's sprite bytes) |
-| `gdsearch.fs` | the gloomers' search (`code gdscan`: the row check and the ladder and drop scans) |
+| `gdsearch.fs` | the gloomers' search, in plain Forth, and its tables (`vt`, `ht`: built by `tables` when a level starts, again in part by `retable` when the escape ladders appear) |
 | `gdlevel.fs` | the rules seldom run: trapping, digging begun and ended, holes filling, the flags built, the way out, a lost gloomer back, a level read, the next life or level |
 | `gdscreen.fs` | the Vera X: its setup, the art read (`art.txt`), the font, tiles and sprites drawn (only what changed: a ring of changed tiles, the sprite bytes compared with what was last sent), the status line, the sound |
 | `gdplay.fs` | the keys, the frame loop, the title, the game, a replay (`gd-show`, `gd-replay`), a recording (`gd-record`), the tests' words |
@@ -158,6 +211,8 @@ The file is read 512 bytes at a time and cut into lines by a code word (`lscan`)
 The code words' entries are reached through Forth trampolines that jump into a jump table at the start of each
 code word (`: kind@ [ 76 c, gdc 3 + , ] ;`). Each code word starts a fresh 8K code bank (`gd-pad`), so a code word
 and its trampolines share a bank and the calls stay near. `in-bank` checks this at load time and aborts if not.
+The search's words share one bank (with `gdmore`, bank 3: `gd-pad2` starts a fresh bank only if less than 4K is
+left, and `in-bank` checks), so their calls to each other are near.
 
 ## Sound
 
@@ -202,23 +257,49 @@ On the 2.0A board (the suite's default) the gdtime run gives 10,877, 15,557 and 
 mended, 2026-12-30: level 8's miner starts elsewhere; before, 10,737, 16,970 and 19,466): the same code, a different BIOS. The plain-Forth version of the rules (before the code words and the in-asm fast paths) averaged about 28,900 a
 tick on the same safe level-8 run.
 
+**The search in Forth** (2026-12-30; before, the code word `gdscan`). gdtime: on the 2.0A 10,892, 15,634 and 17,546
+(was 10,877, 15,557 and 17,257); on the 1.8D 11,020, 15,737 and 17,664 (was 11,007, 15,722 and 17,664). The same
+wander, 3,000 ticks safe, on every level (the emulator's profile, the search timed inside each tick; 1.8D):
+
+| level | searches | a search, mean / worst (code word) | a search, mean / worst (Forth) | tick worst (code word / Forth) |
+|---|---|---|---|---|
+| 1 | 77 | 988 / 1,666 | 1,018 / 1,944 | 9,607 / 9,677 |
+| 2 | 138 | 1,105 / 1,803 | 1,117 / 1,944 | 11,040 / 11,040 |
+| 3 | 164 | 1,070 / 1,999 | 1,188 / 2,369 | 11,447 / 11,447 |
+| 4 | 232 | 1,056 / 1,899 | 1,058 / 1,944 | 13,090 / 13,008 |
+| 5 | 223 | 1,140 / 2,373 | 1,232 / 2,776 | 14,128 / 14,128 |
+| 6 | 299 | 1,091 / 1,967 | 1,072 / 1,944 | 15,367 / 15,367 |
+| 7 | 360 | 1,307 / 4,651 | 1,418 / 5,647 | 18,191 / 18,259 |
+| 8 | 366 | 1,156 / 2,685 | 1,278 / 4,765 | 17,752 / 17,752 |
+
+Most searches end early (the same row, or a ladder close by), and those cost what the code word's did; the ticks'
+worst on level 8 has no search in it (the rules alone). The worst cases are slower: timing every tile a gloomer can
+stand on, against every miner row (and every miner column on its own row), the Forth search's mean is 3,700-4,900
+a level (the code word's 2,800-3,400) and its worst 6,100-15,800 (5,300-9,100). The worst of all is level 5's
+middle rope with the miner on the same row but not reachable along it: the walk to see that, then every column
+under the rope that differs from the one before it rated. At most one gloomer searches a tick, so such a tick
+costs the rules plus one search.
+
 **Drawing** (`draw`: changed tiles, sprites, status, sound), per drawn frame on level 8: mean 9,325. The full
 redraw at a level's start costs about 81,600 (one frame late; its ticks are run up next frame).
 
 **A video frame** while playing level 8, every task's cycles averaged over 1,435 frames: the game's task 27,126,
 the kernel 3,692, the console's 6,436, storage 4,238, the rest under 1,000: about 42,500 of 59,659 (71%).
 
-**Loading** (the packed files): `gd.fs` about 44-49 million cycles (about 13-14 s), mostly `lib asm` assembling the
-four code words' lines (about 30 million). Starting the game: claim 0.45M, setup 0.35M, art 4.25M, font 2.65M,
-sound 0.55M, counting the levels 2.05M, a new game 2.85M, the first screen 1.1M: about 14M (4 s).
+**Loading** (the packed files): `gd.fs` about 46.7 million cycles on a 1.8D (13.0 s; 49.3 million, 13.8 s, while
+the search was a code word), mostly `lib asm` assembling the three code words' lines. Starting the game: claim 0.45M,
+setup 0.35M, art 4.25M, font 2.65M, sound 0.55M, counting the levels 2.05M, a new game 2.85M, the first screen 1.1M:
+about 14M (4 s). The search's tables (about 1.55M: a column's `vcol` about 20,000 cycles, a row's `hrow`
+45,000-95,000) are built a part a tick during GET READY, so a level's start costs no more than before. The escape
+ladders shown (`reveal`) cost about 0.48M on level 8 with the tables made again where they changed (0.30M before).
 
 ## Room used
 
-- HyForth's dictionary: 20,665 bytes free at start, 6,965 after the game is loaded (lib asm and lib vera
-  included). The start script then loads lib facility (about 2,200) to drain the keys, leaving over 4,500. The
-  brief asks for at least 2,048.
+- HyForth's dictionary: 20,665 bytes free at start, 4,460 after the game is loaded (lib asm and lib vera
+  included; the search's tables take about 2,000). The start script then loads lib facility (about 2,230) to drain
+  the keys, leaving 2,230. The brief asks for at least 2,048. (Before the search was Forth: 6,965 and 4,735.)
 - Code: 7 of the task's 8K code banks (bank 1 the cold words and data words, 2 `gdcode` and the per-tick words,
-  3 `gdmore`, 4 `gdscan`, the rest the level, screen and play words).
+  3 `gdmore` and the search's words, the rest the level, screen and play words).
 - SD card: about 50K packed (gdrules 15K, art 9K, levels 4.7K; the rest under 6K each).
 - ROM: nothing. Main RAM outside the dictionary: nothing.
 
@@ -303,11 +384,12 @@ typed at the Vera X's keyboard brings up the title, and Esc hands the chip back 
   - A pause key.
   - Joystick or SNES pad support through lib input.
   - The 2.0A board's speed for a "fast" mode.
-- **Faster loading**: about 14 s now, mostly assembling. The code words could be saved once assembled (a code cache:
+- **Faster loading**: about 13 s now, mostly assembling. The code words could be saved once assembled (a code cache:
   their bytes written to a file and loaded back, the bank's addresses fixed up) to cut loading to a few seconds.
   This needs a way to read a code bank (hydra.fl or a new word).
 - **Recording from play**: `gd-record` exists. A recorded log of a real player's game could replace the steered
   logs in the replay test.
 - **Smarter gloomers**: the search looks one ladder or drop ahead, so a gloomer can walk into a dead end, and
-  gloomers never work together. A breadth-first search of the level's flag map (in a code word), run on the
-  dirty-flag scheme, would stay inside the budget.
+  gloomers never work together. A distance map from the miner (a breadth-first walk of the flag map), shared by all
+  six, would fix that. In Forth a whole walk is some 200,000 cycles, so it would have to be spread over ticks (or
+  kept up as the miner moves); the tables' way of working out the static part once would help.

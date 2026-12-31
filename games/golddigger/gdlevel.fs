@@ -69,7 +69,7 @@ variable 'reveal   \ (reveal, below)
 
 \ ---- The gold all found: the escape ladders shown (the pursuers' answers searched again)
 : reveal ( -- )
-  32 sound  928 32 do i kind@ 6 = if 3 i kind! i refix i dirty then loop
+  32 sound  928 32 do lv i + c@ 240 and 96 = if 3 i kind! i refix i dirty i retile then loop  retable
   7 1 do -1 i rec 20 + ! loop ;
 
 \ ---- A gone pursuer back: the first free tile from a random column, the top row first
@@ -123,7 +123,7 @@ variable starts   \ (the next pursuer's number as they're read)
 : load-level ( n -- )  \ level n: its tiles, flags, actors and gold; the holes and the dig gone
   lv 960 112 fill  928 32 do 0 lv i + c!  i 31 and 15 = if 17 else 1 then +loop
   actors 168 0 fill  7 1 do 6 i rec 4 + ! loop  1 starts !
-  read-level  build
+  read-level  build  0 tnext !
   0 gold-left !  928 32 do i kind@ 5 = if 1 gold-left +! then loop
   starts @ 1- npur !  hole-o 32 0 fill  0 dig-o !  hnext!  5 mode ! 60 mtimer !  0 sbud !
   npur @ 1+ 1 ?do i get i 1- 16 * npur @ / acc ! tile@ go @ o ! go @ occupy put loop
@@ -133,7 +133,7 @@ variable starts   \ (the next pursuer's number as they're read)
 \ ---- A mode's time up: the next life (or the game over), the next level (or the game won), or play begun
 : next-life ( -- ) -1 lives +! lives @ 0= if 3 mode ! else level @ load-level then ;
 : next-level ( -- ) 1 lives +! level @ 1+ dup nlev @ > if drop 4 mode ! else dup level ! load-level then ;
-: mode-over ( -- ) mode @ case 1 of next-life endof 2 of next-level endof 5 of 0 mode ! endof endcase ;
+: mode-over ( -- ) mode @ case 1 of next-life endof 2 of next-level endof 5 of tables 0 mode ! endof endcase ;
 : new-game ( level -- ) 0 now ! 0 sfx ! dup level ! 5 lives ! 0 score ! 0 macc ! load-level ;
 
 ' reveal 'reveal !  ' found 'found !  ' respawn 'respawn !  ' mode-over 'over !  ' dig 'dig !  ' dug 'dug !
