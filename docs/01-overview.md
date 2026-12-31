@@ -361,7 +361,7 @@ the sample programs, the games, the sample songs, the benchmarks, and pages for 
 
 ```
 0:/> ls /sd/0
-bench/   games/   pages/   sample/  songs/
+bench/   bin/     games/   pages/   sample/  songs/
 0:/> ls /sd/0/sample/c
 chorus    code      ctest     harn      hello     jukebox   keys      ntest
 philo     prodcons  race      round     shapes    sketch    stamp     tones

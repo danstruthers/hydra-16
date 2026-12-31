@@ -31,7 +31,7 @@ terminal serial
 sdhc 17 MB 34816 blocks
 hydrafs label=HYDRA-16
 partition at block 2048
-free 14428 KB of 16380 KB
+free 14400 KB of 16380 KB
 0:/> cat /dev/time
 2026-10-12 09:41:23
 ```
@@ -117,7 +117,7 @@ PRINT E$; "[13;32H"; "m"; BAR$; "j"; E$; "(B"
 sdhc 17 MB 34816 blocks
 hydrafs label=HYDRA-16
 partition at block 2048
-free 14428 KB of 16380 KB
+free 14400 KB of 16380 KB
 0:/> cat /dev/sd/x/ctl
 rom 4 MB 8192 blocks
 hydrafs label=ROM
@@ -156,7 +156,7 @@ file takes one, and a file of 4,097 bytes takes two.
 ```session
 0:/> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14428 KB    HYDRA-16
+0     sdhc   16380 KB    14400 KB    HYDRA-16
 x     rom    783 KB      0 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
@@ -165,7 +165,7 @@ s     sram   511 KB      510 KB      SRAM
 --rw-rw-rw- f0        2 2026-10-12 09:41 /sd/0/tiny
 0:/> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14424 KB    HYDRA-16
+0     sdhc   16380 KB    14396 KB    HYDRA-16
 x     rom    783 KB      0 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
@@ -227,7 +227,7 @@ shared  1024 KB, 0 KB in segments (0), 1024 KB free
 0:/> echo start 16 >/dev/sd/s/ctl
 0:/> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14428 KB    HYDRA-16
+0     sdhc   16380 KB    14400 KB    HYDRA-16
 x     rom    783 KB      0 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   127 KB      127 KB      SRAM
@@ -408,7 +408,7 @@ can give out.
 
 ```session
 0:/> cat /proc/1/status
-basic wait - 27 1
+basic wait - 25 1
 0:/> cat /proc/1/fd
 /sd/0
 0 rw #c 102 #c/cons
@@ -476,16 +476,16 @@ message is thrown away:
 
 ```session
 0:/> FOR T = 0 TO 15 : SHELL "head -1 /proc/" + LTRIM$(STR$(T)) + "/status >[2]/dev/null" : NEXT T
-kernel ready - 3710 0
-basic wait - 32 1
-basic event - 23 2
-rc call 1 3 1
-cons sleep - 76 10
-cons event - 71 11
-vid idle - 42 12
-snd idle - 3 13
-kdev ready - 39 14
-storage idle - 392 15
+kernel ready - 3725 0
+basic wait - 33 1
+basic event - 28 2
+rc call 1 6 1
+cons sleep - 71 10
+cons event - 61 11
+vid idle - 48 12
+snd idle - 4 13
+kdev ready - 49 14
+storage idle - 405 15
 ```
 
 ## Lab 15. Numbers and Bases

@@ -118,11 +118,11 @@ Your guess? 50
 Too big.
 Your guess? 25
 Too small.
+Your guess? 37
+Too small.
 Your guess? 40
 Too big.
-Your guess? 35
-Too small.
-Your guess? 37
+Your guess? 39
 Right! You took 5 guesses.
 ```
 
@@ -172,14 +172,14 @@ cd /ram
 /ram> forth guess.fs
 I'm thinking of a number from 1 to 100.
 Your guess? 50
-Too small.
-Your guess? 75
-Too small.
-Your guess? 95
-Too small.
-Your guess? 97
 Too big.
-Your guess? 96
+Your guess? 25
+Too small.
+Your guess? 35
+Too big.
+Your guess? 30
+Too small.
+Your guess? 33
 Right! You took 5 guesses.
 ```
 

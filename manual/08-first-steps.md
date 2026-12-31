@@ -60,7 +60,7 @@ Hello, Hydra!
 
 ```session
 0:/> ls
-bench/   games/   pages/   sample/  songs/
+bench/   bin/     games/   pages/   sample/  songs/
 ```
 
 Each name that ends with a `/` is a **directory**. That's a folder, with more files inside. Give `ls` the name of a

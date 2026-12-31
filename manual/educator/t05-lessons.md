@@ -197,8 +197,8 @@ itself. It comes after Lab 20, because it needs a `FOR` loop, `IF` and strings.
 * The space in `"ls " + D$`. Without it, the command is `ls/rom`, and there's no such thing. Question 2 asks about it.
 * The name. `tour` works as a command. `tour.bas` would too, but only with its whole name.
 * Step 5's question has a sting. The script copied to `/bin` is really in `/ram/bin`, so it's gone at the next
-  reset. Let them find that out, and then teach `/sd/0/bin`. A directory made there joins `/bin` the next time the
-  namespace is built, which is after a reset or a `newns`.
+  reset. Let them find that out, and then teach `/sd/0/bin`, which is part of `/bin` too, and is on the card. The class's
+  card has one. On a card without it, `mkdir` makes it, and it joins `/bin` after a reset or a `newns`.
 
 **Close with** "when is a script better than a line typed at the prompt?" (When you'll want it tomorrow, or when it's
 too long to type twice.)
@@ -259,7 +259,7 @@ new-window
 ```session
 0:/> ps
 task  state   parent     cpu group  name
-   0  ready   -         19.0     0  kernel
+   0  ready   -         19.1     0  kernel
    1  event   -          0.1     1  basic
    2  event   -          0.1     2  basic
    3  ready    4         0.0     4  ps
@@ -269,7 +269,7 @@ task  state   parent     cpu group  name
   12  idle    -          0.2    12  vid
   13  idle    -          0.0    13  snd
   14  sleep   -          0.1    14  kdev
-  15  idle    -          1.4    15  storage
+  15  idle    -          1.5    15  storage
 ```
 
 ### Lab 9. A Command Hunt

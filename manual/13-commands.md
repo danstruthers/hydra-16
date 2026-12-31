@@ -378,7 +378,7 @@ Lists the disks that have started, with each one's kind, size, free space and la
 ```session
 0:/> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    12896 KB    HYDRA-16
+0     sdhc   16380 KB    12868 KB    HYDRA-16
 x     rom    783 KB      0 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
@@ -1045,7 +1045,7 @@ SD card before you use the card with the Hydra (Chapter 16). The words after the
 0:/> mkfs s
 0:/> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    12896 KB    HYDRA-16
+0     sdhc   16380 KB    12868 KB    HYDRA-16
 x     rom    783 KB      0 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      511 KB
@@ -1234,10 +1234,10 @@ list.
 0:/> ps -a
 task  state   parent     cpu group  name
    0  ready   -         17.9     0  kernel
-   1  ready   -          0.1     1  forth -l
+   1  ready   -          0.2     1  forth -l
    2  event   -          0.2     2  forth -l
   10  sleep   -          0.3    10  cons screen
-  11  event   -          0.1    11  cons serial
+  11  event   -          0.0    11  cons serial
   12  idle    -          0.2    12  vid
   13  idle    -          0.0    13  snd
   14  sleep   -          0.1    14  kdev
@@ -1801,7 +1801,7 @@ Runs the command, and then says how many seconds it took, from asking for it to 
 
 ```session
 0:/> time sleep 0.5
-0.56 s
+0.57 s
 ```
 
 It times a program or a script. The shell's own commands, such as `cd`, aren't programs, so `time cd` says `not found`. To time

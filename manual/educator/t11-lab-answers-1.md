@@ -131,7 +131,7 @@ whose clock has never been set, it starts at 2000-01-01 when the Hydra does.
 0:/> echo Hello, Hydra!
 Hello, Hydra!
 0:/> ls /sd/0
-bench/   lib/     pages/   sample/  songs/
+bench/   bin/     lib/     pages/   sample/  songs/
 0:/> PRINT 2 + 3
  5
 0:/> free
@@ -291,7 +291,7 @@ task  state   parent     cpu group  name
   12  idle    -          0.2    12  vid
   13  idle    -          0.0    13  snd
   14  sleep   -          0.1    14  kdev
-  15  idle    -          1.3    15  storage
+  15  idle    -          1.4    15  storage
 ```
 
 `sleep` was in the state `sleep`, with the shell (task 1) as its parent. If both seats started one, the screen's has
@@ -528,7 +528,7 @@ bin/    doc/    lib/    README  songs/
 In /ram there are:
 bin/  lib/
 In /sd/0 there are:
-bench/   bob/     lib/     pages/   sample/  songs/
+bench/   bin/     bob/     lib/     pages/   sample/  songs/
 ```
 
 **5.** Into `/ram/bin`. `/bin` is a union. A new file made in a union goes into the first of its directories that
@@ -550,8 +550,8 @@ a loop over `ARG$(1)`, `ARG$(2)` and so on, until one is empty.
 1. A line typed at the prompt runs once, and is gone. A script is a file. It's there tomorrow, and anyone can run it.
    Use the prompt for something you want once, and a script for anything you'll want again.
 2. `"ls" + "/rom"` is `ls/rom`, with no space, so rc looks for a program of that name, and says `not found`.
-3. It's lost, with the rest of the RAM disk. A script to keep goes in `/sd/0/bin`. Make the directory, and it
-   joins `/bin` the next time the namespace is built, after a reset or the command `newns`.
+3. It's lost, with the rest of the RAM disk. A script to keep goes in `/sd/0/bin`, on the card, which is part of
+   `/bin` too. On a card without that directory, make it, and it joins `/bin` after a reset or the command `newns`.
 4. `SHELL` lets the command print on the screen. `SHELL$` catches what it prints, and gives it to the program as a
    string. So use `SHELL` to print a list, and `SHELL$`, with `LEN`, to count its letters.
 
@@ -608,7 +608,7 @@ d-r--r--r-- fx        0 2000-01-01 00:00 songs
 ```session
 0:/> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14428 KB    HYDRA-16
+0     sdhc   16380 KB    14400 KB    HYDRA-16
 x     rom    783 KB      0 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
@@ -637,17 +637,18 @@ scom.zsm
 0:/> ls /mnt
 ```
 
-**7.** Four lines, so `/bin` is four directories seen as one.
+**7.** Five lines, so `/bin` is five directories seen as one.
 
 ```text
 bind -c '#fr/1/bin' /bin
 bind -a '#fs/bin' /bin
+bind -a '#f/0/bin' /bin
 bind -a '#fx/bin' /bin
 bind -a '#m/bin' /bin
 ```
 
 The first is the RAM disk's `bin`, where new files go. That's what the `-c` means. Then come the shared RAM disk's
-`bin`, the ROM disk's, and the programs in the paged ROM itself. A card with a `bin` directory adds a fifth.
+`bin`, the SD card's, the ROM disk's, and the programs in the paged ROM itself. A card with no `bin` directory gives only four.
 
 At the screen, the first line says `#fr/2/bin`. The rest are the same. So each seat has a RAM disk directory of its
 own, 1 for the PC and 2 for the screen, and `/ram` is a different place at each. That's why a file made in `/ram` at

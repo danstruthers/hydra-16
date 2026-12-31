@@ -274,8 +274,8 @@ it, change the `SLEEP`.
 2. `APPEND` writes on to the end of the file. `OUTPUT` would empty the notebook first, every time. `#1` is the number
    the program calls the open file by, in `PRINT #1` and `CLOSE #1`.
 3. Into `/ram/bin`. New files in `/bin` go to the RAM disk, and are gone at the next reset. To keep the command,
-   make the directory `/sd/0/bin` and put the script there. It joins `/bin` when the namespace is next built. That
-   happens at a reset, or straight away with the command `newns`.
+   put the script in `/sd/0/bin`, which is on the card, and is part of `/bin` too. A card without that directory needs
+   `mkdir /sd/0/bin` first, and then a reset, or the command `newns`.
 
 **Against the rubric.**
 
@@ -345,7 +345,7 @@ jot2 Buy solder
 /ram> jot2 -n
       2
 /ram> jot2 -f solder
-2026-10-12 09:43:17 Buy solder
+2026-10-12 09:43:18 Buy solder
 /ram> jot2 -z
 usage: jot [-n] [-l] [-f word] [words ...]
 ```
