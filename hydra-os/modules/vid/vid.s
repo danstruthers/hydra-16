@@ -12,7 +12,8 @@
 ;             output: the card brings out what it has; mono, NTSC without colour; 240p, progressive); claim, claim all,
 ;             release (the chip, for direct access: below); reset (the chip set up again for the console, the screen
 ;             cleared); text off, text on (layer 1, the console's text, hidden or shown: the console runs on under it,
-;             its cursor hidden too; bitmap off, mode and reset show it again).  It reads as the state, a line each:
+;             its cursor hidden too; bitmap off, mode and reset show it again); colours RGBRGB... (the console's, from
+;             colour 0 on, three hex digits each, 16 at most).  It reads as the state, a line each:
 ;             "vera 47.0.2" (the gateware's version; "vera 0.9" without one), "mode 80x60", "cursor blink", "border
 ;             0", "bitmap off", "text on", "output vga", and "claimed", with the claimer's task (and "all") if the
 ;             chip's claimed
@@ -112,6 +113,9 @@ SPRITE0         = $FC00         ; Sprite 0's attributes, $1FC00: the cursor
 SPRITE1         = $FC08         ; Sprite 1's: the mouse's pointer ...
 POINTER_ADDR    = $F820         ;   its image, $1F820 (16 x 16, 4 bits a pixel: 128 bytes)
 Z_FRONT         = $0C           ; A sprite's byte 6: z 3 (in front of both layers); 0, off
+PAL_ADDR        = $FA00         ; The palette, $1FA00
+PAL_REGION      = 0             ; keep's and put_back's: the colours, or the font
+FONT_REGION     = 1
 PSG_ADDR        = $F9C0         ; The PSG's registers, $1F9C0 (the chip's registers from here to the end)
 H_INC1          = VERA_INC_1 | 1 ; ADDR_H: increment 1, bit 16 set (the console's part of VRAM)
 H_INC2          = VERA_INC_2 | 1 ;   increment 2 (a row's characters, not their colours)
@@ -209,6 +213,8 @@ pcm_rate:   .res        1                                   ;   format, 3-0 the 
 pcm_owner:  .res        1                                   ;   the task + 1 that has /pcm (0: nobody) ...
 pcm_refs:   .res        1                                   ;   and its fids of it
 iobuf:      .res        256
+conpal:     .res        32                                  ; The console's 16 colours as they were at a claim ...
+confont:    .res        2048                                ;   and its font
 a1_was:     .res        1                                   ; blinking, while ADDR1 is borrowed
 mx:         .res        2                                   ; The mouse (a record, MREC bytes): x ...
 my:         .res        2                                   ;   y (after mx: m_clamp's) ...
@@ -3672,6 +3678,10 @@ c_claim:
 :
             lda         claimer                             ; (Its own already: as it is, all if it says so now)
             bne         @ok
+            lda         #PAL_REGION                         ; The console's colours and font as they are, for the
+            jsr         keep                                ;   release
+            lda         #FONT_REGION
+            jsr         keep
             php                                             ; The blink stopped, the cursor off (its sprite's z 0)
             sei
             stz         blinking
@@ -3694,6 +3704,132 @@ c_claim:
 
 @inval:
             jmp         inval
+
+; The console's own put away (keep: VRAM read) or back (put_back: written): .A = PAL_REGION, its 16 colours, or
+; FONT_REGION, its font.  Modifies .A, .X, .Y, p, n
+put_back:
+            sec
+            .byte       $24                                 ; (bit zp: over the clc)
+keep:
+            clc
+            php
+            tax                                             ; (.X: 0 or 1)
+            lda         kept_vl,X
+            pha
+            lda         kept_vm,X
+            tay
+            lda         kept_rl,X
+            sta         p
+            lda         kept_rh,X
+            sta         p + 1
+            lda         kept_n,X
+            sta         n
+            pla
+            phx
+            phy
+            plx
+            jsr         vseek1
+            plx
+            ldy         #0
+            plp
+            bcs         @out
+:
+            lda         VERA_DATA0
+            sta         (p),Y
+            iny
+            tya
+            cmp         kept_b,X
+            bne         :-
+            inc         p + 1
+            dec         n
+            bne         :-
+            rts
+@out:
+            lda         (p),Y
+            sta         VERA_DATA0
+            iny
+            tya
+            cmp         kept_b,X
+            bne         @out
+            inc         p + 1
+            dec         n
+            bne         @out
+            rts
+
+; colours RGB...: the console's from 0 on, three hex digits each (16 at most; the rest as they are)
+c_colours:
+            jsr         console_has
+            bcs         @done
+            lda         z:srv_argn
+            beq         @inval
+            MOVR        p, srv_argp
+            ldy         #0                                  ; Digits, and in threes?
+            ldx         #0
+@check:
+            lda         (p),Y
+            beq         @end
+            jsr         hexdigit
+            bcs         @inval
+            iny
+            inx
+            cpx         #3
+            bcc         @check
+            ldx         #0
+            bra         @check
+@end:
+            cpx         #0
+            bne         @inval
+            cpy         #3
+            bcc         @inval
+            cpy         #16 * 3 + 1
+            bcs         @inval
+            lda         #<PAL_ADDR
+            ldx         #>PAL_ADDR
+            jsr         vseek1
+            ldy         #0
+@colour:
+            lda         (p),Y                               ; R G B: $GB, $0R
+            beq         @ok
+            jsr         hexdigit
+            tax
+            iny
+            lda         (p),Y
+            jsr         hexdigit
+            asl
+            asl
+            asl
+            asl
+            sta         n
+            iny
+            lda         (p),Y
+            jsr         hexdigit
+            ora         n
+            sta         VERA_DATA0
+            stx         VERA_DATA0
+            iny
+            bra         @colour
+@ok:
+            clc
+@done:
+            rts
+@inval:
+            jmp         inval
+
+; .A, a hex digit's character: its value.  OUT: C = 1: it isn't one.  Keeps .X, .Y
+hexdigit:
+            sec
+            sbc         #'0'
+            cmp         #10
+            bcc         @ok
+            ora         #$20                                ; (Small letters: 'a' - '0' = $31)
+            sbc         #$31
+            cmp         #6
+            bcs         @done
+            adc         #10
+@ok:
+            clc
+@done:
+            rts
 
 ; release: the chip the console's again (the claimer's; nobody's: nothing)
 c_release:
@@ -3719,7 +3855,7 @@ c_reset:
             rts
 
 ; The claim ended: the chip set up for the console (its font and map too after claim all: the claimer may have had
-; all of VRAM); the console paints its window there again (its writes were refused).  Modifies .A, .X, .Y, p, t, n,
+; all of VRAM), its colours and font as they were at the claim; the console paints its window there again (its writes were refused).  Modifies .A, .X, .Y, p, t, n,
 ; va
 release:
             lda         claimer
@@ -3730,10 +3866,14 @@ release:
             lda         claim_all
             beq         :+
             jsr         setup_all
+            lda         #FONT_REGION
+            jsr         put_back
             bra         @set
 :
             jsr         setup
 @set:
+            lda         #PAL_REGION
+            jsr         put_back
             jsr         irq_on
             jsr         cursor_show
 @done:
@@ -3895,7 +4035,16 @@ ctl_cmds:
             .word       s_reset, c_reset
             .word       s_output, c_output
             .word       s_text, c_textlayer
+            .word       s_colours, c_colours
             .word       0
+
+; What keep and put_back move: the colours, the font: where in VRAM (bit 16 set), in RAM, the bytes a page (0: 256), pages
+kept_vl:    .byte       <PAL_ADDR, <FONT_ADDR
+kept_vm:    .byte       >PAL_ADDR, >FONT_ADDR
+kept_rl:    .byte       <conpal, <confont
+kept_rh:    .byte       >conpal, >confont
+kept_b:     .byte       32, 0
+kept_n:     .byte       1, 8
 
 mouse_cmds:                                                 ; (h_mouse's: mouse, written)
             .word       s_m, m_move
@@ -4062,6 +4211,7 @@ s_circle:   .byte       "circle", 0
 s_disc:     .byte       "disc", 0
 s_clear:    .byte       "clear", 0
 s_text:     .byte       "text", 0
+s_colours:  .byte       "colours", 0
 s_m:        .byte       "m", 0
 s_pointer:  .byte       "pointer", 0
 s_swap:     .byte       "swap", 0

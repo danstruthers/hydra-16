@@ -15,7 +15,8 @@
 ;     still none, the console driver alone.  Its fds on the console, what was said since it started shown there, and
 ;     its namespace built again (the devices the script started);
 ;   * the boot's only: the windows' chrome (/lib/windows's lines written to #c/wctl, a card's before the ROM's), the
-;     tasks listed, and hello run and waited for;
+;     settings setup kept (/sd/0/lib/settings, run with rc; not with an S typed), the tasks listed, and hello run and
+;     waited for;
 ;   * $home (cd's, and where the shell starts): /sd/0, or with no card there /ram;
 ;   * then the shell, in its place (EXEC: the task, its fds, its namespace, its environment and its note group
 ;     are the shell's): /lib/shell's line, if there is one (its program and arguments: /bin/forth -l, HyForth as a
@@ -160,6 +161,7 @@ main:
             jsr         show_said
             jsr         ns_default                          ; (With the devices it started; said already if it can't)
             jsr         windows                             ; The windows' chrome: /lib/windows
+            jsr         settings                            ; What setup kept
             PRINT       s_up
             jsr         GETPID
             jsr         PUTHEX
@@ -437,6 +439,24 @@ script:
             jsr         DRIVER_START
             bcc         @done
             jmp         error
+@done:
+            rts
+
+; The settings setup kept, if there are any (the program setup writes the new ones to settings.new, which then takes the
+; other's place: a power cut between the two leaves it alone there).  Not with an S typed
+settings:
+            lda         safe
+            bne         @done
+            LDR         r0, s_settings
+            LDR         r1, wbuf
+            jsr         STAT
+            LDR         r1, s_settings
+            bcc         run_script
+            LDR         r0, s_setnew
+            LDR         r1, wbuf
+            jsr         STAT
+            LDR         r1, s_setnew
+            bcc         run_script
 @done:
             rts
 
@@ -894,7 +914,9 @@ s_press:    .byte       "press Enter for a shell", CR, LF, 0
 s_null:     .byte       "#n/null", 0
 s_kmesg:    .byte       "#n/kmesg", 0
 s_boot:     .byte       "/lib/boot", 0, 0
-s_romboot:  .byte       "/rom/lib/boot", 0
+s_romboot:  .byte       "/rom/lib/boot", 0, 0
+s_settings: .byte       "/sd/0/lib/settings", 0, 0
+s_setnew:   .byte       "/sd/0/lib/settings.new", 0, 0
 s_none:     .byte       0, 0
 s_driver:   .byte       "cons", 0
 s_safe:     .byte       "init: /rom/lib/boot (S typed)", LF, 0
