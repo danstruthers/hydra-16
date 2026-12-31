@@ -129,7 +129,8 @@ try it in your own Hydra. Two things make it the class's card:
 
 * **It starts HyBASIC.** The file `/lib/shell` on the card says which shell the Hydra starts. A real Hydra with no
   card in it, or with some other card, starts HyForth, so its prompt looks right and `PRINT` doesn't work. Type `basic
-  -l` there, or put the class's card in and press reset.
+  -l` there, or put the class's card in and press reset. To make another card start HyBASIC too, put it in and type
+  `setup shell basic`.
 * **It has no games.** The project's other sample card, `sdcard.img`, has some, and they weren't written for a
   classroom.
 

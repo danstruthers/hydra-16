@@ -23,6 +23,7 @@ HyBASIC too, and they're on Card 6.
 | `cp` *from to* | Copy a file |
 | `mv` *from to* | Move it, or rename it |
 | `rm` *file* | Remove it, for good |
+| `fm` | Do all of that by a key each, with two folders side by side. `H` lists its keys, and `Q` leaves |
 | `mkdir` *dir*, `rmdir` *dir* | Make a directory, or remove an empty one |
 | `echo` *words* `>`*file* | Put a line in a file. `>>` adds the line to its end |
 
@@ -39,6 +40,7 @@ HyBASIC too, and they're on Card 6.
 | `fsck` *disk* | Check a disk for faults. `fsck 0` checks the SD card (section 16.6) |
 | `help`, `man` *command* | Show the commands to start with, or all about one command |
 | `cal` | Show this month's calendar |
+| `setup` | Change the Hydra's settings: the text's size and colours, the volume and more. They change for the whole team |
 | `date` | Show the date and time. `date 2026-10-12 09:41` sets them |
 | `free` | Show how much memory there is |
 | `mods` | List the pieces of HydraOS that live in the paged ROM |

@@ -171,7 +171,7 @@ use the port itself, and a third carries your PC's requests for the Hydra's file
   reading, every byte that arrives goes to that program, even <kbd>CTRL</kbd>-<kbd>C</kbd>, and the windows wait.
   `xmodem` works this way.
 * `serctl` sets the port's speed and its flow control. Writing a speed changes it at once, so change your
-  terminal's speed too. Reading `serctl` shows both settings, a line each, and then two lines of counts (below).
+  terminal's speed too. It lasts until the Hydra is reset; `setup speed` keeps it (Chapter 13). Reading `serctl` shows both settings, a line each, and then two lines of counts (below).
 * `ser9p` carries the requests of a PC that's using the Hydra's files (section 11.10). `exportfs` reads each one
   there, and writes its answer back. Only one program at a time can have it open.
 

@@ -1,4 +1,4 @@
-## Chapter 13's pictures: more, top and edit (node manual/tools/capture.js manual/tools/cap-commands.txt)
+## Chapter 13's pictures: more, top, edit and setup (node manual/tools/capture.js manual/tools/cap-commands.txt)
 #! --rtc
 ls /rom/bin | more
 !snap cmd-more
@@ -30,3 +30,10 @@ edit /ram/story.txt
 !raw \r
 !quiet
 cat /ram/story.txt
+!raw setup\r
+!quiet
+!raw jj
+!quiet
+!snap cmd-setup
+!raw q
+!quiet

@@ -47,7 +47,7 @@ From the easiest:
 
 | File | Read | Write |
 | :--- | :--- | :---- |
-| `ctl` | The state, a line each: `vera 47.0.2` (the gateware's version), `mode 80x60`, `cursor blink`, `border 0`, `bitmap off`, `text on`, `output vga`, `claimed` (and the claimer's task, and `all`) | `mode 80x60`, `mode 80x30`, `mode 40x30`; `cursor blink`, `cursor on`, `cursor off`; `border N`; `bitmap 320 D [P]`, `bitmap 640 D [P]`, `bitmap off`; `text off`, `text on`; `output vga`, `output ntsc [mono] [240p]`, `output rgb [240p]`; `claim`, `claim all`, `release`; `reset` |
+| `ctl` | The state, a line each: `vera 47.0.2` (the gateware's version), `mode 80x60`, `cursor blink`, `border 0`, `bitmap off`, `text on`, `output vga`, `claimed` (and the claimer's task, and `all`) | `mode 80x60`, `mode 80x30`, `mode 40x30`; `cursor blink`, `cursor on`, `cursor off`; `border N`; `colours RGBRGB...` (the console's, from colour 0 on, three hex digits each, 16 at most); `bitmap 320 D [P]`, `bitmap 640 D [P]`, `bitmap off`; `text off`, `text on`; `output vga`, `output ntsc [mono] [240p]`, `output rgb [240p]`; `claim`, `claim all`, `release`; `reset` |
 | `term` | The screen's characters, a line a row | Bytes shown as an ANSI terminal shows them (the console writes here) |
 | `vram` | VRAM: the offset is the address, `$00000-$1FFFF` | VRAM |
 | `pal` | The palette (256 entries of 2 bytes: `$GB`, `$0R`) | The palette |
@@ -65,7 +65,8 @@ From the easiest:
 
 **Modes**: `mode 80x60` (the screen's 640 x 480 in 8 x 8 characters, as it starts), `mode 80x30` and `mode 40x30` (the
 characters taller, or bigger).  **Output**: the VERA drives VGA; `output ntsc` and `output rgb` choose composite or RGB
-where the card brings them out (`mono`, NTSC without colour; `240p`, progressive).
+where the card brings them out (`mono`, NTSC without colour; `240p`, progressive).  All of these last till the reset;
+[`setup`](../07-tools.md#the-system) keeps a mode, colours, a font and an output on the card.
 
 ---
 
@@ -262,7 +263,8 @@ the chip is its own.
 * The console keeps its windows' screens itself, so it paints the window shown again once the claim ends.
 * **VRAM**: a claimer may use `$00000-$1AFFF` (108K) without saying so; with **`claim all`**, all of it, and the console's
   map and font are made again at the release.
-* **The release** sets the chip up for the console again: the palette, the sprites (all off but the cursor and the
+* **The release** sets the chip up for the console again: its 16 colours, and after `claim all` its font, as they were at the
+  claim (chosen with `setup`, say; `reset` gives the driver's own), the rest of the palette, the sprites (all off but the cursor and the
   pointer), the layers, the scales, the interrupts.
 * **The PSG** stays the sound driver's: during a claim its writes are kept and made at the release.  A claimer that wants
   the PSG claims those channels from `/dev/sndctl` too (`claim 0 65535`).

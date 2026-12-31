@@ -167,6 +167,23 @@ Enter.  With no screen, or no keyboard controller on it, the serial port's shell
 * **An `S` held down** on the serial terminal through the reset makes init run the ROM's (`/rom/lib/boot`), for a card's
   script that never ends or starts the wrong things.  Taking the card out does the same.
 
+### The settings setup keeps
+
+After the script and the windows' set-up (`/lib/windows`), and before the shell, init runs **`/sd/0/lib/settings`** with
+`rc`, if it's there: what [`setup`](../07-tools.md#the-system) kept.  It's a line for each setting that isn't as the system starts:
+
+```
+# The Hydra's settings: setup writes this, and init runs it at each boot.
+echo mode 80x30 >[2]/dev/null >'#v/ctl'
+echo volume 50 >[2]/dev/null >'#a/sndctl'
+```
+
+* **Lines of your own** are left alone, so this is the place for a setting `setup` hasn't got: it needs no copy of the ROM's `/lib/boot`.
+  Init waits for it, so it must end too.
+* **`setup` writes `settings.new`**, which then takes the old one's name.  If a power cut leaves only that, init runs it.
+* **With an `S` held down** through the reset it isn't run.  The serial port is at 9600 till it is, whatever speed was kept.
+* **The plan**, with what was decided and left out: [SETUP.md](../design/plans/SETUP.md).
+
 ---
 
 ## The module directory

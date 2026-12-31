@@ -378,8 +378,8 @@ Lists the disks that have started, with each one's kind, size, free space and la
 ```session
 0:/> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    12892 KB    HYDRA-16
-x     rom    783 KB      1 KB        ROM
+0     sdhc   16380 KB    12868 KB    HYDRA-16
+x     rom    783 KB      0 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -462,10 +462,10 @@ the current directory.
 4       /rom/lib/font
 130     /rom/lib/forth
 119     /rom/lib/hylang
-53      /rom/lib/man
+55      /rom/lib/man
 2       /rom/lib/surf
 1       /rom/lib/textsurf
-388     /rom/lib
+390     /rom/lib
 ```
 
 ## echo: print words
@@ -683,6 +683,65 @@ might be:
 
 It knows programs, scripts, text, pictures, songs, HyBase databases, tar files and the images of disks, among others. What
 it doesn't know is `data`. It doesn't read a device's file, because that might make the device do something.
+
+## fm: two folders, side by side
+
+```text
+fm [folder [folder]]
+```
+
+`fm` is a **file manager**. It shows the files of two directories side by side, and it copies, moves, renames and deletes
+them with a key each, so there are no paths to type. A directory is called a **folder** here. The first side starts where
+you are, and the second at `/sd/0`, or at `/ram` if you're in `/sd/0` already. You can name others.
+
+`fm` isn't in the ROM like most programs. It's on the sample SD card, as `/sd/0/bin/fm`. With another card in, you need
+to copy it there first.
+
+<figure>
+<img src="figures/cmd-fm.svg" alt="Two folders side by side, with two files marked on the left, and the keys along the bottom">
+<figcaption>Figure 13-3. <code>fm /sd/0/bob /sd/0/team</code>, with two files marked.</figcaption>
+</figure>
+
+The `>` shows which file is chosen, and a `*` shows the ones you've marked. Folders come first, and `..` is the folder above.
+The first letters of the words at the bottom are the keys, as capital or small letters:
+
+| Key | What it does |
+|---|---|
+| <kbd>UP</kbd>, <kbd>DOWN</kbd> | Choose a file |
+| <kbd>TAB</kbd> | Go to the other side |
+| <kbd>RETURN</kbd> | Go into a folder, or open a file (below) |
+| <kbd>BACKSPACE</kbd> | Go to the folder above |
+| <kbd>SPACE</kbd> | Mark the file, and go on to the next. `*` marks all of them, or none |
+| <kbd>C</kbd>, <kbd>M</kbd> | Copy, or move, to the other side's folder |
+| <kbd>D</kbd> | Delete. It asks first |
+| <kbd>P</kbd> | Copy to a PC's card in another slot, as `fat -w` does |
+| <kbd>V</kbd>, <kbd>E</kbd>, <kbd>R</kbd> | View, edit or rename the chosen file |
+| <kbd>N</kbd> | Make a new folder |
+| <kbd>G</kbd> | Go to a place: the SD card, `/ram`, `/rom`, `/pc`, or a path that you type |
+| <kbd>S</kbd> | Change the order: by name, date or size |
+| <kbd>/</kbd> | Find a file by the start of its name |
+| <kbd>L</kbd> | Look at both folders again, if something else has changed them |
+| <kbd>!</kbd> | Type one command, which runs in this folder |
+| <kbd>H</kbd>, <kbd>Q</kbd> | Help, and quit |
+
+<kbd>C</kbd>, <kbd>M</kbd>, <kbd>D</kbd> and <kbd>P</kbd> work on every file you've marked. With none marked, they work on the
+chosen one. A folder goes with everything in it. <kbd>ESC</kbd> stops a long copy.
+
+**If a file of that name is there already**, `fm` asks before it copies or moves anything. <kbd>R</kbd> replaces the old files,
+<kbd>S</kbd> skips them, and <kbd>ESC</kbd> stops. If something goes wrong, it says so, and what wasn't done keeps its
+mark.
+
+> **CAUTION:** <kbd>P</kbd> doesn't ask. A file of the same name on the PC's card is replaced. And there's no way to
+> get back a file that you've deleted, or replaced.
+
+**Opening a file** with <kbd>RETURN</kbd> does what suits it. A program runs, text is shown with `more`, a song is played, and a
+page of the grid (Chapter 28) is shown. `fm` asks whether to run or edit a script or a program in HyBASIC, HyForth or
+hylang. Anything else is shown as bytes, with `xd`.
+
+In a window less than 70 columns wide, there's room for only one side. <kbd>TAB</kbd> turns to the other one, and
+<kbd>C</kbd> and <kbd>M</kbd> say where the files are going, and ask first.
+
+When you quit, the shell is still in the directory it was in before.
 
 ## forth: HyForth
 
@@ -1045,8 +1104,8 @@ SD card before you use the card with the Hydra (Chapter 16). The words after the
 0:/> mkfs s
 0:/> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    12892 KB    HYDRA-16
-x     rom    783 KB      1 KB        ROM
+0     sdhc   16380 KB    12868 KB    HYDRA-16
+x     rom    783 KB      0 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      511 KB
 ```
@@ -1120,7 +1179,7 @@ for a key. You don't press <kbd>RETURN</kbd> after it:
 
 <figure>
 <img src="figures/cmd-more.svg" alt="The first 23 programs in /rom/bin, then --more--">
-<figcaption>Figure 13-3. <code>ls /rom/bin | more</code></figcaption>
+<figcaption>Figure 13-4. <code>ls /rom/bin | more</code></figcaption>
 </figure>
 
 `more` stops by itself after the last line. If you jumped to the end, it shows `--end--` and waits, so that you can go
@@ -1234,10 +1293,10 @@ list.
 0:/> ps -a
 task  state   parent     cpu group  name
    0  ready   -         17.9     0  kernel
-   1  ready   -          0.1     1  forth -l
+   1  ready   -          0.2     1  forth -l
    2  event   -          0.2     2  forth -l
   10  sleep   -          0.3    10  cons screen
-  11  event   -          0.1    11  cons serial
+  11  event   -          0.0    11  cons serial
   12  idle    -          0.2    12  vid
   13  idle    -          0.0    13  snd
   14  sleep   -          0.1    14  kdev
@@ -1412,6 +1471,83 @@ are.
 ```
 
 In rc, it makes a loop that counts (section 10.11): `` for(i in `{seq 10}) echo $i ``.
+
+## setup: the Hydra's settings
+
+```text
+setup
+setup name value
+setup -l
+```
+
+On its own, `setup` shows a menu of the settings people change most: the clock, the shell, the size and colours of the
+text, the volume and more. They're kept on the SD card, so they're the same each time the Hydra starts.
+
+<figure>
+<img src="figures/cmd-setup.svg" alt="The setup menu: nine settings, a line each, with the keys listed below them">
+<figcaption>Figure 13-5. The <code>setup</code> menu, with the text's size chosen.</figcaption>
+</figure>
+
+| Key | What it does |
+|---|---|
+| <kbd>UP</kbd>, <kbd>DOWN</kbd> | Choose a setting |
+| <kbd>LEFT</kbd>, <kbd>RIGHT</kbd> | Change it. You see the change at once, or hear it: the bell rings at each new volume |
+| <kbd>RETURN</kbd> | On the first line, type the date, the time or both. On a line that says `Enter: try`, try the new value (below) |
+| <kbd>S</kbd> | Keep the settings, and leave |
+| <kbd>Q</kbd> | Put them all back as they were, but for the clock, and leave |
+
+The settings, with the names you type to change one without the menu:
+
+| Name | In the menu | Its values |
+|---|---|---|
+| `time` | Date and time | A date, a time or both: `2026-10-12 09:41` |
+| `shell` | Shell | `forth`, `basic`, `hylang` or `rc`: which shell you get the next time one starts (section 10.16) |
+| `size` | Text size | `80x60`, `80x30` or `40x30` letters on the Vera X's screen |
+| `colours` | Colours | `grey`, `green` or `amber` letters on black, `white` paper with black letters, or `blue` paper |
+| `font` | Font | `latin`, or `pc` for the PC's characters |
+| `output` | Screen output | `vga`, `ntsc` or `rgb`: the kind of screen that's plugged in |
+| `volume` | Volume | 0 to 200. 100 is normal |
+| `speed` | Serial speed | `300` to `115200` (section 15.6 lists them) |
+| `bar` | Bar | `top`, `bottom` or `off`: the bar with the time (section 12.7). A serial terminal shows none unless you ask for it |
+
+With no Vera X, the four that are about its screen aren't there. `setup -l` lists what's there and how it's set:
+
+```session
+0:/> setup volume 50
+0:/> setup colours green
+0:/> setup -l | tail -8
+shell forth
+size 80x60
+colours green
+font latin
+output vga
+volume 50
+speed 9600
+bar top
+```
+
+**The two that ask.** A wrong serial speed, or the wrong kind of output, could leave you with a screen you can't read.
+So the menu tries these two first, when the change is to the very screen you're looking at. It asks
+`Can you read this?  Press Y.` If you don't press <kbd>Y</kbd> within 30 seconds, the old setting comes back.
+
+> **CAUTION:** `setup speed 115200`, typed as a command, doesn't ask, and nor does `setup output`. The change is made at
+> once, and it's kept.
+
+**Where they're kept.** The shell is in `/sd/0/lib/shell`, and the rest are in `/sd/0/lib/settings`. That's a file of
+commands, which init runs each time the Hydra starts (section 9.4). It has only the settings that you've changed. You
+can add lines of your own, and `setup` leaves them alone:
+
+```session
+0:/> setup volume 50
+0:/> cat /sd/0/lib/settings
+# The Hydra's settings: setup writes this, and init runs it at each boot.
+echo volume 50 >[2]/dev/null >'#a/sndctl'
+```
+
+With no card in the Hydra, the settings last until it's reset, and `setup` says so.
+
+**If you can't read anything after a reset**, set your terminal program to 9600 baud and hold <kbd>S</kbd> down on its
+keyboard while the Hydra starts. The settings file isn't run, and you can put right what's in it with `setup`.
 
 ## slay: stop a program by its name
 
@@ -1724,7 +1860,7 @@ Runs the command, and then says how many seconds it took, from asking for it to 
 
 ```session
 0:/> time sleep 0.5
-0.56 s
+0.57 s
 ```
 
 It times a program or a script. The shell's own commands, such as `cd`, aren't programs, so `time cd` says `not found`. To time
@@ -1741,7 +1877,7 @@ Shows the tasks every second, with how much of the processor each one used in th
 
 <figure>
 <img src="figures/cmd-top.svg" alt="top's list of the tasks, with each one's share of the processor">
-<figcaption>Figure 13-4. <code>top</code>. The kernel's share is mostly the idle task: time when nothing needed the processor.</figcaption>
+<figcaption>Figure 13-6. <code>top</code>. The kernel's share is mostly the idle task: time when nothing needed the processor.</figcaption>
 </figure>
 
 ## touch: make a file, or change its time

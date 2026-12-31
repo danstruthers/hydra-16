@@ -132,7 +132,7 @@ hylang> (env "path")
 
 ```session
 hylang> (date-parts)
-=> <hash>{{:year 2026} {:month 10} {:day 12} {:hour 9} {:minute 41} {:second 21} {:weekday 1}}
+=> <hash>{{:year 2026} {:month 10} {:day 12} {:hour 9} {:minute 41} {:second 22} {:weekday 1}}
 hylang> (free)
 => <hash>{{:ram 384} {:shared 1024} {:used 512} {:free 512} {:segments 1}}
 ```
@@ -145,7 +145,7 @@ list. `(sys :name ...)` does the same.
 hylang> (sys-getpid)
 => 3
 hylang> (sys :ticks)
-=> 4526
+=> 4533
 ```
 
 ## 24.5 The devices
@@ -819,6 +819,6 @@ chance. Write it to a file, because without it you can't open what you've sealed
 ## 24.16 hylang as your shell
 
 `hylang -l` makes hylang a login shell (section 10.16). Any line that doesn't start with `(`, `{`, `[` or a prefix is
-a command for rc. The prompt shows where you are, like HyForth's. To make hylang your shell, put `/bin/hylang -l` in
-`/sd/0/lib/shell`, and put your own settings in `/sd/0/lib/hylang/profile.hl`. (`mkdir -p /sd/0/lib/hylang` makes both
+a command for rc. The prompt shows where you are, like HyForth's. To make hylang your shell, type
+`setup shell hylang`, which writes `/sd/0/lib/shell`, and put your own settings in `/sd/0/lib/hylang/profile.hl`. (`mkdir -p /sd/0/lib/hylang` makes both
 directories, if the card hasn't got them.)

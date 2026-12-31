@@ -95,8 +95,8 @@ NEXT I
    ✎ `/bin` is a union of several directories (section 11.7). Which real directory did your script go into? Look
    with `ls /ram/bin`.
 
-   The sample card has no `bin` directory yet. `mkdir /sd/0/bin` makes one. It joins `/bin` the next time the
-   Hydra starts, or at once if you type `newns`.
+   The SD card's own `bin` directory, `/sd/0/bin`, is part of `/bin` too. (A card without one needs `mkdir /sd/0/bin`
+   first, and then `newns`, or a reset.)
 
 <div class="write"></div>
 

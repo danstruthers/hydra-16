@@ -13,6 +13,7 @@ r1-basic.md
 r2-commands.md
 + r2-commands-e.md
 + r2-commands-n.md
++ r2-commands-card.md
 r3-calls.md
 r4-forth.md
 r5-hylang.md

@@ -207,12 +207,12 @@ task 1: init
 HydraOS 2.0 for the Hydra-16
 init: up in task 01
 T ST FL PA CPU    NAME
-0 01 00 FF 000044 kernel
-1 01 00 FF 000018 init
-C 08 01 FF 000017 cons
-D 04 01 FF 000002 snd
-E 06 01 FF 000011 kdev
-F 04 01 FF 00007A storage
+0 01 00 FF 000050 kernel
+1 01 00 FF 000013 init
+C 08 01 FF 00001C cons
+D 04 01 FF 000003 snd
+E 06 01 FF 00000F kdev
+F 04 01 FF 000078 storage
 hello, from init
 init: hello ended: code $07 (bye)
 HyBASIC (QuickBASIC's kind), BYE to end
@@ -276,8 +276,8 @@ file? How much less free space is there on the card? Why aren't the two the same
 ```session
 0:/> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14428 KB    HYDRA-16
-x     rom    783 KB      1 KB        ROM
+0     sdhc   16380 KB    14400 KB    HYDRA-16
+x     rom    783 KB      0 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 0:/> echo x >/sd/0/tiny
@@ -285,8 +285,8 @@ s     sram   511 KB      510 KB      SRAM
 --rw-rw-rw- f0        2 2026-10-12 09:41 /sd/0/tiny
 0:/> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14424 KB    HYDRA-16
-x     rom    783 KB      1 KB        ROM
+0     sdhc   16380 KB    14396 KB    HYDRA-16
+x     rom    783 KB      0 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```

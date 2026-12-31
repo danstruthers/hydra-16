@@ -46,12 +46,12 @@ faults in a board you've built are in the manual's section 6.7 and in Topic 6. T
 | What happens | What to do |
 |---|---|
 | Nothing on the terminal after the power goes on | Check the port, and 9600 baud. Then press reset. Then follow the manual's section 6.7 from the top |
-| Nonsense on the terminal | The baud rate. Someone changed `/dev/serctl` last lesson, and the terminal program remembers the old speed. The Hydra always starts at 9600 |
+| Nonsense on the terminal | The baud rate. Someone changed `/dev/serctl` last lesson, and the terminal program remembers the old speed. The Hydra always starts at 9600. If its first messages are right and the rest are nonsense, someone kept another speed with `setup`: with the terminal at 9600, hold <kbd>S</kbd> down through a reset, and type `setup speed 9600` |
 | The date goes back to 2000 at every switch-on | The CR2032 cell in BT1 is missing, flat, or upside down. Its + side goes up. Then set the clock again (Lab 14) |
 | It was working, and now it resets by itself | Something on the I/O header is shorting the supply, or a chip has worked loose. Unplug whatever was added last |
 | `/sd/0` isn't there | The card isn't pushed in, or the module's wires have come off J18. Or it's a new card with no HydraFS (section 16.2) |
 | The SD card "lost" a file | The power went off while a program was writing. Run `fsck 0` to check, and `fsck -f 0` to repair (section 16.6). Teach the class to leave the editor before switching off |
-| A student has changed something and now it won't start | The settings live on the SD card, in `/sd/0/lib`. Take the card out, and the Hydra starts from its ROM. Then fix the file from another Hydra, or from the PC with `hydrafs.js` |
+| A student has changed something and now it won't start | The settings live on the SD card, in `/sd/0/lib`. If it's only the colours, the text's size or the volume, `setup` puts them right. If it won't start at all, take the card out, and the Hydra starts from its ROM. Then fix the file from another Hydra, or from the PC with `hydrafs.js` |
 
 ## The lesson itself
 

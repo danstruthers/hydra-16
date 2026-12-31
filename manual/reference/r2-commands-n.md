@@ -565,6 +565,78 @@ take 09
 take 10
 ```
 
+## setup
+
+A program: a menu of the Hydra's settings, kept on the SD card.
+
+#### Syntax
+
+```text
+setup
+setup name value
+setup -l
+```
+
+#### Arguments
+
+*name*, *value*
+: One setting, and what to make it. It is changed, and kept, with no menu.
+
+`-l`
+: List the settings there are, one to a line.
+
+| Name | Values, the usual one first |
+|---|---|
+| `time` | A date, a time or both: `2026-10-12 09:41` |
+| `shell` | `forth`, `basic`, `hylang`, `rc` |
+| `size` | `80x60`, `80x30`, `40x30` |
+| `colours` | `grey`, `green`, `amber`, `white`, `blue` |
+| `font` | `latin`, `pc` |
+| `output` | `vga`, `ntsc`, `rgb` |
+| `volume` | 0 to 200; usually 100 |
+| `speed` | `9600`, `19200`, `115200`, `300`, `600`, `1200`, `2400`, `4800` |
+| `bar` | `top`, `bottom`, `off` |
+
+#### Description
+
+In the menu, the up and down arrows choose a setting, and left and right change it at once (`k`, `j`, `h` and `l` do
+the same). Return on the first line lets the time be typed. `s` keeps the settings and ends; `q` puts back all but the
+clock and ends.
+
+At the serial terminal the speed is only chosen by the arrows, and at the screen the output. Return tries it, and unless `y` is
+pressed within 30 seconds the old one comes back. `setup speed` and `setup output` change it without asking.
+
+What differs from the usual is kept in `/sd/0/lib/settings`, a script that `init` runs with rc at each start, after the
+boot script. Lines `setup` didn't write are left alone. The shell is in `/sd/0/lib/shell`, and is used by the next one
+that starts. With an `S` held down at the serial terminal through the reset, at 9600 baud, the settings aren't run.
+
+With no Vera X, `size`, `colours`, `font` and `output` aren't there. With no card, nothing is kept past the reset.
+
+#### Exit status
+
+Empty on success. `1`, after a message, if a value is no good or it couldn't be set or kept. `usage` for a name that
+isn't a setting's, and for the menu without a console.
+
+#### See also
+
+`date`; sections 9.4, 15.6 and 18.3.
+
+#### Example
+
+<!-- session
+rc
+-->
+
+```session
+% setup size 40x30
+% setup size huge
+setup: size: not a value: huge
+  one of: 80x60 80x30 40x30
+% cat /sd/0/lib/settings
+# The Hydra's settings: setup writes this, and init runs it at each boot.
+echo mode 40x30 >[2]/dev/null >'#v/ctl'
+```
+
 ## slay
 
 A program: ends tasks, by the name of the program they are running.
@@ -1305,7 +1377,7 @@ rc
 
 ```session
 % time sleep 0.5
-0.56 s
+0.57 s
 ```
 
 ## top
@@ -1732,7 +1804,7 @@ One program is started by the system itself, and is not meant to be typed.
   its own place, as `exec` does, so that no task is left behind only to wait for the shell. The shell is the one
   `/lib/shell` names (`/bin/forth -l` in the ROM's), or `rc -l` with no such file. The first time, as the system
   starts, it also starts the RAM disks, runs the boot script `/lib/boot`, which starts the drivers that the kernel
-  hasn't, sets the windows up from `/lib/windows`, lists the tasks and runs `hello` (section 9.4). With a Vera X and
+  hasn't, sets the windows up from `/lib/windows`, runs the settings `setup` has kept in `/sd/0/lib/settings`, lists the tasks and runs `hello` (section 9.4). With a Vera X and
   its keyboard controller, the shell it becomes is the screen's; the serial port's waits for <kbd>RETURN</kbd>.
 
 Because no task waits for a shell, a task whose parent has ended is simply let go by the kernel when it ends

@@ -7,8 +7,8 @@ a command at rc's or HyForth's prompt runs one in the shell's own task, from a R
 loaded, so it starts at once the next time and takes no task; in a pipeline or the background it gets a task of its
 own, as any program does.  `as`, `new-window` and `tail` are bank programs that always get a task of their own (`as`'s
 library and `tail` use the task's RAM, `new-window` changes the environment); `ed`, `edit`, `dis`, `db`, `cal`, `calc`, `file`, `grep`,
-`more`, `sed`, `sort`, `sum`, `diff`, `fat`, `start`, `time`, `tr`, `exportfs` and `bankrun` are RAM programs, read into their task's RAM as they start (about
-50 ms for one of 2.4K, at 3.58 MHz).  `fat`, `dis` and `db` are kept compressed on the ROM disk, and start 0.1 s later for it.  The paged ROM keeps what must run in place (the drivers, init, rc, the languages, `play`;
+`more`, `sed`, `setup`, `sort`, `sum`, `diff`, `fat`, `start`, `time`, `tr`, `exportfs` and `bankrun` are RAM programs, read into their task's RAM as they start (about
+50 ms for one of 2.4K, at 3.58 MHz).  `fat`, `dis`, `db`, `sed` and `setup` are kept compressed on the ROM disk, and start 0.1 s later for it.  The paged ROM keeps what must run in place (the drivers, init, rc, the languages, `play`;
 `/dev/mod/NAME`, bound into `/bin` by `#m/bin`).  `/bin` is a union, so a program of your own in `/ram/bin`,
 `/sram/bin` or a card's `/bin` comes before the ROM's of the same name.
 
@@ -57,6 +57,7 @@ The disks' tools (`df`, `mkfs`, `fsck`, `label`) are in [storage](04-drivers/sto
 | `rm [-rf] name ...` | Each file removed, or empty directory.  `-r`: a directory's tree too, the deepest first; `-f`: quiet about what can't be.  `-r` keeps to its tree: a disk's root (`/ram`, `/sd/0`), or anything mounted or bound, given or inside the tree, is said and kept, with `-f` too |
 | `mkdir [-p] dir ...` | Each directory made.  `-p`: the directories it's in too, as needed, and no complaint about one there (each looked for first, so a mount point, as `/sram` or a card's `/sd/0`, counts as there) |
 | `rmdir dir ...` | Each empty directory removed |
+| `fm [folder [folder]]` | A file manager, on the SD card (`/sd/0/bin/fm`), not in the ROM: two folders side by side (one, under 70 columns), their files copied, moved, renamed, removed, viewed, edited and run by a key each (`h`: them), by way of `cp`, `mv`, `rm`, `fat`, `more` and `edit`.  It asks before it removes or replaces, but for `p`, to a PC's card.  A folder's first 4,080 entries at most ([its plan](design/plans/FM.md)) |
 | `touch name ...` | Each file made empty if it isn't there, or its time changed if it is |
 | `du [-as] [name ...]` | The kilobytes each tree takes (its files' lengths rounded up to whole KB), a line a directory, the deepest first; `-a`: a line a file too; `-s`: each name's total alone |
 | `pwd` | The current directory |
@@ -370,6 +371,7 @@ and its zero page (`$22` on) is the caller's, put back as each call ends.
 | `mods` | The paged ROM's modules: bank(s) (`4+0F`: a small module sharing bank 4, its header at `$A000 + $0F00`), type (program, driver, library; `boot` a driver started at boot), name |
 | `help` | A screen for a newcomer: the commands to start with, and `man` for the rest |
 | `hwtest` | The system starts again into the hardware test, on the serial port (as a T typed during POST does); the reset button ends it |
+| `setup [-l \| NAME VALUE]` | A menu of the settings: the clock, the shell, the text's size, the colours, the font, the screen's output, the volume, the serial speed, the bar.  The arrows change one at once; `s` keeps them, `q` puts them back.  `setup NAME VALUE` changes and keeps one, `setup -l` lists them.  Kept in `/sd/0/lib/settings`, a script init runs at each boot ([boot](03-base/boot.md#the-settings-setup-keeps)), and the shell in `/sd/0/lib/shell` |
 | `reboot` | The system starts again, as at the reset button (`REBOOT`), without asking: what isn't written is lost, `/ram` and `/sram` too |
 
 The kernel's messages (the boot's, POST's, a driver's) are `/dev/kmesg`, its last 4K; a write adds to them.
