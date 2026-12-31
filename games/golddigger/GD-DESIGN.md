@@ -200,7 +200,7 @@ far longer.
 |---|---|
 | `golddigger` | the one-word start (a #!/bin/forth script) |
 | `gd.fs` | loads lib native (HyForth's native code library: the byte and address words compiled as 65C02 code) and the rest from the game's folder (`gd-home`: the first of /sd/0-3/games/lib/golddigger/, /games/lib/golddigger/, ./ with a levels.txt) |
-| `gdrules.fs` | the rules run every tick: the maps (a flag byte per tile, built at load; a live byte per tile: kind, hole bit, actor), the actors, the holes, the tick; `code gdcode` (one entry, `ptask`: the pace and the in-tile steps); the tile lookups, the walls and floors and moving an actor in and out of the work record are Forth words (`tile@` by tables, `t16` kept in the busy words' code bank) |
+| `gdrules.fs` | the rules run every tick: the maps (a flag byte per tile, built at load; a live byte per tile: kind, hole bit, actor), the actors, the holes, the tick; the gloomers' pace and in-tile steps (`pursuers`: each one's next step worked out ahead, `due`, so a tick looks only at those due; the steps that need no search made on the record, `pfast`); the tile lookups, the walls and floors and moving an actor in and out of the work record (`tile@` by tables, `t16` kept in the busy words' code bank). All Forth, compiled by lib native |
 | `gdsearch.fs` | the gloomers' search, in plain Forth, and its tables (`vt`, `ht`: built by `tables` when a level starts, again in part by `retable` when the escape ladders appear) |
 | `gdlevel.fs` | the rules seldom run: trapping, digging begun and ended, holes filling, the flags built, the way out, a lost gloomer back, a level read, the next life or level |
 | `gdscreen.fs` | the Vera X: its setup, the art read (`art.txt`), the font, tiles and sprites drawn (only what changed: a ring of changed tiles; an actor's sprite bytes (`sbytes`, plain Forth) made and sent again only when its record may have changed, `sdirt`), the status line, the sound |
@@ -210,9 +210,9 @@ far longer.
 | `pack.js` | the build step that packs the .fs files for the card (comments, stack comments and indentation out, short lines joined, at most 120 characters). The build calls it from `games/dq0/tools/task.js` (generate), into `hydra-os/obj/games/golddigger` |
 | `tests/` | the tests (`golddigger.js`), the rules' scenes (`rules.txt`), the made-up key logs (`mklog.js`) |
 
-The code words' entries are reached through Forth trampolines that jump into a jump table at the start of each
-code word (`: kind@ [ 76 c, gdc 3 + , ] ;`). Each code word starts a fresh 8K code bank (`gd-pad`), so a code word
-and its trampolines share a bank and the calls stay near. `in-bank` checks this at load time and aborts if not.
+There is no assembly: lib native compiles every word after it as 65C02 code of its own where it can. The busy
+words, `tile@` to `tick`, share one 8K code bank (bank 2), so their calls to each other are near (a call to a word
+in another bank costs some 90 cycles more); `in-bank` checks this at load time and aborts if not.
 The search's words share one bank (after the rules', bank 3: `gd-pad2` starts a fresh bank only if less than 4K is
 left, and `in-bank` checks), so their calls to each other are near.
 
@@ -271,6 +271,22 @@ the replays, the start logs, the scenes and a wander on every level, against ste
 bytes free after the load (step 3: 4,467), 52 under forth -l (165): lib native keeps 37 bytes of it, and its
 compiler a RAM bank of the task's.
 
+**ptask in Forth** (2026-12-31, step 5: the last code word gone, and `lib asm` with it). The gloomers' pace and
+in-tile steps are Forth words: each gloomer's next step is worked out ahead (`resched`: `due`, from the tables `pk`
+and `pnx` that `pace-tables` makes for the level's pace), a tick looks only at those due (`pursuers`, `pstep`), and
+the steps within a tile that need no search are made on the record (`pfast`: `pfall`, `phorz`, `pvert`); `bury`
+reschedules a gloomer it buries. gdtime: on the 2.0A 11,554, 16,000 and 17,813; on the 1.8D 11,692, 16,354 and
+17,812 (step 4 with lib native as it is now: 9,130, 13,608, 15,311 and 9,242, 13,794, 15,309; the first try at
+this step, with the library as it was then: 13,034, 17,970, 19,743 and 13,190, 18,159, 19,741). Most of a tick
+is now `get` and `put` (some 1,200 each: the 24-byte record copied in and out), `pursuers`, `pstep` and
+`resched` (some 750-900 each), then `pmove`, `pfast` and `phorz` (400-500). Play is the same tick by tick (the
+rules' state but the pace sums, and the sprites' bytes, hashed over the replays, the start logs, the scenes and a
+wander on every level, against step 3's). Loading gd.fs: 46.25 million cycles on a 1.8D (12.9 s; 41.95 million on
+the 2.0A). The dictionary: 5,796 bytes free after the load (also after the start script), 1,494 under forth -l
+(lib asm's room given back). Code: 7 code banks. Drawing: 6,191 a frame (the same run as below; `fptr` and
+`fwait` are now cleared at load: `allot` had left whatever was there, so a different dictionary had sent noise
+through the effects for a while).
+
 **The search in Forth** (2026-12-30; before, the code word `gdscan`). gdtime: on the 2.0A 10,892, 15,634 and 17,546
 (was 10,877, 15,557 and 17,257); on the 1.8D 11,020, 15,737 and 17,664 (was 11,007, 15,722 and 17,664). The same
 wander, 3,000 ticks safe, on every level (the emulator's profile, the search timed inside each tick; 1.8D):
@@ -306,8 +322,8 @@ redraw at a level's start costs about 81,600 (one frame late; its ticks are run 
 **A video frame** while playing level 8, every task's cycles averaged over 1,435 frames: the game's task 27,126,
 the kernel 3,692, the console's 6,436, storage 4,238, the rest under 1,000: about 42,500 of 59,659 (71%).
 
-**Loading** (the packed files): `gd.fs` about 46.7 million cycles on a 1.8D (13.0 s; 49.3 million, 13.8 s, while
-the search was a code word), mostly `lib asm` assembling the three code words' lines. Starting the game: claim 0.45M,
+**Loading** (the packed files): `gd.fs` about 46.3 million cycles on a 1.8D (12.9 s; with code words, 46.7 million,
+mostly `lib asm` assembling their lines; now mostly lib native compiling). Starting the game: claim 0.45M,
 setup 0.35M, art 4.25M, font 2.65M, sound 0.55M, counting the levels 2.05M, a new game 2.85M, the first screen 1.1M:
 about 14M (4 s). The search's tables (about 1.55M: a column's `vcol` about 20,000 cycles, a row's `hrow`
 45,000-95,000) are built a part a tick during GET READY, so a level's start costs no more than before. The escape
@@ -315,13 +331,15 @@ ladders shown (`reveal`) cost about 0.48M on level 8 with the tables made again 
 
 ## Room used
 
-- HyForth's dictionary: 20,665 bytes free at start, 4,414 after the game is loaded (lib asm and lib vera
-  included; the search's tables take about 2,000), and the same after the start script. The brief asks for at least
+- HyForth's dictionary: 20,665 bytes free at start, 5,796 after the game is loaded (lib native's 37 bytes and lib
+  vera included; the search's tables take about 2,000), and the same after the start script; under `forth -l`
+  1,494. The brief asks for at least
   2,048. The keys typed during play are drained by the game's `gd-drain` (in `gd-end`: the console raw for a moment,
   /dev/cons read without waiting, as `key?` does), not by the start script with lib facility's `key?` (lib facility
   cost about 2,200 of the dictionary, which left 2,230). (Before the search was Forth: 6,965 and 4,735.)
-- Code: 7 of the task's 8K code banks (bank 1 the cold words and data words, 2 `gdcode` and the per-tick words,
-  3 `gdmore` and the search's words, the rest the level, screen and play words).
+- Code: 7 of the task's 8K code banks (bank 1 the cold words and data words, 2 the per-tick words, 3 the
+  seldom-run rules and the search's words, the rest the level, screen and play words); lib native's compiler one
+  RAM bank more while loading and after.
 - SD card: about 50K packed (gdrules 15K, art 9K, levels 4.7K; the rest under 6K each).
 - ROM: nothing. Main RAM outside the dictionary: nothing.
 
@@ -379,10 +397,9 @@ typed at the Vera X's keyboard brings up the title, and Esc hands the chip back 
 - A games section entry: how to start it (`/sd/0/games/golddigger`), the keys, the goal, the rules in a paragraph,
   the level format for players who want to make their own levels (`levels.txt` in /sd/0/games/lib/golddigger).
 - HyForth's chapter could use it as a worked example. Some HyForth points it relies on are not yet in the docs:
-  - `code ... end-code` with a jump table and Forth trampolines (`[ 76 c, addr , ]`).
-  - Padding a definition to start a fresh code bank (`[ here negate 40960 + 2047 - 0 max allot ]`).
-  - A code word's source must fit one 8K RAM bank ("code too long"), and a branch reaches only ±127 bytes.
-  - `lib asm`'s cost at load (about 30K cycles a line of assembly).
+  - `lib native` (the native code library): what it compiles and what it costs to load and compile with it.
+  - Padding a definition to start a fresh code bank (`[ here negate 40960 + 2047 - 0 max allot ]`), and checking
+    that words share a bank (`in-bank`: a word's code bank is the byte at its xt + 3).
   - Reading a text file in 512-byte blocks and cutting lines yourself, because `read-line` is slow.
   - Held keys read straight from `/dev/vid/keys`, and frames read from `/dev/vid/frame`.
 - `docs/04-drivers/video.md` could note that `vera-release` repaints the console and puts back its sprites, so a
@@ -406,8 +423,8 @@ typed at the Vera X's keyboard brings up the title, and Esc hands the chip back 
   - A pause key.
   - Joystick or SNES pad support through lib input.
   - The 2.0A board's speed for a "fast" mode.
-- **Faster loading**: about 13 s now, mostly assembling. The code words could be saved once assembled (a code cache:
-  their bytes written to a file and loaded back, the bank's addresses fixed up) to cut loading to a few seconds.
+- **Faster loading**: about 13 s now, mostly lib native compiling. The compiled code banks could be saved once (a
+  code cache: their bytes written to a file and loaded back, with the dictionary) to cut loading to a few seconds.
   This needs a way to read a code bank (hydra.fl or a new word).
 - **Recording from play**: `gd-record` exists. A recorded log of a real player's game could replace the steered
   logs in the replay test.

@@ -1,7 +1,7 @@
 \ gdrules.fs - Gold Digger's rules, the part run every tick: the maps, the state, the actors and their moves, the
 \ holes, the tick.  They run from an action a tick and write only the game's state (and the tiles to draw again, the
 \ sounds to start); drawing reads the state.  The words here are kept together, so that they're in one code bank (a
-\ call to a word in another bank costs some 90 cycles more), the busiest as code words; what's seldom wanted (the
+\ call to a word in another bank costs some 90 cycles more), all in Forth (lib native's code); what's seldom wanted (the
 \ search, a level's start, the escape ladders shown, a pursuer back at the top) is called through a vector, set by
 \ gdsearch.fs and gdlevel.fs.  Loaded by gd.fs, first.
 decimal
@@ -56,7 +56,8 @@ cur 10 + constant wake  cur 12 + constant gold  cur 14 + constant hole  cur 16 +
 cur 20 + constant dirty?  cur 22 + constant o
 create recs  actors , actors 24 + , actors 48 + , actors 72 + , actors 96 + , actors 120 + , actors 144 + ,
 : rec ( n -- a ) 2* recs + @ ;
-\ sdirt: a byte an actor, set when its record may have changed (put, a step made in ptask): its sprite made again
+\ sdirt: a byte an actor, set when its record may have changed (put, a step made on the record: pfast): its
+\ sprite made again
 create sdirt 8 allot
 \ ---- The holes: 16 at most, each its offset (0: free), the tick of its next change and its stage (0 open, 1-3
 \ filling).  hnext is the soonest change, so a tick looks at them only then.
@@ -84,216 +85,17 @@ create hole-o 32 allot  create hole-t 32 allot  create hole-s 32 allot  variable
 \ The busy words start a code bank of their own: what's left of this one taken (a definition starts in the next bank
 \ when less than 2K is left; HERE is the bank's while a definition is compiled)
 : gd-pad [ here negate 40960 + 2047 - 0 max allot ] ;
-\ (The names of a code word's entries jump into its code, so they must be in its bank: checked)
+\ (in-bank: two words that must share a code bank checked)
 : in-bank ( xt xt2 -- ) 3 + c@ swap 3 + c@ <> abort" Gold Digger: words meant to share a code bank don't" ;
-code gdcode ( -- )  \ the code word, a jump table first (the name below jumps to its entry)
- jmp e_ptask
-e_ptask:
- lda $22,x
- asl a
- asl a
- asl a
- sta $62
- asl a
- adc $62
- tay
- lda {actors}+4,y
- cmp #3
- beq @wait
- cmp #5
- beq @wait
- cmp #6
- beq @none
- clc
- lda {actors}+16,y
- adc {ppace}
- cmp #16
- bcc @no
- sbc #16
- sta {actors}+16,y
- jmp @fast
-@no: sta {actors}+16,y
-@none: stz $22,x
- stz $42,x
- rts
-@wait: sec
- lda {actors}+10,y
- sbc {now}
- lda {actors}+11,y
- sbc {now}+1
- bpl @none
- lda #2
- bra @out
-@slow: lda #1
-@out: sta $22,x
- stz $42,x
- rts
-@fast: lda {actors}+4,y
- beq @free
- cmp #1
- bne @slow
- lda {actors},y
- and #15
- bne @slow
- lda {actors}+2,y
- and #15
- beq @slow
- cmp #7
- beq @slow
- cmp #15
- beq @slow
- lda {actors}+2,y
- inc a
- sta {actors}+2,y
- jmp @done
-@free: lda {actors}+20,y
- ora {actors}+21,y
- beq @clean
- lda {sbud}
- bne @slow
-@clean: lda {actors}+18,y
- cmp #3
- bcc @horz
- jmp @vert
-@horz: cmp #1
- bcc @slow
- lda {actors}+2,y
- and #15
- bne @slow
- lda {actors},y
- and #15
- beq @slow
- sta $66
- lda {actors}+18,y
- cmp #1
- bne @right
- lda $66
- cmp #1
- beq @slow
- cmp #8
- beq @slow
- lda #255
- sta $67
- lda #1
- bra @hgo
-@right: lda $66
- cmp #15
- beq @slow
- cmp #7
- beq @slow
- lda #1
- sta $67
- lda #0
-@hgo: sta $68
- clc
- lda {actors}+22,y
- adc #<{fl}
- sta $62
- lda {actors}+23,y
- adc #>{fl}
- sta $63
- clc
- lda {actors}+22,y
- adc #<{lv}
- sta $64
- lda {actors}+23,y
- adc #>{lv}
- sta $65
- lda ($64)
- and #8
- bne @slow2
- lda ($62)
- and #6
- bne @stands
- phy
- ldy #1
- lda ($62),y
- sta $69
- lda ($64),y
- sta $6a
- ply
- lda $69
- and #1
- beq @nw
- lda $6a
- and #8
- beq @stands
-@nw: lda $69
- and #2
- bne @stands
- lda $6a
- and #7
- beq @slow2
-@stands: lda $67
- bmi @hl
- lda {actors},y
- inc a
- bra @hs
-@hl: lda {actors},y
- dec a
-@hs: sta {actors},y
- lda $68
- sta {actors}+6,y
- lda #0
- sta {actors}+7,y
-@anim: lda {actors}+8,y
- inc a
- sta {actors}+8,y
- bne @done
- lda {actors}+9,y
- inc a
- sta {actors}+9,y
-@done: ldy $22,x
- lda #1
- sta {sdirt},y
- stz $22,x
- stz $42,x
- rts
-@slow2: jmp @slow
-@vert: cmp #5
- bcs @slow2
- lda {actors},y
- and #15
- bne @slow2
- lda {actors}+2,y
- and #15
- beq @slow2
- sta $66
- lda {actors}+18,y
- cmp #3
- bne @down
- lda $66
- cmp #1
- beq @slow2
- cmp #8
- beq @slow2
- lda {actors}+2,y
- dec a
- bra @vs
-@down: lda $66
- cmp #15
- beq @slow2
- cmp #7
- beq @slow2
- lda {actors}+2,y
- inc a
-@vs: sta {actors}+2,y
- lda {actors}+6,y
- ora #2
- sta {actors}+6,y
- bra @anim
-end-code
-' gdcode 4 + @ constant gdc   \ (its code, in this bank)
-: ptask ( n -- t )  [ 76 c, gdc , ] ;
-' gdcode ' ptask in-bank
 
 \ ---- The tiles.  tile@: the moving actor's tile (gx gy, go its offset) from its place, by tables: t16 a pixel's
 \ tile (v / 16, v to 447; also a live byte's kind), n32 a column's bytes (x * 32).  xc yc: its place within the tile.
 \ t16 is kept in the last 448 bytes of this code bank, not the dictionary (room there is short: see GD-DESIGN.md), so
 \ only words compiled in this bank may read it (the bank is in the window while they run): tile@ and kind@ (checked
 \ after tick, whose code must end below the table: its last line's throw).
-\ A tile is blocked for the miner by walls, for a pursuer by walls and other pursuers (lv's low bits); a floor if a wall, a ladder or a pursuer; an actor stands if it's on a ladder or a rope,
-\ or on a floor; hits? a pursuer there (lv's low bits: occupy and vacate keep them)
+\ A tile is blocked for the miner by walls, for a pursuer by walls and other pursuers (lv's low bits); a floor if a
+\ wall, a ladder or a pursuer; an actor stands if it's on a ladder or a rope, or on a floor; hits? a pursuer there
+\ (lv's low bits: occupy and vacate keep them)
 40960 448 - constant t16  : t16-fill ( -- ) 448 0 do i 2/ 2/ 2/ 2/ t16 i + c! loop ;  t16-fill
 create n32  0 , 32 , 64 , 96 , 128 , 160 , 192 , 224 , 256 , 288 , 320 , 352 , 384 , 416 , 448 , 480 , 512 ,
   544 , 576 , 608 , 640 , 672 , 704 , 736 , 768 , 800 , 832 , 864 , 896 ,
@@ -316,9 +118,6 @@ create n32  0 , 32 , 64 , 96 , 128 , 160 , 192 , 224 , 256 , 288 , 320 , 352 , 3
 : put ( -- ) 1 who @ sdirt + c!  cur who @ 2* recs + @ 24 move ;
 
 
-\ A pursuer's work this tick: 0 none, 1 a move (its pace summed), 2 its wait over (trapped or gone).  A step within
-\ its tile that needs no search (running, climbing or falling) is made here, at once, and gives 0: only the steps
-\ to or across a tile's centre or edge need pmove.
 
 \ ---- Moving.  A tile is a wall if it's solid and not a hole; the miner is stopped by walls, a pursuer by walls and
 \ other pursuers.  An actor stands if it's on a ladder or a rope, or on a wall, a ladder or a pursuer below.
@@ -369,10 +168,43 @@ create n32  0 , 32 , 64 , 96 , 128 , 160 , 192 , 224 , 256 , 288 , 320 , 352 , 3
     1 of -1 hstep endof  2 of 1 hstep endof  3 of ustep endof  4 of dstep endof
     6 of actors @ px @ - dup if 0< if -1 else 1 then hstep else drop then endof
   endcase pmoved ;
-: pursuers ( -- )  \ each on its pace; a trapped one climbing out, a gone one back, when its time's up
-  npur @ 1+ 1 ?do i ptask ?dup if
-    i get 1 = if pmove else st @ 3 = if 4 st ! else 'respawn @ execute then then put
-  then loop ;
+\ ---- The pursuers' steps, each on its pace: its sum (acc) gains the pace each tick and a step is made when it
+\ reaches 16.  So each one's next step is worked out ahead (due: the tick of its next step; for one trapped or gone,
+\ the tick its wait is over), and a tick looks only at those due: from a sum a, the next step is pk(a) ticks on and
+\ the sum then pnx(a) (gdlevel.fs's pace-tables: made when a level's pace is read; a pace of 1 to 16).  resched? : the
+\ dues to be worked out as play begins (a level started).  A step within its tile that needs no search (running,
+\ climbing or falling: not to or across a tile's centre or edge, at sdn's or sup's places going down or right, up or
+\ left) is made at once (pfast, on the record: pa); else the record's copied into cur and pmove makes it.
+create due 14 allot  create pk 16 allot  create pnx 16 allot  variable resched?  variable pa  variable pn
+create sdn 1 c, 0 c, 0 c, 0 c, 0 c, 0 c, 0 c, 1 c, 0 c, 0 c, 0 c, 0 c, 0 c, 0 c, 0 c, 1 c,
+create sup 1 c, 1 c, 0 c, 0 c, 0 c, 0 c, 0 c, 0 c, 1 c, 0 c, 0 c, 0 c, 0 c, 0 c, 0 c, 0 c,
+: resched ( n -- )  \ pursuer n's next tick to be looked at
+  dup rec dup 4 + @ dup 3 = swap 5 = or if 10 + @ 1+ else 16 + @ pk + c@ now @ + then  swap 2* due + ! ;
+: pmark ( -- ) 1 sdirt pn @ + c! ;
+: pstands? ( o -- f ) dup lv + c@ 8 and if drop false exit then  dup fl + c@ 6 and if drop true exit then  1+ floor? ;
+: pfall ( -- f ) pa @ @ 15 and if false exit then  pa @ 2 + @ 15 and sdn + c@ if false exit then
+  1 pa @ 2 + +! pmark true ;
+: phorz ( ans -- f )
+  dup 0= if drop false exit then  pa @ 2 + @ 15 and if drop false exit then
+  pa @ @ 15 and swap 1 = if  sup + c@ if false exit then -1 1  else  sdn + c@ if false exit then 1 0  then   \ (d face)
+  pa @ 22 + @ pstands? 0= if 2drop false exit then
+  pa @ 6 + !  pa @ +!  1 pa @ 8 + +!  pmark true ;
+: pvert ( ans -- f )
+  dup 4 > if drop false exit then  pa @ @ 15 and if drop false exit then
+  pa @ 2 + @ 15 and swap 3 = if  sup + c@ if false exit then -1  else  sdn + c@ if false exit then 1  then
+  pa @ 2 + +!  pa @ 6 + dup @ 2 or swap !  1 pa @ 8 + +!  pmark true ;
+: pfast ( -- f )  \ a step made here: true
+  pa @ 4 + @ ?dup if 1 = if pfall exit then false exit then
+  pa @ 20 + @ if sbud @ if false exit then then
+  pa @ 18 + @ dup 3 < if phorz else pvert then ;
+: pstep ( n -- )  \ pursuer n due: its step, or its wait over (trapped: climbing out; gone: back at the top)
+  dup pn !  dup 2* recs + @ pa !
+  pa @ 4 + @ dup 3 = swap 5 = or if  get st @ 3 = if 4 st ! else 'respawn @ execute then put exit then
+  pa @ 16 + dup @ pnx + c@ swap !   \ (its sum after this step)
+  pfast if drop exit then  get pmove put ;
+: pursuers ( -- )
+  resched? @ if  npur @ 1+ 1 ?do i resched  -1 i 2* due + +! loop  0 resched? !  then
+  npur @ 1+ 1 ?do  i 2* due + @ now @ = if i pstep i resched then  loop ;
 
 \ ---- The miner (its digging: dig-step, below)
 : near? ( -- f ) px @ 4 + 15 and 9 <  py @ 4 + 15 and 9 < and ;
@@ -404,6 +236,7 @@ create n32  0 , 32 , 64 , 96 , 128 , 160 , 192 , 224 , 256 , 288 , 320 , 352 , 3
   macc @ mpace @ + dup 15 > if 16 - macc ! mmove else macc ! drop then
   mode @ 0= if pursuers then  now @ hnext @ - 0< 0= if 'holes @ execute then  [ here t16 u> throw ] ;
 ' tile@ ' tick in-bank  ' tile@ ' kind@ in-bank  ' tile@ ' t16-fill in-bank
+
 
 \ ---- The words seldom run, in the next code bank (the search's): a pursuer climbing out of a hole; the miner
 \ digging (gdlevel.fs's dig begins it, dug ends it): 16 of its moves, stopped if a pursuer comes into the tile or

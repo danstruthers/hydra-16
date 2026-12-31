@@ -68,7 +68,7 @@ create ktile 0 c, 1 c, 3 c, 4 c, 5 c, 6 c, 0 c, 3 c, 7 c,
   begin dq-out @ dq-in @ <> while dq-out @ dup cells dq + @ ptile 1+ 63 and dq-out ! repeat ;
 
 \ ---- The sprites: 0 the miner, 1-6 the gloomers; each from its record's state.  The miner's is made and sent every
-\ frame drawn; a gloomer's when its record may have changed (gdrules.fs's sdirt, set by put and ptask's steps; all at
+\ frame drawn; a gloomer's when its record may have changed (gdrules.fs's sdirt, set by put and pfast's steps; all at
 \ the escape ladders shown and the sprites turned off) or while it's trapped (it shakes).
 \ sbytes: actor n's 8 bytes in sbuf (its image from its state, its place, its palette), true; false: not shown (gone,
 \ not in the level, or the miner blinking while it's caught).  A free actor hangs from a rope, climbs (a ladder, or
@@ -141,7 +141,8 @@ create fx-reveal 4 c, 88 c, 6 c, 94 c, 6 c, 100 c, 6 c, 104 c, 6 c, 110 c, 14 c,
 create fx-caught 5 c, 94 c, 10 c, 90 c, 10 c, 86 c, 10 c, 78 c, 24 c, 0 c,
 create fx-done   5 c, 78 c, 6 c, 84 c, 6 c, 88 c, 6 c, 94 c, 6 c, 100 c, 16 c, 0 c,
 create fxs  fx-dig , fx-gold , fx-fall , 0 , fx-trap , fx-reveal , fx-caught , fx-done ,
-create fptr 8 cells allot  create fwait 8 cells allot   \ (each channel 4-7's effect: where it is, its ticks left)
+create fptr 8 cells allot  create fwait 8 cells allot   \ (each channel 4-7's effect: where it is, its ticks left;
+fptr 8 cells 0 fill  fwait 8 cells 0 fill              \ none at first: allot leaves what was there)
 : koff ( ch -- ) 8 swap sw ;
 : fx-start ( a -- ) dup c@ 4 - cells >r 1+ fptr r@ + ! 0 fwait r> + ! ;
 : fx-step ( -- )

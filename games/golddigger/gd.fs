@@ -5,7 +5,6 @@
 \   gdlevel.fs   the rules seldom run: a level read and started, the flags built, the next life or level
 \   gdscreen.fs  the Vera X claimed: the art (art.txt), the tiles and sprites drawn, the sound
 \   gdplay.fs    the keys, the title, the game's loop; the replays and checks the tests use
-require asm.fl
 require vera.fl
 lib native   \ (the byte and address words compiled as 65C02 code: the rules' speed)
 decimal
