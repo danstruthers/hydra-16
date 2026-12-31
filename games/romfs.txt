@@ -1,6 +1,9 @@
 ; romfs.txt - the games' files on HydraOS's ROM disk (/rom): put after hydra-os/romfs/romfs.txt's own (hydra-os/tools/
 ; addon.js).  Each line: a path on the disk, then its source (from this folder); "bare" and a directory: without its
 ; comments, for room (the directory has it whole: the SD card's, sdcard.txt).
+; ".compress": compressed (hydra-os/romfs/romfs.txt): 22K of source, seldom loaded, some 10K less so.  It keeps a bank
+; of the paged ROM free (a module more, a test's own files).
+.compress lib/forth/harn.fs
 lib/forth/harn.fs   lib/forth/harn.fs bare /sd/0/games/lib/harn ; HarnMaster characters (lib harn), harn.h's for HyForth
 lib/hylang/harn.hl  lib/hylang/harn.hl bare /sd/0/games/lib/harn ; HarnMaster characters (use "harn"), harn.h's for hylang; its tests
 lib/hylang/harntest.hl lib/hylang/harntest.hl bare /sd/0/games/lib/harn ;   (use "harntest")
