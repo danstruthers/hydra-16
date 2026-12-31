@@ -15,6 +15,13 @@ decimal
   16 0 do i vera-sprite-off loop ;
 
 \ ---- The art (art.txt: "p N rgb ...", "t N" / "s N" and 16 rows of 16 hex digits)
+\ An art row: its 16 digits made 8 bytes (arow), by tables of the digits' values (hx, and hx16 the values times 16,
+\ by the character's code)
+create hx 128 allot  create hx16 128 allot  create arow 8 allot
+: hx! ( c v -- ) 2dup swap hx + c!  16 * swap hx16 + c! ;
+: hx-fill ( -- ) hx 128 0 fill  hx16 128 0 fill  10 0 do [char] 0 i + i hx! loop  6 0 do [char] A i + i 10 + hx! loop ;
+hx-fill
+: art-row ( -- ) arow  lbuf 16 + lbuf do  i c@ hx16 + c@  i 1+ c@ hx + c@ or  over c! 1+  2 +loop drop ;
 
 : art-load ( -- )
   s" art.txt" fopen
@@ -60,12 +67,39 @@ create ktile 0 c, 1 c, 3 c, 4 c, 5 c, 6 c, 0 c, 3 c, 7 c,
   redraw @ if draw-all exit then
   begin dq-out @ dq-in @ <> while dq-out @ dup cells dq + @ ptile 1+ 63 and dq-out ! repeat ;
 
-\ ---- The sprites: 0 the miner, 1-6 the gloomers; each from its record's state
-\ An actor's sprite: its bytes made (sbytes, gdrules.fs's code: its image from its state, its place, its palette)
-\ and written only when they've changed (0 the same, 1 changed, 2 to be turned off)
-: sprite ( n -- ) dup sbytes ?dup if 1 = if sbuf vera-sprite! else vera-sprite-off then else drop then ;
-: draw-sprites ( -- ) npur @ 1+ 0 do i sprite loop ;
-: sprites-off ( -- ) sshown 56 255 fill  7 0 do i vera-sprite-off loop ;
+\ ---- The sprites: 0 the miner, 1-6 the gloomers; each from its record's state.  The miner's is made and sent every
+\ frame drawn; a gloomer's when its record may have changed (gdrules.fs's sdirt, set by put and ptask's steps; all at
+\ the escape ladders shown and the sprites turned off) or while it's trapped (it shakes).
+\ sbytes: actor n's 8 bytes in sbuf (its image from its state, its place, its palette), true; false: not shown (gone,
+\ not in the level, or the miner blinking while it's caught).  A free actor hangs from a rope, climbs (a ladder, or
+\ between rows on a rope or ladder) or runs (runs4: the running images in turn, by its steps' 12 and); its tile's
+\ flags, only wanted on a row, are its record's tile's (o: a step within a tile never changes it; the miner's mo).
+\ Climbing and hanging flip in turn as it moves, the rest face its way.  sn sa sf: the actor, its record, the flip
+create sbuf 8 allot  variable sn  variable sa  variable sf
+create runs4 1 c, 0 c, 0 c, 0 c, 0 c, 0 c, 0 c, 0 c, 2 c, 0 c, 0 c, 0 c, 0 c,
+: sbytes ( n -- f )
+  dup sn ! 2* recs + @ sa !
+  sa @ 4 + @  dup 5 < 0= if drop false exit then
+  sn @ 0= mode @ 1 = and if mtimer @ 8 and 0= if drop false exit then then
+  ?dup if  dup 2 = if drop 6 else 4 = if 3 else 5 then then
+  else
+    sa @ 2 + @ 15 and if  sa @ 6 + @ 2 and if 3 else -1 then
+    else  sn @ if sa @ 22 + @ else mo @ then fl + c@
+      dup 4 and if drop 4 else  sa @ 6 + @ 2 and if 2 and if 3 else -1 then else drop -1 then  then
+    then
+    dup 0< if drop sa @ 8 + @ 12 and runs4 + c@ then
+  then   \ (its image: 0-2 running, 3 climbing, 4 hanging, 5 falling or trapped, 6 digging)
+  dup 3 - 2 u< if sa @ 8 + @ 4 and else sa @ 6 + @ 1 and then 0<> 1 and sf !
+  sn @ if 7 + then 2* 2* 512 + sbuf !   \ (its image's address: $4000 + 128 an image; a gloomer's after the miner's 7)
+  sa @ @ 96 +  sa @ 4 + @ 3 = if sa @ 10 + @ now @ - 40 < if now @ 2 and if 1+ else 1- then then then  sbuf 2 + !
+  sa @ 2 + @ 80 + sbuf 4 + !   \ (x: a trapped gloomer shakes as its time runs out; y)
+  sn @ if sa @ 12 + @ 0> if 21260 else 21004 then else 20748 then sf @ + sbuf 6 + !  true ;   \ (in front; palettes 1-3)
+: sprite ( n -- ) dup sbytes if sbuf vera-sprite! else vera-sprite-off then ;
+: draw-sprites ( -- )
+  0 sprite  npur @ 1+ 1 ?do
+    sdirt i + c@ if 0 sdirt i + c!  i sprite else  i 2* recs + @ 4 + @ 3 = if i sprite then  then
+  loop ;
+: sprites-off ( -- ) sdirt 7 1 fill  7 0 do i vera-sprite-off loop ;
 
 \ ---- The status: score, lives, level (drawn when one changes), and a message under the playfield
 variable shown  -1 shown !

@@ -1,7 +1,7 @@
 \ gdsearch.fs - Gold Digger: the pursuers' search, in Forth, on gdrules.fs's maps and two tables of its own made from
 \ them when a level starts (and again where the escape ladders appear).  Loaded by gd.fs, after gdrules.fs.
 decimal
-\ The search's words in one code bank, so their calls to each other are near: a fresh one if this one (gdmore's) has
+\ The search's words in one code bank, so their calls to each other are near: a fresh one if this one (the rules') has
 \ less than 4K left for them (gdrules.fs's gd-pad)
 : gd-pad2 [ 40960 here - dup 4096 < and 2047 - 0 max allot ] ;
 
