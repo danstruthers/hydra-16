@@ -37,7 +37,7 @@ variable 'reveal   \ (reveal, below)
 \ ---- The holes' changes: a stage of filling drawn, and at the last whatever's in it: the miner caught, a pursuer gone
 : bury ( o -- )
   7 1 do i rec dup 4 + @ 5 < swap 22 + @ 2 pick = and if
-    i get 5 st ! now @ gone-time + wake ! o @ vacate 0 o ! 10 points 16 sound put then loop drop ;
+    i get 5 st ! now @ gone-time + wake ! o @ vacate 0 o ! 10 points 16 sound put i resched then loop drop ;
 : holes ( -- )
   now @ hnext @ - 0< if exit then
   16 0 do hole-o i cells + @ ?dup if
@@ -129,10 +129,13 @@ variable starts   \ (the next pursuer's number as they're read)
       s" pace" word? if lbuf lu @ 4 adv num mpace ! num ppace ! 2drop else lu @ over lrow 1+ then
     then
   dup 16 = until drop lclose ;
+\ The pursuers' pace tables (gdrules.fs's pk and pnx: from each sum, the ticks to the next step and the sum then),
+\ for the level's pace (1 to 16)
+: pace-tables ( -- ) ppace @ 1 max 16 min  16 0 do  i 0 begin 1+ swap 2 pick + swap over 15 > until  pk i + c!  16 - pnx i + c!  loop drop ;
 : load-level ( n -- )  \ level n: its tiles, flags, actors and gold; the holes and the dig gone
   lv 960 112 fill  928 32 do 0 lv i + c!  i 31 and 15 = if 17 else 1 then +loop
   actors 168 0 fill  7 1 do 6 i rec 4 + ! loop  1 starts !
-  read-level  build  0 tnext !
+  read-level  pace-tables  true resched? !  build  0 tnext !
   0 gold-left !  928 32 do i kind@ 5 = if 1 gold-left +! then loop
   starts @ 1- npur !  hole-o 32 0 fill  0 dig-o !  hnext!  5 mode ! 60 mtimer !  0 sbud !
   npur @ 1+ 1 ?do i get i 1- 16 * npur @ / acc ! tile@ go @ o ! go @ occupy put loop

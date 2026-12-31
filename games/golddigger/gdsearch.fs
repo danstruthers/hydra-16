@@ -25,8 +25,6 @@ decimal
 \ (128: stop after it).  The step (1-28) is the low five bits.
 create vt 960 allot  create ht 960 allot
 vt fl - constant vt-fl   ht fl - constant ht-fl   ht fl - 16 + constant hr-fl
-create n32  0 , 32 , 64 , 96 , 128 , 160 , 192 , 224 , 256 , 288 , 320 , 352 , 384 , 416 , 448 , 480 , 512 ,
-  544 , 576 , 608 , 640 , 672 , 704 , 736 , 768 , 800 , 832 , 864 , 896 ,   \ (a step's bytes)
 
 \ ---- Rating a column (qa its tile, qd its distance from the pursuer's): the best so far kept (best its rating, bcol
 \ its tile, bdir the way: 3 up, 4 down), and once a column reaches the miner's row, the walks go no further than it
