@@ -11,6 +11,8 @@
 //   gdtime     the rules' tick timed with six pursuers on the busiest level (8): the game task's own cycles
 //              between the markers m-tick and m-end (the emulator's profile), mean, 99th percentile and worst
 //   gdshow     a replay shown on a Vera X (gd-show): the screen's tiles and the sprites as the rules left them
+//   gdstart    each level's start fair: its opening played with the miner not safe, starting 3/4 s after GO, gets
+//              the miner up its nearest ladder alive; and standing still, the miner isn't caught in the first 2 s
 //   gdcard     the one-word start from the SD card's image as built (bin/sdcard.img), with no Vera X: every file
 //              loaded, then the claim refused and the shell back
 'use strict';
@@ -32,6 +34,26 @@ const LOG3 = [60, 0, 86, 2, 42, 1, 192, 3, 64, 2, 22, 1, 24, 6, 16, 2, 80, 0, 24
   29, 3, 248, 1, 179, 1];
 const LOG7 = makeLog(7, 2000);
 
+// ---- gdstart: each level's opening, the miner not safe.  The player is given 3/4 of a second (45 ticks) after the
+// GET READY pause (60) to react: the half second a player needs and a quarter more, so that a start winnable only by
+// the quickest hands fails too.  Then the obvious route, (count, action) pairs (1 left, 2 right, 3 up), to where the
+// miner is out of the gloomers' reach for now (x, y in pixels: up its nearest ladder; on level 8, up and along the
+// middle floor to its two nuggets).  The latest starts (ticks after GO) at which each route still worked when this was
+// made: 145 300+ 300+ 95 140 100 75 120 (levels 1-8; before the starts were mended, 40 300+ 300+ none 140 20 75 40)
+const REACT = 45, STILL = 120;
+const STARTS = [
+  [1, [127, 2, 107, 3], [160, 160]],             // right to the ladder at column 10, up to the floor above
+  [2, [42, 2, 107, 3], [80, 160]],               // right to the ladder at column 5, up
+  [3, [42, 2, 64, 3], [48, 192]],                // right to the ladder at column 3, up past the rock floor
+  [4, [85, 2, 106, 3], [160, 160]],              // right to the ladder at column 10, up
+  [5, [85, 2, 106, 3], [80, 160]],               // right to the ladder at column 5, up
+  [6, [127, 2, 64, 3], [224, 192]],              // right to the shaft's ladder at column 14 (the only way up), up
+  [7, [42, 2, 64, 3], [64, 192]],                // right to the ladder at column 4, up
+  [8, [21, 2, 128, 3, 64, 2], [224, 144]],       // right to the ladder at column 11, up to the middle floor, right
+].map(([l, moves, at]) => ({ l, at, log: [60 + REACT, 0, ...moves] }));
+const START_LINES = STARTS.flatMap(s => ['0 safe ! s" /sd/0/gds' + s.l + '.log" ' + s.l + ' 77 gd-replay',
+  '0 safe ! ' + s.l + ' new-game 77 seed ! ' + (60 + STILL) + ' 0 gd-ticks .gd']);
+
 const GD = path.join(__dirname, '..');
 function gdCard(name) {   // (a card and a folder each: the tests run side by side)
   fs.mkdirSync(CARD_DIR, { recursive: true });
@@ -46,6 +68,7 @@ function gdCard(name) {   // (a card and a folder each: the tests run side by si
   v.put('games/lib/golddigger/rules.txt', fs.readFileSync(path.join(GD, 'tests', 'rules.txt')));
   v.put('gd1.log', Buffer.from(LOG1)); v.put('gd3.log', Buffer.from(LOG3)); v.put('gd7.log', LOG7);
   v.put('gd1s.log', Buffer.from(LOG1.slice(0, 18)));   // (its first 871 ticks: gdshow's)
+  for (const s of STARTS) v.put('gds' + s.l + '.log', Buffer.from(s.log));
   v.close();
   return [imageCard(0, f, 16384)];
 }
@@ -216,11 +239,28 @@ module.exports = {
       },
     },
     {
+      name: 'gdstart', what: 'Gold Digger\'s level starts fair, the miner not safe: on each level 1-8, its opening (a key log) started ' + REACT + ' ticks (3/4 s) after GO takes the miner up its nearest ladder (level 8: on to the middle floor\'s gold) alive, lives unchanged; and a miner standing still isn\'t caught in the first ' + STILL + ' ticks (2 s)',
+      init: 't_rc', cycles: 300e6,
+      get machine() { return { sd: gdCard('gdstart'), input: typed([...LOAD, ...START_LINES, 'bye']) }; },
+      expect: ['bye\n'],
+      check(m, out) {
+        const f = [], s = states(out);
+        if (s.length !== 2 * STARTS.length) return [2 * STARTS.length + ' states wanted, ' + s.length + ' printed'];
+        STARTS.forEach((g, i) => {
+          const r = s[2 * i], w = s[2 * i + 1];
+          if (r.l !== g.l || r.x !== 0 || r.v !== 5) f.push('level ' + g.l + '\'s start: the miner caught on the way out: ' + r.line);
+          else if (r.m[0] !== g.at[0] || r.m[1] !== g.at[1]) f.push('level ' + g.l + '\'s start: the miner not at ' + g.at + ': ' + r.line);
+          if (w.l !== g.l || w.x !== 0 || w.v !== 5) f.push('level ' + g.l + ': the miner standing still caught within ' + STILL + ' ticks: ' + w.line);
+        });
+        return f;
+      },
+    },
+    {
       name: 'gdcard', what: 'Gold Digger\'s one-word start from the SD card\'s image as the build made it (/sd/0/games/golddigger, the packed files in games/lib/golddigger), on a board with no Vera X: its five files loaded (a dot each), then the Vera X\'s claim refused, the game\'s ending run (the sound closed, nothing left claimed) and the shell back',
       init: 't_rc', cycles: 200e6, sdcard: true,
       machine: { input: typed(['/sd/0/games/golddigger', 'echo back']) },
       expect: ['% /sd/0/games/golddigger\nGold Digger: loading .....\n/sd/0/games/golddigger:11: not found\n% echo back\nback\n'],   // (gd-play's claim: no /dev/vid)
     },
   ],
-  states, gdCard, timing,
+  states, gdCard, timing, STARTS,
 };
