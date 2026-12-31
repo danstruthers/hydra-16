@@ -458,6 +458,7 @@ this prompt, HyBASIC looks at what comes next. If it couldn't be a statement, th
 
 A line with a `|`, `;`, `<` or `>` after one of these words is a command too. So is a name with a `-` in it, such as
 `new-window`, although `NEW` is HyBASIC's. If a line goes the wrong way, put a `%` in front of it.
- To make HyBASIC your shell, put `/bin/basic -l` in
-`/sd/0/lib/shell`, and put your own settings in `/sd/0/lib/basic/profile.bas`. (`mkdir -p /sd/0/lib/basic` makes both
+
+To make HyBASIC your shell, type
+`setup shell basic`, which writes `/sd/0/lib/shell`, and put your own settings in `/sd/0/lib/basic/profile.bas`. (`mkdir -p /sd/0/lib/basic` makes both
 directories, if the card hasn't got them.)

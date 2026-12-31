@@ -293,7 +293,8 @@ init does everything needed to make the Hydra ready for you:
    task C.
 
 4. It opens window 0 of the console. Its output now goes there.
-5. It sets up the console's **windows** from `/lib/windows` (Chapter 12).
+5. It sets up the console's **windows** from `/lib/windows` (Chapter 12). Then it runs `/sd/0/lib/settings`, if
+   there is one: the settings you've kept with `setup` (Chapter 13).
 6. It prints `HydraOS 2.0 for the Hydra-16`, and which task it's in, and lists the tasks:
 
 ```text
@@ -354,7 +355,7 @@ So no task is used up just waiting. The kernel does the two jobs that a waiting 
 > directory: init runs it *in place of* the ROM disk's. If the card has no `lib` directory yet, make it, with
 > `mkdir -p /sd/0/lib`. Begin with a copy: `cp /rom/lib/boot /sd/0/lib/boot`, and change that. `start` (Chapter 13)
 > starts a driver. If your script goes wrong, take the card out, or hold <kbd>S</kbd> down on the terminal's keyboard
-> while the Hydra starts, and the ROM disk's is used.
+> while the Hydra starts, and the ROM disk's is used. The settings kept by `setup` are left out then too.
 
 ### Step 8: The shell starts
 

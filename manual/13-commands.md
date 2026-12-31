@@ -379,7 +379,7 @@ Lists the disks that have started, with each one's kind, size, free space and la
 0:/> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    12892 KB    HYDRA-16
-x     rom    783 KB      1 KB        ROM
+x     rom    783 KB      0 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -462,10 +462,10 @@ the current directory.
 4       /rom/lib/font
 130     /rom/lib/forth
 119     /rom/lib/hylang
-53      /rom/lib/man
+55      /rom/lib/man
 2       /rom/lib/surf
 1       /rom/lib/textsurf
-388     /rom/lib
+390     /rom/lib
 ```
 
 ## echo: print words
@@ -1046,7 +1046,7 @@ SD card before you use the card with the Hydra (Chapter 16). The words after the
 0:/> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    12892 KB    HYDRA-16
-x     rom    783 KB      1 KB        ROM
+x     rom    783 KB      0 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      511 KB
 ```
@@ -1413,6 +1413,83 @@ are.
 
 In rc, it makes a loop that counts (section 10.11): `` for(i in `{seq 10}) echo $i ``.
 
+## setup: the Hydra's settings
+
+```text
+setup
+setup name value
+setup -l
+```
+
+On its own, `setup` shows a menu of the settings people change most: the clock, the shell, the size and colours of the
+text, the volume and more. They're kept on the SD card, so they're the same each time the Hydra starts.
+
+<figure>
+<img src="figures/cmd-setup.svg" alt="The setup menu: nine settings, a line each, with the keys listed below them">
+<figcaption>Figure 13-4. The <code>setup</code> menu, with the text's size chosen.</figcaption>
+</figure>
+
+| Key | What it does |
+|---|---|
+| <kbd>UP</kbd>, <kbd>DOWN</kbd> | Choose a setting |
+| <kbd>LEFT</kbd>, <kbd>RIGHT</kbd> | Change it. You see the change at once, or hear it: the bell rings at each new volume |
+| <kbd>RETURN</kbd> | On the first line, type the date, the time or both. On a line that says `Enter: try`, try the new value (below) |
+| <kbd>S</kbd> | Keep the settings, and leave |
+| <kbd>Q</kbd> | Put them all back as they were, but for the clock, and leave |
+
+The settings, with the names you type to change one without the menu:
+
+| Name | In the menu | Its values |
+|---|---|---|
+| `time` | Date and time | A date, a time or both: `2026-10-12 09:41` |
+| `shell` | Shell | `forth`, `basic`, `hylang` or `rc`: which shell you get the next time one starts (section 10.16) |
+| `size` | Text size | `80x60`, `80x30` or `40x30` letters on the Vera X's screen |
+| `colours` | Colours | `grey`, `green` or `amber` letters on black, `white` paper with black letters, or `blue` paper |
+| `font` | Font | `latin`, or `pc` for the PC's characters |
+| `output` | Screen output | `vga`, `ntsc` or `rgb`: the kind of screen that's plugged in |
+| `volume` | Volume | 0 to 200. 100 is normal |
+| `speed` | Serial speed | `300` to `115200` (section 15.6 lists them) |
+| `bar` | Bar | `top`, `bottom` or `off`: the bar with the time (section 12.7). A serial terminal shows none unless you ask for it |
+
+With no Vera X, the four that are about its screen aren't there. `setup -l` lists what's there and how it's set:
+
+```session
+0:/> setup volume 50
+0:/> setup colours green
+0:/> setup -l | tail -8
+shell forth
+size 80x60
+colours green
+font latin
+output vga
+volume 50
+speed 9600
+bar top
+```
+
+**The two that ask.** A wrong serial speed, or the wrong kind of output, could leave you with a screen you can't read.
+So the menu tries these two first, when the change is to the very screen you're looking at. It asks
+`Can you read this?  Press Y.` If you don't press <kbd>Y</kbd> within 30 seconds, the old setting comes back.
+
+> **CAUTION:** `setup speed 115200`, typed as a command, doesn't ask, and nor does `setup output`. The change is made at
+> once, and it's kept.
+
+**Where they're kept.** The shell is in `/sd/0/lib/shell`, and the rest are in `/sd/0/lib/settings`. That's a file of
+commands, which init runs each time the Hydra starts (section 9.4). It has only the settings that you've changed. You
+can add lines of your own, and `setup` leaves them alone:
+
+```session
+0:/> setup volume 50
+0:/> cat /sd/0/lib/settings
+# The Hydra's settings: setup writes this, and init runs it at each boot.
+echo volume 50 >[2]/dev/null >'#a/sndctl'
+```
+
+With no card in the Hydra, the settings last until it's reset, and `setup` says so.
+
+**If you can't read anything after a reset**, set your terminal program to 9600 baud and hold <kbd>S</kbd> down on its
+keyboard while the Hydra starts. The settings file isn't run, and you can put right what's in it with `setup`.
+
 ## slay: stop a program by its name
 
 ```text
@@ -1741,7 +1818,7 @@ Shows the tasks every second, with how much of the processor each one used in th
 
 <figure>
 <img src="figures/cmd-top.svg" alt="top's list of the tasks, with each one's share of the processor">
-<figcaption>Figure 13-4. <code>top</code>. The kernel's share is mostly the idle task: time when nothing needed the processor.</figcaption>
+<figcaption>Figure 13-5. <code>top</code>. The kernel's share is mostly the idle task: time when nothing needed the processor.</figcaption>
 </figure>
 
 ## touch: make a file, or change its time

@@ -5,6 +5,10 @@
 # Using the Hydra
 arguments: 8.2, 10.2
 backing up your work: 8.7, 8.12, 16.7
+settings, changing the Hydra's: 13
+colours, the screen's: 13, 18.3
+size of the text, the: 13, 18.3
+volume, the: 13, 17.3
 capital letters in names: 8.4, 11.1
 calendar, a: 13
 checksum of a file: 13

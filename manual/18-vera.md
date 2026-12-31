@@ -71,6 +71,10 @@ script of your own (section 9.4).
 
 ## 18.3 /dev/vid/ctl: the screen's settings
 
+The easy way to change the text's size and colours, the font and the kind of output is `setup`, which also keeps them
+for the next time the Hydra starts (Chapter 13). What you write to `/dev/vid/ctl` yourself lasts until the Hydra is
+reset:
+
 | Command | What it does |
 |---|---|
 | `mode 80x60` | 80 columns and 60 rows of text (the screen cleared) |
@@ -78,6 +82,7 @@ script of your own (section 9.4).
 | `mode 40x30` | 40 columns and 30 rows: big letters |
 | `cursor blink` \| `on` \| `off` | Make the cursor blink, stay steady, or hide |
 | `border` *n* | The border's colour, 0 to 255 |
+| `colours` *rgbrgb*... | The console's 16 colours, from colour 0 on: three hex digits each, for red, green and blue. With fewer than 16, the rest stay as they are |
 | `bitmap 320` *d* [*p*] | A bitmap under the text, 320 by 240 dots, with *d* bits a dot. *d* is 1, 2, 4 or 8, for 2, 4, 16 or 256 colours. The text becomes 40 by 30. With *p*, from 1 to 15, every colour but 0 is *p* × 16 further on in the palette |
 | `bitmap 640` *d* [*p*] | A bitmap of 640 by 480 dots, where *d* is 1 or 2. The text becomes 80 by 60 |
 | `bitmap off` | No bitmap |
@@ -215,7 +220,8 @@ A program might want to drive the VERA itself, the way an X16 program does, for 
 writes `claim` to `/dev/vid/ctl`. While the program has the chip, the driver leaves it alone, and the console stops
 drawing on the screen. The program can write the VERA's registers at $FF20 to $FF3F directly. `claim all` lets it
 use all of the video RAM too. When the program writes `release`, or ends, the driver sets the chip up for the
-console again, and the console draws its window again.
+console again, and the console draws its window again. Its 16 colours and its font come back as they were before the claim,
+even if you'd changed them.
 
 The VERA's registers have the same names and meanings as on the Commander X16. So the VERA chapter of the X16's
 *Programmer's Reference* describes them. Only their address is different.

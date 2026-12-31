@@ -510,7 +510,10 @@ The file `/lib/shell` names the shell that init becomes in each window. On the R
 /bin/forth -l
 ```
 
-To choose another, put a file called `shell` in the `lib` directory of your SD card, as `/sd/0/lib/shell`. If the card
+The quick way to choose another is `setup`, with an SD card in the Hydra (Chapter 13): `setup shell hylang`, or `basic`, `rc` or
+`forth`. It writes the file for you, on the card.
+
+To do it yourself, put a file called `shell` in the `lib` directory of your SD card, as `/sd/0/lib/shell`. If the card
 has no `lib` directory yet, make it first, with `mkdir -p /sd/0/lib`. Give the file one line, such as `/bin/hylang -l`
 or `/bin/rc -l`. The first word must be the program's whole path. init runs it as it is, without looking along `$path`
 as a shell does, so a plain `rc -l` isn't found. Then init says so, and starts rc as a login shell instead. It does

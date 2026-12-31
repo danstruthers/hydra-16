@@ -36,6 +36,9 @@ What each release of HydraOS brought, the newest first.  A release is a tag in G
 * **`/pc` is quicker**: files go packed on the serial line, by themselves.  At 115200 baud 30,000 bytes of a program's source are read in
   4.5 seconds (it took 10).  It needs this version's PC tool too.
 * **`help` and `reboot`** are new: a screen for a newcomer, and the reset button as a command.
+* **`setup`**, a menu of the settings: the clock, the shell, the text's size, the colours, the font, the screen's output, the volume, the serial speed
+  and the bar.  They're kept on the card, and made at each start.  Before, most were lost at the reset.  And a program that takes the Vera X
+  over gives the console back in the colours and the font it had.
 * **`date` sets the clock**: `date 2026-12-28 10:00`, or only a date or a time.
 * **The shells start on the SD card**, in `/sd/0` (the prompt is `0:/>`), or in `/ram` without one, and `cd` on its own goes back there (`$home`).
   Before, both were `/`.  A boot script can't set `$home`.

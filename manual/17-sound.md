@@ -105,7 +105,7 @@ and G on channels 0, 1 and 2:
 | `noise` *n* \| `off` | The YM2151's noise (on channel 7), at frequency *n* (0-31), or off |
 | `reg` *r v* [*r v* ...] | Write value *v* to YM2151 register *r* |
 | `fmswap` `on` \| `off` | Swap the YM2151's left and right on their way to the chip, to undo the board's crossing (section 17.1). It's on when the Hydra starts. Off is for a board wired straight |
-| `volume` *n* | The master volume of everything, 0 to 200. 100 is normal, and more is louder |
+| `volume` *n* | The master volume of everything, 0 to 200. 100 is normal, and more is louder. `setup volume` *n* sets it and keeps it (Chapter 13) |
 | `reset` | Silence the chips and clear every setting, except the claims and `fmswap` |
 | `claim` *n* [*p*] | Claim channels (below). The bits of *n* are channels 0-7, and those of *p* channels 8-23 |
 | `release` *n* [*p*] | Release them |

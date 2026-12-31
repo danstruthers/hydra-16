@@ -122,7 +122,7 @@ free 14428 KB of 16380 KB
 rom 4 MB 8192 blocks
 hydrafs label=ROM
 partition at block 1472
-free 1 KB of 783 KB
+free 0 KB of 783 KB
 0:/> cat /dev/sd/r/ctl
 ram 256 KB 512 blocks
 hydrafs label=RAM
@@ -157,7 +157,7 @@ file takes one, and a file of 4,097 bytes takes two.
 0:/> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    14428 KB    HYDRA-16
-x     rom    783 KB      1 KB        ROM
+x     rom    783 KB      0 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 0:/> echo x >/sd/0/tiny
@@ -166,7 +166,7 @@ s     sram   511 KB      510 KB      SRAM
 0:/> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    14424 KB    HYDRA-16
-x     rom    783 KB      1 KB        ROM
+x     rom    783 KB      0 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -228,7 +228,7 @@ shared  1024 KB, 0 KB in segments (0), 1024 KB free
 0:/> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    14428 KB    HYDRA-16
-x     rom    783 KB      1 KB        ROM
+x     rom    783 KB      0 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   127 KB      127 KB      SRAM
 0:/> free

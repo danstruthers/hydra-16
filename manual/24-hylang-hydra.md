@@ -819,6 +819,6 @@ chance. Write it to a file, because without it you can't open what you've sealed
 ## 24.16 hylang as your shell
 
 `hylang -l` makes hylang a login shell (section 10.16). Any line that doesn't start with `(`, `{`, `[` or a prefix is
-a command for rc. The prompt shows where you are, like HyForth's. To make hylang your shell, put `/bin/hylang -l` in
-`/sd/0/lib/shell`, and put your own settings in `/sd/0/lib/hylang/profile.hl`. (`mkdir -p /sd/0/lib/hylang` makes both
+a command for rc. The prompt shows where you are, like HyForth's. To make hylang your shell, type
+`setup shell hylang`, which writes `/sd/0/lib/shell`, and put your own settings in `/sd/0/lib/hylang/profile.hl`. (`mkdir -p /sd/0/lib/hylang` makes both
 directories, if the card hasn't got them.)

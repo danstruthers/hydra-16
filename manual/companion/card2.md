@@ -39,6 +39,7 @@ HyBASIC too, and they're on Card 6.
 | `fsck` *disk* | Check a disk for faults. `fsck 0` checks the SD card (section 16.6) |
 | `help`, `man` *command* | Show the commands to start with, or all about one command |
 | `cal` | Show this month's calendar |
+| `setup` | Change the Hydra's settings: the text's size and colours, the volume and more. They change for the whole team |
 | `date` | Show the date and time. `date 2026-10-12 09:41` sets them |
 | `free` | Show how much memory there is |
 | `mods` | List the pieces of HydraOS that live in the paged ROM |

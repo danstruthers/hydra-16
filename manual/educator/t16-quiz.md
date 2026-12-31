@@ -277,7 +277,7 @@ file? How much less free space is there on the card? Why aren't the two the same
 0:/> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    14428 KB    HYDRA-16
-x     rom    783 KB      1 KB        ROM
+x     rom    783 KB      0 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 0:/> echo x >/sd/0/tiny
@@ -286,7 +286,7 @@ s     sram   511 KB      510 KB      SRAM
 0:/> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    14424 KB    HYDRA-16
-x     rom    783 KB      1 KB        ROM
+x     rom    783 KB      0 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```

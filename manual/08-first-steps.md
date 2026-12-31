@@ -632,7 +632,7 @@ Some commands reach the other seat. Say what you're going to do, and wait until 
 | Play a sound | The whole room hears it. And if the other seat is using the same channels, `play` says `channels busy` (section 17.3) |
 | Change the serial line's speed (section 6.5) | The PC shows nonsense until its terminal program changes too |
 | Close windows with <kbd>CTRL</kbd>-<kbd>]</kbd> <kbd>X</kbd> (section 12.3) | It stops every program in that group of windows |
-| Change a file in `/sd/0/lib` (section 10.16) | It holds the shells' settings, for all of you |
+| Change a file in `/sd/0/lib` (section 10.16), or a setting with `setup` (Chapter 13) | It holds the Hydra's settings and the shells', for all of you |
 | Stop a program with `kill` or `slay` | It might be the other seat's |
 
 > **CAUTION:** Never `kill` a program until you've read its name aloud. `ps` lists every program that's running, at
