@@ -93,7 +93,7 @@ module.exports = {
       init: 'init', cycles: 1100e6,
       get machine() {
         const K = t => '\u0102' + t + '\u0103' + W, N = '\r', see = N + L("cat '#k/text'");
-        return { vera: true, smc: true, sd: shellCard(rc, 'setupscreen'), input: P.repeat(12) + '\r' + W + K('setup\r') + W + see + K('j') + K('j') + K('l') + W + see + K('l') + W + see + K('j') + K('l') + K('j') + K('j') + K('l') + K('\r') +
+        return { vera: true, smc: true, sd: shellCard(rc, 'setupscreen'), input: P.repeat(12) + '\r' + W + K('setup\r') + W + see + W + K('j') + K('j') + K('l') + W + see + W + K('l') + W + see + W + K('j') + K('l') + K('j') + K('j') + K('l') + K('\r') +
           W + see + L('grep output /dev/vid/ctl') + P.repeat(75) + N + L('grep output /dev/vid/ctl') + L('setup -l | grep col') + W + W + W + K('q') + W + N + L('setup -l | tail -7') + L('echo all done') };
       },
       expect: ['> Date and time', '> Text size       80 x 30', '  Bar             Top', '> Text size       40 x 30', '  Bar             Top', 'Q: put them back', 'Can you read this?  Press Y.', 'output ntsc\n', 'output vga\n', 'colours green\n',
