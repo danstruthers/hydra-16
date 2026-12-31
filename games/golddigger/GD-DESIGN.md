@@ -200,10 +200,10 @@ far longer.
 |---|---|
 | `golddigger` | the one-word start (a #!/bin/forth script) |
 | `gd.fs` | loads the rest from the game's folder (`gd-home`: the first of /sd/0-3/games/lib/golddigger/, /games/lib/golddigger/, ./ with a levels.txt) |
-| `gdrules.fs` | the rules run every tick: the maps (a flag byte per tile, built at load; a live byte per tile: kind, hole bit, actor), the actors, the holes, the tick; `code gdcode` (14 entries: tile lookups, moving an actor in and out of the work record, the pace and the in-tile steps, the walls and floors) and `code gdmore` (an actor's sprite bytes) |
+| `gdrules.fs` | the rules run every tick: the maps (a flag byte per tile, built at load; a live byte per tile: kind, hole bit, actor), the actors, the holes, the tick; `code gdcode` (14 entries: tile lookups, moving an actor in and out of the work record, the pace and the in-tile steps, the walls and floors) |
 | `gdsearch.fs` | the gloomers' search, in plain Forth, and its tables (`vt`, `ht`: built by `tables` when a level starts, again in part by `retable` when the escape ladders appear) |
 | `gdlevel.fs` | the rules seldom run: trapping, digging begun and ended, holes filling, the flags built, the way out, a lost gloomer back, a level read, the next life or level |
-| `gdscreen.fs` | the Vera X: its setup, the art read (`art.txt`), the font, tiles and sprites drawn (only what changed: a ring of changed tiles, the sprite bytes compared with what was last sent), the status line, the sound |
+| `gdscreen.fs` | the Vera X: its setup, the art read (`art.txt`), the font, tiles and sprites drawn (only what changed: a ring of changed tiles; an actor's sprite bytes (`sbytes`, plain Forth) made and sent again only when its record may have changed, `sdirt`), the status line, the sound |
 | `gdplay.fs` | the keys, the frame loop, the title, the game, a replay (`gd-show`, `gd-replay`), a recording (`gd-record`), the tests' words |
 | `art.txt` | the palette, 14 tiles and 13 sprite images as hex digits |
 | `levels.txt` | the 8 levels |
@@ -213,7 +213,7 @@ far longer.
 The code words' entries are reached through Forth trampolines that jump into a jump table at the start of each
 code word (`: kind@ [ 76 c, gdc 3 + , ] ;`). Each code word starts a fresh 8K code bank (`gd-pad`), so a code word
 and its trampolines share a bank and the calls stay near. `in-bank` checks this at load time and aborts if not.
-The search's words share one bank (with `gdmore`, bank 3: `gd-pad2` starts a fresh bank only if less than 4K is
+The search's words share one bank (after the rules', bank 3: `gd-pad2` starts a fresh bank only if less than 4K is
 left, and `in-bank` checks), so their calls to each other are near.
 
 ## Sound
@@ -282,7 +282,12 @@ middle rope with the miner on the same row but not reachable along it: the walk 
 under the rope that differs from the one before it rated. At most one gloomer searches a tick, so such a tick
 costs the rules plus one search.
 
-**Drawing** (`draw`: changed tiles, sprites, status, sound), per drawn frame on level 8: mean 9,325. The full
+**Drawing** (`draw`: changed tiles, sprites, status, sound), per drawn frame on level 8: mean 9,325 (9,495 on the
+same made-up run measured again, 2026-12-30, while `sbytes` was a code word). The sprites in plain Forth: 10,189.
+`sbytes` costs some 1,100 cycles an actor in Forth (some 400 as code), so the miner's sprite is made every frame
+drawn but a gloomer's only when its record may have changed (`sdirt`: set by `put`, by a step made on the record
+itself, for all at the escape ladders shown and at a redraw) or while it's trapped (it shakes); the bytes are sent
+without comparing them with what was sent last (comparing costs more in Forth than sending). The full
 redraw at a level's start costs about 81,600 (one frame late; its ticks are run up next frame).
 
 **A video frame** while playing level 8, every task's cycles averaged over 1,435 frames: the game's task 27,126,

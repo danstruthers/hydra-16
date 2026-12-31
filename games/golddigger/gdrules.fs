@@ -55,6 +55,8 @@ cur 10 + constant wake  cur 12 + constant gold  cur 14 + constant hole  cur 16 +
 cur 20 + constant dirty?  cur 22 + constant o
 create recs  actors , actors 24 + , actors 48 + , actors 72 + , actors 96 + , actors 120 + , actors 144 + ,
 : rec ( n -- a ) 2* recs + @ ;
+\ sdirt: a byte an actor, set when its record may have changed (put, a step made in ptask): its sprite made again
+create sdirt 8 allot
 \ ---- The holes: 16 at most, each its offset (0: free), the tick of its next change and its stage (0 open, 1-3
 \ filling).  hnext is the soonest change, so a tick looks at them only then.
 create hole-o 32 allot  create hole-t 32 allot  create hole-s 32 allot  variable hnext
@@ -65,9 +67,6 @@ create hole-o 32 allot  create hole-t 32 allot  create hole-s 32 allot  variable
 \ ---- The pursuers' tiles (lv's low bits): vacated (another there taking it), occupied
 : occupy ( o -- ) lv + dup c@ 248 and who @ or swap c! ;
 
-\ The sprites' bytes (gdscreen.fs's): sbytes makes an actor's 8 in sbuf, and says whether they differ from what's
-\ shown (sshown, 8 a sprite; a first byte of 255: off); runs, the running images in turn
-create sbuf 8 allot  create sshown 56 allot  create runs 1 c, 0 c, 2 c, 0 c,
 
 \ The busy words start a code bank of their own: what's left of this one taken (a definition starts in the next bank
 \ when less than 2K is left; HERE is the bank's while a definition is compiled)
@@ -315,7 +314,7 @@ e_ptask:
  lda {actors}+2,y
  inc a
  sta {actors}+2,y
- bra @none
+ jmp @done
 @free: lda {actors}+20,y
  ora {actors}+21,y
  beq @clean
@@ -413,7 +412,10 @@ e_ptask:
  lda {actors}+9,y
  inc a
  sta {actors}+9,y
-@done: stz $22,x
+@done: ldy $22,x
+ lda #1
+ sta {sdirt},y
+ stz $22,x
  stz $42,x
  rts
 @slow2: jmp @slow
@@ -590,7 +592,7 @@ end-code
 : vacate ( o -- )  [ 76 c, gdc 0 + , ] ;
 : kind@ ( o -- k )  [ 76 c, gdc 3 + , ] ;
 : get ( n -- )  [ 76 c, gdc 6 + , ] ;
-: put ( -- )  [ 76 c, gdc 9 + , ] ;
+: put ( -- )  1 who @ sdirt + c!  [ 76 c, gdc 9 + , ] ;
 : tile@ ( -- )  [ 76 c, gdc 12 + , ] ;
 : ptask ( n -- t )  [ 76 c, gdc 15 + , ] ;
 : xc ( -- n )  [ 76 c, gdc 18 + , ] ;
@@ -705,253 +707,3 @@ end-code
   1 sbud !
   macc @ mpace @ + dup 15 > if 16 - macc ! mmove else macc ! drop then
   mode @ 0= if pursuers then  now @ hnext @ - 0< 0= if 'holes @ execute then ;
-
-\ ---- The code word the screen uses (not every tick's: in another code word, as the assembler takes a word's lines in
-\ one RAM bank): an actor's sprite bytes (sbytes)
-: gd-pad3 [ here negate 40960 + 2047 - 0 max allot ] ;
-code gdmore ( -- )
- jmp e_sbytes
-e_sbytes:
- lda $22,x
- sta $6c
- asl a
- asl a
- asl a
- sta $62
- asl a
- adc $62
- tay
- lda {actors}+4,y
- cmp #5
- bcc @in
- jmp @off
-@in: lda {mode}
- cmp #1
- bne @on
- lda $6c
- bne @on
- lda {mtimer}
- and #8
- bne @on
- jmp @off
-@on: lda {actors}+4,y
- cmp #1
- beq @fallj
- cmp #3
- beq @fallj
- cmp #2
- beq @digj
- cmp #4
- beq @climbj
- bra @free
-@fallj: jmp @fall
-@digj: jmp @dig
-@climbj: jmp @climb
-@free: clc
- lda {actors},y
- adc #8
- sta $62
- lda {actors}+1,y
- adc #0
- lsr a
- ror $62
- lsr a
- ror $62
- lsr a
- ror $62
- lsr a
- ror $62
- lda $62
- inc a
- stz $63
- asl a
- rol $63
- asl a
- rol $63
- asl a
- rol $63
- asl a
- rol $63
- asl a
- rol $63
- sta $62
- clc
- lda {actors}+2,y
- adc #8
- sta $64
- lda {actors}+3,y
- adc #0
- lsr a
- ror $64
- lsr a
- ror $64
- lsr a
- ror $64
- lsr a
- ror $64
- clc
- lda $64
- adc $62
- sta $62
- lda $63
- adc #0
- sta $63
- clc
- lda $62
- adc #<{fl}
- sta $62
- lda $63
- adc #>{fl}
- sta $63
- lda ($62)
- sta $68
- and #4
- beq @nh
- lda {actors}+2,y
- and #15
- bne @nh
- lda #4
- bra @flk
-@nh: lda {actors}+6,y
- and #2
- beq @run
- lda $68
- and #2
- bne @climb
- lda {actors}+2,y
- and #15
- bne @climb
-@run: lda {actors}+8,y
- lsr a
- lsr a
- and #3
- phy
- tay
- lda {runs},y
- ply
- bra @fce
-@fall: lda #5
- bra @fce
-@dig: lda #6
- bra @fce
-@climb: lda #3
-@flk: sta $66
- lda {actors}+8,y
- lsr a
- lsr a
- and #1
- sta $67
- bra @img
-@fce: sta $66
- lda {actors}+6,y
- and #1
- sta $67
-@img: lda $6c
- beq @i0
- lda $66
- clc
- adc #7
- sta $66
-@i0: lda $66
- asl a
- asl a
- sta {sbuf}
- lda #2
- sta {sbuf}+1
- clc
- lda {actors},y
- adc #96
- sta {sbuf}+2
- lda {actors}+1,y
- adc #0
- sta {sbuf}+3
- lda {actors}+4,y
- cmp #3
- bne @nj
- sec
- lda {actors}+10,y
- sbc {now}
- sta $68
- lda {actors}+11,y
- sbc {now}+1
- bmi @jg
- bne @nj
- lda $68
- cmp #40
- bcs @nj
-@jg: lda {now}
- and #2
- bne @jp
- lda {sbuf}+2
- bne @jd
- dec {sbuf}+3
-@jd: dec {sbuf}+2
- bra @nj
-@jp: inc {sbuf}+2
- bne @nj
- inc {sbuf}+3
-@nj: clc
- lda {actors}+2,y
- adc #80
- sta {sbuf}+4
- lda {actors}+3,y
- adc #0
- sta {sbuf}+5
- lda $67
- ora #12
- sta {sbuf}+6
- lda $6c
- beq @p1
- lda {actors}+13,y
- bmi @p2
- ora {actors}+12,y
- beq @p2
- lda #3
- bra @pp
-@p2: lda #2
- bra @pp
-@p1: lda #1
-@pp: ora #80
- sta {sbuf}+7
- lda $6c
- asl a
- asl a
- asl a
- tay
- phx
- ldx #0
- stz $69
-@cl: lda {sbuf},x
- cmp {sshown},y
- beq @cs
- sta {sshown},y
- inc $69
-@cs: iny
- inx
- cpx #8
- bne @cl
- plx
- lda $69
- beq @same
- lda #1
- bra @ret
-@same: lda #0
-@ret: sta $22,x
- stz $42,x
- rts
-@off: lda $6c
- asl a
- asl a
- asl a
- tay
- lda {sshown},y
- cmp #255
- beq @same
- lda #255
- sta {sshown},y
- lda #2
- bra @ret
-end-code
-' gdmore 4 + @ constant gdm
-: sbytes ( n -- t )  [ 76 c, gdm 0 + , ] ;
-' gdmore ' sbytes in-bank

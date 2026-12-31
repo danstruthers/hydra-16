@@ -70,7 +70,7 @@ variable 'reveal   \ (reveal, below)
 \ ---- The gold all found: the escape ladders shown (the pursuers' answers searched again)
 : reveal ( -- )
   32 sound  928 32 do lv i + c@ 240 and 96 = if 3 i kind! i refix i dirty i retile then loop  retable
-  7 1 do -1 i rec 20 + ! loop ;
+  7 1 do -1 i rec 20 + ! loop  sdirt 7 1 fill ;
 
 \ ---- A gone pursuer back: the first free tile from a random column, the top row first
 : respawn ( -- )
