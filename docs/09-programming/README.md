@@ -15,9 +15,7 @@ servers that make devices of their own, and with the system's libraries.  It bui
 4. [Libraries](libraries.md): library modules and `XCALL`, the number libraries and their stored format, the asm
    and sha libraries.
 5. [An operating system of your own](your-own-os.md): what boots, init, and a system of your own on the base.
-6. [Bringing over a Commander X16 program](x16.md): how an X16 game is ported, a scanner that lists what to change, a starter
-   kit, and how to make it fast enough.
-7. [The system call reference](calls-reference.md): every call, generated from the specification.
+6. [The system call reference](calls-reference.md): every call, generated from the specification.
 
 ---
 
