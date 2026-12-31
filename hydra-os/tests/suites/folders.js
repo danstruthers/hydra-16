@@ -109,6 +109,22 @@ function wrong(card, all) {
   return f;
 }
 
+// The listing at an offset (records of 64 bytes): the names there, across 64K and at the end
+const LISTED_FS = [
+  'create recs 128 allot  variable fd',
+  ': .name ( a -- ) begin dup c@ ?dup while emit 1+ repeat drop space ;',
+  ': at ( record -- ) 64 um* fd @ reposition-file throw  recs 128 fd @ read-file throw',
+  '  ." <" 0 ?do recs i + .name 64 +loop ." > " ;',
+  's" /sd/1/big" r/o open-file throw fd !  1022 at 1024 at 3 at 1023 at 1098 at 1099 at 1100 at 9000 at',
+];
+const LISTED = [
+  ['ls -U /sd/1/big | wc -l', '   1100'],
+  ['echo /sd/1/big/n10* | wc -w', '    111'],
+  ['forth /sd/0/at.fs', '<n1022 n1023 > <n1024 n1025 > <n3 n4 > <n1023 n1024 > <n1098 n1099 > <n1099 > <> <> ', true],
+  ['mv /sd/1/big /sd/0; echo moved $status; ls /sd/1', 'moved'],
+  ['echo all done', 'all done'],
+];
+
 module.exports = {
   tests: [
     {
@@ -160,6 +176,29 @@ module.exports = {
       },
       get expect() { return expected(BIG_LINES); },
       check() { return wrong(this.card, { big: this.names }); },
+    },
+    {
+      name: 'folders-listed',
+      what: 'a folder of 1,100 files (its listing longer than 64K): each listed, by ls, by a pattern, and by HyForth from any offset; moved to another card, every one of them there and none left behind',
+      init: 't_rc', cycles: 4000e6,
+      get machine() {
+        const card = cardOf(1, 'listed1', {}), v = new hydrafs.Volume(card.file);
+        this.files = Array.from({ length: 1100 }, (_, i) => ['n' + i, Buffer.from('file ' + i)]);
+        v.mkdir('big');
+        for (const [n, b] of this.files) v.put('big/' + n, b);
+        v.close();
+        this.home = cardOf(0, 'listed0', { 'at.fs': script(LISTED_FS) }); this.card = again(card);
+        return { sd: [this.home, this.card], input: typed(LISTED) };
+      },
+      get expect() { return expected(LISTED); },
+      check() {
+        const names = card => { const v = seen(card), e = v.tryWalk('big'), l = e ? v.entries(e).filter(x => !x.free).map(x => [x.name, v.read(x).toString()]) : null; return l && new Map(l); };
+        const here = names(this.home), left = names(this.card), f = [];
+        if (!here || here.size !== 1100) f.push('moved: ' + (here && here.size) + ' files, not 1100');
+        else for (const [n, b] of this.files) if (here.get(n) !== b.toString()) { f.push('moved: ' + n + ' is ' + here.get(n)); break; }
+        if (left) f.push('left behind: ' + left.size + ' files');
+        return f;
+      },
     },
     {
       name: 'folders-refused', jsOnly: JS,

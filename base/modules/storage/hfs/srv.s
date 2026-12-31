@@ -725,19 +725,22 @@ HFS_DIR_SKIP:
             lda         SD_POS
             and         #SR_SIZE - 1
             bne         @inval
-            lda         SD_POS + 2
-            ora         SD_POS + 3
+            lda         SD_POS + 3
             bne         @past
+            lda         SD_POS + 2
+            cmp         #SR_SIZE
+            bcs         @past
+            sta         HFS_SKIP + 1                        ; (/ 64: * 4, / 256)
             lda         SD_POS + 1
-            sta         HFS_SKIP + 1
+            sta         HFS_SKIP
             lda         SD_POS
-            ldx         #6
+            ldx         #2
 :
-            lsr         HFS_SKIP + 1
-            ror
+            asl
+            rol         HFS_SKIP
+            rol         HFS_SKIP + 1
             dex
             bne         :-
-            sta         HFS_SKIP
             clc
             rts
 
