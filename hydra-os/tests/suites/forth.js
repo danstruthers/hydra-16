@@ -109,6 +109,24 @@ function fnumqCard() {
   return [imageCard(0, f, 16384)];
 }
 
+// The fnative test's card: tests/ref/fnatcheck.js's program, all its cases (nat1.fs) and every third with code banks
+// off (nat2.fs); nat3.fs, the library loaded after a MARKER, the MARKER run (the core's code again), loaded again
+const FNAT = require('../ref/fnatcheck.js');
+const FNAT1 = FNAT.program(), FNAT2 = FNAT.program({ banks: false, every: 3, from: 1 });
+function fnatCard() {
+  fs.mkdirSync(CARD_DIR, { recursive: true });
+  hydrafs.setNow(0x1000);
+  const f = path.join(CARD_DIR, 'fnat0.img');
+  hydrafs.mkfs(f, 8, 'FNAT', undefined, true);
+  const v = new hydrafs.Volume(f);
+  v.put('nat1.fs', Buffer.from(FNAT1.text));
+  v.put('nat2.fs', Buffer.from(FNAT2.text));
+  v.put('nat3.fs', Buffer.from('variable v 5 v !\nmarker m\nlib native\n: t1 v @ 3 + ; t1 .\nm\n: t2 v @ 3 + ; t2 .\n' +
+    'lib native\n: t3 v @ 3 + ; t3 . cr\n'));
+  v.close();
+  return [imageCard(0, f, 16384)];
+}
+
 // The lshell test's long line, sent to another window: 100 characters, more than its keys' queue holds (63)
 const SEND_LONG = 'the quick brown fox jumps over the lazy dog, 0123456789, the quick brown fox jumps over the lazy cat';
 
@@ -448,6 +466,15 @@ module.exports = {
           'sys-ticks require hydra.fs sys-ticks swap - 300 < .', 'exit'].map(l => 'ā' + l + '\r').join('') };
       },
       expect: ['include load.fs\n15 6 5 99 255 65 35 1 1 \n', 'swap - 300 < .\n-1 \n'],
+    },
+    {
+      name: 'fnative', what: 'HyForth\'s native code library (native.fl: lib native) against the core\'s code: tests/ref/fnatcheck.js\'s ' + FNAT.CASES.length + ' cases (literals, constants, values, variables, + - and or xor, shifts, @ c@ ! c! +!, a table and an index, a pointer and an offset, tests as values and with IF, UNTIL and WHILE, I, short moves and overlapping ones, mixes with words it doesn\'t know), each compiled with it and with `false optimizing` and run over edge values of its arguments, the results (the stack, the memory) the same; every third again with code banks off; the library loaded after a MARKER, the MARKER run, loaded again',
+      init: 't_rc', cycles: 6000e6,
+      get machine() {
+        return { sd: fnatCard(), input: ['echo b115200 >/dev/serctl', 'cd /sd/0', 'forth nat1.fs', 'forth nat2.fs', 'forth nat3.fs']
+          .map(l => 'ā' + l + '\r').join('') };
+      },
+      expect: ['DONE 0 ' + FNAT1.runs + ' \n', 'DONE 0 ' + FNAT2.runs + ' \n', 'forth nat3.fs\n8 8 8 \n'],
     },
     {
       name: 'fnumbers', what: 'HyForth\'s numbers (numbers.fl, on the numbers and math libraries): numberstest.fth, each number word checked as the test suite checks (tester.fr\'s T{ ... -> ... }T): literals of every kind (and cells and doubles Forth\'s still), compiled with code banks and without, the number stack, the arithmetic, the tests, the conversions, the bits, text in the base and in others (set-base: cells read and shown by the library), the math functions, digits, the errors, nvariable, nconstant, nvalue; then n., n.base, n.s, nformat and cells in bases that aren\'t a radix, typed',
