@@ -16,8 +16,8 @@
 ; it takes), then makes its value into its cell; positions are relative to the stack pointer at the first entry's
 ; start (pos: BEL s at s, ENT j at vs_cons - 1 - j), its offset from the pointer as code runs (g_cur) the zero page's.
 ;   Code it makes uses w (a pointer), w2 (a move's destination), tmp, tmp2 and tmp3 (values), .A and .Y; and calls
-; nat_mv, nat_cmv and nat_cmvup (here) for a short move.
-;   Where: the dictionary keeps only a stub (some 220 bytes: lib_init, nat_tramp, the move routines); the compiler
+; nothing (a short move is a loop of its own).
+;   Where: the dictionary keeps only a stub (some 40 bytes: nat_tramp, nat_poke); the compiler
 ; is assembled for the bank window (blob_start, .org BANK_WINDOW) and copied into a RAM bank of the task's as the
 ; library loads, its variables in that bank's last 512 bytes (NB_BSS), and the dictionary given back from blob_start.
 ; The core calls it through nat_tramp, which selects its bank and the bank before again; the compiler writes code
@@ -130,6 +130,8 @@ OP_LDA_ZP   = $A5
 OP_CMP_IMM_ = $C9
 OP_JSR      = $20
 OP_LDA_INDY = $B1
+OP_STA_INDY = $91
+OP_CPY_IMM  = $C0
 OP_LDA_IND  = $B2
 
 FIX_MAX     = 12                                            ; Branches to fix in a test (and the tests in it)
@@ -214,10 +216,40 @@ nb_pc .set NB_BSS
             NVAR        dsc,        1                       
 .assert nb_pc <= BANK_WINDOW + BANK_SIZE, error, "native: its variables past the bank's end"
 .code
-; ---- The stub, in the dictionary: its init gets the library a RAM bank and copies the compiler into it (from
-; blob_start: assembled for the bank's window), then gives the dictionary back from there; the core calls the
-; compiler through nat_tramp, and the code compiled calls the move routines here
+; ---- The stub, in the dictionary: nat_tramp, by which the core calls the compiler, and nat_poke; then lib_init,
+; which gets the library a RAM bank, copies the compiler into it (from blob_start: assembled for the bank's window)
+; and gives the dictionary back from itself on
 img_start:
+; The core's call (nat_call: .A, C = 1), in the library's bank.  Keeps .A, .X; the call's C
+nat_tramp:
+            ldy         RAM_BANK
+            phy
+            ldy         nat_bank
+            sty         RAM_BANK
+            jsr         nat_entry
+            ply
+            sty         RAM_BANK
+            rts
+
+; .A into the code being compiled at w3: in a code bank, its bank selected meanwhile (here, as the compiler's own
+; bank is out of the window then).  Keeps .X, .Y
+nat_poke:
+            phx
+            ldx         RAM_BANK
+            bit         cmode
+            bpl         :+
+            pha
+            lda         cbank
+            sta         RAM_BANK
+            pla
+:
+            sta         (w3)
+            stx         RAM_BANK
+            plx
+            rts
+
+nat_bank:   .byte       0                                   ; The library's bank
+
 lib_init:
             lda         #1
             phx
@@ -263,9 +295,9 @@ lib_init:
             sta         nat_vec
             lda         #>nat_tramp
             sta         nat_vec + 1
-            lda         #<blob_start                        ; The dictionary from the compiler's copy on
-            sta         here
-            lda         #>blob_start
+            lda         #<lib_init                          ; The dictionary given back from here on (this routine,
+            sta         here                                ;   once it's done, and the compiler's copy)
+            lda         #>lib_init
             sta         here + 1
             lda         libs_n                              ; (libtab's record, if it's the last: its end there)
             beq         @done
@@ -287,93 +319,6 @@ lib_init:
             sta         (w3),y
 @done:
             rts
-
-; The core's call (nat_call: .A, C = 1), in the library's bank.  Keeps .A, .X; the call's C
-nat_tramp:
-            ldy         RAM_BANK
-            phy
-            ldy         nat_bank
-            sty         RAM_BANK
-            jsr         nat_entry
-            ply
-            sty         RAM_BANK
-            rts
-
-; .A into the code being compiled at w3: in a code bank, its bank selected meanwhile (here, as the compiler's own
-; bank is out of the window then).  Keeps .X, .Y
-nat_poke:
-            phx
-            ldx         RAM_BANK
-            bit         cmode
-            bpl         :+
-            pha
-            lda         cbank
-            sta         RAM_BANK
-            pla
-:
-            sta         (w3)
-            stx         RAM_BANK
-            plx
-            rts
-
-nat_bank:   .byte       0                                   ; The library's bank
-
-; ---- A short move's routines (compiled code's): w from, w2 to, .Y the count (1-255)
-
-; As MOVE: down if to is above from, else up
-nat_mv:
-            lda         w2
-            cmp         w
-            lda         w2 + 1
-            sbc         w + 1
-            bcc         nat_cmv
-; From the end down (CMOVE>): the pointers less 1, .Y the count to 1
-nat_cmvup:
-            lda         w
-            bne         :+
-            dec         w + 1
-:
-            dec         w
-            lda         w2
-            bne         :+
-            dec         w2 + 1
-:
-            dec         w2
-:
-            lda         (w),y
-            sta         (w2),y
-            dey
-            bne         :-
-            rts
-; Up (CMOVE): the pointers less 256 - count, .Y that to 255
-nat_cmv:
-            tya
-            eor         #$FF
-            sec
-            adc         #0
-            sta         tmp
-            sec
-            lda         w
-            sbc         tmp
-            sta         w
-            bcs         :+
-            dec         w + 1
-:
-            sec
-            lda         w2
-            sbc         tmp
-            sta         w2
-            bcs         :+
-            dec         w2 + 1
-:
-            ldy         tmp
-:
-            lda         (w),y
-            sta         (w2),y
-            iny
-            bne         :-
-            rts
-
 
 ; ---- The compiler: copied into the bank (lib_init), as assembled there
 blob_start:
@@ -1873,6 +1818,8 @@ h_move:
             lda         nhi,x
             bne         @no
             lda         nlo,x
+            cmp         #129                                ; (1-128: a loop on .Y)
+            bcs         @no
             sta         mv_n
             lda         #3
             jsr         gather
@@ -1898,11 +1845,13 @@ h_move:
             jmp         decline
 
 ; A move's code: from (op_n) into w, to (op_n + 1) into w2 (each made in tmp, tmp2 first if it reads through an
-; address), then ldy #count; jsr the routine
+; address), then the loop (a count of 1 to 128)
 emit_move:
             jsr         consume
             lda         mv_n
-            beq         @done
+            bne         @j1852
+            jmp         @done
+@j1852:
             ldx         op_n
             stx         mv_s
             lda         nf,x
@@ -1931,15 +1880,54 @@ emit_move:
             ldx         mv_d
             lda         #w2
             jsr         @val
+            lda         cl_par                              ; The loop: move's, by the way they lie; cmove's up;
+            beq         @move                               ;   cmove>'s down
+            dec         a
+            beq         @up
+@down:                                                      ; (ldy #n-1; lda (w),y; sta (w2),y; dey; bpl back)
             lda         #OP_LDY_IMM
             ldy         mv_n
+            dey
             jsr         eb2
-            lda         #OP_JSR
+            jsr         @copy
+            lda         #OP_DEY
             jsr         eb
-            ldx         cl_par
-            lda         mv_lo,x
-            ldy         mv_hi,x
+            lda         #OP_BPL_
+            ldy         #$F9
             jmp         eb2
+@up:                                                        ; (ldy #0; lda (w),y; sta (w2),y; iny; cpy #n; bne back)
+            lda         #OP_LDY_IMM
+            ldy         #0
+            jsr         eb2
+            jsr         @copy
+            lda         #OP_INY
+            jsr         eb
+            lda         #OP_CPY_IMM
+            ldy         mv_n
+            jsr         eb2
+            lda         #OP_BNE
+            ldy         #$F7
+            jmp         eb2
+@copy:
+            lda         #OP_LDA_INDY
+            ldy         #w
+            jsr         eb2
+            lda         #OP_STA_INDY
+            ldy         #w2
+            jmp         eb2
+@move:                                                      ; (to below from: up; else down, then past up)
+            ldx         #0
+:
+            lda         mv_cmp,x
+            jsr         eb
+            inx
+            cpx         #10
+            bne         :-
+            jsr         @down
+            lda         #OP_BRA
+            ldy         #11
+            jsr         eb2
+            bra         @up
 @done:
             rts
 @val:
@@ -1962,8 +1950,7 @@ emit_move:
             iny
             jmp         eb2
 
-mv_lo:      .byte       <nat_mv, <nat_cmv, <nat_cmvup
-mv_hi:      .byte       >nat_mv, >nat_cmv, >nat_cmvup
+mv_cmp:     .byte       $A5, w2, $C5, w, $A5, w2 + 1, $E5, w + 1, $90, 11    ; (lda w2; cmp w; lda w2+1; sbc w+1; bcc up)
 
 ; ---- A test (the core's comp_test, until: the peephole's CT_LIB, tmp2 its kind) of the top entry, HERE at its
 ; start: its code, a branch past the jmp after it when it's true (CT_INV: false); or, if it can't be made, the entry
@@ -3230,6 +3217,54 @@ emit_entry:
             sta         g_d
             ldy         g_j
             ldx         vs_node,y
+            lda         nk,x                                ; (Its own cell + 1 or - 1: inc or dec in place)
+            cmp         #NK_ALU
+            bne         @gen
+            lda         nlo,x
+            cmp         #A_ADC
+            bne         @gen
+            ldy         na,x
+            lda         nk,y
+            cmp         #NK_SLT
+            bne         @gen
+            lda         nlo,y
+            cmp         g_cur
+            bne         @gen
+            ldy         nb,x
+            lda         nk,y                                ; (NK_LIT)
+            bne         @gen
+            lda         nlo,y
+            cmp         nhi,y
+            beq         @dec
+            cmp         #1
+            bne         @gen
+            lda         nhi,y
+            bne         @gen
+            lda         #OP_INC_ZPX                         ; (inc lo,x; bne +2; inc hi,x)
+            ldy         #dlo
+            jsr         eb2
+            lda         #OP_BNE
+            ldy         #2
+            jsr         eb2
+            lda         #OP_INC_ZPX
+            ldy         #dhi
+            jmp         eb2
+@dec:
+            cmp         #$FF
+            bne         @gen
+            lda         #OP_LDA_ZPX                         ; (lda lo,x; bne +2; dec hi,x; dec lo,x)
+            ldy         #dlo
+            jsr         eb2
+            lda         #OP_BNE
+            ldy         #2
+            jsr         eb2
+            lda         #OP_DEC_ZPX
+            ldy         #dhi
+            jsr         eb2
+            lda         #OP_DEC_ZPX
+            ldy         #dlo
+            jmp         eb2
+@gen:
             jmp         gen_to
 
 blob_end:

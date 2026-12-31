@@ -3,12 +3,12 @@
 // fnatcheck.js - HyForth's native code library (native.fl: lib native) against the core's code, case by case: each
 // case a colon definition's body (byte and address sequences: literals, constants, values and variables, + - and or
 // xor, shifts, @ c@ ! c! +!, a table and an index, a pointer and an offset, the tests as values and with IF, UNTIL
-// and WHILE, loops' I, short moves, overlapping ones too, and mixes of them with words the library doesn't know),
-// compiled twice, a<k> with the library and b<k> with `false optimizing` (each word as it is), each run from the same
-// state over edge values of its arguments (0, 1, $7F, $80, $FF, $100, $7FFF, $8000, $FFFF, -5; an index 0 to 63, a
-// shift 0 to 15, a byte), and the two results compared: the stack and the memory they may change (a 384-byte table,
-// variables, values).  A difference prints FAIL, the case, its arguments and the two hashes; the end, DONE, the
-// failures and the runs.
+// and WHILE, loops' I, short moves (a count of 1 to 128; and 129, the core's), overlapping ones too, and mixes of
+// them with words the library doesn't know), compiled twice, a<k> with the library and b<k> with `false optimizing`
+// (each word as it is), each run from the same state over edge values of its arguments (0, 1, $7F, $80, $FF, $100,
+// $7FFF, $8000, $FFFF, -5; an index 0 to 63, a shift 0 to 15, a byte), and the two results compared: the stack and
+// the memory they may change (a 384-byte table, variables, values). A difference prints FAIL, the case, its arguments
+// and the two hashes; the end, DONE, the failures and the runs.
 //
 // Usage: node tests/ref/fnatcheck.js [OUT]      (the program, as the fnative test runs it: OUT, default stdout)
 // As a module: program({ banks, every, from }) gives back { text, runs }: the program (code banks off: banks false;
@@ -65,7 +65,8 @@ const CASES = [
   ['', 'tb 3 + tb 7 cmove>'], ['', 'tb tb2 0 move'], ['', 'tb tb2 1 cmove'], ['', 'tb tb2 190 move'],
   ['i', 'tb + tb2 4 move'], ['i', 'tb2 swap tb + 6 move'], ['i', 'tb + tb2 3 + 5 cmove'],
   ['ii', 'tb + swap tb + 9 move'], ['', 'xp tb2 8 move'], ['i', 'cells tb + tb2 2 move'],
-  ['ii', 'tb + swap tb2 + 3 cmove>'], ['', 'tb tb 1+ 30 cmove'], ['', 'tb 1+ tb 30 cmove>'],
+  ['ii', 'tb + swap tb2 + 3 cmove>'], ['', 'tb tb 1+ 30 cmove'], ['', 'tb 1+ tb 30 cmove>'], ['', 'tb tb 1+ 128 move'], ['', 'tb 1+ tb 128 cmove'],
+  ['', 'tb tb 1+ 128 cmove>'], ['', 'tb tb2 129 move'],
   ['', 'tb tb 120 + 1 move'], ['ii', '5 lshift + tb + c@'], ['ii', '5 lshift + tb + c@ $0F and 3 ='],
   ['i', 'tb + c@ 7 and cells tb2 + @'], ['ii', 'swap 5 lshift or tb + c@ 2 = if 1 else 0 then'],
   ['i', 'dup tb + c@ swap 1+ tb + c@ or 0='], ['ii', '2dup tb + + c@ rot rot tb2 + + c!'],
