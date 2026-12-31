@@ -32,8 +32,8 @@ but the base on its own doesn't start it: a system that wants disks names it in 
 ```
 0:/> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    12892 KB    HYDRA-16
-x     rom    783 KB      1 KB        ROM
+0     sdhc   16380 KB    12896 KB    HYDRA-16
+x     rom    783 KB      0 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -88,7 +88,7 @@ same with the class's language in `/lib/shell` and no games.
 sdhc 17 MB 34816 blocks
 hydrafs label=HYDRA-16
 partition at block 2048
-free 12892 KB of 16380 KB
+free 12896 KB of 16380 KB
 0:/> cat /dev/sd/r/ctl
 ram 256 KB 512 blocks
 hydrafs label=RAM

@@ -132,7 +132,7 @@ disk as one long file of bytes, up to its first 4 GB. `ctl` is its control file.
 sdhc 17 MB 34816 blocks
 hydrafs label=HYDRA-16
 partition at block 2048
-free 12892 KB of 16380 KB
+free 12896 KB of 16380 KB
 ```
 
 A disk is read and written a **block** at a time, and a block is 512 bytes. Reading a disk's `ctl` gives:
