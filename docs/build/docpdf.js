@@ -45,7 +45,7 @@ const BOOK = [
   ['8. The emulator and the PC tools', ['docs/08-emulator.md']],
   ['9. The programming guide', ['docs/09-programming/README.md', 'docs/09-programming/assembly.md',
     'docs/09-programming/c.md', 'docs/09-programming/servers.md', 'docs/09-programming/libraries.md',
-    'docs/09-programming/your-own-os.md', 'docs/09-programming/calls-reference.md']],
+    'docs/09-programming/your-own-os.md', 'docs/09-programming/x16.md', 'docs/09-programming/calls-reference.md']],
   ['10. The grid', ['docs/10-grid.md']],
 ];
 

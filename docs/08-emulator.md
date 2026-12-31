@@ -375,6 +375,7 @@ In `hydra-os/pc/`, but the two for cards, which are the base's, in `base/tools/`
 | `sdwrite.js` | **Write an image onto a card** in the PC's reader |
 | `hysong.js` | The score language into a ZSM song (and a VGM, to hear on the PC) |
 | `png2bmx.js` | A PNG into a BMX picture, for the grid's pages: `node pc/png2bmx.js in.png out.bmx --bpp 2 --width 320` (1, 2, 4 or 8 bits a pixel; `--dither` for photographs) |
+| `x16scan.js` | A Commander X16 program's sources read for what to change to [bring it over](09-programming/x16.md): `node pc/x16scan.js FOLDER [--all]` |
 | `hybase.js` | **A HyBase database on the PC**: made, filled from text, read by the names the Hydra will have for it, and checked ([below](#hybasejs-databases)).  [The driver](04-drivers/hybase.md) opens it on the Hydra |
 | `lib/` | What they share, and the emulator uses too: `pcfs.js`, `/pc`'s file server; `gridfs.js`, `/grid`'s; `ninep.js`, 9P; `p9bridge.js`; `pcproto.js`, the frames on the line |
 
