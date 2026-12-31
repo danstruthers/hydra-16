@@ -36,7 +36,7 @@ Both are built on the same serial layer (`base/lib/serial.inc`: the rates, the s
 * **9600 baud, 8 data bits, no parity, 1 stop bit**, as the system starts, with XON/XOFF flow control in `cons`
   (below).  The rates are 300, 600, 1200, 2400, 4800, 9600, 19200 and 115200
   ([the ACIA](../02-hardware/devices.md#the-acia-65c51-and-the-serial-port)): `echo b115200 >/dev/serctl`, then set
-  the terminal to match.  `cat /dev/serctl` says the rate (`ser`'s, the rate alone); `cons`'s says the flow control
+  the terminal to match (till the reset; [`setup speed`](../07-tools.md#the-system) keeps it).  `cat /dev/serctl` says the rate (`ser`'s, the rate alone); `cons`'s says the flow control
   too (`x1`, `x0`), then two lines of counts for chasing an unreliable line: `/pc`'s requests, and how many of their
   replies were cut short, unanswered or damaged, how many requests the PC had damaged (its NAK), and how often the PC
   was given up; and the ACIA's receive **overruns** (the system was late taking a byte: another came first) and

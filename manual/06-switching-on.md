@@ -153,12 +153,12 @@ task 1: init
 HydraOS 2.0 for the Hydra-16
 init: up in task 01
 T ST FL PA CPU    NAME
-0 01 00 FF 000041 kernel
-1 01 00 FF 00001C init
-C 08 01 FF 000018 cons
-D 04 01 FF 000001 snd
-E 06 01 FF 000011 kdev
-F 04 01 FF 00006F storage
+0 01 00 FF 00004E kernel
+1 01 00 FF 000012 init
+C 08 01 FF 00001B cons
+D 04 01 FF 000003 snd
+E 06 01 FF 00000F kdev
+F 04 01 FF 000075 storage
 hello, from init
 init: hello ended: code $07 (bye)
 HyForth (Forth 2012), bye to end
@@ -278,8 +278,13 @@ than ten times faster. Type:
 ```
 
 Then switch your terminal program to 115200 baud too. In the PC tool, quit with <kbd>CTRL</kbd>-<kbd>A</kbd>
-<kbd>X</kbd> and start it again with `--baud 115200`. The Hydra always starts at 9600, so you'll need to do this
-each time you switch on. Chapter 15 shows the other speeds.
+<kbd>X</kbd> and start it again with `--baud 115200`. The Hydra starts at 9600 again the next time you
+switch on. Chapter 15 shows the other speeds.
+
+**To keep the new speed**, with an SD card in the Hydra, type `setup speed 115200` instead. Do it only once you know that
+your terminal program works at that speed. From then on, the Hydra changes to 115200 by itself each time it starts. Its first
+messages still come at 9600, so they look like nonsense. `setup speed 9600` puts it back. If you ever can't read
+anything at all, Chapter 13 says what to do, under `setup`.
 
 > **HOW IT WORKS:** The serial chip's speeds come from a clock of its own, the oscillator Y2, which beats 1,843,200
 > times a second. That number divides exactly into every standard speed, so "9600" is exactly 9,600 bits a second.
@@ -329,7 +334,9 @@ the fun, and you'll learn a lot about how the Hydra works. **Always switch off b
 
 ### Letters appear, but they're nonsense
 
-The terminal's speed doesn't match the Hydra's. Set it to 9600 baud, 8N1, and press reset. If that doesn't help,
+The terminal's speed doesn't match the Hydra's. Set it to 9600 baud, 8N1, and press reset. If the first messages are
+right and the rest are nonsense, someone has kept another speed with `setup`: hold <kbd>S</kbd> down on the terminal's
+keyboard as you press reset, and then type `setup speed 9600`. If that doesn't help,
 check Y2, the serial chip's oscillator. It must be the one marked 1.8432MHz, and the right way round.
 
 ### POST finds faults

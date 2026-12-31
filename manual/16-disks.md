@@ -65,8 +65,8 @@ chip. To test a module, plug it in with no card in it while a working card is on
 card stops working, the module can't share the bus.
 
 The card in device 0 is special. The namespace looks there for programs, in `/sd/0/bin`, and for libraries and
-settings, in `/sd/0/lib`. So it's the best place for your own. The sample card has neither directory.
-`mkdir -p /sd/0/bin /sd/0/lib` makes them.
+settings, in `/sd/0/lib`. So it's the best place for your own. The sample card has a `bin`, but no
+`lib`. `mkdir -p /sd/0/bin /sd/0/lib` makes whichever is missing.
 
 **Card types.** SD cards up to 2 GB are **SDSC** cards. Bigger ones are **SDHC**, up to 32 GB, or **SDXC**, and the
 Hydra shows both as `sdhc`. A card of any size works, and HydraFS can use all of it. But a small one is plenty,
@@ -132,7 +132,7 @@ disk as one long file of bytes, up to its first 4 GB. `ctl` is its control file.
 sdhc 17 MB 34816 blocks
 hydrafs label=HYDRA-16
 partition at block 2048
-free 12892 KB of 16380 KB
+free 12868 KB of 16380 KB
 ```
 
 A disk is read and written a **block** at a time, and a block is 512 bytes. Reading a disk's `ctl` gives:

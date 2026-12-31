@@ -1,0 +1,15 @@
+## Chapter 13's picture of fm (node manual/tools/capture.js manual/tools/cap-fm.txt)
+mkdir /sd/0/bob /sd/0/team /sd/0/bob/week1
+cp /sd/0/songs/*.zsm /sd/0/team
+echo Once upon a time >/sd/0/bob/story.txt
+echo milk and eggs >/sd/0/bob/list.txt
+echo '10 PRINT "HI"' >/sd/0/bob/hi.bas
+!raw fm /sd/0/bob /sd/0/team\r
+!quiet
+!raw \e[B\e[B
+!quiet
+!raw   
+!quiet
+!snap cmd-fm
+!raw q
+!quiet

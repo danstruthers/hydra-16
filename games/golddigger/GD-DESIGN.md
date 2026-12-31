@@ -264,7 +264,7 @@ tick on the same safe level-8 run.
 (HyForth's native code library), so every word compiled after it, the game's all, has its byte and address
 sequences as 65C02 code (fetches and stores by address, a table and an index, tests joined with IF, short moves as a
 loop). gdtime: on the 2.0A 9,917, 14,675 and 16,073; on the 1.8D 10,038, 14,842 and 16,464 (step 3, the code words:
-10,892, 15,634, 17,546 and 11,020, 15,737, 17,664; the same words in Forth without lib native: 13,902, 20,753,
+11,138, 15,890, 17,871 and 11,271, 16,062, 17,989; the same words in Forth without lib native: 13,902, 20,753,
 22,317 and 14,073, 20,910, 22,723). Play is the same tick by tick (the rules' state and the sprites' bytes hashed over
 the replays, the start logs, the scenes and a wander on every level, against step 3's). Loading gd.fs: 48.45 million cycles on a 1.8D
 (13.5 s; step 3, 41.65 million, 11.6 s: lib native's compiling costs more than the core's). The dictionary: 4,354

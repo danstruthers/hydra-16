@@ -106,7 +106,7 @@ const TOOL_LINES = [
     "mount '#f' /sram s",
     "mount -c '#f' /ram r/2",
     "bind -c '#fr/2/bin' /bin",
-    "bind -a '#fs/bin' /bin",
+    "bind -a '#fs/bin' /bin", "bind -a '#f/0/bin' /bin",     // (The card's: fm)
     "bind -a '#fx/bin' /bin",
     "bind -a '#m/bin' /bin",
     "bind -c '#fr/2/lib' /lib",

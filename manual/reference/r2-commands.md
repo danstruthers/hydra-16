@@ -32,7 +32,7 @@ they are used in a pipe.
 at rc's prompt or HyForth's, runs one in the shell's own task, from a RAM bank where it stays loaded for the next
 time; in a pipeline or in the background it has a task of its own. `as`, `new-window` and `tail` always have a
 task of their own. So do the programs that aren't bank programs, which are read into their task as they start:
-`bankrun`, `cal`, `calc`, `db`, `diff`, `dis`, `ed`, `edit`, `exportfs`, `fat`, `file`, `grep`, `more`, `sed`, `sort`, `start`, `sum`,
+`bankrun`, `cal`, `calc`, `db`, `diff`, `dis`, `ed`, `edit`, `exportfs`, `fat`, `file`, `grep`, `more`, `sed`, `setup`, `sort`, `start`, `sum`,
 `time` and `tr`. None of the
 programs that run in a shell's task changes its environment, namespace or current directory,
 but `bind`, `mount`, `unmount` and `newns`, whose purpose that is.
@@ -806,8 +806,8 @@ Empty on success. `1` if a name isn't there, or is on no disk. `usage` for an op
 ```session
 0:/> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    12892 KB    HYDRA-16
-x     rom    783 KB      1 KB        ROM
+0     sdhc   16380 KB    12868 KB    HYDRA-16
+x     rom    783 KB      0 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```

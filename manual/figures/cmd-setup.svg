@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 696 432" font-family="Courier New, monospace" font-size="14">
+<rect width="696" height="432" rx="8" fill="#14181c"/>
+<text x="12.0" y="25" fill="#d9d9d9" xml:space="preserve"> Hydra setup                                                                    </text>
+<text x="12.0" y="59" fill="#d9d9d9" xml:space="preserve">   Date and time   2026-10-12 09:42:55                                          </text>
+<text x="12.0" y="76" fill="#d9d9d9" xml:space="preserve">   Shell           HyForth                                                      </text>
+<text x="12.0" y="93" fill="#d9d9d9" xml:space="preserve"> &gt; Text size       80 x 60                                                      </text>
+<text x="12.0" y="110" fill="#d9d9d9" xml:space="preserve">   Colours         Grey on black                                                </text>
+<text x="12.0" y="127" fill="#d9d9d9" xml:space="preserve">   Font            Latin                                                        </text>
+<text x="12.0" y="144" fill="#d9d9d9" xml:space="preserve">   Screen output   VGA                                                          </text>
+<text x="12.0" y="161" fill="#d9d9d9" xml:space="preserve">   Volume          100                                                          </text>
+<text x="12.0" y="178" fill="#d9d9d9" xml:space="preserve">   Serial speed    9600                                                         </text>
+<text x="12.0" y="195" fill="#d9d9d9" xml:space="preserve">   Bar             Top                                                          </text>
+<text x="12.0" y="229" fill="#d9d9d9" xml:space="preserve"> Up, Down: choose   Left, Right: change                                         </text>
+<text x="12.0" y="246" fill="#d9d9d9" xml:space="preserve"> Enter: type the time                                                           </text>
+<text x="12.0" y="263" fill="#d9d9d9" xml:space="preserve"> S: keep, and leave   Q: put them back                                          </text>
+</svg>

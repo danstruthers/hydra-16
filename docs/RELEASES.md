@@ -36,6 +36,11 @@ What each release of HydraOS brought, the newest first.  A release is a tag in G
 * **`/pc` is quicker**: files go packed on the serial line, by themselves.  At 115200 baud 30,000 bytes of a program's source are read in
   4.5 seconds (it took 10).  It needs this version's PC tool too.
 * **`help` and `reboot`** are new: a screen for a newcomer, and the reset button as a command.
+* **`setup`**, a menu of the settings: the clock, the shell, the text's size, the colours, the font, the screen's output, the volume, the serial speed
+  and the bar.  They're kept on the card, and made at each start.  Before, most were lost at the reset.  And a program that takes the Vera X
+  over gives the console back in the colours and the font it had.
+* **`fm`, a file manager**, on the SD card (`/sd/0/bin/fm`): two folders side by side, and their files copied, moved, renamed, removed,
+  looked at and run by a key each.  A card you have already needs it copied there.
 * **`date` sets the clock**: `date 2026-12-28 10:00`, or only a date or a time.
 * **The shells start on the SD card**, in `/sd/0` (the prompt is `0:/>`), or in `/ram` without one, and `cd` on its own goes back there (`$home`).
   Before, both were `/`.  A boot script can't set `$home`.
@@ -48,7 +53,8 @@ What each release of HydraOS brought, the newest first.  A release is a tag in G
 * **Held keys**, for games: `/dev/vid/keys`, `KEYS$`, `held?`, `vid_keys`.
 * **HyForth is quicker**: its own benchmarks take three quarters of the time.  It has code words (`lib asm`), and words for the Vera X claimed (`lib vera`).
 * **Up and Down** bring back two dozen lines or more.  Before, it was four.
-* **Folders of any size**: `ls`, `walk`, `du`, `cp -r`, `rm -r`, `tar` and `compress` ran out of memory at some 130 files or more.
+* **Folders of any size**: `ls`, `walk`, `du`, `cp -r`, `rm -r`, `tar` and `compress` ran out of memory at some 130 files or more.  And the files after the
+  first 1,024 of a folder weren't listed, so a command on all of them missed the rest.
 * **`sort`** takes about 5,300 lines, and as much text as the RAM banks hold.  Before, it was some 20K.
 * **Making or removing a file where there's no disk**, in `/` or `/dev`, says `read-only`.  Before, it said `no such call`.
 * **A class's card and page**, for a class whose language is HyBASIC: `sdcard-hybasic.img`, HydraOS's card with HyBASIC for

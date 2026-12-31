@@ -293,7 +293,8 @@ init does everything needed to make the Hydra ready for you:
    task C.
 
 4. It opens window 0 of the console. Its output now goes there.
-5. It sets up the console's **windows** from `/lib/windows` (Chapter 12).
+5. It sets up the console's **windows** from `/lib/windows` (Chapter 12). Then it runs `/sd/0/lib/settings`, if
+   there is one: the settings you've kept with `setup` (Chapter 13).
 6. It prints `HydraOS 2.0 for the Hydra-16`, and which task it's in, and lists the tasks:
 
 ```text
@@ -354,7 +355,7 @@ So no task is used up just waiting. The kernel does the two jobs that a waiting 
 > directory: init runs it *in place of* the ROM disk's. If the card has no `lib` directory yet, make it, with
 > `mkdir -p /sd/0/lib`. Begin with a copy: `cp /rom/lib/boot /sd/0/lib/boot`, and change that. `start` (Chapter 13)
 > starts a driver. If your script goes wrong, take the card out, or hold <kbd>S</kbd> down on the terminal's keyboard
-> while the Hydra starts, and the ROM disk's is used.
+> while the Hydra starts, and the ROM disk's is used. The settings kept by `setup` are left out then too.
 
 ### Step 8: The shell starts
 
@@ -381,14 +382,14 @@ The `ps` command lists the tasks. It's friendlier than init's table, and shows t
 0:/> ps
 task  state   parent     cpu group  name
    0  ready   -         17.9     0  kernel
-   1  ready   -          0.1     1  forth
+   1  ready   -          0.2     1  forth
    2  event   -          0.2     2  forth
   10  sleep   -          0.3    10  cons
   11  event   -          0.0    11  cons
   12  idle    -          0.2    12  vid
   13  idle    -          0.0    13  snd
   14  sleep   -          0.1    14  kdev
-  15  idle    -          1.6    15  storage
+  15  idle    -          1.7    15  storage
 ```
 
 You can see the kernel (task 0), two shells, and the six drivers in tasks 10 to 15 (A to F). Each shell is a `forth`.
