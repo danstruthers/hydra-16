@@ -807,7 +807,7 @@ Empty on success. `1` if a name isn't there, or is on no disk. `usage` for an op
 0:/> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    12892 KB    HYDRA-16
-x     rom    783 KB      5 KB        ROM
+x     rom    783 KB      1 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```

@@ -23,7 +23,7 @@ still stuck, ask your teacher for a hint.
 
 ### Do
 
-1. **Run a command.** Print `There are 72 programs.` The 72 mustn't be in your line. Make the Hydra count the names in
+1. **Run a command.** Print `There are 73 programs.` The 73 mustn't be in your line. Make the Hydra count the names in
    `/rom/bin`, and use what it prints. `VAL` turns a string into a number.
 
 <div class="write l2"></div>

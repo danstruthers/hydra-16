@@ -122,7 +122,7 @@ free 14428 KB of 16380 KB
 rom 4 MB 8192 blocks
 hydrafs label=ROM
 partition at block 1472
-free 5 KB of 783 KB
+free 1 KB of 783 KB
 0:/> cat /dev/sd/r/ctl
 ram 256 KB 512 blocks
 hydrafs label=RAM
@@ -157,7 +157,7 @@ file takes one, and a file of 4,097 bytes takes two.
 0:/> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    14428 KB    HYDRA-16
-x     rom    783 KB      5 KB        ROM
+x     rom    783 KB      1 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 0:/> echo x >/sd/0/tiny
@@ -166,7 +166,7 @@ s     sram   511 KB      510 KB      SRAM
 0:/> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    14424 KB    HYDRA-16
-x     rom    783 KB      5 KB        ROM
+x     rom    783 KB      1 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -194,7 +194,7 @@ segment 15
 46      /sd/0/sample/hylang
 383     /sd/0/sample
 0:/> du /rom/bin
-374     /rom/bin
+387     /rom/bin
 ```
 
 **6.** `HYDRA-16`, on the sample card.
@@ -228,7 +228,7 @@ shared  1024 KB, 0 KB in segments (0), 1024 KB free
 0:/> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    14428 KB    HYDRA-16
-x     rom    783 KB      5 KB        ROM
+x     rom    783 KB      1 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   127 KB      127 KB      SRAM
 0:/> free
@@ -408,7 +408,7 @@ can give out.
 
 ```session
 0:/> cat /proc/1/status
-basic wait - 23 1
+basic wait - 27 1
 0:/> cat /proc/1/fd
 /sd/0
 0 rw #c 102 #c/cons
@@ -477,15 +477,15 @@ message is thrown away:
 ```session
 0:/> FOR T = 0 TO 15 : SHELL "head -1 /proc/" + LTRIM$(STR$(T)) + "/status >[2]/dev/null" : NEXT T
 kernel ready - 3710 0
-basic wait - 29 1
-basic event - 24 2
-rc call 1 4 1
-cons sleep - 83 10
-cons event - 69 11
-vid idle - 41 12
-snd idle - 4 13
-kdev ready - 51 14
-storage idle - 384 15
+basic wait - 32 1
+basic event - 23 2
+rc call 1 3 1
+cons sleep - 76 10
+cons event - 71 11
+vid idle - 42 12
+snd idle - 3 13
+kdev ready - 39 14
+storage idle - 392 15
 ```
 
 ## Lab 15. Numbers and Bases

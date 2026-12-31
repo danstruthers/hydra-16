@@ -203,7 +203,7 @@ hylang> (read-file "/ram/x.txt")
 hylang> ((stat "/ram/x.txt") :length)
 => 10
 hylang> (sh-out "ls /rom/bin | wc -l")
-=> "     72\n"
+=> "     73\n"
 hylang> (run "ls" "/rom")
 README
 bin/

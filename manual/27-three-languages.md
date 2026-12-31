@@ -119,10 +119,10 @@ Too big.
 Your guess? 25
 Too small.
 Your guess? 40
-Too small.
-Your guess? 45
 Too big.
-Your guess? 44
+Your guess? 35
+Too small.
+Your guess? 37
 Right! You took 5 guesses.
 ```
 

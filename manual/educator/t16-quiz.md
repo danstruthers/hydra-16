@@ -175,7 +175,7 @@ task  state   parent     cpu group  name
    2  event   -          0.1     2  basic
    3  sleep    1         0.0     3  sleep
    4  ready    1         0.0     1  ps
-  10  sleep   -          0.4    10  cons
+  10  sleep   -          0.3    10  cons
   11  event   -          0.1    11  cons
   12  idle    -          0.2    12  vid
   13  idle    -          0.0    13  snd
@@ -207,12 +207,12 @@ task 1: init
 HydraOS 2.0 for the Hydra-16
 init: up in task 01
 T ST FL PA CPU    NAME
-0 01 00 FF 000048 kernel
-1 01 00 FF 000016 init
-C 08 01 FF 000018 cons
+0 01 00 FF 000044 kernel
+1 01 00 FF 000018 init
+C 08 01 FF 000017 cons
 D 04 01 FF 000002 snd
 E 06 01 FF 000011 kdev
-F 04 01 FF 000075 storage
+F 04 01 FF 00007A storage
 hello, from init
 init: hello ended: code $07 (bye)
 HyBASIC (QuickBASIC's kind), BYE to end
@@ -277,7 +277,7 @@ file? How much less free space is there on the card? Why aren't the two the same
 0:/> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    14428 KB    HYDRA-16
-x     rom    783 KB      5 KB        ROM
+x     rom    783 KB      1 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 0:/> echo x >/sd/0/tiny
@@ -286,7 +286,7 @@ s     sram   511 KB      510 KB      SRAM
 0:/> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    14424 KB    HYDRA-16
-x     rom    783 KB      5 KB        ROM
+x     rom    783 KB      1 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```

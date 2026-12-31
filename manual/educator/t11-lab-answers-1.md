@@ -229,8 +229,8 @@ task  state   parent     cpu group  name
    1  wait    -          0.1     1  basic
    2  event   -          0.1     2  basic
    3  ready    1         0.0     1  ps
-  10  sleep   -          0.4    10  cons
-  11  event   -          0.1    11  cons
+  10  sleep   -          0.3    10  cons
+  11  event   -          0.0    11  cons
   12  idle    -          0.2    12  vid
   13  idle    -          0.0    13  snd
   14  sleep   -          0.1    14  kdev
@@ -273,7 +273,7 @@ task  state   parent     cpu group  name
    2  event   -          0.1     2  basic
    3  sleep    1         0.0     3  sleep
    4  ready    1         0.0     1  ps
-  10  sleep   -          0.4    10  cons
+  10  sleep   -          0.3    10  cons
   11  event   -          0.1    11  cons
   12  idle    -          0.2    12  vid
   13  idle    -          0.0    13  snd
@@ -282,11 +282,11 @@ task  state   parent     cpu group  name
 0:/> kill 3
 0:/> ps
 task  state   parent     cpu group  name
-   0  ready   -         20.5     0  kernel
+   0  ready   -         20.6     0  kernel
    1  wait    -          0.1     1  basic
    2  event   -          0.1     2  basic
    4  ready    1         0.0     1  ps
-  10  sleep   -          0.4    10  cons
+  10  sleep   -          0.3    10  cons
   11  event   -          0.1    11  cons
   12  idle    -          0.2    12  vid
   13  idle    -          0.0    13  snd
@@ -371,7 +371,7 @@ three
       3
 ```
 
-**3.** The first line says 72, the number of programs on the ROM disk. The second says 10, the number of names in
+**3.** The first line says 73, the number of programs on the ROM disk. The second says 10, the number of names in
 `/sd/0/sample`. The third prints the three words in alphabetical order.
 
 <!-- session
@@ -382,7 +382,7 @@ echo three >>/ram/n.txt
 
 ```session
 0:/> ls /rom/bin | wc -l
-     72
+     73
 0:/> ls /sd/0/sample | wc -l
      10
 0:/> cat /ram/n.txt | sort
@@ -434,8 +434,8 @@ not there
 
 ```session
 0:/> ls /rom/bin/s*
-/rom/bin/scom   /rom/bin/sed    /rom/bin/seq    /rom/bin/slay   /rom/bin/sleep
-/rom/bin/sort   /rom/bin/start  /rom/bin/sum
+/rom/bin/scom   /rom/bin/sed    /rom/bin/seq    /rom/bin/setup  /rom/bin/slay
+/rom/bin/sleep  /rom/bin/sort   /rom/bin/start  /rom/bin/sum
 0:/> ls /rom/bin/[x-z]*
 /rom/bin/xargs   /rom/bin/xd      /rom/bin/xmodem
 0:/> echo /rom/*
@@ -461,7 +461,7 @@ quotes tell rc to leave it alone.
    sent to different places.
 4. It looks in each directory in `$path`, in order. First comes `.`, the current directory, and then `/bin`.
    `whatis ls` says `/bin/ls`.
-5. `ls /rom/bin/s* | wc -l`, or `ls /rom/bin | grep '^s' | wc -l`. Both say 8.
+5. `ls /rom/bin/s* | wc -l`, or `ls /rom/bin | grep '^s' | wc -l`. Both say 9.
 
 **Challenge.**
 
@@ -471,7 +471,7 @@ xmodem
 xd
 xargs
 0:/> ls /rom/bin | grep e | wc -l
-     28
+     29
 ```
 
 What sets the limit? Each program in a pipeline is a task, and the Hydra has sixteen. So count the lines that `ps`
@@ -609,7 +609,7 @@ d-r--r--r-- fx        0 2000-01-01 00:00 songs
 0:/> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    14428 KB    HYDRA-16
-x     rom    783 KB      5 KB        ROM
+x     rom    783 KB      1 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -796,16 +796,16 @@ be given.
 3. `kill` takes a task's number. `slay` takes a program's name, and stops every task running it.
 4. Any three, with reasons. Expect `ls`, `cat`, `edit`, `cp` and `ps`.
 
-**Challenge.** `s` and `t` tie for the most, with eight each. `c` and `m` have seven:
+**Challenge.** `s` has the most, with nine. `t` has eight, and `c` and `m` have seven:
 
 | Letter | Its programs |
 |---|---|
 | `c` | `cal`, `calc`, `cat`, `clear`, `cmp`, `compress`, `cp` |
 | `m` | `man`, `mkdir`, `mkfs`, `mods`, `more`, `mount`, `mv` |
-| `s` | `scom`, `sed`, `seq`, `slay`, `sleep`, `sort`, `start`, `sum` |
+| `s` | `scom`, `sed`, `seq`, `setup`, `slay`, `sleep`, `sort`, `start`, `sum` |
 | `t` | `tail`, `tar`, `tee`, `test`, `time`, `top`, `touch`, `tr` |
 
-Here is one way to find out, trying the likely letters one at a time. `ls /rom/bin/s* | wc -l` says 8. To try every
+Here is one way to find out, trying the likely letters one at a time. `ls /rom/bin/s* | wc -l` says 9. To try every
 letter, let a loop do it. This finishes with the winners, since only the best so far is printed:
 
 ```text
