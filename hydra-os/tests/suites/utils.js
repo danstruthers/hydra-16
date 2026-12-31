@@ -213,6 +213,7 @@ function fatFiles() {
 }
 const FAT_LIST = '       17 2026-12-25 13:45 README.TXT\n       12 2026-12-25 13:45 My Letter to Hydra.txt\n      511 2026-12-25 13:45 notes.txt\n        0 2026-12-25 13:45 Photos/\n        0 2026-12-25 13:45 empty\n    20001 2026-12-25 13:45 big.bin';
 const TOO_LONG = 'fat: a very long name that no Hydra file could have.dat: copied as AVERYL~1.DAT (the name\'s too long)';
+const FAT_USAGE = 'usage: fat [-l] disk [path ...]\n       fat -c disk path ... to\n       fat -w[v] disk path ... [:folder]\n       fat -m disk folder ...\n       fat -d[r] disk path ...';
 const FAT_LINES = [
   ['cd /ram; fn e {echo status $status}; fat -l 1; e; fat -l 2; fat -l /pc/f12.img', FAT_LIST + '\nstatus\n' + FAT_LIST + '\n' + FAT_LIST],
   ['for(d in 1 2 /pc/f12.img) {fat $d photos | wc; fat $d PHOTOS/HOLIDA~1/BEACH.BMP | wc -c}', ('     42     132     815\n   9000\n').repeat(3).trimEnd()],
@@ -222,7 +223,7 @@ const FAT_LINES = [
   ['fat -c 2 notes.txt c/n2; cmp c/n2 c/notes.txt; e; walk c', 'status\nc/Holiday 2026\nc/Holiday 2026/beach.bmp\nc/notes.txt\nc/big.bin\nc/n2'],
   ['cp a/big.bin a/notes.txt a/README.TXT /pc; rm -r a b', null],
   ['fat 0; e; fat 3; e; fat; e; fat -c 1 big.bin; e; fat -c 1 notes.txt big.bin c/n2; e',
-    'fat: /dev/sd/0/data: not a FAT disk\nstatus not a FAT disk\nfat: /dev/sd/3/data: no such device\nstatus 1\n' + ('usage: fat [-l] disk [path ...]\n       fat -c disk path ... to\nstatus usage\n').repeat(2) + 'fat: c/n2: not a directory\nstatus 1'],
+    'fat: /dev/sd/0/data: not a FAT disk\nstatus not a FAT disk\nfat: /dev/sd/3/data: no such device\nstatus 1\n' + (FAT_USAGE + '\nstatus usage\n').repeat(2) + 'fat: c/n2: not a directory\nstatus 1'],
   ['fat /pc/exfat.img; e; fat /pc/bad.img big.bin >/dev/null; e', 'fat: /pc/exfat.img: exFAT: format it as FAT32\nstatus exFAT: format it as FAT32\nfat: big.bin: damaged\nstatus 1'],
 ];
 const fatImage = o => require('../fatimg.js').make(Object.assign({ files: fatFiles() }, o));
