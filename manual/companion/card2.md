@@ -23,6 +23,7 @@ HyBASIC too, and they're on Card 6.
 | `cp` *from to* | Copy a file |
 | `mv` *from to* | Move it, or rename it |
 | `rm` *file* | Remove it, for good |
+| `fm` | Do all of that by a key each, with two folders side by side. `H` lists its keys, and `Q` leaves |
 | `mkdir` *dir*, `rmdir` *dir* | Make a directory, or remove an empty one |
 | `echo` *words* `>`*file* | Put a line in a file. `>>` adds the line to its end |
 

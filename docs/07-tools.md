@@ -57,6 +57,7 @@ The disks' tools (`df`, `mkfs`, `fsck`, `label`) are in [storage](04-drivers/sto
 | `rm [-rf] name ...` | Each file removed, or empty directory.  `-r`: a directory's tree too, the deepest first; `-f`: quiet about what can't be.  `-r` keeps to its tree: a disk's root (`/ram`, `/sd/0`), or anything mounted or bound, given or inside the tree, is said and kept, with `-f` too |
 | `mkdir [-p] dir ...` | Each directory made.  `-p`: the directories it's in too, as needed, and no complaint about one there (each looked for first, so a mount point, as `/sram` or a card's `/sd/0`, counts as there) |
 | `rmdir dir ...` | Each empty directory removed |
+| `fm [folder [folder]]` | A file manager, on the SD card (`/sd/0/bin/fm`), not in the ROM: two folders side by side (one, under 70 columns), their files copied, moved, renamed, removed, viewed, edited and run by a key each (`h`: them), by way of `cp`, `mv`, `rm`, `fat`, `more` and `edit`.  It asks before it removes or replaces, but for `p`, to a PC's card.  A folder's first 4,080 entries at most ([its plan](design/plans/FM.md)) |
 | `touch name ...` | Each file made empty if it isn't there, or its time changed if it is |
 | `du [-as] [name ...]` | The kilobytes each tree takes (its files' lengths rounded up to whole KB), a line a directory, the deepest first; `-a`: a line a file too; `-s`: each name's total alone |
 | `pwd` | The current directory |

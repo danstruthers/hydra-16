@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 696 432" font-family="Courier New, monospace" font-size="14">
+<rect width="696" height="432" rx="8" fill="#14181c"/>
+<rect x="12.0" y="12" width="327.6" height="17" fill="#d9d9d9"/>
+<text x="12.0" y="25" fill="#14181c" xml:space="preserve"> /sd/0/bob                             </text>
+<text x="339.6" y="25" fill="#d9d9d9" xml:space="preserve">| /sd/0/team                             </text>
+<text x="12.0" y="42" fill="#d9d9d9" xml:space="preserve">  ..                                   |&gt; ..                                    </text>
+<text x="12.0" y="59" fill="#d9d9d9" xml:space="preserve">  week1/                     2026-10-12|  test.zsm            14,075 2026-10-12 </text>
+<text x="12.0" y="76" fill="#d9d9d9" xml:space="preserve"> *hi.bas                  14 2026-10-12|                                        </text>
+<text x="12.0" y="93" fill="#d9d9d9" xml:space="preserve"> *list.txt                14 2026-10-12|                                        </text>
+<rect x="12.0" y="97" width="327.6" height="17" fill="#d9d9d9"/>
+<text x="12.0" y="110" fill="#14181c" xml:space="preserve">&gt; story.txt               17 2026-10-12</text>
+<text x="339.6" y="110" fill="#d9d9d9" xml:space="preserve">|                                        </text>
+<text x="12.0" y="127" fill="#d9d9d9" xml:space="preserve">                                       |                                        </text>
+<text x="12.0" y="144" fill="#d9d9d9" xml:space="preserve">                                       |                                        </text>
+<text x="12.0" y="161" fill="#d9d9d9" xml:space="preserve">                                       |                                        </text>
+<text x="12.0" y="178" fill="#d9d9d9" xml:space="preserve">                                       |                                        </text>
+<text x="12.0" y="195" fill="#d9d9d9" xml:space="preserve">                                       |                                        </text>
+<text x="12.0" y="212" fill="#d9d9d9" xml:space="preserve">                                       |                                        </text>
+<text x="12.0" y="229" fill="#d9d9d9" xml:space="preserve">                                       |                                        </text>
+<text x="12.0" y="246" fill="#d9d9d9" xml:space="preserve">                                       |                                        </text>
+<text x="12.0" y="263" fill="#d9d9d9" xml:space="preserve">                                       |                                        </text>
+<text x="12.0" y="280" fill="#d9d9d9" xml:space="preserve">                                       |                                        </text>
+<text x="12.0" y="297" fill="#d9d9d9" xml:space="preserve">                                       |                                        </text>
+<text x="12.0" y="314" fill="#d9d9d9" xml:space="preserve">                                       |                                        </text>
+<text x="12.0" y="331" fill="#d9d9d9" xml:space="preserve">                                       |                                        </text>
+<text x="12.0" y="348" fill="#d9d9d9" xml:space="preserve">                                       |                                        </text>
+<text x="12.0" y="365" fill="#d9d9d9" xml:space="preserve">                                       |                                        </text>
+<text x="12.0" y="382" fill="#d9d9d9" xml:space="preserve"> 2 marked, 28               12.5M free | 1 file, 14K                12.5M free  </text>
+<text x="12.0" y="416" fill="#d9d9d9" xml:space="preserve"> Copy  Move  Rename  New folder  Delete  View  Edit  Go to  PC card  Help  Quit </text>
+</svg>

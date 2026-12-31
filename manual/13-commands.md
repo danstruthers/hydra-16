@@ -684,6 +684,65 @@ might be:
 It knows programs, scripts, text, pictures, songs, HyBase databases, tar files and the images of disks, among others. What
 it doesn't know is `data`. It doesn't read a device's file, because that might make the device do something.
 
+## fm: two folders, side by side
+
+```text
+fm [folder [folder]]
+```
+
+`fm` is a **file manager**. It shows the files of two directories side by side, and it copies, moves, renames and deletes
+them with a key each, so there are no paths to type. A directory is called a **folder** here. The first side starts where
+you are, and the second at `/sd/0`, or at `/ram` if you're in `/sd/0` already. You can name others.
+
+`fm` isn't in the ROM like most programs. It's on the sample SD card, as `/sd/0/bin/fm`. With another card in, you need
+to copy it there first.
+
+<figure>
+<img src="figures/cmd-fm.svg" alt="Two folders side by side, with two files marked on the left, and the keys along the bottom">
+<figcaption>Figure 13-3. <code>fm /sd/0/bob /sd/0/team</code>, with two files marked.</figcaption>
+</figure>
+
+The `>` shows which file is chosen, and a `*` shows the ones you've marked. Folders come first, and `..` is the folder above.
+The first letters of the words at the bottom are the keys, as capital or small letters:
+
+| Key | What it does |
+|---|---|
+| <kbd>UP</kbd>, <kbd>DOWN</kbd> | Choose a file |
+| <kbd>TAB</kbd> | Go to the other side |
+| <kbd>RETURN</kbd> | Go into a folder, or open a file (below) |
+| <kbd>BACKSPACE</kbd> | Go to the folder above |
+| <kbd>SPACE</kbd> | Mark the file, and go on to the next. `*` marks all of them, or none |
+| <kbd>C</kbd>, <kbd>M</kbd> | Copy, or move, to the other side's folder |
+| <kbd>D</kbd> | Delete. It asks first |
+| <kbd>P</kbd> | Copy to a PC's card in another slot, as `fat -w` does |
+| <kbd>V</kbd>, <kbd>E</kbd>, <kbd>R</kbd> | View, edit or rename the chosen file |
+| <kbd>N</kbd> | Make a new folder |
+| <kbd>G</kbd> | Go to a place: the SD card, `/ram`, `/rom`, `/pc`, or a path that you type |
+| <kbd>S</kbd> | Change the order: by name, date or size |
+| <kbd>/</kbd> | Find a file by the start of its name |
+| <kbd>L</kbd> | Look at both folders again, if something else has changed them |
+| <kbd>!</kbd> | Type one command, which runs in this folder |
+| <kbd>H</kbd>, <kbd>Q</kbd> | Help, and quit |
+
+<kbd>C</kbd>, <kbd>M</kbd>, <kbd>D</kbd> and <kbd>P</kbd> work on every file you've marked. With none marked, they work on the
+chosen one. A folder goes with everything in it. <kbd>ESC</kbd> stops a long copy.
+
+**If a file of that name is there already**, `fm` asks before it copies or moves anything. <kbd>R</kbd> replaces the old files,
+<kbd>S</kbd> skips them, and <kbd>ESC</kbd> stops. If something goes wrong, it says so, and what wasn't done keeps its
+mark.
+
+> **CAUTION:** <kbd>P</kbd> doesn't ask. A file of the same name on the PC's card is replaced. And there's no way to
+> get back a file that you've deleted, or replaced.
+
+**Opening a file** with <kbd>RETURN</kbd> does what suits it. A program runs, text is shown with `more`, a song is played, and a
+page of the grid (Chapter 28) is shown. `fm` asks whether to run or edit a script or a program in HyBASIC, HyForth or
+hylang. Anything else is shown as bytes, with `xd`.
+
+In a window less than 70 columns wide, there's room for only one side. <kbd>TAB</kbd> turns to the other one, and
+<kbd>C</kbd> and <kbd>M</kbd> say where the files are going, and ask first.
+
+When you quit, the shell is still in the directory it was in before.
+
 ## forth: HyForth
 
 ```text
@@ -1120,7 +1179,7 @@ for a key. You don't press <kbd>RETURN</kbd> after it:
 
 <figure>
 <img src="figures/cmd-more.svg" alt="The first 23 programs in /rom/bin, then --more--">
-<figcaption>Figure 13-3. <code>ls /rom/bin | more</code></figcaption>
+<figcaption>Figure 13-4. <code>ls /rom/bin | more</code></figcaption>
 </figure>
 
 `more` stops by itself after the last line. If you jumped to the end, it shows `--end--` and waits, so that you can go
@@ -1426,7 +1485,7 @@ text, the volume and more. They're kept on the SD card, so they're the same each
 
 <figure>
 <img src="figures/cmd-setup.svg" alt="The setup menu: nine settings, a line each, with the keys listed below them">
-<figcaption>Figure 13-4. The <code>setup</code> menu, with the text's size chosen.</figcaption>
+<figcaption>Figure 13-5. The <code>setup</code> menu, with the text's size chosen.</figcaption>
 </figure>
 
 | Key | What it does |
@@ -1818,7 +1877,7 @@ Shows the tasks every second, with how much of the processor each one used in th
 
 <figure>
 <img src="figures/cmd-top.svg" alt="top's list of the tasks, with each one's share of the processor">
-<figcaption>Figure 13-5. <code>top</code>. The kernel's share is mostly the idle task: time when nothing needed the processor.</figcaption>
+<figcaption>Figure 13-6. <code>top</code>. The kernel's share is mostly the idle task: time when nothing needed the processor.</figcaption>
 </figure>
 
 ## touch: make a file, or change its time
