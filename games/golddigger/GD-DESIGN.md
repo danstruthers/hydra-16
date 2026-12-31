@@ -1,0 +1,313 @@
+# Gold Digger: the design note (phase 1)
+
+Gold Digger is a dig-and-trap platform puzzle for the Hydra-16 with a Vera X, written in HyForth. A miner with a
+lamp works through a mine of earth, rock and timber. The gloomers, creatures of the deep dark, chase it. The miner
+collects every nugget, then climbs out by an escape ladder that only appears once the last nugget is found. The
+miner can't fight. It digs a hole beside itself in the earth, and a gloomer that walks into the hole is trapped
+there for a while. Only the genre's general rules are shared with older games of the kind: the name, the
+characters, the art, the palette, the levels, the sound and the code are all Gold Digger's own.
+
+## Starting it
+
+The game is on the SD card image (`hydra-os/bin/sdcard.img`, through `games/sdcard.txt`), not on the ROM disk:
+
+    /sd/0/games/golddigger              (at rc or HyForth's shell: a #!/bin/forth script)
+    forth /sd/0/games/golddigger        (the same, by hand)
+
+The script prints `Gold Digger: loading .....` (a dot for each file), loads `games/lib/golddigger/gd.fs` from the
+first card that has it (/sd/0, 1, 2, then /games), and runs `gd-play`. That claims the Vera X, shows the title, plays,
+and hands the chip and the console back when the player presses Esc, or after an error. The keys typed during play
+are read before the shell gets them. Loading takes about 14 seconds on a 1.8C/1.8D board (3.58 MHz) and starting
+the game about 4 more. From HyForth, `include /sd/0/games/lib/golddigger/gd.fs` then `gd-play` does the same.
+
+## The look
+
+- **Colours**: warm earth tones on a near-black cave (palette 0-15: deep browns, ochre, rust, timber gold, grey
+  stone, a bright gold for nuggets). No blue bricks.
+- **Tiles** (16 x 16, 4 bits, drawn by hand in `art.txt`): crumbly red-brown earth (two variants), grey squared
+  rock, timber ladders, a sagging hemp rope, gold nuggets, loose earth (looks like earth but gives way), three
+  stages of earth crumbling in as a hole fills, dark bedrock under the bottom row, and a timber frame (beams and
+  corner posts) round the playfield.
+- **The miner** (palette 16-31): a small figure in a yellow helmet with a lamp, blue overalls, boots and a pick.
+  Sprites for standing, two running steps, climbing, hanging, falling and digging, flipped for left.
+- **The gloomers** (palette 32-47): hunched, dark-purple, glowing-eyed cave things with claws. Their eyes turn gold
+  (palette 48-63) while they carry a nugget. Sprites for creeping (3), climbing, hanging and falling or trapped.
+- **The screen**: 640 x 480, layer 0 a 64 x 32 tile map. The 28 x 16 playfield sits at screen tile (6,5) inside the
+  timber frame. Under it, a gold lettering line (SCORE, LIVES, LEVEL) and the level's name in pale stone. Above
+  it, a message line (GET READY, CAUGHT!, ALL THE GOLD! LEVEL DONE, GAME OVER, THE MINE IS EMPTIED - WELL DUG!). The
+  lettering is the Vera X's own font, expanded at start into 16 x 16 tiles (tiles 32-95).
+- **The title**: the name, a tagline ("DIG, TRAP, AND FIND THE GOLD"), the keys, and a level to start at (left and
+  right change it), then SPACE TO START.
+
+Screenshots: /f/.claude/hydra-2/gd-forth/shots (title.png, level1-*.png, level3-*.png, level8-*.png,
+start-title.png, start-esc.png).
+
+## The keys
+
+Held keys come from `/dev/vid/keys` (lib video's held keys; the game reads the file itself). The action is the
+game key pressed most recently among those held.
+
+| key        | action                          |
+|------------|---------------------------------|
+| arrows     | run left/right, climb up/down (down also drops off a rope) |
+| Z, X       | dig left, dig right             |
+| R          | give up the level (costs a life) |
+| Esc        | quit to the shell               |
+| left/right | (title) the level to start at   |
+| space      | (title) start                   |
+
+## The rules as built
+
+Everything moves on a game tick, one per video frame (60 Hz). The rules read one action byte per tick and nothing
+else, so a game is exactly reproducible from its seed, its start level and its list of actions.
+
+- **Speed**: each level gives the miner's and the gloomers' pace in sixteenths of a pixel per tick (`pace 12 5`:
+  the miner moves 12 ticks in 16, the gloomers 5). The pace is summed per actor each tick, so moves come evenly.
+- **Moving**: an actor runs along a floor (earth, rock, bedrock, the top of a ladder, or a gloomer's head), climbs a
+  ladder, hangs and moves hand over hand along a rope, and falls when nothing holds it up. Moves sideways and up or
+  down first bring the actor to the middle of its tile in the other direction. Walls (earth or rock not dug) stop
+  everyone. Gloomers also stop each other.
+- **Digging**: Z or X digs the tile below and beside the miner, but only when the miner stands centred, the tile
+  beside it is open (no wall, ladder, rope, gold or actor), and the tile under that is earth (not rock, not already
+  a hole, no actor in it). Digging takes 16 of the miner's moves and stops if a gloomer comes into the tile or onto
+  the one above it.
+- **Holes**: a hole stays open 420 ticks (7 seconds), then fills in three stages of 12 ticks each. A short list of
+  holes with the tick of each one's next change means a tick looks at the holes only when one is due.
+- **Trapped**: a gloomer that falls into a hole (or walks into one) is pulled to its centre and trapped for 150
+  ticks (50 points). If it carried gold, the gold is left on the tile above the hole when that tile is free, and is
+  otherwise lost (it counts as found). After 150 ticks it climbs out and steps off sideways, towards the miner when
+  it can. It doesn't fall back into the same hole while it's still in that hole's column.
+- **Lost in a hole**: a gloomer still in a hole when it fills is gone (100 points). After 120 ticks it comes back
+  on the top rows, at the first free tile from a random column, and falls from there.
+- **Gold**: the miner takes a nugget by coming near its tile's middle (100 points). A gloomer that walks over a
+  nugget picks it up, carries it for 20 to 59 tile centres (a random count), then drops it on the next free tile
+  with a floor under it. Gold carried still counts as gold to find.
+- **The way out**: when the last nugget is found, the escape ladders (`^` in the level) appear and the gloomers'
+  remembered answers are cleared. The miner standing on the top row with no gold left ends the level (1,000
+  points). After a two-second pause the next level starts and the miner gains a life. After the last level the
+  game is won.
+- **Death**: a gloomer's touch (the same tile), or a hole filling with the miner in it. CAUGHT! shows for 1.5
+  seconds, the miner loses a life and the level starts again from its beginning. With no lives left the game is
+  over. Each level starts with a one-second GET READY pause. The game starts with 5 lives.
+- **The gloomers' search**: each gloomer keeps its last answer (which way to go) and a "dirty" flag. The flag is
+  set when the gloomer enters a new tile, or when the miner changes tile on a row the answer depended on (the miner
+  changing row marks every gloomer). At most one gloomer searches again per tick. The search goes straight along
+  the row when the gloomer and the miner are on the same row with clear floor between them. Otherwise it scans
+  the ladders and drops to the left and right (code words) and picks the column that gets nearest the miner's row,
+  then the miner's column.
+- **The seed**: the random numbers (where a lost gloomer returns, how long gold is carried) come from a 16-bit
+  generator seeded from the frame count when space is pressed on the title (fixed for tests and replays).
+- **Never put off**: every tick's rules run. If a frame comes late, the ticks owed (at most 4) run back to back and
+  that frame's drawing is skipped. The rules never depend on how fast the board is.
+
+## The level format (levels.txt)
+
+Plain text, editable by hand. Lines starting with `;` are notes. Each level is:
+
+    level N NAME            (the name shown under the playfield, at most 31 characters)
+    pace M P                (optional: the miner's and the gloomers' pace, sixteenths; 12 6 if missing)
+    16 rows of 28 letters
+
+| letter | tile |
+|---|---|
+| `.` | open cave |
+| `#` | earth (can be dug) |
+| `=` | rock (can't be dug) |
+| `~` | loose earth (looks like earth, but you fall through it) |
+| `H` | timber ladder |
+| `-` | rope (hang from it) |
+| `$` | gold |
+| `^` | escape ladder (appears when all the gold is found) |
+| `M` | the miner's start |
+| `G` | a gloomer's start (6 at most) |
+
+The bottom row stands on bedrock. A level's start must be fair (the gdstart test): the miner, reacting within half a
+second, must reach the first way up before the nearest gloomer, and standing still it mustn't be caught in 2 s. A new
+level wants its opening in that test. `count-levels` counts the `level` lines, so levels can be added at the end.
+The file is read 512 bytes at a time and cut into lines by a code word (`lscan`). `read-line` took far longer.
+
+### The levels
+
+| # | name | gloomers | gold | pace | what it teaches |
+|---|---|---|---|---|---|
+| 1 | First Light | 1 | 7 | 12 5 | running, ladders, a gap to drop through, the escape ladder |
+| 2 | Rope Walk | 2 | 8 | 12 5 | ropes: hanging, moving along, dropping off |
+| 3 | Rock Bottom | 2 | 8 | 12 6 | rock pockets: dig in from above, dig out through the floor |
+| 4 | Loose Ground | 3 | 11 | 12 6 | loose earth that gives way; a rope to the top-left gold |
+| 5 | Gold Rush | 3 | 18 | 12 6 | a lot of gold spread wide; trapping to get past |
+| 6 | Deep Shaft | 4 | 10 | 12 7 | a long central shaft; faster gloomers |
+| 7 | The Warren | 5 | 16 | 12 7 | tunnels and pockets; digging under pressure |
+| 8 | Mother Lode | 6 | 16 | 12 7 | the busiest: six gloomers, ropes, rock and loose earth |
+
+## The files
+
+| file | what |
+|---|---|
+| `golddigger` | the one-word start (a #!/bin/forth script) |
+| `gd.fs` | loads the rest from the game's folder (`gd-home`: the first of /sd/0-3/games/lib/golddigger/, /games/lib/golddigger/, ./ with a levels.txt) |
+| `gdrules.fs` | the rules run every tick: the maps (a flag byte per tile, built at load; a live byte per tile: kind, hole bit, actor), the actors, the holes, the tick; `code gdcode` (14 entries: tile lookups, moving an actor in and out of the work record, the pace and the in-tile steps, the walls and floors) and `code gdmore` (the file's line cutter, an art row, an actor's sprite bytes) |
+| `gdsearch.fs` | the gloomers' search (`code gdscan`: the row check and the ladder and drop scans) |
+| `gdlevel.fs` | the rules seldom run: trapping, digging begun and ended, holes filling, the flags built, the way out, a lost gloomer back, a level read, the next life or level |
+| `gdscreen.fs` | the Vera X: its setup, the art read (`art.txt`), the font, tiles and sprites drawn (only what changed: a ring of changed tiles, the sprite bytes compared with what was last sent), the status line, the sound |
+| `gdplay.fs` | the keys, the frame loop, the title, the game, a replay (`gd-show`, `gd-replay`), a recording (`gd-record`), the tests' words |
+| `art.txt` | the palette, 14 tiles and 13 sprite images as hex digits |
+| `levels.txt` | the 8 levels |
+| `pack.js` | the build step that packs the .fs files for the card (comments, stack comments and indentation out, short lines joined, at most 120 characters). The build calls it from `games/dq0/tools/task.js` (generate), into `hydra-os/obj/games/golddigger` |
+| `tests/` | the tests (`golddigger.js`), the rules' scenes (`rules.txt`), the made-up key logs (`mklog.js`) |
+
+The code words' entries are reached through Forth trampolines that jump into a jump table at the start of each
+code word (`: kind@ [ 76 c, gdc 3 + , ] ;`). Each code word starts a fresh 8K code bank (`gd-pad`), so a code word
+and its trampolines share a bank and the calls stay near. `in-bank` checks this at load time and aborts if not.
+
+## Sound
+
+The YM2151's channels 4-7 are claimed from the sound driver (`/dev/sndctl`, claim 240): channels 4-6 get a bell
+patch, channel 7 a noise patch. The effects:
+- digging: two short bursts of noise, a scrape;
+- gold: three quick rising bell notes;
+- a fall: a long sliding drop, cut off on landing;
+- a gloomer trapped or lost: two falling notes;
+- the escape ladder shown: a five-note rising run;
+- caught: four slow falling notes;
+- the level done: a brighter five-note rising run.
+
+Each effect is a short list of notes stepped a frame at a time. Each frame's register writes go out together as one `snd-writes` (one write to /dev/snd). No
+music yet.
+
+## Recording and replaying
+
+- `gd-record ( c-addr u -- )`: plays one game from the title as `gd-play` does, records every tick's action, and
+  writes the log to the file (pairs of count and action, a run of the same action at most 255). It then prints the
+  level, seed and tick count to replay it with. The log holds up to 1,024 runs (2,048 bytes).
+- `gd-replay ( c-addr u level seed -- )`: replays a log with no screen and prints the state (`.gd`).
+- `gd-show ( c-addr u level seed -- )`: replays a log on the screen, a tick a frame (ticks a frame owes run from the
+  log each). Shown or not, a log reaches the same state.
+- `.gd` prints `T=tick L=level M=x,y,state P=... G=gold-left S=score/10 V=lives X=mode`.
+- `1 safe !` makes the miner uncatchable (the timing test's, and the two steered logs').
+
+## Timing (emulator cycles; a 1.8D board, 3.58 MHz: a frame is 59,659 cycles)
+
+The rules' budget in the brief is about 20,000 cycles a tick, leaving room for drawing, keys and sound.
+
+**Rules per tick**, the game task's own cycles between the markers `m-tick` and `m-end` (play ticks only):
+
+| run | ticks | mean | 99th | worst |
+|---|---|---|---|---|
+| level 8, 6 gloomers, miner safe (all six pile on it), 3,000 ticks (the gdtime test) | 2,940 | 10,866 | 17,346 | 19,465 |
+| level 8, miner not safe, made-up run till the game was over | 309 | 6,440 | 15,104 | 16,205 |
+| level 7, 5 gloomers, not safe | 1,152 | 6,983 | 14,547 | 16,142 |
+| level 5, 3 gloomers, not safe | 1,632 | 5,434 | 10,857 | 13,991 |
+
+On the 2.0A board (the suite's default) the gdtime run gives 10,877, 15,557 and 17,257 (since the level starts were
+mended, 2026-12-30: level 8's miner starts elsewhere; before, 10,737, 16,970 and 19,466): the same code, a different BIOS. The plain-Forth version of the rules (before the code words and the in-asm fast paths) averaged about 28,900 a
+tick on the same safe level-8 run.
+
+**Drawing** (`draw`: changed tiles, sprites, status, sound), per drawn frame on level 8: mean 9,325. The full
+redraw at a level's start costs about 81,600 (one frame late; its ticks are run up next frame).
+
+**A video frame** while playing level 8, every task's cycles averaged over 1,435 frames: the game's task 27,126,
+the kernel 3,692, the console's 6,436, storage 4,238, the rest under 1,000: about 42,500 of 59,659 (71%).
+
+**Loading** (the packed files): `gd.fs` about 44-49 million cycles (about 13-14 s), mostly `lib asm` assembling the
+four code words' lines (about 30 million). Starting the game: claim 0.45M, setup 0.35M, art 4.25M, font 2.65M,
+sound 0.55M, counting the levels 2.05M, a new game 2.85M, the first screen 1.1M: about 14M (4 s).
+
+## Room used
+
+- HyForth's dictionary: 20,665 bytes free at start, 6,965 after the game is loaded (lib asm and lib vera
+  included). The start script then loads lib facility (about 2,200) to drain the keys, leaving over 4,500. The
+  brief asks for at least 2,048.
+- Code: 7 of the task's 8K code banks (bank 1 the cold words and data words, 2 `gdcode` and the per-tick words,
+  3 `gdmore`, 4 `gdscan`, the rest the level, screen and play words).
+- SD card: about 50K packed (gdrules 15K, art 9K, levels 4.7K; the rest under 6K each).
+- ROM: nothing. Main RAM outside the dictionary: nothing.
+
+## The tests (games/golddigger/tests/golddigger.js, run with the games' tests)
+
+`node sim/test.js gdreplay gdrules gdtime gdshow gdstart gdcard` from hydra-os/ (all six run in the whole suite; their area is
+`golddigger`).
+
+- **gdreplay**: three key logs replayed with no screen from a fixed seed, each to the exact state it reached when
+  it was made (tick, level, positions of the miner and every gloomer, gold left, score, lives, mode).
+  - Level 1, steered through all its gold, the escape ladder and the top (level 2 begun), miner safe.
+  - Level 3, digging into both rock pockets and out through their floors (a gloomer took the last nugget), miner
+    safe.
+  - Level 7, a made-up run (mklog.js) where the miner is caught until the game is over.
+- **gdrules**: five scenes (`tests/rules.txt`), tick by tick:
+  - A dig into rock refused, one into earth made; the hole open, filling in stages, filled. The miner in a hole as
+    it fills: a life lost.
+  - A gloomer picks up gold, falls into the miner's hole (trapped, 50 points) and leaves its gold above the hole.
+    It climbs out after 150 ticks, then its touch catches the miner.
+  - A gloomer trapped late is lost as the hole fills (100 points), then comes back at the top 120 ticks later.
+  - The last gold taken shows the escape ladder; climbing it ends the level (1,000 points); the next level begins
+    with a life more.
+  - A gloomer carries gold and drops it on a free floor, then catches the miner: a life lost.
+- **gdtime**: the rules' tick on level 8 with six gloomers, 3,000 ticks, the game task's own cycles (the emulator's
+  profile). Budget: mean 12,000, 99th percentile 20,000, worst 20,000.
+- **gdshow**: on a Vera X, 871 ticks of the level-1 log replayed with no screen and then shown (`gd-show-run`).
+  Both reach the same state. The screen's frame, earth, ladder and gold tiles, and the miner's and the gloomer's
+  sprite positions, are checked against the rules' state.
+- **gdstart**: each level's start is fair. For levels 1-8, the miner not safe, a key log waits out GET READY and 45
+  more ticks (3/4 s: a half second to react and a quarter more), then takes the obvious route up the nearest ladder
+  (level 8: on along the middle floor to its two nuggets); the miner must get there with its lives unchanged. And a
+  miner standing still must not be caught in the first 120 ticks (2 s). The latest starts that still got away when it
+  was made: 145, 300+, 300+, 95, 140, 100, 75, 120 ticks after GO (levels 1-8).
+
+- **gdcard**: the one-word start from the SD card image as built (`bin/sdcard.img`), on a board with no Vera X:
+  all five packed files load, the Vera X claim is refused (no /dev/vid), and the shell comes back.
+
+Not in the suite (done by hand in the emulator; screenshots start-title.png and start-esc.png): the one-word start
+typed at the Vera X's keyboard brings up the title, and Esc hands the chip back with the shell's prompt.
+
+## Faults found and fixed while testing
+
+- The holes never refilled: the soonest hole time (`hnext!`) kept the latest instead of the earliest.
+- Two code-word entries fell through into the next: `lscan` at a buffer's end ran into `art-row`, and `art-row`
+  ran into `sbytes`. A level line split across two 512-byte reads came out wrong (level 5 of the test scenes lost
+  its bottom-right tiles). Each entry now ends in `rts`.
+- The message line and the level name were never blanked (`blank` gave `vera-fill` its arguments the wrong way
+  round), so GET READY stayed on through play.
+- A shown replay ran the ticks a frame owed with one log entry, so it drifted from the headless replay. Each tick
+  now takes its own action from the log.
+- Tile 0 (the map's empty tile) is cleared at setup, and the title's lines fit inside the frame.
+
+## What the manuals and docs will need (not written: docs/ and manual/ wait for the utilities work)
+
+- A games section entry: how to start it (`/sd/0/games/golddigger`), the keys, the goal, the rules in a paragraph,
+  the level format for players who want to make their own levels (`levels.txt` in /sd/0/games/lib/golddigger).
+- HyForth's chapter could use it as a worked example. Some HyForth points it relies on are not yet in the docs:
+  - `code ... end-code` with a jump table and Forth trampolines (`[ 76 c, addr , ]`).
+  - Padding a definition to start a fresh code bank (`[ here negate 40960 + 2047 - 0 max allot ]`).
+  - A code word's source must fit one 8K RAM bank ("code too long"), and a branch reaches only ±127 bytes.
+  - `lib asm`'s cost at load (about 30K cycles a line of assembly).
+  - Reading a text file in 512-byte blocks and cutting lines yourself, because `read-line` is slow.
+  - Held keys read straight from `/dev/vid/keys`, and frames read from `/dev/vid/frame`.
+- `docs/04-drivers/video.md` could note that `vera-release` repaints the console and puts back its sprites, so a
+  program that wants its last screen kept must look before releasing.
+- The SD card's contents list (where the card's games are described) needs the golddigger lines.
+
+## Phase 2
+
+- **Music**: a short theme for the title and level start, and a quiet loop under play (YM2151 channels 4-7 are
+  already claimed; the PSG is free).
+- **More levels**: another 8 to 16, with the format unchanged. Ideas: loose-earth traps, long rope traverses, gold
+  only reachable by trapping a gloomer to stand on its head, timed escapes.
+- **A level editor**: on the Vera X with the mouse (the tiles' palette at the side, a level saved to levels.txt or a
+  file of its own), or a text editor's template. Also a PC-side checker like the one used for these levels
+  (checks sizes, letters, one miner, at most six gloomers, gold reachable).
+- **Polish**:
+  - Animation for digging and filling.
+  - A gloomer's "eyes in the dark" glance when it sees the miner.
+  - A short death and level-done animation.
+  - A high-score table on the card.
+  - A pause key.
+  - Joystick or SNES pad support through lib input.
+  - The 2.0A board's speed for a "fast" mode.
+- **Faster loading**: about 14 s now, mostly assembling. The code words could be saved once assembled (a code cache:
+  their bytes written to a file and loaded back, the bank's addresses fixed up) to cut loading to a few seconds.
+  This needs a way to read a code bank (hydra.fl or a new word).
+- **Recording from play**: `gd-record` exists. A recorded log of a real player's game could replace the steered
+  logs in the replay test.
+- **Smarter gloomers**: the search looks one ladder or drop ahead, so a gloomer can walk into a dead end, and
+  gloomers never work together. A breadth-first search of the level's flag map (in a code word), run on the
+  dirty-flag scheme, would stay inside the budget.
