@@ -41,7 +41,8 @@ create lname 32 allot
 : rnd-n ( n -- 0..n-1 ) rnd 8 rshift swap mod ;
 : points ( n -- ) score +! ;   \ (in tens: 10 is 100 points)
 variable 'search  variable 'found  variable 'respawn  variable 'over  variable 'dig  variable 'dug  variable 'trapped
-variable 'holes   \ the vectors (gdsearch.fs's and gdlevel.fs's words)
+variable 'holes  variable 'climb  variable 'digs   \ the vectors (gdsearch.fs's, gdlevel.fs's, and the
+\ rules' seldom run words: climb-out, dig-step)
 
 \ ---- The actors: 0 the miner, 1-6 the pursuers.  A record of 24 bytes each; the one moving is copied into cur.
 \ px py its place in pixels (a tile's centre at 16 times its number), st its state (0 free: running, climbing,
@@ -66,197 +67,27 @@ create hole-o 32 allot  create hole-t 32 allot  create hole-s 32 allot  variable
 
 \ ---- The pursuers' tiles (lv's low bits): vacated (another there taking it), occupied
 : occupy ( o -- ) lv + dup c@ 248 and who @ or swap c! ;
+\ A tile's pursuer gone (vacate): the low bits cleared, then another still there (not who, not gone) put in;
+\ marks: the pursuers whose search's answer depended on the miner's row y (-1: all) marked to search again
+: vacate ( o -- )  \ (the loop's address: pursuer i's o, at 22 in its record; its st at 4)
+  dup lv + dup c@ 248 and swap c!
+  [ actors 46 + ] literal  7 1 do
+    2dup @ = if  i who @ <> if  dup 18 - @ 5 u< if  over lv + dup c@ 248 and i or swap c!  then then then  24 +
+  loop 2drop ;
+: marks ( y -- )  \ (the loop's address: pursuer i's dirty?, at 20 in its record; its o at 22)
+  dup 0< if drop  [ actors 44 + ] literal  7 1 do -1 over ! 24 + loop drop exit then
+  [ actors 44 + ] literal  7 1 do  dup 2 + @ 31 and 2 pick = if -1 over ! then  24 +  loop 2drop ;
+\ A tile is a wall if it's solid and not a hole
+: wall? ( o -- f ) dup fl + c@ 1 and if lv + c@ 8 and 0= exit then drop false ;
 
 
 \ The busy words start a code bank of their own: what's left of this one taken (a definition starts in the next bank
 \ when less than 2K is left; HERE is the bank's while a definition is compiled)
 : gd-pad [ here negate 40960 + 2047 - 0 max allot ] ;
 \ (The names of a code word's entries jump into its code, so they must be in its bank: checked)
-: in-bank ( xt xt2 -- ) 3 + c@ swap 3 + c@ <> abort" Gold Digger: a code word's names aren't in its bank" ;
-code gdcode ( -- )  \ the code words, a jump table first (each name below jumps to its entry)
- jmp e_vacate
- jmp e_kindat
- jmp e_get
- jmp e_put
- jmp e_tileat
+: in-bank ( xt xt2 -- ) 3 + c@ swap 3 + c@ <> abort" Gold Digger: words meant to share a code bank don't" ;
+code gdcode ( -- )  \ the code word, a jump table first (the name below jumps to its entry)
  jmp e_ptask
- jmp e_xc
- jmp e_yc
- jmp e_marks
- jmp e_wallq
- jmp e_blockedq
- jmp e_floorq
- jmp e_standq
- jmp e_hitsq
-e_vacate:
- clc
- lda $22,x
- adc #<{lv}
- sta $62
- lda $42,x
- adc #>{lv}
- sta $63
- lda ($62)
- and #248
- sta ($62)
- ldy #24
- lda #1
- sta $64
-@lp: lda $64
- cmp {who}
- beq @nx
- lda {actors}+5,y
- bne @nx
- lda {actors}+4,y
- cmp #5
- bcs @nx
- lda {actors}+22,y
- cmp $22,x
- bne @nx
- lda {actors}+23,y
- cmp $42,x
- bne @nx
- lda ($62)
- and #248
- ora $64
- sta ($62)
-@nx: inc $64
- tya
- clc
- adc #24
- tay
- cpy #168
- bcc @lp
- inx
- rts
-e_fo:
- clc
- lda $22,x
- adc #<{fl}
- sta $62
- lda $42,x
- adc #>{fl}
- sta $63
- clc
- lda $22,x
- adc #<{lv}
- sta $64
- lda $42,x
- adc #>{lv}
- sta $65
- rts
-e_kindat:
- jsr e_fo
- lda ($64)
- lsr a
- lsr a
- lsr a
- lsr a
- sta $22,x
- stz $42,x
- rts
-e_get:
- lda $22,x
- sta {who}
- stz {who}+1
- inx
- asl a
- asl a
- asl a
- sta $62
- asl a
- adc $62
- adc #<{actors}
- sta $62
- lda #0
- adc #>{actors}
- sta $63
- ldy #23
-@lp: lda ($62),y
- sta {cur},y
- dey
- lda ($62),y
- sta {cur},y
- dey
- bpl @lp
- rts
-e_put:
- lda {who}
- asl a
- asl a
- asl a
- sta $62
- asl a
- adc $62
- adc #<{actors}
- sta $62
- lda #0
- adc #>{actors}
- sta $63
- ldy #23
-@lp: lda {cur},y
- sta ($62),y
- dey
- lda {cur},y
- sta ($62),y
- dey
- bpl @lp
- rts
-e_tileat:
- clc
- lda {px}
- adc #8
- sta $62
- lda {px}+1
- adc #0
- lsr a
- ror $62
- lsr a
- ror $62
- lsr a
- ror $62
- lsr a
- ror $62
- lda $62
- sta {gx}
- stz {gx}+1
- inc a
- stz $63
- asl a
- rol $63
- asl a
- rol $63
- asl a
- rol $63
- asl a
- rol $63
- asl a
- rol $63
- sta $62
- clc
- lda {py}
- adc #8
- sta $64
- lda {py}+1
- adc #0
- lsr a
- ror $64
- lsr a
- ror $64
- lsr a
- ror $64
- lsr a
- ror $64
- lda $64
- sta {gy}
- stz {gy}+1
- clc
- adc $62
- sta {go}
- lda $63
- adc #0
- sta {go}+1
- rts
 e_ptask:
  lda $22,x
  asl a
@@ -451,159 +282,38 @@ e_ptask:
  ora #2
  sta {actors}+6,y
  bra @anim
-e_xc:
- dex
- lda {px}
- and #15
- sta $22,x
- stz $42,x
- rts
-e_yc:
- dex
- lda {py}
- and #15
- sta $22,x
- stz $42,x
- rts
-e_marks:
- ldy #24
-@lp: lda $42,x
- bmi @all
- lda {actors}+22,y
- and #31
- cmp $22,x
- bne @nx
-@all: lda #255
- sta {actors}+20,y
- sta {actors}+21,y
-@nx: tya
- clc
- adc #24
- tay
- cpy #168
- bcc @lp
- inx
- rts
-e_wallq:
- jsr e_fo
- lda ($62)
- and #1
- beq @no
- lda ($64)
- and #8
- bne @no
- lda #255
- sta $22,x
- sta $42,x
- rts
-@no: stz $22,x
- stz $42,x
- rts
-e_blockedq:
- jsr e_fo
- lda ($62)
- and #1
- beq @nw
- lda ($64)
- and #8
- beq @yes
-@nw: lda {who}
- beq @no
- lda ($64)
- and #7
- beq @no
- cmp {who}
- beq @no
-@yes: lda #255
- sta $22,x
- sta $42,x
- rts
-@no: stz $22,x
- stz $42,x
- rts
-e_floorq:
- jsr e_fo
- lda ($62)
- tay
- and #1
- beq @nw
- lda ($64)
- and #8
- beq @yes
-@nw: tya
- and #2
- bne @yes
- lda ($64)
- and #7
- bne @yes
- stz $22,x
- stz $42,x
- rts
-@yes: lda #255
- sta $22,x
- sta $42,x
- rts
-e_standq:
- dex
- lda {go}
- sta $22,x
- lda {go}+1
- sta $42,x
- jsr e_fo
- lda ($62)
- and #6
- bne @yes
- inc $22,x
- bne @s1
- inc $42,x
-@s1: jmp e_floorq
-@yes: lda #255
- sta $22,x
- sta $42,x
- rts
-e_hitsq:
- ldy #24
-@lp: lda {actors}+5,y
- bne @nx
- lda {actors}+4,y
- cmp #5
- bcs @nx
- lda {actors}+22,y
- cmp $22,x
- bne @nx
- lda {actors}+23,y
- cmp $42,x
- beq @yes
-@nx: tya
- clc
- adc #24
- tay
- cpy #168
- bcc @lp
- stz $22,x
- stz $42,x
- rts
-@yes: lda #255
- sta $22,x
- sta $42,x
- rts
 end-code
-' gdcode 4 + @ constant gdc   \ (its code, in this bank: the jumps at 3 bytes each)
-: vacate ( o -- )  [ 76 c, gdc 0 + , ] ;
-: kind@ ( o -- k )  [ 76 c, gdc 3 + , ] ;
-: get ( n -- )  [ 76 c, gdc 6 + , ] ;
-: put ( -- )  1 who @ sdirt + c!  [ 76 c, gdc 9 + , ] ;
-: tile@ ( -- )  [ 76 c, gdc 12 + , ] ;
-: ptask ( n -- t )  [ 76 c, gdc 15 + , ] ;
-: xc ( -- n )  [ 76 c, gdc 18 + , ] ;
-: yc ( -- n )  [ 76 c, gdc 21 + , ] ;
-: marks ( y -- )  [ 76 c, gdc 24 + , ] ;
-: wall? ( o -- f )  [ 76 c, gdc 27 + , ] ;
-: blocked? ( o -- f )  [ 76 c, gdc 30 + , ] ;
-: floor? ( o -- f )  [ 76 c, gdc 33 + , ] ;
-: stand? ( -- f )  [ 76 c, gdc 36 + , ] ;
-: hits? ( o -- f )  [ 76 c, gdc 39 + , ] ;
-' gdcode ' hits? in-bank
+' gdcode 4 + @ constant gdc   \ (its code, in this bank)
+: ptask ( n -- t )  [ 76 c, gdc , ] ;
+' gdcode ' ptask in-bank
+
+\ ---- The tiles.  tile@: the moving actor's tile (gx gy, go its offset) from its place, by tables: t16 a pixel's
+\ tile (v / 16, v to 447; also a live byte's kind), n32 a column's bytes (x * 32).  xc yc: its place within the tile.
+\ t16 is kept in the last 448 bytes of this code bank, not the dictionary (room there is short: see GD-DESIGN.md), so
+\ only words compiled in this bank may read it (the bank is in the window while they run): tile@ and kind@ (checked
+\ after tick, whose code must end below the table: its last line's throw).
+\ A tile is blocked for the miner by walls, for a pursuer by walls and other pursuers (lv's low bits); a floor if a wall, a ladder or a pursuer; an actor stands if it's on a ladder or a rope,
+\ or on a floor; hits? a pursuer there (lv's low bits: occupy and vacate keep them)
+40960 448 - constant t16  : t16-fill ( -- ) 448 0 do i 2/ 2/ 2/ 2/ t16 i + c! loop ;  t16-fill
+create n32  0 , 32 , 64 , 96 , 128 , 160 , 192 , 224 , 256 , 288 , 320 , 352 , 384 , 416 , 448 , 480 , 512 ,
+  544 , 576 , 608 , 640 , 672 , 704 , 736 , 768 , 800 , 832 , 864 , 896 ,
+: tile@ ( -- )
+  px @ [ t16 8 + ] literal + c@ dup gx !  2* [ n32 2 + ] literal + @
+  py @ [ t16 8 + ] literal + c@ dup gy !  + go ! ;
+: xc ( -- n ) px @ 15 and ;
+: yc ( -- n ) py @ 15 and ;
+: kind@ ( o -- k ) lv + c@ t16 + c@ ;
+: blocked? ( o -- f )
+  dup fl + c@ 1 and if dup lv + c@ 8 and 0= if drop true exit then then
+  who @ if lv + c@ 7 and ?dup if who @ <> exit then false exit then drop false ;
+: floor? ( o -- f )
+  dup fl + c@ dup 1 and if over lv + c@ 8 and 0= if 2drop true exit then then
+  2 and if drop true exit then  lv + c@ 7 and 0<> ;
+: stand? ( -- f ) go @ fl + c@ 6 and if true exit then  go @ 1+ floor? ;
+: hits? ( o -- f ) lv + c@ 7 and 0<> ;
+\ ---- The moving actor's record: get copies actor n's into cur, put copies it back (its sprite to be made again)
+: get ( n -- ) dup who !  2* recs + @ cur 24 move ;
+: put ( -- ) 1 who @ sdirt + c!  cur who @ 2* recs + @ 24 move ;
 
 
 \ A pursuer's work this tick: 0 none, 1 a move (its pace summed), 2 its wait over (trapped or gone).  A step within
@@ -637,14 +347,6 @@ end-code
 : trap? ( -- f )  \ in a hole: pulled to its centre, then trapped
   go @ lv + c@ 8 and 0= if false exit then
   xc if pull-x else 'trapped @ execute then true ;
-: climb-out ( -- )
-  tile@ go @ hole @ = if
-    pull-x  yc 0= if go @ 1- blocked? if exit then then  -1 py +! 1 anim +! exit then
-  yc if -1 py +! 1 anim +! exit then
-  gx @ hole @ 5 rshift 1- = if
-    rx @ gx @ < if -1 else 1 then  dup 0< if -32 else 32 then go @ + blocked? if negate then hstep exit then
-  xc if face @ 1 and if -1 else 1 then hstep exit then
-  0 st ! ;
 : pgold ( -- )  \ a pursuer's gold: taken at a tile's centre, carried a while, dropped on a free floor
   px @ py @ or 15 and if exit then
   gold @ 0< if 1 gold +! exit then
@@ -661,7 +363,7 @@ end-code
 : pmove ( -- )
   o @ go !
   st @ 1 = if pull-x yc 0= if trap? if pmoved exit then stand? if land pmoved exit then then 1 py +! pmoved exit then
-  st @ 4 = if climb-out pmoved exit then
+  st @ 4 = if 'climb @ execute pmoved exit then
   yc 0= if trap? if pmoved exit then  stand? 0= if 1 st ! 1 py +! pmoved exit then then
   decide case
     1 of -1 hstep endof  2 of 1 hstep endof  3 of ustep endof  4 of dstep endof
@@ -672,13 +374,7 @@ end-code
     i get 1 = if pmove else st @ 3 = if 4 st ! else 'respawn @ execute then then put
   then loop ;
 
-\ ---- The miner.  Digging (gdlevel.fs's dig begins it, dug ends it): 16 of its moves, stopped if a pursuer comes into
-\ the tile or above it.
-: dig-step ( -- )
-  1 dig-t +!
-  dig-o @ dup 1- lv + c@ swap lv + c@ or 7 and if dig-o @ 0 dig-o ! dirty 0 st ! exit then
-  dig-t @ 3 and 0= if dig-o @ dirty then
-  dig-t @ 16 < if exit then  'dug @ execute ;
+\ ---- The miner (its digging: dig-step, below)
 : near? ( -- f ) px @ 4 + 15 and 9 <  py @ 4 + 15 and 9 < and ;
 : mmoved ( -- )  \ its tile (the pursuers' answers that depended on it marked), gold, a pursuer met, the way out
   tile@  st @ 1 =
@@ -688,8 +384,8 @@ end-code
   go @ hits? if caught then
   gold-left @ 0= gy @ 0= and yc 0= and mode @ 0= and if 2 mode ! 120 mtimer ! 100 points 128 sound then ;
 : mmove ( act -- )
-  0 get tile@
-  st @ 2 = if drop dig-step put exit then
+  0 get  mo @ go !  rx @ gx !  ry @ gy !   \ (its tile: mmoved's, from its last move)
+  st @ 2 = if drop 'digs @ execute put exit then
   st @ 1 = if drop pull-x yc 0= if stand? if land then then st @ if 1 py +! then mmoved put exit then
   yc 0= if stand? 0= if drop 1 st ! 4 sound 1 py +! mmoved put exit then then
   case 1 of -1 hstep endof 2 of 1 hstep endof 3 of ustep endof 4 of dstep endof
@@ -706,4 +402,25 @@ end-code
   dup 7 = if drop caught exit then
   1 sbud !
   macc @ mpace @ + dup 15 > if 16 - macc ! mmove else macc ! drop then
-  mode @ 0= if pursuers then  now @ hnext @ - 0< 0= if 'holes @ execute then ;
+  mode @ 0= if pursuers then  now @ hnext @ - 0< 0= if 'holes @ execute then  [ here t16 u> throw ] ;
+' tile@ ' tick in-bank  ' tile@ ' kind@ in-bank  ' tile@ ' t16-fill in-bank
+
+\ ---- The words seldom run, in the next code bank (the search's): a pursuer climbing out of a hole; the miner
+\ digging (gdlevel.fs's dig begins it, dug ends it): 16 of its moves, stopped if a pursuer comes into the tile or
+\ above it
+: gd-pad3 [ here negate 40960 + 2047 - 0 max allot ] ;
+: climb-out ( -- )
+  tile@ go @ hole @ = if
+    pull-x  yc 0= if go @ 1- blocked? if exit then then  -1 py +! 1 anim +! exit then
+  yc if -1 py +! 1 anim +! exit then
+  gx @ hole @ 5 rshift 1- = if
+    rx @ gx @ < if -1 else 1 then  dup 0< if -32 else 32 then go @ + blocked? if negate then hstep exit then
+  xc if face @ 1 and if -1 else 1 then hstep exit then
+  0 st ! ;
+' climb-out 'climb !
+: dig-step ( -- )
+  1 dig-t +!
+  dig-o @ dup 1- lv + c@ swap lv + c@ or 7 and if dig-o @ 0 dig-o ! dirty 0 st ! exit then
+  dig-t @ 3 and 0= if dig-o @ dirty then
+  dig-t @ 16 < if exit then  'dug @ execute ;
+' dig-step 'digs !

@@ -7,6 +7,7 @@
 \   gdplay.fs    the keys, the title, the game's loop; the replays and checks the tests use
 require asm.fl
 require vera.fl
+lib native   \ (the byte and address words compiled as 65C02 code: the rules' speed)
 decimal
 
 \ The game's folder: the first of these with its levels.txt

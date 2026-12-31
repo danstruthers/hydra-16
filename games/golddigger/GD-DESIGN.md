@@ -199,8 +199,8 @@ far longer.
 | file | what |
 |---|---|
 | `golddigger` | the one-word start (a #!/bin/forth script) |
-| `gd.fs` | loads the rest from the game's folder (`gd-home`: the first of /sd/0-3/games/lib/golddigger/, /games/lib/golddigger/, ./ with a levels.txt) |
-| `gdrules.fs` | the rules run every tick: the maps (a flag byte per tile, built at load; a live byte per tile: kind, hole bit, actor), the actors, the holes, the tick; `code gdcode` (14 entries: tile lookups, moving an actor in and out of the work record, the pace and the in-tile steps, the walls and floors) |
+| `gd.fs` | loads lib native (HyForth's native code library: the byte and address words compiled as 65C02 code) and the rest from the game's folder (`gd-home`: the first of /sd/0-3/games/lib/golddigger/, /games/lib/golddigger/, ./ with a levels.txt) |
+| `gdrules.fs` | the rules run every tick: the maps (a flag byte per tile, built at load; a live byte per tile: kind, hole bit, actor), the actors, the holes, the tick; `code gdcode` (one entry, `ptask`: the pace and the in-tile steps); the tile lookups, the walls and floors and moving an actor in and out of the work record are Forth words (`tile@` by tables, `t16` kept in the busy words' code bank) |
 | `gdsearch.fs` | the gloomers' search, in plain Forth, and its tables (`vt`, `ht`: built by `tables` when a level starts, again in part by `retable` when the escape ladders appear) |
 | `gdlevel.fs` | the rules seldom run: trapping, digging begun and ended, holes filling, the flags built, the way out, a lost gloomer back, a level read, the next life or level |
 | `gdscreen.fs` | the Vera X: its setup, the art read (`art.txt`), the font, tiles and sprites drawn (only what changed: a ring of changed tiles; an actor's sprite bytes (`sbytes`, plain Forth) made and sent again only when its record may have changed, `sdirt`), the status line, the sound |
@@ -259,6 +259,18 @@ On the 2.0A board (the suite's default) the gdtime run gives 10,877, 15,557 and 
 mended, 2026-12-30: level 8's miner starts elsewhere; before, 10,737, 16,970 and 19,466): the same code, a different BIOS. The plain-Forth version of the rules (before the code words and the in-asm fast paths) averaged about 28,900 a
 tick on the same safe level-8 run.
 
+**The rules' small words in Forth, compiled by lib native** (2026-12-31, step 4: `tile@`, `xc`, `yc`, `kind@`, `wall?`,
+`blocked?`, `floor?`, `stand?`, `hits?`, `get`, `put`, `vacate`, `marks`; gdcode keeps `ptask`). gd.fs loads `lib native`
+(HyForth's native code library), so every word compiled after it, the game's all, has its byte and address
+sequences as 65C02 code (fetches and stores by address, a table and an index, tests joined with IF, short moves as a
+loop). gdtime: on the 2.0A 9,917, 14,675 and 16,073; on the 1.8D 10,038, 14,842 and 16,464 (step 3, the code words:
+10,892, 15,634, 17,546 and 11,020, 15,737, 17,664; the same words in Forth without lib native: 13,902, 20,753,
+22,317 and 14,073, 20,910, 22,723). Play is the same tick by tick (the rules' state and the sprites' bytes hashed over
+the replays, the start logs, the scenes and a wander on every level, against step 3's). Loading gd.fs: 48.45 million cycles on a 1.8D
+(13.5 s; step 3, 41.65 million, 11.6 s: lib native's compiling costs more than the core's). The dictionary: 4,354
+bytes free after the load (step 3: 4,467), 52 under forth -l (165): lib native keeps 37 bytes of it, and its
+compiler a RAM bank of the task's.
+
 **The search in Forth** (2026-12-30; before, the code word `gdscan`). gdtime: on the 2.0A 10,892, 15,634 and 17,546
 (was 10,877, 15,557 and 17,257); on the 1.8D 11,020, 15,737 and 17,664 (was 11,007, 15,722 and 17,664). The same
 wander, 3,000 ticks safe, on every level (the emulator's profile, the search timed inside each tick; 1.8D):
@@ -282,7 +294,8 @@ middle rope with the miner on the same row but not reachable along it: the walk 
 under the rope that differs from the one before it rated. At most one gloomer searches a tick, so such a tick
 costs the rules plus one search.
 
-**Drawing** (`draw`: changed tiles, sprites, status, sound), per drawn frame on level 8: mean 9,325 (9,495 on the
+**Drawing** (`draw`: changed tiles, sprites, status, sound), per drawn frame on level 8: mean 6,313 with lib native
+(the same run without it: 9,834; tprof's made-up level-8 log on the 2.0A); before, 9,325 (9,495 on the
 same made-up run measured again, 2026-12-30, while `sbytes` was a code word). The sprites in plain Forth: 10,189.
 `sbytes` costs some 1,100 cycles an actor in Forth (some 400 as code), so the miner's sprite is made every frame
 drawn but a gloomer's only when its record may have changed (`sdirt`: set by `put`, by a step made on the record
