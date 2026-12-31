@@ -38,68 +38,34 @@
 ;   tl_field    the string at r0 into the output, then spaces to .A characters (one at least)
 ;   tl_badusage the usage said on fd 2, and the tool ends ("usage")
 ; It uses: its zero page (tl_*: toollib.inc, included at the tool's top), r0-r3, and the file calls.
+;
+; Only the routines the tool uses are assembled, and what they use (.ifref: so this comes after all of the tool's own
+; code, and each routine here comes before those it calls), and their variables after them.
+; HydraOS's own tools have none of it: with TL_ROM defined (the build does, for a bank program) this is tl_start alone,
+; which finds the module toollib in the paged ROM, puts its bank at $A000 for as long as the tool runs, and the
+; names are its routines' places there (toolrom.inc).  TL_LIB: that module's own assembly (modules/toollib).
 
 .pushseg
 
-.bss
-tl_flags:   .res        1                                   ; The flags given (tl_start)
-tl_code:    .res        1                                   ; The exit code: 1 after an error
-tl_out:     .res        256                                 ; The output, waiting to be written ...
-tl_olen:    .res        1                                   ;   its bytes
-tl_msg:     .res        32                                  ; An error's text
-tl_num:     .res        4                                   ; A number (tl_dec, tl_div)
-tl_den:     .res        4                                   ; (tl_div's divisor ...
-tl_rem:     .res        4                                   ;   and remainder)
-tl_t:       .res        4                                   ; (Scratch)
-.ifndef TL_SMALL
-tl_wfd:     .res        1                                   ; (tl_wrall's: the fd ...
-tl_wp:      .res        2                                   ;   where it is ...
-tl_wn:      .res        2                                   ;   and what's left)
-.endif
-tl_digits:  .res        10                                  ; (tl_dec's)
-tl_width:   .res        1
-tl_plen:    .res        1                                   ; (tl_pcat's: the old length)
-tl_fd:      .res        1                                   ; (tl_readdir's: the directory ...
-tl_dbase:   .res        2                                   ;   where its records start ...
-tl_dtop:    .res        2                                   ;   and end)
-tl_year:    .res        2                                   ; (tl_date's)
-tl_month:   .res        1
-.ifndef TL_SMALL
-tl_vdir:    .res        2                                   ; tl_walk's routines: a directory's, before ...
-tl_vpost:   .res        2                                   ;   and after what's in it ...
-tl_vfile:   .res        2                                   ;   and anything else's
-tl_depth:   .res        1                                   ; tl_walk's directories open, and each one's ...
-tl_wbasel:  .res        TL_DEPTH                            ;   records ...
-tl_wbaseh:  .res        TL_DEPTH
-tl_wrecl:   .res        TL_DEPTH                            ;   the next one ...
-tl_wrech:   .res        TL_DEPTH
-tl_wleft:   .res        TL_DEPTH                            ;   how many are left ...
-tl_wfroml:  .res        TL_DEPTH                            ;   the entries before those not read yet ...
-tl_wfromh:  .res        TL_DEPTH
-tl_wmore:   .res        TL_DEPTH                            ;   <> 0: there may be some ...
-tl_wplen:   .res        TL_DEPTH                            ;   and its path's length
-tl_from:    .res        2                                   ; (tl_readpart's: the entries to pass ...
-tl_ppage:   .res        1                                   ;   the pages it has room for ...
-tl_pmore:   .res        1                                   ;   and <> 0: it filled them)
-.endif
-tl_ifd:     .res        1                                   ; The input (tl_getc): its fd ($FF: fd 0) ...
-tl_ibuf:    .res        256                                 ;   what's been read of it ...
-tl_ilen:    .res        1                                   ;   how much ...
-tl_ipos:    .res        1                                   ;   and how much of that's been taken
-tl_iname:   .res        2                                   ; Its name, for its errors
-tl_ivec:    .res        2                                   ; tl_eachin's routine
+.ifdef TL_ROM
+.include "toolrom.inc"
+.else
 
 .code
 
 ; ****************************************************************************
-; Arguments
+; The arguments
 
+.ifref tl_start
 ; The flags, then tl_arg at the first argument after them.  OUT: .A = tl_flags
 tl_start:
             MOVR        tl_arg, r0
             stz         tl_flags
             stz         tl_code
             stz         tl_olen
+.ifref tl_walk
+            stz         tl_depth
+.endif
 @arg:
             lda         (tl_arg)                            ; -letters?
             cmp         #'-'
@@ -118,17 +84,24 @@ tl_start:
 @letter:
             lda         (tl_arg),Y
             beq         @next
-            ldx         #0
+            sta         tl_t
+            phy
+            ldy         #0
 :
-            lda         tl_flagset,X                        ; One it takes?
+.ifdef TL_LIB
+            lda         (tl_flagp),Y                        ; One it takes?
+.else
+            lda         tl_flagset,Y                        ; One it takes?
+.endif
             beq         tl_badusage
-            cmp         (tl_arg),Y
+            cmp         tl_t
             beq         :+
-            inx
+            iny
             bra         :-
 :
-            lda         tl_bits,X
+            lda         tl_bits,Y
             tsb         tl_flags
+            ply
             iny
             bra         @letter
 
@@ -139,39 +112,28 @@ tl_start:
 @done:
             lda         tl_flags
             rts
+.endif
 
+.ifref tl_badusage
 ; The usage said on fd 2 ("usage: ..."), and the tool ends ("usage")
 tl_badusage:
             jsr         tl_flush
             LDR         r0, tl_s_usage
             jsr         tl_puts2
+.ifdef TL_LIB
+            MOVR        r0, tl_usep
+.else
             LDR         r0, tl_usage
+.endif
             jsr         tl_puts2
             LDR         r0, tl_s_nl
             jsr         tl_puts2
             LDR         r0, tl_s_ustat
             lda         #1
             jmp         EXITS
+.endif
 
-; tl_arg on to the next argument.  OUT: .A = its first byte (0, Z = 1: there's none)
-tl_next:
-            lda         (tl_arg)
-            beq         @done                               ; (None: it stays)
-@skip:
-            inc         tl_arg
-            bne         :+
-            inc         tl_arg + 1
-:
-            lda         (tl_arg)
-            bne         @skip
-            inc         tl_arg                              ; (Past its 0)
-            bne         :+
-            inc         tl_arg + 1
-:
-            lda         (tl_arg)
-@done:
-            rts
-
+.ifref tl_count
 ; .A = the arguments from tl_arg on (255 at most)
 tl_count:
             lda         tl_arg + 1
@@ -193,397 +155,257 @@ tl_count:
             sta         tl_arg + 1
             txa
             rts
-
-; ****************************************************************************
-; The output
-
-; .A into the output (full: written).  Keeps .X, .Y, r0, r1
-tl_putc:
-            phx
-            ldx         tl_olen
-            sta         tl_out,X
-            inx
-            stx         tl_olen
-            bne         :+
-            lda         #0                                  ; (Full: 256)
-            jsr         tl_write
-:
-            plx
-            rts
-
-; The string at r0 into the output.  Keeps .X, .Y, r0, r1
-tl_puts:
-            phy
-            ldy         #0
-:
-            lda         (r0),Y
-            beq         :+
-            jsr         tl_putc
-            iny
-            bne         :-
-:
-            ply
-            rts
-
-; A space, or a new line, into the output
-tl_space:
-            lda         #' '
-            bra         tl_putc
-
-tl_nl:
-            lda         #LF
-            bra         tl_putc
-
-; The output written
-tl_flush:
-            lda         tl_olen
-            bne         tl_write
-            rts
-
-; The same, .A bytes of it (0: 256).  Keeps .X, .Y, r0, r1
-tl_write:
-            phx
-            phy
-            tax                                             ; (The count: .X)
-            lda         r1 + 1                              ; (r0, r1 kept)
-            pha
-            lda         r1
-            pha
-            lda         r0 + 1
-            pha
-            lda         r0
-            pha
-            stx         r1
-            stz         r1 + 1
-            txa
-            bne         :+
-            inc         r1 + 1                              ; (0: 256)
-:
-            LDR         r0, tl_out
-            lda         #1
-.ifdef TL_SMALL
-            jsr         WRITE
-.else
-            jsr         tl_wrall
-.endif
-            bcc         :+
-            cmp         #E_INTR                             ; (A note ended it: a tool with a note handler
-            bne         @failed                             ;   goes on, what was left dropped)
-:
-            stz         tl_olen
-            pla
-            sta         r0
-            pla
-            sta         r0 + 1
-            pla
-            sta         r1
-            pla
-            sta         r1 + 1
-            ply
-            plx
-            rts
-
-@failed:                                                    ; It can't be written: said, and the tool ends
-            stz         tl_olen
-            cmp         #E_PIPE                             ; (A pipe whose reader has gone: it has all it wanted, as
-            beq         @quiet                              ;   head does.  Not said)
-            pha
-            LDR         r0, tl_s_werr
-            jsr         tl_prefix
-            LDR         r0, tl_s_colon
-            jsr         tl_puts2
-            pla
-            jsr         tl_why
-@quiet:
-            LDR         r0, tl_s_werr
-            lda         #1
-            jmp         EXITS
-
-.ifndef TL_SMALL
-; r1 bytes at r0 to fd .A, all of them.  OUT: C = 0; or C = 1, .A = the error
-tl_wrall:
-            sta         tl_wfd
-            MOVR        tl_wp, r0
-            MOVR        tl_wn, r1
-@more:
-            MOVR        r0, tl_wp
-            MOVR        r1, tl_wn
-            lda         tl_wfd
-            jsr         WRITE
-            bcs         @done
-            sta         r0                                  ; (What it took)
-            stx         r0 + 1
-            ora         r0 + 1
-            beq         @none
-            clc
-            lda         tl_wp
-            adc         r0
-            sta         tl_wp
-            lda         tl_wp + 1
-            adc         r0 + 1
-            sta         tl_wp + 1
-            sec
-            lda         tl_wn
-            sbc         r0
-            sta         tl_wn
-            lda         tl_wn + 1
-            sbc         r0 + 1
-            sta         tl_wn + 1
-            ora         tl_wn
-            bne         @more
-            clc
-@done:
-            rts
-
-@none:                                                      ; (None of it, and no error)
-            lda         #E_IO
-            sec
-            rts
 .endif
 
-; tl_num in decimal, .A characters at least (spaces before it).  Changes tl_num.  Keeps .X, .Y, r0, r1
-tl_dec:
-            phx
-            phy
-            sta         tl_width
-            ldy         #0                                  ; (.Y: its digits)
-            ldx         #0                                  ; (.X: the power of 10, 10^9 first)
-@power:
-            lda         #'0'
-            sta         tl_t + 3
-@sub:
-            sec                                             ; tl_num - the power, if it's no less
-            lda         tl_num
-            sbc         tl_p10_0,X
-            sta         tl_t
-            lda         tl_num + 1
-            sbc         tl_p10_1,X
-            sta         tl_t + 1
-            lda         tl_num + 2
-            sbc         tl_p10_2,X
-            sta         tl_t + 2
-            lda         tl_num + 3
-            sbc         tl_p10_3,X
-            bcc         @digit
-            sta         tl_num + 3
-            lda         tl_t + 2
-            sta         tl_num + 2
-            lda         tl_t + 1
-            sta         tl_num + 1
-            lda         tl_t
-            sta         tl_num
-            inc         tl_t + 3
-            bra         @sub
-
-@digit:
-            lda         tl_t + 3
-            cpy         #0                                  ; (A 0 before any other digit: none, but the last)
-            bne         :+
-            cmp         #'0'
-            bne         :+
-            cpx         #9
-            bne         @on
-:
-            sta         tl_digits,Y
-            iny
-@on:
-            inx
-            cpx         #10
-            bne         @power
-            sty         tl_t                                ; Spaces first, to its width
-@pad:
-            lda         tl_width
-            cmp         tl_t
-            bcc         :+
-            beq         :+
-            jsr         tl_space
-            dec         tl_width
-            bra         @pad
-:
-            ldy         #0
-:
-            lda         tl_digits,Y
-            jsr         tl_putc
-            iny
-            cpy         tl_t
-            bne         :-
-            ply
-            plx
-            rts
-
-; tl_num = .A
-tl_setnum:
-            sta         tl_num
-            stz         tl_num + 1
-            stz         tl_num + 2
-            stz         tl_num + 3
-            rts
-
-; The string at r0 into the output, then spaces to .A characters (one at least).  Keeps r0
-tl_field:
-            sta         tl_t
-            ldy         #0
-:
-            lda         (r0),Y
-            beq         :+
-            jsr         tl_putc
-            iny
-            bne         :-
-:
-            jsr         tl_space
-            iny
-            cpy         tl_t
-            bcc         :-
-            rts
-
-; ****************************************************************************
-; Errors
-
-; Error .A about the name at r0: "NAME: name: why" on fd 2; tl_code 1
-tl_err:
-            pha
-            jsr         tl_prefix
-            LDR         r0, tl_s_colon
-            jsr         tl_puts2
-            pla
-            jsr         tl_why
-            lda         #1
-            sta         tl_code
-            rts
-
-; The message at r0: "NAME: message" on fd 2; tl_code 1
-tl_warn:
-            jsr         tl_prefix
-            LDR         r0, tl_s_nl
-            jsr         tl_puts2
-            lda         #1
-            sta         tl_code
-            rts
-
-; The output written, then "NAME: " and the string at r0 on fd 2
-tl_prefix:
-            jsr         tl_flush
-            MOVR        tl_q, r0
-            LDR         r0, tl_name
-            jsr         tl_puts2
-            LDR         r0, tl_s_colon
-            jsr         tl_puts2
-            MOVR        r0, tl_q
-; The string at r0 on fd 2
-tl_puts2:
-            ldy         #0
-:
-            lda         (r0),Y
-            beq         :+
-            iny
-            bne         :-
-:
-            sty         r1
-            stz         r1 + 1
-            lda         #2
-            jmp         WRITE
-
-; Error .A's text and a new line on fd 2
-tl_why:
-            pha
-            LDR         r0, tl_msg
-            pla
-            jsr         ERRSTR
-            LDR         r0, tl_msg
-            jsr         tl_puts2
-            LDR         r0, tl_s_nl
-            jmp         tl_puts2
-
-; The output written, and EXITS with tl_code
-tl_end:
-            jsr         tl_flush
+.ifref tl_eachin
+; Each input named from tl_arg on (none: fd 0) given in turn to the tool's routine (r0: tl_ivec), the input open
+; for tl_getc and tl_iname its name (for errors).  One that can't be opened is said (tl_err)
+tl_eachin:
+            lda         (tl_arg)
+            bne         @arg
+            LDR         tl_iname, tl_s_stdin
             stz         r0
             stz         r0 + 1
-            lda         tl_code
-            jmp         EXITS
+            jsr         tl_inopen
+            jmp         (tl_ivec)
 
-; ****************************************************************************
-; Paths
-
-; A / (unless the path's empty or ends with one) and the string at r0, added to the path at tl_pp.  OUT: C = 0,
-; .A = its old length; or C = 1, .A = E_NAMETOOLONG (as it was)
-tl_pcat:
-            MOVR        tl_q, r0
-            ldy         #$FF
-:
-            iny
-            lda         (tl_pp),Y
-            bne         :-
-            sty         tl_plen
-            tya
-            beq         @name                               ; (Empty: no /)
-            dey
-            lda         (tl_pp),Y
-            iny
-            cmp         #'/'
-            beq         @name
-            lda         #'/'
-            sta         (tl_pp),Y
-            iny
-@name:
-            lda         (tl_q)
-            beq         @end
-            cpy         #PATH_MAX
-            bcs         @long
-            sta         (tl_pp),Y
-            iny
-            inc         tl_q
-            bne         @name
-            inc         tl_q + 1
-            bra         @name
-
-@end:
-            sta         (tl_pp),Y
-            lda         tl_plen
-            clc
-            rts
-
-@long:
-            lda         tl_plen
-            jsr         tl_pcut
-            lda         #E_NAMETOOLONG
-            sec
-            rts
-
-; The path at tl_pp cut to .A bytes
-tl_pcut:
-            tay
-            lda         #0
-            sta         (tl_pp),Y
-            rts
-
-; r0 = the last part of the path at r0 (past its last /)
-tl_base:
-            ldy         #0
-            ldx         #0                                  ; (.X: past the last / so far)
-:
-            lda         (r0),Y
-            beq         :++
-            iny
-            cmp         #'/'
-            bne         :+
-            tya
-            tax
-:
-            bra         :--
-:
-            txa
-            clc
-            adc         r0
-            sta         r0
+@arg:
+            MOVR        tl_iname, tl_arg
+            MOVR        r0, tl_arg
+            jsr         tl_inopen
             bcc         :+
-            inc         r0 + 1
+            pha
+            MOVR        r0, tl_arg
+            pla
+            jsr         tl_err
+            bra         @next
+
 :
+            jsr         @call
+            jsr         tl_inclose
+@next:
+            jsr         tl_next
+            bne         @arg
             rts
+
+@call:
+            jmp         (tl_ivec)
+.endif
+
+.ifref tl_next
+; tl_arg on to the next argument.  OUT: .A = its first byte (0, Z = 1: there's none)
+tl_next:
+            lda         (tl_arg)
+            beq         @done                               ; (None: it stays)
+@skip:
+            inc         tl_arg
+            bne         :+
+            inc         tl_arg + 1
+:
+            lda         (tl_arg)
+            bne         @skip
+            inc         tl_arg                              ; (Past its 0)
+            bne         :+
+            inc         tl_arg + 1
+:
+            lda         (tl_arg)
+@done:
+            rts
+.endif
 
 ; ****************************************************************************
 ; Directories
 
+.ifref tl_walk
+; The tree in the directory at tl_pp, depth first.  For each entry, with tl_pp its path and r0 its stat record:
+; a directory's (tl_vdir: C = 1 to skip what's in it), the tree in it, then (tl_vpost); anything else's (tl_vfile).
+; The routines may change r0-r3, .A, .X, .Y (not tl_pp's path).  A directory that can't be read, or is deeper than
+; TL_DEPTH, is said (tl_err) and skipped; tl_depth is the directories open (1 in the first).  A directory's read a part at
+; a time (tl_readpart), so it can have any number of entries; a routine that removes its entry, or puts it elsewhere in
+; its directory, says so (tl_gone), for the next part to start where it should: some may then be met twice, none missed
+tl_walk:
+            lda         tl_depth
+            bne         :+
+.ifdef TL_LIB
+            MOVR        tl_w, tl_wstkp                      ; (The first's: tl_wstk's start)
+.else
+            LDR         tl_w, tl_wstk
+.endif
+            lda         #0
+:
+.ifdef TL_LIB
+            cmp         tl_maxd
+.else
+            cmp         #TL_DEPTH
+.endif
+            bcc         :+
+            lda         #E_NAMETOOLONG
+            bra         @cant
+
+:
+            lda         #0
+            ldy         #TW_FROM
+            sta         (tl_w),Y
+            iny
+            sta         (tl_w),Y
+@part:                                                      ; (The next part of the directory at tl_w)
+            ldy         #TW_FROM
+            lda         (tl_w),Y
+            sta         tl_from
+            iny
+            lda         (tl_w),Y
+            sta         tl_from + 1
+            MOVR        r0, tl_pp
+            jsr         tl_readpart
+            bcc         :+
+@cant:
+            pha
+            MOVR        r0, tl_pp
+            pla
+            jmp         tl_err
+
+:
+            ldy         #TW_LEFT                            ; This level's records: how many, and where
+            sta         (tl_w),Y
+            clc
+            ldy         #TW_FROM
+            adc         (tl_w),Y
+            sta         (tl_w),Y
+            iny
+            lda         (tl_w),Y
+            adc         #0
+            sta         (tl_w),Y
+            iny                                             ; (TW_MORE)
+            lda         tl_pmore
+            sta         (tl_w),Y
+            ldy         #TW_BASE
+            lda         r0
+            sta         (tl_w),Y
+            iny
+            lda         r0 + 1
+            sta         (tl_w),Y
+            iny                                             ; (TW_REC)
+            lda         r0
+            sta         (tl_w),Y
+            iny
+            lda         r0 + 1
+            sta         (tl_w),Y
+            inc         tl_depth
+@entry:
+            ldy         #TW_LEFT                            ; The next record, if there's one left
+            lda         (tl_w),Y
+            beq         @done
+            dec         a
+            sta         (tl_w),Y
+            ldy         #TW_REC
+            lda         (tl_w),Y
+            sta         r0
+            clc
+            adc         #SR_SIZE
+            sta         (tl_w),Y
+            iny
+            lda         (tl_w),Y
+            sta         r0 + 1
+            adc         #0
+            sta         (tl_w),Y
+            jsr         tl_pcat                             ; Its path (its name: the record's start)
+            bcc         :+
+            jsr         @cant
+            bra         @entry
+
+:
+            ldy         #TW_PLEN
+            sta         (tl_w),Y
+            ldy         #SR_QTYPE
+            lda         (r0),Y
+            and         #QT_DIR
+            beq         @file
+            jsr         @dir                                ; A directory: it, the tree in it, it again
+            bcs         @next
+            lda         tl_w
+            adc         #TW_SIZE
+            sta         tl_w
+            bcc         :+
+            inc         tl_w + 1
+:
+            jsr         tl_walk
+            lda         tl_w
+            sec
+            sbc         #TW_SIZE
+            sta         tl_w
+            bcs         :+
+            dec         tl_w + 1
+:
+            ldy         #TW_REC                             ; (Its record again: the one before the next)
+            sec
+            lda         (tl_w),Y
+            sbc         #SR_SIZE
+            sta         r0
+            iny
+            lda         (tl_w),Y
+            sbc         #0
+            sta         r0 + 1
+            jsr         @post
+            bra         @next
+
+@file:
+            jsr         @vfile
+@next:
+            ldy         #TW_PLEN
+            lda         (tl_w),Y
+            jsr         tl_pcut
+            bra         @entry
+
+@done:
+            ldy         #TW_BASE                            ; Its records given back
+            lda         (tl_w),Y
+            sta         r0
+            iny
+            lda         (tl_w),Y
+            sta         r0 + 1
+            dec         tl_depth
+            jsr         tl_free
+            ldy         #TW_MORE
+            lda         (tl_w),Y
+            beq         :+
+            jmp         @part
+:
+            rts
+
+@dir:
+            jmp         (tl_vdir)
+
+@post:
+            jmp         (tl_vpost)
+
+@vfile:
+            jmp         (tl_vfile)
+.endif
+
+.ifref tl_gone
+; The entry tl_walk's routine has been given is no longer where it was in its directory (removed, or its name another
+; file's): the next part starts one sooner.  Not in a walk: nothing.  Changes .X
+tl_gone:
+            ldx         tl_depth
+            beq         @done
+            pha
+            phy
+            ldy         #TW_FROM
+            lda         (tl_w),Y
+            sec
+            sbc         #1
+            sta         (tl_w),Y
+            iny
+            lda         (tl_w),Y
+            sbc         #0
+            sta         (tl_w),Y
+            ply
+            pla
+@done:
+            rts
+.endif
+
+.ifref tl_readdir
 ; The directory at r0 read whole, past the break.  OUT: C = 0, r0 = its records, .A/.X = their count; or C = 1,
 ; .A = the error
 tl_readdir:
@@ -658,12 +480,9 @@ tl_readdir:
             pla
             sec
             rts
+.endif
 
-; The memory of the records at r0 (tl_readdir's) given back
-tl_free:
-            jmp         BREAK
-
-.ifndef TL_SMALL
+.ifref tl_readpart
 TL_PART         = 8                                         ; tl_readpart's pages at most: 32 records
 
 ; Part of the directory at r0 read, into memory past the break: its records from the tl_from'th on, TL_PART pages of
@@ -826,174 +645,103 @@ tl_readpart:
             asl         tl_t
             rol         a
             rts
+.endif
 
-; The tree in the directory at tl_pp, depth first.  For each entry, with tl_pp its path and r0 its stat record:
-; a directory's (tl_vdir: C = 1 to skip what's in it), the tree in it, then (tl_vpost); anything else's (tl_vfile).
-; The routines may change r0-r3, .A, .X, .Y (not tl_pp's path).  A directory that can't be read, or is deeper than
-; TL_DEPTH, is said (tl_err) and skipped; tl_depth is the directories open (1 in the first).  A directory's read a part at
-; a time (tl_readpart), so it can have any number of entries; a routine that removes its entry, or puts it elsewhere in
-; its directory, says so (tl_gone), for the next part to start where it should: some may then be met twice, none missed
-tl_walk:
-            ldx         tl_depth
-            cpx         #TL_DEPTH
-            bcc         :+
-            lda         #E_NAMETOOLONG
-            bra         @cant
+.ifref tl_free
+; The memory of the records at r0 (tl_readdir's) given back
+tl_free:
+            jmp         BREAK
+.endif
 
+; ****************************************************************************
+; Paths
+
+.ifref tl_pcat
+; A / (unless the path's empty or ends with one) and the string at r0, added to the path at tl_pp.  OUT: C = 0,
+; .A = its old length; or C = 1, .A = E_NAMETOOLONG (as it was)
+tl_pcat:
+            MOVR        tl_q, r0
+            ldy         #$FF
 :
-            stz         tl_wfroml,X
-            stz         tl_wfromh,X
-@part:                                                      ; (The next part of the directory .X)
-            lda         tl_wfroml,X
-            sta         tl_from
-            lda         tl_wfromh,X
-            sta         tl_from + 1
-            MOVR        r0, tl_pp
-            jsr         tl_readpart
-            bcc         :+
-@cant:
-            pha
-            MOVR        r0, tl_pp
-            pla
-            jmp         tl_err
+            iny
+            lda         (tl_pp),Y
+            bne         :-
+            sty         tl_plen
+            tya
+            beq         @name                               ; (Empty: no /)
+            dey
+            lda         (tl_pp),Y
+            iny
+            cmp         #'/'
+            beq         @name
+            lda         #'/'
+            sta         (tl_pp),Y
+            iny
+@name:
+            lda         (tl_q)
+            beq         @end
+            cpy         #PATH_MAX
+            bcs         @long
+            sta         (tl_pp),Y
+            iny
+            inc         tl_q
+            bne         @name
+            inc         tl_q + 1
+            bra         @name
 
-:
-            ldx         tl_depth                            ; This level's records: where, and how many
-            sta         tl_wleft,X
+@end:
+            sta         (tl_pp),Y
+            lda         tl_plen
             clc
-            adc         tl_wfroml,X
-            sta         tl_wfroml,X
-            bcc         :+
-            inc         tl_wfromh,X
-:
-            lda         tl_pmore
-            sta         tl_wmore,X
-            lda         r0
-            sta         tl_wbasel,X
-            sta         tl_wrecl,X
-            lda         r0 + 1
-            sta         tl_wbaseh,X
-            sta         tl_wrech,X
-            inc         tl_depth
-@entry:
-            ldx         tl_depth
-            dex
-            lda         tl_wleft,X                          ; The next record, if there's one left
-            beq         @done
-            dec         tl_wleft,X
-            lda         tl_wrecl,X
-            sta         r0
-            clc
-            adc         #SR_SIZE
-            sta         tl_wrecl,X
-            lda         tl_wrech,X
-            sta         r0 + 1
-            adc         #0
-            sta         tl_wrech,X
-            jsr         tl_pcat                             ; Its path (its name: the record's start)
-            bcc         :+
-            jsr         @cant
-            bra         @entry
-
-:
-            ldx         tl_depth
-            sta         tl_wplen - 1,X
-            ldy         #SR_QTYPE
-            lda         (r0),Y
-            and         #QT_DIR
-            beq         @file
-            jsr         @dir                                ; A directory: it, the tree in it, it again
-            bcs         @next
-            jsr         tl_walk
-            ldx         tl_depth                            ; (Its record again: the one before the next)
-            sec
-            lda         tl_wrecl - 1,X
-            sbc         #SR_SIZE
-            sta         r0
-            lda         tl_wrech - 1,X
-            sbc         #0
-            sta         r0 + 1
-            jsr         @post
-            bra         @next
-
-@file:
-            jsr         @vfile
-@next:
-            ldx         tl_depth
-            lda         tl_wplen - 1,X
-            jsr         tl_pcut
-            bra         @entry
-
-@done:
-            lda         tl_wbasel,X                         ; Its records given back
-            sta         r0
-            lda         tl_wbaseh,X
-            sta         r0 + 1
-            dec         tl_depth
-            jsr         tl_free
-            ldx         tl_depth
-            lda         tl_wmore,X
-            beq         :+
-            jmp         @part
-:
             rts
 
-@dir:
-            jmp         (tl_vdir)
+@long:
+            lda         tl_plen
+            jsr         tl_pcut
+            lda         #E_NAMETOOLONG
+            sec
+            rts
+.endif
 
-@post:
-            jmp         (tl_vpost)
+.ifref tl_pcut
+; The path at tl_pp cut to .A bytes
+tl_pcut:
+            tay
+            lda         #0
+            sta         (tl_pp),Y
+            rts
+.endif
 
-@vfile:
-            jmp         (tl_vfile)
-
-; The entry tl_walk's routine has been given is no longer where it was in its directory (removed, or its name another
-; file's): the next part starts one sooner.  Not in a walk: nothing.  Changes .X
-tl_gone:
-            ldx         tl_depth
-            beq         @done
-            pha
-            lda         tl_wfroml - 1,X
-            bne         :+
-            dec         tl_wfromh - 1,X
+.ifref tl_base
+; r0 = the last part of the path at r0 (past its last /)
+tl_base:
+            ldy         #0
+            ldx         #0                                  ; (.X: past the last / so far)
 :
-            dec         tl_wfroml - 1,X
-            pla
-@done:
+            lda         (r0),Y
+            beq         :++
+            iny
+            cmp         #'/'
+            bne         :+
+            tya
+            tax
+:
+            bra         :--
+:
+            txa
+            clc
+            adc         r0
+            sta         r0
+            bcc         :+
+            inc         r0 + 1
+:
             rts
 .endif
 
 ; ****************************************************************************
 ; Input: a file (or fd 0), 256 bytes at a time
 
-; The file named at r0 for tl_getc (- or none, r0 = 0: fd 0).  OUT: C = 0; or C = 1, .A = the error
-tl_inopen:
-            stz         tl_ipos
-            stz         tl_ilen
-            lda         r0
-            ora         r0 + 1
-            beq         @stdin
-            lda         (r0)                                ; ("-": fd 0 too)
-            cmp         #'-'
-            bne         :+
-            ldy         #1
-            lda         (r0),Y
-            beq         @stdin
-:
-            lda         #O_READ
-            jsr         OPEN
-            bcs         @done
-            sta         tl_ifd
-            clc
-@done:
-            rts
-
-@stdin:
-            lda         #$FF                                ; (Not to be closed)
-            sta         tl_ifd
-            clc
-            rts
-
+.ifref tl_getc
 ; The input's next byte: .A; C = 1 at its end (an error: said, about the name at tl_iname).  Keeps .X, .Y
 tl_getc:
             phx
@@ -1009,7 +757,11 @@ tl_getc:
             pha
             lda         r1 + 1
             pha
+.ifdef TL_LIB
+            MOVR        r0, tl_ibufp
+.else
             LDR         r0, tl_ibuf
+.endif
             LDR         r1, 255
             lda         tl_ifd
             bpl         :+
@@ -1042,12 +794,52 @@ tl_getc:
             rts
 
 @have:
+.ifdef TL_LIB
+            phy
+            txa
+            tay
+            lda         (tl_ibufp),Y
+            ply
+.else
             lda         tl_ibuf,X
+.endif
             inc         tl_ipos
             plx
             clc
             rts
+.endif
 
+.ifref tl_inopen
+; The file named at r0 for tl_getc (- or none, r0 = 0: fd 0).  OUT: C = 0; or C = 1, .A = the error
+tl_inopen:
+            stz         tl_ipos
+            stz         tl_ilen
+            lda         r0
+            ora         r0 + 1
+            beq         @stdin
+            lda         (r0)                                ; ("-": fd 0 too)
+            cmp         #'-'
+            bne         :+
+            ldy         #1
+            lda         (r0),Y
+            beq         @stdin
+:
+            lda         #O_READ
+            jsr         OPEN
+            bcs         @done
+            sta         tl_ifd
+            clc
+@done:
+            rts
+
+@stdin:
+            lda         #$FF                                ; (Not to be closed)
+            sta         tl_ifd
+            clc
+            rts
+.endif
+
+.ifref tl_inclose
 ; The input closed (unless it's fd 0)
 tl_inclose:
             lda         tl_ifd
@@ -1055,168 +847,12 @@ tl_inclose:
             jsr         CLOSE
 :
             rts
-
-; Each input named from tl_arg on (none: fd 0) given in turn to the tool's routine (r0: tl_ivec), the input open
-; for tl_getc and tl_iname its name (for errors).  One that can't be opened is said (tl_err)
-tl_eachin:
-            lda         (tl_arg)
-            bne         @arg
-            LDR         tl_iname, tl_s_stdin
-            stz         r0
-            stz         r0 + 1
-            jsr         tl_inopen
-            jmp         (tl_ivec)
-
-@arg:
-            MOVR        tl_iname, tl_arg
-            MOVR        r0, tl_arg
-            jsr         tl_inopen
-            bcc         :+
-            pha
-            MOVR        r0, tl_arg
-            pla
-            jsr         tl_err
-            bra         @next
-
-:
-            jsr         @call
-            jsr         tl_inclose
-@next:
-            jsr         tl_next
-            bne         @arg
-            rts
-
-@call:
-            jmp         (tl_ivec)
+.endif
 
 ; ****************************************************************************
 ; Numbers and times
 
-; tl_num = the decimal number at r0.  OUT: C = 0; or C = 1 (not one: empty, or not digits alone)
-tl_atoi:
-            stz         tl_num
-            stz         tl_num + 1
-            stz         tl_num + 2
-            stz         tl_num + 3
-            ldy         #0
-            lda         (r0)
-            beq         @bad
-@digit:
-            lda         (r0),Y
-            beq         @done
-            sec
-            sbc         #'0'
-            cmp         #10
-            bcs         @bad
-            pha
-            ldx         #3                                  ; tl_num * 10: * 2 into tl_t, * 8, and the two added
-:
-            lda         tl_num,X
-            sta         tl_t,X
-            dex
-            bpl         :-
-            ldx         #3
-:
-            asl         tl_num
-            rol         tl_num + 1
-            rol         tl_num + 2
-            rol         tl_num + 3
-            cpx         #3
-            bne         :+
-            asl         tl_t
-            rol         tl_t + 1
-            rol         tl_t + 2
-            rol         tl_t + 3
-:
-            dex
-            bne         :--
-            clc
-            lda         tl_num
-            adc         tl_t
-            sta         tl_num
-            lda         tl_num + 1
-            adc         tl_t + 1
-            sta         tl_num + 1
-            lda         tl_num + 2
-            adc         tl_t + 2
-            sta         tl_num + 2
-            lda         tl_num + 3
-            adc         tl_t + 3
-            sta         tl_num + 3
-            pla                                             ; And the digit
-            clc
-            adc         tl_num
-            sta         tl_num
-            bcc         :+
-            inc         tl_num + 1
-            bne         :+
-            inc         tl_num + 2
-            bne         :+
-            inc         tl_num + 3
-:
-            iny
-            bne         @digit
-@done:
-            clc
-            rts
-
-@bad:
-            sec
-            rts
-
-; Is tl_year (2000-2136) a leap year: every 4th, but 2100?  OUT: Z = 1 yes
-tl_leap:
-            lda         tl_year
-            cmp         #<2100
-            beq         :+
-            and         #3
-            rts
-:
-            lda         #1
-            rts
-
-; tl_num = tl_num / tl_den, tl_rem the remainder (4 bytes each)
-tl_div:
-            stz         tl_rem
-            stz         tl_rem + 1
-            stz         tl_rem + 2
-            stz         tl_rem + 3
-            ldx         #32
-@bit:
-            asl         tl_num                              ; The next bit into the remainder
-            rol         tl_num + 1
-            rol         tl_num + 2
-            rol         tl_num + 3
-            rol         tl_rem
-            rol         tl_rem + 1
-            rol         tl_rem + 2
-            rol         tl_rem + 3
-            sec                                             ; The divisor out of it, if it goes
-            lda         tl_rem
-            sbc         tl_den
-            sta         tl_t
-            lda         tl_rem + 1
-            sbc         tl_den + 1
-            sta         tl_t + 1
-            lda         tl_rem + 2
-            sbc         tl_den + 2
-            sta         tl_t + 2
-            lda         tl_rem + 3
-            sbc         tl_den + 3
-            bcc         @next
-            sta         tl_rem + 3
-            lda         tl_t + 2
-            sta         tl_rem + 2
-            lda         tl_t + 1
-            sta         tl_rem + 1
-            lda         tl_t
-            sta         tl_rem
-            inc         tl_num                              ; (A 1 in the quotient: its low bit was 0)
-@next:
-            dex
-            bne         @bit
-            rts
-
+.ifref tl_date
 ; The time at r0 (seconds since 2000-01-01 00:00) into the output: "2000-01-31 12:59"
 tl_date:
             ldy         #3
@@ -1334,6 +970,9 @@ tl_date:
             ldy         #0
             jsr         tl_by
             lda         tl_num
+.endif
+
+.ifref tl_two
 ; .A (0-99) into the output in two digits
 tl_two:
             ldx         #'0'
@@ -1350,7 +989,9 @@ tl_two:
             pla
             ora         #'0'
             jmp         tl_putc
+.endif
 
+.ifref tl_by
 ; tl_num divided by .A/.X/.Y (low, middle, high byte: under 16M)
 tl_by:
             sta         tl_den
@@ -1358,16 +999,557 @@ tl_by:
             sty         tl_den + 2
             stz         tl_den + 3
             jmp         tl_div
+.endif
 
+.ifref tl_div
+; tl_num = tl_num / tl_den, tl_rem the remainder (4 bytes each)
+tl_div:
+            stz         tl_rem
+            stz         tl_rem + 1
+            stz         tl_rem + 2
+            stz         tl_rem + 3
+            ldx         #32
+@bit:
+            asl         tl_num                              ; The next bit into the remainder
+            rol         tl_num + 1
+            rol         tl_num + 2
+            rol         tl_num + 3
+            rol         tl_rem
+            rol         tl_rem + 1
+            rol         tl_rem + 2
+            rol         tl_rem + 3
+            sec                                             ; The divisor out of it, if it goes
+            lda         tl_rem
+            sbc         tl_den
+            sta         tl_t
+            lda         tl_rem + 1
+            sbc         tl_den + 1
+            sta         tl_t + 1
+            lda         tl_rem + 2
+            sbc         tl_den + 2
+            sta         tl_t + 2
+            lda         tl_rem + 3
+            sbc         tl_den + 3
+            bcc         @next
+            sta         tl_rem + 3
+            lda         tl_t + 2
+            sta         tl_rem + 2
+            lda         tl_t + 1
+            sta         tl_rem + 1
+            lda         tl_t
+            sta         tl_rem
+            inc         tl_num                              ; (A 1 in the quotient: its low bit was 0)
+@next:
+            dex
+            bne         @bit
+            rts
+.endif
+
+.ifref tl_leap
+; Is tl_year (2000-2136) a leap year: every 4th, but 2100?  OUT: Z = 1 yes
+tl_leap:
+            lda         tl_year
+            cmp         #<2100
+            beq         :+
+            and         #3
+            rts
+:
+            lda         #1
+            rts
+.endif
+
+.ifref tl_atoi
+; tl_num = the decimal number at r0.  OUT: C = 0; or C = 1 (not one: empty, or not digits alone)
+tl_atoi:
+            stz         tl_num
+            stz         tl_num + 1
+            stz         tl_num + 2
+            stz         tl_num + 3
+            ldy         #0
+            lda         (r0)
+            beq         @bad
+@digit:
+            lda         (r0),Y
+            beq         @done
+            sec
+            sbc         #'0'
+            cmp         #10
+            bcs         @bad
+            pha
+            ldx         #3                                  ; tl_num * 10: * 2 into tl_t, * 8, and the two added
+:
+            lda         tl_num,X
+            sta         tl_t,X
+            dex
+            bpl         :-
+            ldx         #3
+:
+            asl         tl_num
+            rol         tl_num + 1
+            rol         tl_num + 2
+            rol         tl_num + 3
+            cpx         #3
+            bne         :+
+            asl         tl_t
+            rol         tl_t + 1
+            rol         tl_t + 2
+            rol         tl_t + 3
+:
+            dex
+            bne         :--
+            clc
+            lda         tl_num
+            adc         tl_t
+            sta         tl_num
+            lda         tl_num + 1
+            adc         tl_t + 1
+            sta         tl_num + 1
+            lda         tl_num + 2
+            adc         tl_t + 2
+            sta         tl_num + 2
+            lda         tl_num + 3
+            adc         tl_t + 3
+            sta         tl_num + 3
+            pla                                             ; And the digit
+            clc
+            adc         tl_num
+            sta         tl_num
+            bcc         :+
+            inc         tl_num + 1
+            bne         :+
+            inc         tl_num + 2
+            bne         :+
+            inc         tl_num + 3
+:
+            iny
+            bne         @digit
+@done:
+            clc
+            rts
+
+@bad:
+            sec
+            rts
+.endif
+
+.ifref tl_setnum
+; tl_num = .A
+tl_setnum:
+            sta         tl_num
+            stz         tl_num + 1
+            stz         tl_num + 2
+            stz         tl_num + 3
+            rts
+.endif
+
+; ****************************************************************************
+; The output
+
+.ifref tl_field
+; The string at r0 into the output, then spaces to .A characters (one at least).  Keeps r0
+tl_field:
+            sta         tl_t
+            ldy         #0
+:
+            lda         (r0),Y
+            beq         :+
+            jsr         tl_putc
+            iny
+            bne         :-
+:
+            jsr         tl_space
+            iny
+            cpy         tl_t
+            bcc         :-
+            rts
+.endif
+
+.ifref tl_dec
+; tl_num in decimal, .A characters at least (spaces before it).  Changes tl_num.  Keeps .X, .Y, r0, r1
+tl_dec:
+            phx
+            phy
+            sta         tl_width
+            ldy         #0                                  ; (.Y: its digits)
+            ldx         #0                                  ; (.X: the power of 10, 10^9 first)
+@power:
+            lda         #'0'
+            sta         tl_t + 3
+@sub:
+            sec                                             ; tl_num - the power, if it's no less
+            lda         tl_num
+            sbc         tl_p10_0,X
+            sta         tl_t
+            lda         tl_num + 1
+            sbc         tl_p10_1,X
+            sta         tl_t + 1
+            lda         tl_num + 2
+            sbc         tl_p10_2,X
+            sta         tl_t + 2
+            lda         tl_num + 3
+            sbc         tl_p10_3,X
+            bcc         @digit
+            sta         tl_num + 3
+            lda         tl_t + 2
+            sta         tl_num + 2
+            lda         tl_t + 1
+            sta         tl_num + 1
+            lda         tl_t
+            sta         tl_num
+            inc         tl_t + 3
+            bra         @sub
+
+@digit:
+            lda         tl_t + 3
+            cpy         #0                                  ; (A 0 before any other digit: none, but the last)
+            bne         :+
+            cmp         #'0'
+            bne         :+
+            cpx         #9
+            bne         @on
+:
+            sta         tl_digits,Y
+            iny
+@on:
+            inx
+            cpx         #10
+            bne         @power
+            sty         tl_t                                ; Spaces first, to its width
+@pad:
+            lda         tl_width
+            cmp         tl_t
+            bcc         :+
+            beq         :+
+            jsr         tl_space
+            dec         tl_width
+            bra         @pad
+:
+            ldy         #0
+:
+            lda         tl_digits,Y
+            jsr         tl_putc
+            iny
+            cpy         tl_t
+            bne         :-
+            ply
+            plx
+            rts
+.endif
+
+.ifref tl_space
+; A space, or a new line, into the output
+tl_space:
+            lda         #' '
+            bra         tl_putc
+.endif
+
+.ifref tl_nl
+tl_nl:
+            lda         #LF
+            bra         tl_putc
+.endif
+
+.ifref tl_puts
+; The string at r0 into the output.  Keeps .X, .Y, r0, r1
+tl_puts:
+            phy
+            ldy         #0
+:
+            lda         (r0),Y
+            beq         :+
+            jsr         tl_putc
+            iny
+            bne         :-
+:
+            ply
+            rts
+.endif
+
+.ifref tl_putc
+; .A into the output (full: written).  Keeps .X, .Y, r0, r1
+tl_putc:
+            phy
+            ldy         tl_olen
+.ifdef TL_LIB
+            sta         (tl_outp),Y
+.else
+            sta         tl_out,Y
+.endif
+            iny
+            sty         tl_olen
+            bne         :+
+            lda         #0                                  ; (Full: 256)
+            jsr         tl_write
+:
+            ply
+            rts
+.endif
+
+.ifref tl_end
+; The output written, and EXITS with tl_code
+tl_end:
+            jsr         tl_flush
+            stz         r0
+            stz         r0 + 1
+            lda         tl_code
+            jmp         EXITS
+.endif
+
+; ****************************************************************************
+; Errors, and the output written
+
+.ifref tl_err
+; Error .A about the name at r0: "NAME: name: why" on fd 2; tl_code 1
+tl_err:
+            pha
+            jsr         tl_prefix
+            LDR         r0, tl_s_colon
+            jsr         tl_puts2
+            pla
+            jsr         tl_why
+            lda         #1
+            sta         tl_code
+            rts
+.endif
+
+.ifref tl_warn
+; The message at r0: "NAME: message" on fd 2; tl_code 1
+tl_warn:
+            jsr         tl_prefix
+            LDR         r0, tl_s_nl
+            jsr         tl_puts2
+            lda         #1
+            sta         tl_code
+            rts
+.endif
+
+; (tl_flush, tl_write, tl_prefix, tl_puts2 and tl_why call each other: together)
+.ifref tl_flush
+TL_ERRORS   = 1
+.endif
+.ifref tl_write
+TL_ERRORS2  = 1
+.endif
+.ifref tl_prefix
+TL_ERRORS3  = 1
+.endif
+
+.if .defined(TL_ERRORS) .or .defined(TL_ERRORS2) .or .defined(TL_ERRORS3)
+; The output written
+tl_flush:
+            lda         tl_olen
+            bne         tl_write
+            rts
+
+; The same, .A bytes of it (0: 256).  Keeps .X, .Y, r0, r1
+tl_write:
+            phx
+            phy
+            tax                                             ; (The count: .X)
+            lda         r1 + 1                              ; (r0, r1 kept)
+            pha
+            lda         r1
+            pha
+            lda         r0 + 1
+            pha
+            lda         r0
+            pha
+            stx         r1
+            stz         r1 + 1
+            txa
+            bne         :+
+            inc         r1 + 1                              ; (0: 256)
+:
+.ifdef TL_LIB
+            MOVR        r0, tl_outp
+.else
+            LDR         r0, tl_out
+.endif
+            lda         #1
+.ifdef TL_SMALL
+            jsr         WRITE
+.else
+            jsr         tl_wrall
+.endif
+            bcc         :+
+            cmp         #E_INTR                             ; (A note ended it: a tool with a note handler
+            bne         @failed                             ;   goes on, what was left dropped)
+:
+            stz         tl_olen
+            pla
+            sta         r0
+            pla
+            sta         r0 + 1
+            pla
+            sta         r1
+            pla
+            sta         r1 + 1
+            ply
+            plx
+            rts
+
+@failed:                                                    ; It can't be written: said, and the tool ends
+            stz         tl_olen
+            cmp         #E_PIPE                             ; (A pipe whose reader has gone: it has all it wanted, as
+            beq         @quiet                              ;   head does.  Not said)
+            pha
+            LDR         r0, tl_s_werr
+            jsr         tl_prefix
+            LDR         r0, tl_s_colon
+            jsr         tl_puts2
+            pla
+            jsr         tl_why
+@quiet:
+            LDR         r0, tl_s_werr
+            lda         #1
+            jmp         EXITS
+
+; The output written, then "NAME: " and the string at r0 on fd 2
+tl_prefix:
+            jsr         tl_flush
+            MOVR        tl_q, r0
+.ifdef TL_LIB
+            MOVR        r0, tl_namep
+.else
+            LDR         r0, tl_name
+.endif
+            jsr         tl_puts2
+            LDR         r0, tl_s_colon
+            jsr         tl_puts2
+            MOVR        r0, tl_q
+
+; The string at r0 on fd 2
+tl_puts2:
+            ldy         #0
+:
+            lda         (r0),Y
+            beq         :+
+            iny
+            bne         :-
+:
+            sty         r1
+            stz         r1 + 1
+            lda         #2
+            jmp         WRITE
+
+; Error .A's text and a new line on fd 2 (the text made in the output's buffer: tl_prefix has written it)
+tl_why:
+            pha
+.ifdef TL_LIB
+            MOVR        r0, tl_outp
+.else
+            LDR         r0, tl_out
+.endif
+            pla
+            jsr         ERRSTR
+.ifdef TL_LIB
+            MOVR        r0, tl_outp
+.else
+            LDR         r0, tl_out
+.endif
+            jsr         tl_puts2
+            LDR         r0, tl_s_nl
+            jmp         tl_puts2
+.endif
+
+.ifndef TL_SMALL
+.ifref tl_wrall
+; r1 bytes at r0 to fd .A, all of them.  OUT: C = 0; or C = 1, .A = the error
+tl_wrall:
+            sta         tl_wfd
+            MOVR        tl_wp, r0
+            MOVR        tl_wn, r1
+@more:
+            MOVR        r0, tl_wp
+            MOVR        r1, tl_wn
+            lda         tl_wfd
+            jsr         WRITE
+            bcs         @done
+            sta         r0                                  ; (What it took)
+            stx         r0 + 1
+            ora         r0 + 1
+            beq         @none
+            clc
+            lda         tl_wp
+            adc         r0
+            sta         tl_wp
+            lda         tl_wp + 1
+            adc         r0 + 1
+            sta         tl_wp + 1
+            sec
+            lda         tl_wn
+            sbc         r0
+            sta         tl_wn
+            lda         tl_wn + 1
+            sbc         r0 + 1
+            sta         tl_wn + 1
+            ora         tl_wn
+            bne         @more
+            clc
+@done:
+            rts
+
+@none:                                                      ; (None of it, and no error)
+            lda         #E_IO
+            sec
+            rts
+.endif
+.endif
+
+; ****************************************************************************
+; The variables of what's here (the module's are its caller's zero page: toollib.inc)
+
+.ifndef TL_LIB
+.macro TL_VAR name, size
+.ifref name
+name:       .res        size
+.endif
+.endmacro
+
+.bss
+            TL_VAR      tl_flags,   1         ; The flags given (tl_start)
+            TL_VAR      tl_code,    1         ; The exit code: 1 after an error
+            TL_VAR      tl_out,     256       ; The output, waiting to be written ...
+            TL_VAR      tl_olen,    1         ;   its bytes
+            TL_VAR      tl_num,     4         ; A number (tl_dec, tl_div)
+            TL_VAR      tl_den,     4         ; (tl_div's divisor ...
+            TL_VAR      tl_rem,     4         ;   and remainder)
+            TL_VAR      tl_t,       4         ; (Scratch)
+            TL_VAR      tl_wfd,     1         ; (tl_wrall's: the fd ...
+            TL_VAR      tl_wp,      2         ;   where it is ...
+            TL_VAR      tl_wn,      2         ;   and what's left)
+            TL_VAR      tl_digits,  10        ; (tl_dec's)
+            TL_VAR      tl_width,   1
+            TL_VAR      tl_plen,    1         ; (tl_pcat's: the old length)
+            TL_VAR      tl_fd,      1         ; (tl_readdir's: the directory ...
+            TL_VAR      tl_dbase,   2         ;   where its records start ...
+            TL_VAR      tl_dtop,    2         ;   and end)
+            TL_VAR      tl_year,    2         ; (tl_date's)
+            TL_VAR      tl_month,   1
+            TL_VAR      tl_vdir,    2         ; tl_walk's routines: a directory's, before ...
+            TL_VAR      tl_vpost,   2         ;   and after what's in it ...
+            TL_VAR      tl_vfile,   2         ;   and anything else's
+            TL_VAR      tl_depth,   1         ; tl_walk's directories open, and their TW_*
+            TL_VAR      tl_wstk,    TW_SIZE * TL_DEPTH
+            TL_VAR      tl_from,    2         ; (tl_readpart's: the entries to pass ...
+            TL_VAR      tl_ppage,   1         ;   the pages it has room for ...
+            TL_VAR      tl_pmore,   1         ;   and <> 0: it filled them)
+            TL_VAR      tl_ifd,     1         ; The input (tl_getc): its fd ($FF: fd 0) ...
+            TL_VAR      tl_ibuf,    256       ;   what's been read of it ...
+            TL_VAR      tl_ilen,    1         ;   how much ...
+            TL_VAR      tl_ipos,    1         ;   and how much of that's been taken
+            TL_VAR      tl_iname,   2         ; Its name, for its errors
+            TL_VAR      tl_ivec,    2         ; tl_eachin's routine
+.endif
+
+.ifdef TL_LIB
+.segment "CONSTS"
+.else
 .rodata
+.endif
+.ifref tl_bits
 tl_bits:    .byte       $01, $02, $04, $08, $10, $20, $40, $80
-tl_mdays:   .byte       31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31
-tl_s_usage: .byte       "usage: ", 0
-tl_s_ustat: .byte       "usage", 0
-tl_s_werr:  .byte       "write error", 0
-tl_s_colon: .byte       ": ", 0
-tl_s_nl:    .byte       LF, 0
-tl_s_stdin: .byte       "-", 0
+.endif
 
 ; The powers of 10, 10^9 first, a byte of each a table
 .macro TL_P10 shift
@@ -1375,9 +1557,35 @@ tl_s_stdin: .byte       "-", 0
             .byte       (1000000 >> shift) & $FF, (100000 >> shift) & $FF, (10000 >> shift) & $FF
             .byte       (1000 >> shift) & $FF, (100 >> shift) & $FF, (10 >> shift) & $FF, 1 >> shift
 .endmacro
+.ifref tl_p10_0
 tl_p10_0:   TL_P10      0
 tl_p10_1:   TL_P10      8
 tl_p10_2:   TL_P10      16
 tl_p10_3:   TL_P10      24
+.endif
+
+.ifref tl_s_nl
+tl_s_nl:    .byte       LF, 0
+.endif
+.ifref tl_s_stdin
+tl_s_stdin: .byte       "-", 0
+.endif
+.ifref tl_s_werr
+tl_s_werr:  .byte       "write error", 0
+.endif
+.ifref tl_s_usage
+tl_s_usage: .byte       "usage: ", 0
+.endif
+.ifref tl_s_ustat
+tl_s_ustat: .byte       "usage", 0
+.endif
+.ifref tl_s_colon
+tl_s_colon: .byte       ": ", 0
+.endif
+.ifref tl_mdays
+tl_mdays:   .byte       31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31
+.endif
+
+.endif
 
 .popseg

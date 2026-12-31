@@ -54,6 +54,7 @@ st:         .res        SR_SIZE
 
 .code
 main:
+            TL_OPEN
             MOVR        tl_arg, r0                          ; (Its words are the expression's: no options)
             stz         tl_flags
             stz         tl_code

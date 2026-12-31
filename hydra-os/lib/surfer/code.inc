@@ -112,7 +112,7 @@ kept_rec:   .res        4
 
 .data
 s_args:     .byte       "/rom/lib/hylang/page.hl", 0
-s_base:     .byte       "/ram/", SURF_NAME, ".a", 0
+s_base:     .byte       "/ram/textsurf.a", 0
 s_basend:   .byte       "surfer", 0, 0
 
 letters:    .byte       "0123ABCDEFGHvwxy", 0
@@ -331,7 +331,7 @@ vo_piece:
             iny
             bra         :-
 vo_more:
-            LAYOUTCALL  LAYOUT_MORE
+            jsr         lib_LAYOUT_MORE
             bra         vo_piece
 ; A character of it: danlang takes none under a space as it is
 vo_char:
@@ -777,13 +777,11 @@ code_wait:
             bne         :+
             inc         waits
 :
-.if DRAWN
             ldy         mo_on                               ; (The mouse's moves)
             beq         :+
             sty         waits + 5
             inc         waits
 :
-.endif
             pha
             LDR         r0, waits
             pla
@@ -817,10 +815,7 @@ code_pump:
 @end:
             jsr         shown
             jsr         tell_edit
-.if DRAWN
-            jsr         mouse_pump
-            jsr         pic_tell
-.endif
+            jsr         drawn_tell
             jsr         tell_rest
             jsr         qsend
             sec
@@ -836,10 +831,7 @@ code_pump:
             rts
 @none:
             jsr         tell_edit
-.if DRAWN
-            jsr         mouse_pump
-            jsr         pic_tell
-.endif
+            jsr         drawn_tell
             jsr         tell_rest
             jsr         qsend
             clc
@@ -1130,10 +1122,8 @@ m_mask:
             bcs         :+
             sty         mask
             stx         mask + 1
-.if DRAWN
             lda         #1                                  ; (Its pictures may have come before it asked)
             sta         tl_look
-.endif
 :
             jsr         snum
             sta         hooks
@@ -1268,7 +1258,7 @@ named:
             pla
             sta         s
             LDR         r0, cname
-            IDMLCALL    IDML_FIND
+            jsr         lib_IDML_FIND
             bcc         @rts
             QS          s_noelement
             ldx         #<cname
@@ -1299,7 +1289,7 @@ m_value:
             bcs         @bad
             lda         sfd
             ldx         #SV_TEXT
-            IDMLCALL    IDML_SAVE
+            jsr         lib_IDML_SAVE
             jsr         close_sfd
             bcs         @bad
             ANSWER      s_ansfile
@@ -1307,7 +1297,7 @@ m_value:
             jmp         ans_error
 @form:
             ldx         #0
-            LAYOUTCALL  LAYOUT_FORM
+            jsr         lib_LAYOUT_FORM
             QS          s_ans
             jsr         qform
             jmp         qend
@@ -1316,7 +1306,7 @@ m_value:
             ATTR_IS     s_type, s_check
             php
             LDR         r0, cname
-            LAYOUTCALL  LAYOUT_ID
+            jsr         lib_LAYOUT_ID
             bcc         :+
             ldx         #0                                  ; (The document's: the record 0)
 :
@@ -1418,7 +1408,7 @@ input_set:
             ATTR_IS     s_type, s_button
             beq         input_attr
             LDR         r0, cname
-            LAYOUTCALL  LAYOUT_ID
+            jsr         lib_LAYOUT_ID
             bcs         input_attr
             pha
             phx
@@ -1514,6 +1504,15 @@ m_setattr:
             stz         r1 + 1
             jmp         attr_set
 
+; surf's: where the mouse is, and the pictures that have come, told to its code
+drawn_tell:
+            lda         drawn
+            beq         :+
+            jsr         mouse_pump
+            jmp         pic_tell
+:
+            rts
+
 ; The document with FIND's element changed (SAVE's .X, .Y, r0, r1) written, and read: it's the page's from now on.  Answered
 change:
             stx         cg_how
@@ -1525,9 +1524,10 @@ change:
             lda         #2
             sta         fresh
             sta         changed
-.if DRAWN
+            lda         drawn
+            beq         @nil
             jsr         pics_reread
-.endif
+@nil:
             jmp         ans_nil
 :
             rts
@@ -1542,7 +1542,7 @@ remake:
             lda         sfd
             ldx         cg_how
             ldy         cg_fd
-            IDMLCALL    IDML_SAVE
+            jsr         lib_IDML_SAVE
             bcs         @close
             lda         mfd
             pha
@@ -1648,10 +1648,10 @@ m_look:
             lda         #2
             sta         toks
             lda         sfd
-            IDMLCALL    IDML_READ
+            jsr         lib_IDML_READ
             bcs         @wrong
             jsr         close_sfd
-            IDMLCALL    IDML_LOOKS_ADD
+            jsr         lib_IDML_LOOKS_ADD
             jsr         own_looks
             lda         #2
             sta         fresh
@@ -1669,7 +1669,7 @@ m_read:
             lda         #2
             sta         toks
             lda         sfd
-            IDMLCALL    IDML_READ
+            jsr         lib_IDML_READ
             jsr         close_sfd
             bcc         :+
             jmp         ans_wrong
@@ -1679,7 +1679,7 @@ m_read:
             bcs         @error
             lda         sfd
             ldx         #SV_LIST
-            IDMLCALL    IDML_SAVE
+            jsr         lib_IDML_SAVE
             jsr         close_sfd
             bcs         @error
             ANSWER      s_ansfile
@@ -1923,7 +1923,7 @@ saw_top:
 ; FORM's inputs, one after another, those that count: C = 0: nbuf its name, and val_out its value, or Z = 1 a check that's ticked;
 ; C = 1: no more
 field_next:
-            LAYOUTCALL  LAYOUT_FIELD
+            jsr         lib_LAYOUT_FIELD
             bcc         :+
             rts
 :
@@ -2170,9 +2170,7 @@ code_page:
             stz         pe_edit
             stz         pe_scroll
             stz         pe_resize
-.if DRAWN
             stz         ov_id                               ; (What it was over has gone)
-.endif
             MOVR        last_top, top
             lda         source
             ora         istext
@@ -2180,7 +2178,7 @@ code_page:
             jmp         @none
 @code:                                                      ; Its texts, each to a file
             lda         ncodes
-            IDMLCALL    IDML_CODE
+            jsr         lib_IDML_CODE
             bcs         @have
             lda         ncodes
             clc
@@ -2190,7 +2188,7 @@ code_page:
             jmp         @bad
             lda         sfd
             ldx         #SV_TEXT
-            IDMLCALL    IDML_SAVE
+            jsr         lib_IDML_SAVE
             jsr         close_sfd
             bcs         @bad
             inc         ncodes
@@ -2202,7 +2200,7 @@ code_page:
             beq         @none
             inc         pcode
             LDR         r0, s_nothing                       ; An id for all that can be acted on
-            IDMLCALL    IDML_FIND
+            jsr         lib_IDML_FIND
             lda         #'x'
             sta         mfile
             stz         cg_how
@@ -2428,7 +2426,6 @@ gb2:        .res        2
 .include "glyphs.inc"
 .include "files.inc"
 
-.if DRAWN
 ; surf's own
 .data
             SURFERS     up
@@ -2442,5 +2439,4 @@ gb2:        .res        2
             SURFERS     clamp
 .include "vera.inc"
 .include "pic.inc"
-.endif
 .endscope

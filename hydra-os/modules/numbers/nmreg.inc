@@ -92,12 +92,6 @@ r_c:
             stz         nc
             rts
 
-; .A = register .A's page (or the digits' page .A)
-r_page:
-            clc
-            adc         #>regs
-            rts
-
 ; nrc's length less its high zero bytes (nc its page); 0, it's zero, and positive
 r_normc:
             ldx         nrc
@@ -358,11 +352,6 @@ r_copy:
 @done:
             rts
 
-; Register .X: Z = 1 if it's zero
-r_zero_p:
-            lda         r_len,x
-            rts
-
 ; Register .X = 0
 r_clear:
             stz         r_len,x
@@ -437,6 +426,7 @@ r_ucmp:
             lda         #0
             rts
 
+.ifndef NM_FAR
 ; .A = nra against nrb, signed: $FF less, 0 the same (Z = 1), 1 more
 r_cmp:
             ldx         nra
@@ -461,6 +451,7 @@ r_cmp:
 @rts:
             cmp         #0                                  ; (Z: the same)
             rts
+.endif
 
 ; |nrc| = |nra| + |nrb| (nrc may be either).  Too big: n_big
 r_uadd:
@@ -1310,6 +1301,7 @@ r_p10set:
             stz         r_neg,x
             rts
 
+.ifndef NM_FAR
 ; .A, .X = the trailing zero bits of nrc's magnitude (not 0)
 r_tz:
             jsr         r_c
@@ -1345,6 +1337,7 @@ r_shrax:
             sta         n_k
             stx         n_k + 1
             jmp         r_shr
+.endif
 
 ; |nrc| shifted left n_k bits.  Too big (past 2040 bits): n_big
 r_shl:
@@ -1524,6 +1517,7 @@ r_shr:
 @zero:
             jmp         r_clear
 
+.ifndef MATH
 ; nrc in two's complement in n_m bytes (its bytes to n_m 0, then if it's negative each inverted and 1 added)
 r_tc:
             ldx         nrc
@@ -1566,6 +1560,7 @@ r_untc:
             sta         r_neg,x
 @norm:
             jmp         r_normc
+.endif
 
 ; .A, .X = nrc's value, 16 bits signed (past them -32768 or 32767)
 r_word:
@@ -1621,6 +1616,7 @@ r_word:
             ldx         #$80
             rts
 
+.ifndef NM_FAR
 ; Is nrc one?  OUT: Z = 1 if it is
 r_one_p:
             ldx         nrc
@@ -1634,5 +1630,6 @@ r_one_p:
             cmp         #1
 @rts:
             rts
+.endif
 
 .include "pow10.inc"

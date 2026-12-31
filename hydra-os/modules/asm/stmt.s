@@ -4,8 +4,8 @@
 ;   Instructions: the W65C02S's, each addressing mode written as ca65 writes it (a: or z: before an address forces
 ; its absolute or zero page form); an address takes the zero page form when it's known by then in this pass and
 ; under $100.
-;   Directives: .byte .byt .word .addr .dword .res .asciiz; .include .incbin; .if .ifdef .ifndef .ifblank .ifnblank
-; .elseif .else .endif; .macro (.mac) .endmacro (.endmac) .exitmacro; .segment, .code .rodata .data .bss .zeropage,
+;   Directives: .byte .byt .word .addr .dword .res .asciiz; .include .incbin; .if .ifdef .ifndef .ifref .ifnref .ifblank
+; .ifnblank .elseif .else .endif; .macro (.mac) .endmacro (.endmac) .exitmacro; .segment, .code .rodata .data .bss .zeropage,
 ; .pushseg .popseg; .assert .error .warning; .org (with -b); and .import .export .global (and their zp kinds),
 ; .setcpu .pc02 .p02 .feature .macpack .debuginfo .list .listbytes .case .smart .autoimport, taken and left.
 ;   A macro is defined in pass 1, its body kept in the heap a line at a time: its record (MD_*), then its lines, each
@@ -395,7 +395,31 @@ skipping:
 ; A level, off, inside one that's off (or done)
 d_ifoff:
             lda         #CS_DONE
-            bra         cpush
+            jmp         cpush
+
+; .ifref name (used so far, defined or not), .ifnref name
+d_ifref:
+            lda         #0
+            bra         :+
+d_ifnref:
+            lda         #1
+:
+            pha
+            jsr         active
+            bcs         @off
+            jsr         getid
+            bcs         @bad
+            jsr         refd
+            sta         p1
+            pla
+            eor         p1
+            jmp         ifon
+@bad:
+            pla
+            jmp         d_ifbad
+@off:
+            pla
+            bra         d_ifoff
 
 ; .if expr
 d_if:
@@ -2321,6 +2345,8 @@ cdirs:
             .word       s_d_if, d_if
             .word       s_d_ifdef, d_ifdef
             .word       s_d_ifndef, d_ifndef
+            .word       s_d_ifref, d_ifref
+            .word       s_d_ifnref, d_ifnref
             .word       s_d_ifblank, d_ifblank
             .word       s_d_ifnblank, d_ifnblank
             .word       s_d_elseif, d_elseif
@@ -2340,6 +2366,8 @@ s_d_incbin: .byte       ".incbin", 0
 s_d_if:     .byte       ".if", 0
 s_d_ifdef:  .byte       ".ifdef", 0
 s_d_ifndef: .byte       ".ifndef", 0
+s_d_ifref:  .byte       ".ifref", 0
+s_d_ifnref: .byte       ".ifnref", 0
 s_d_ifblank: .byte      ".ifblank", 0
 s_d_ifnblank: .byte     ".ifnblank", 0
 s_d_elseif: .byte       ".elseif", 0

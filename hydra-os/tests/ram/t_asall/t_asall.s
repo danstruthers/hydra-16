@@ -351,6 +351,30 @@ BIG         = $12345678
 .ifnblank x
             .byte       $09
 .endif
+.ifref ONE
+            .byte       $0A
+.endif
+.ifref nowhere
+            .byte       $0B
+.else
+            .byte       $0C
+.endif
+.ifref after
+            .byte       $0D
+.else
+            .word       after
+.endif
+.ifref after
+            .byte       $0E
+.endif
+.ifnref after
+            .byte       $0F
+.endif
+.ifnref after2
+            .byte       $10
+after2:
+.endif
+after:
 
 ; Segments
 .rodata

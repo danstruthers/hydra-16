@@ -2925,9 +2925,13 @@ start_args:
             jsr         ram_size
             bcs         @inval
             sta         n
-            lda         #0
-            sta         num + 2
-            dec         a
+            stz         num + 2
+            lda         #$FF
+            ldx         dk
+            cpx         #DISK_S
+            bne         :+
+            lda         #SHARED_TOP                         ; (The shared RAM's last banks: only if they're asked for)
+:
             sta         num + 3
             lda         z:srv_argn
             cmp         #2

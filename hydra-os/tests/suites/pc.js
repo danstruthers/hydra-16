@@ -608,13 +608,13 @@ const sfDrawn = (s, r, k, c, font) => {
   return g.equals(a) ? 'plain' : lined(3) ? 'struck' : lined(7) ? 'under' : lined(3, 7) ? 'both' : g.every(b => !b) ? 'blank' : 'another\'s';
 };
 // The styles tests on the Vera X's screen (t: shots, each with its time, sec): turns, when the font's $80-$9F changed, in seconds (a write seen
-// half way is one); those letters lost before the shot lost (as another program's claim of all the chip leaves them); and what's asked of the shots
+// half way is one; and a shot taken in the middle of one, half: its letters as the write leaves them); those letters lost before the shot lost (as another program's claim of all the chip leaves them); and what's asked of the shots
 const sfTurns = (t, lost) => m => {
   sfStart(t)(m);
   const run = m.run, sec = () => m.cpu.cyc / 3579545 / clockOf(m), push = t.shots.push.bind(t.shots);
-  let was = null;
-  t.turns = []; t.shots.push = s => { if (t.shots.length === lost) m.vera.vram.fill(0, 0x1F400, 0x1F500); return push(Object.assign(s, { sec: sec() })); };
-  m.run = to => { while (m.cpu.cyc < to && !m.cpu.halted) { run(Math.min(to, m.cpu.cyc + 20000)); const g = Buffer.from(m.vera.vram.slice(0x1F400, 0x1F500)); if ((!was || !g.equals(was)) && !(sec() - t.turns.at(-1) < 0.05)) t.turns.push(sec()); was = g; } };
+  let was = null, half = null;
+  t.turns = []; t.shots.push = s => { if (t.shots.length === lost) m.vera.vram.fill(0, 0x1F400, 0x1F500); half = { s, g: Buffer.from(m.vera.vram.slice(0x1F400, 0x1F500)) }; return push(Object.assign(s, { sec: sec() })); };
+  m.run = to => { while (m.cpu.cyc < to && !m.cpu.halted) { run(Math.min(to, m.cpu.cyc + 20000)); const g = Buffer.from(m.vera.vram.slice(0x1F400, 0x1F500)); if (half) { const c = !g.equals(half.g); if (c) { g.copy(half.s.font, 0x400); half.g = g; } if (half.on && !c) half = null; else half.on = true; } if ((!was || !g.equals(was)) && !(sec() - t.turns.at(-1) < 0.05)) t.turns.push(sec()); was = g; } };
 };
 function sfStyled(t, f) {
   const s = t.shots, font = s[0].font;

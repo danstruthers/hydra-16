@@ -1,5 +1,5 @@
 ; ****************************************************************************
-; mtcplx.inc - the math functions of a complex argument, in the third bank (tests/ref/numref.js's csqrt, cexp, clog,
+; mtcplx.inc - the math functions of a complex argument, in the second bank (tests/ref/numref.js's csqrt, cexp, clog,
 ; ctrig, catan, cpow and cabs): their principal values, as mathematics defines them (the argument of a number above -pi
 ; and to pi; atan odd), each part correctly rounded as a real result is.  SQRT, EXP, LOG, TRIG and ATAN come here when
 ; their argument is complex (mt_arg: c_go, .Y the function), RPOW when x or y is complex or x is below 0, and ABS
@@ -9,7 +9,7 @@
 ; way can't decide a 0): log|x| of a modulus of 1, sin and cos of a whole number of quarter turns.  The rest is
 ; worked by m_ziv a part at a time, its core (c_*core) a little machine's program: approximations on a stack (c_push),
 ; each an integer A and a bound E on its error at B bits, times 10^K (exp's), within E / 2^B of the true value: exact
-; fractions (c_q), pi (c_pi), the cores of exp, log, sin, cos and atan called in the other banks (c_expq ..., NMFAR:
+; fractions (c_q), pi (c_pi), the cores of exp, log, sin, cos and atan (c_expq ...; exp's and log's in the first bank, mtfar.inc:
 ; c_expa and c_triga of an approximation, its error carried on), and the arithmetic (c_add, c_mul, c_div, c_sqrt ...),
 ; each bounding its result's error.  The stack is in the arena, past the exact values (c_mark).
 
@@ -119,6 +119,8 @@ c_go:
             tsx                                             ; (A failure back to here: the entry's caller)
             stx         v_sp
             sty         c_fn
+            lda         #$80                                ; (m_ziv: a complex result's parts)
+            sta         mt_cfn
             lda         mt_which
             sta         c_wh
             jsr         c_split
@@ -131,8 +133,14 @@ c_go:
 c_fns:      .addr       c_sqrt_f, c_exp_f, c_log_f, c_trig_f, c_atan_f, c_pow_f
             NM_CODE
 
-; x's parts as V_A, V_Y, their signs; the constants; nothing known 0
+; x's parts as V_A, V_Y, their signs; the constants, copied to RAM; nothing known 0
 c_split:
+            ldx         #K_SIZE - 1
+:
+            lda         k_rom,x
+            sta         n_zero,x
+            dex
+            bpl         :-
             lda         n_x
             ldx         n_x + 1
             jsr         n_parts
@@ -520,7 +528,7 @@ c_pow_f:
             lda         #V_WR                               ; (YN / YD, in lowest terms)
             ldy         #YN
             jsr         c_vload
-            NMFAR       m_lowest, -2
+            jsr         m_lowest
             RSET        30, 2
             RUCMP       YD, 30
             cmp         #0
@@ -970,7 +978,7 @@ c_m2:
 c_rt:
             ldy         #XN
             jsr         c_vload
-            NMFAR       m_sqrt, -2
+            jsr         m_sqrt
             rts
 
 ; c_arg's a and y: x's, y / a if a isn't 0
@@ -1252,13 +1260,13 @@ c_pi:
             RSET        ME, 2
             bra         c_pushw
 
-; ---- The cores, the other banks': exp, log, sin or cos, atan of an exact value (.A; trig's .X 0 sin, 1 cos)
+; ---- The cores: exp, log, sin or cos, atan of an exact value (.A; trig's .X 0 sin, 1 cos)
 
 c_expq:
             ldy         #XN
             jsr         c_vload
             MOVR        mt_b, c_w
-            NMFAR       m_expx, -2
+            jsr         m_expx
             MOVR        c_rb, c_w
             MOVR        c_rk, mt_k10
             jmp         c_push
@@ -1266,7 +1274,7 @@ c_logq:
             ldy         #XN
             jsr         c_vload
             MOVR        mt_b, c_w
-            NMFAR       m_logcore, -2
+            jsr         m_logcore
             jmp         c_pushw
 c_trigqz:                                                   ; (cos 0 is 1)
             stx         c_n2
@@ -1284,13 +1292,13 @@ c_trigq:
             ldy         #XN
             jsr         c_vload
             MOVR        mt_b, c_w
-            NMFAR       b2::m_trigcore, -1
+            jsr         m_trigcore
             jmp         c_pushw
 c_atanq:
             ldy         #XN
             jsr         c_vload
             MOVR        mt_b, c_w
-            NMFAR       b2::m_atancore, -1
+            jsr         m_atancore
             jmp         c_pushw
 
 ; arg(a + y i) (a's and y's signs c_ga, c_gy; y / a V_YA): pi/2 with y's sign if a is 0; else atan(y / a), and pi
@@ -1327,7 +1335,7 @@ c_expa:
             RCOPY       4, CX
             MOVR        mt_bz, c_lb
             MOVR        mt_b, c_w
-            NMFAR       m_expcore, -2
+            jsr         m_expcore
             MOVR        c_rk, mt_k10
             lda         #$FF                                ; (Z again: its E)
             ldy         #2
@@ -1371,7 +1379,7 @@ c_triga:
             lda         c_n2
             sta         mt_which
             MOVR        mt_b, c_w
-            NMFAR       b2::m_trigcore, -1
+            jsr         m_trigcore
 @err:
             lda         #$FF
             ldy         #2
@@ -1619,12 +1627,12 @@ c_sqrt:
             jsr         c_shlb
             lda         #31
             ldy         #MA
-            jsr         c_isqrt
+            jsr         m_isqrt
             lda         #30
             jsr         c_shlb
             lda         #30
             ldy         #2
-            jsr         c_isqrt
+            jsr         m_isqrt
             RADD        3, 2, 2
             RCOPY       0, CX + 1
             lda         #0
@@ -1640,7 +1648,7 @@ c_sqrt:
             jsr         c_shlb
             lda         #31
             ldy         #30
-            jsr         c_isqrt
+            jsr         m_isqrt
             lda         #2
             jsr         c_pluse
             jmp         c_push
@@ -1650,11 +1658,6 @@ c_ten:
             sta         nrc
             lda         #10
             jmp         r_mulsmall
-
-; R(.Y) = floor(sqrt(R(.A))): m_isqrt's, in the first bank
-c_isqrt:
-            NMFAR       m_isqrt, -2
-            rts
 
 ; The top / 2^.A: A and E shifted, E 1 more
 c_shr:
@@ -1690,15 +1693,18 @@ c_mulq:
             jmp         c_push
 
             NM_RODATA
-k_one:      .byte       $01                                 ; (1, 2, -1)
-k_two:      .byte       $02
-k_mone:     .byte       $7F
-k_half:     .byte       NT_RATIONAL, $01, $02               ; (1/2, -1/2; 0.5)
-k_mhalf:    .byte       NT_RATIONAL, $7F, $02
-k_halff:    .byte       NT_FIXED + 1, $05
-k_q1:       .byte       NT_RATIONAL, $01, $04               ; (1/4, -1/4, 3/4, -3/4)
-k_q2:       .byte       NT_RATIONAL, $7F, $04
-k_q3:       .byte       NT_RATIONAL, $03, $04
-k_q4:       .byte       NT_RATIONAL, $7D, $04
+; The constants (mtfar.inc's n_zero on, in RAM: the first bank's routines read them too), in their order there
+k_rom:      .byte       $00                                 ; (0, 1, 2, -1)
+            .byte       $01
+            .byte       $02
+            .byte       $7F
+            .byte       NT_RATIONAL, $01, $02               ; (1/2, -1/2; 0.5)
+            .byte       NT_RATIONAL, $7F, $02
+            .byte       NT_FIXED + 1, $05
+            .byte       NT_RATIONAL, $01, $04               ; (1/4, -1/4, 3/4, -3/4)
+            .byte       NT_RATIONAL, $7F, $04
+            .byte       NT_RATIONAL, $03, $04
+            .byte       NT_RATIONAL, $7D, $04
+.assert     * - k_rom = K_SIZE, error, "k_rom isn't as mtfar.inc's constants"
 k_qs:       .addr       k_q1, k_q2, k_q3, k_q4
             NM_CODE

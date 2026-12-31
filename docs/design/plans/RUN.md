@@ -89,7 +89,7 @@ children are the kernel's.
 | 3 | rc: `SPAWN_RUN` for a simple command it waits for | Done |
 | 4 | The other shells: HyForth's rc lines that are a simple command run in its own task; hylang's and BASIC's | HyForth's done; hylang's and BASIC's not yet |
 | 5 | Children: `BANK_LOAD`, `BANK_FLUSH`; `bankprog.s` over them, its tests | Done (`bankprog.h` as it was, but `bank_limit`; `t_bank`'s children two big ones, to fill a bank) |
-| 6 | Libraries: `toollib` shared in a bank | Not yet |
+| 6 | Libraries: `toollib` shared in a bank | Done, in the paged ROM and not in RAM: [ROMSPACE.md](ROMSPACE.md) |
 | 7 | The books: the calls, the tools, the shells | Done (the kernel, the calls, rc, HyForth, the tools, the programmer's guide) |
 
 ### **As built**

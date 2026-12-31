@@ -313,7 +313,7 @@ cell_at:
             bcc         @rts
             lda         ca_row
             ldx         ca_row + 1
-            LAYOUTCALL  LAYOUT_ROW
+            jsr         lib_LAYOUT_ROW
 @run:
             bcs         @rts
             lda         mk_c
@@ -322,7 +322,7 @@ cell_at:
             bcc         @rts
             cmp         IDML_LEN
             bcc         @here
-            LAYOUTCALL  LAYOUT_NEXT
+            jsr         lib_LAYOUT_NEXT
             bra         @run
 @here:
             MOVR        at_act, IDML_ACT

@@ -736,7 +736,7 @@ mt_pow:
             cmp         #NK_COMPLEX
             bne         :+
 @cpx:
-            ldy         #5                                  ; (Complex, or x below 0: the third bank's)
+            ldy         #5                                  ; (Complex, or x below 0: mtcplx.inc's)
             jmp         mt_tocpx
 :
             lda         n_x

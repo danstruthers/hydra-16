@@ -644,15 +644,21 @@ e_term:
 :
             rts
 
-; The value of the name in tok
+; The value of the name in tok, noted as used in this pass (.ifref)
 symbol:
-            jsr         sym_find
+            jsr         sym_def                             ; (Not there: made, undefined)
             bcs         @undef
             ldy         #SY_FLAGS
-            lda         (hp),Y
-            and         #SF_MACRO
+            lda         pass
+            lsr         a
+            ror         a
+            ror         a
+            eor         (hp),Y                              ; (Its top two bits the pass, the rest as they were)
+            and         #SF_REF
+            eor         (hp),Y
+            sta         (hp),Y
+            bit         #SF_MACRO
             bne         @macro
-            lda         (hp),Y
             and         #SF_PASS
             beq         @undef
             cmp         pass
@@ -871,24 +877,38 @@ f_defined:
 @done:
             rts
 
+; .A <> 0: the name in tok has been used in this pass so far
+refd:
+            jsr         sym_find
+            bcs         defno
+            ldy         #SY_FLAGS
+            lda         (hp),Y
+            and         #SF_REF
+            asl         a
+            rol         a
+            rol         a
+            cmp         pass
+            beq         defyes
+defno:
+            lda         #0
+            rts
+defyes:
+            lda         #1
+            rts
+
 ; .A <> 0: the name in tok is defined in this pass so far (or a macro)
 defined:
             jsr         sym_find
-            bcs         @no
+            bcs         defno
             ldy         #SY_FLAGS
             lda         (hp),Y
             and         #SF_MACRO
-            bne         @yes
+            bne         defyes
             lda         (hp),Y
             and         #SF_PASS
             cmp         pass
-            beq         @yes
-@no:
-            lda         #0
-            rts
-@yes:
-            lda         #1
-            rts
+            beq         defyes
+            bra         defno
 
 f_blank:
             jsr         fopen

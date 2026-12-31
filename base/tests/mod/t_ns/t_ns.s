@@ -117,37 +117,42 @@ main:
             LDR         r0, s_u
             jsr         first
             EXPECT_A    'i', "/u read: its first record is #T/sub's inner"
-            OPEN_       s_u                                 ; Read whole: 1 record, then 9
-            sta         fd
+            LDR         r0, s_u                             ; Read whole: 1 record, then 9
+            jsr         whole
             EXPECT_OK   "OPEN /u, a union directory"
-            stz         total
-            stz         total + 1
-@read:
-            LDR         r0, buf
-            LDR         r1, 512
-            lda         fd
-            jsr         READ
-            bcs         @read_end
-            sta         r2
-            stx         r2 + 1
-            ora         r2 + 1
-            beq         @read_end
-            clc
-            lda         total
-            adc         r2
-            sta         total
-            lda         total + 1
-            adc         r2 + 1
-            sta         total + 1
-            bra         @read
-
-@read_end:
-            lda         fd
-            jsr         CLOSE
             lda         total + 1
             EXPECT_A    >(10 * SR_SIZE), "the union directory: 10 records, both members' (high byte)"
             lda         total
             EXPECT_A    <(10 * SR_SIZE), "the union directory: 10 records (640 bytes)"
+
+; ---- A member that's a file (a card's called bin, say), or isn't there: passed over, first of the rest or last
+            BIND_       s_tsub, s_f, MREPL
+            BIND_       s_t_hello, s_f, MAFTER
+            EXPECT_OK   "BIND -a #T/hello /f (a file)"
+            BIND_       s_none, s_f, MAFTER
+            BIND_       s_t, s_f, MAFTER
+            LDR         r0, s_f
+            jsr         whole
+            EXPECT_OK   "OPEN /f, a file and nothing between its directories"
+            lda         total + 1
+            EXPECT_A    >(10 * SR_SIZE), "/f: 10 records, its directories' (high byte)"
+            lda         total
+            EXPECT_A    <(10 * SR_SIZE), "/f: 10 records"
+            BIND_       s_tsub, s_g, MREPL
+            BIND_       s_none, s_g, MAFTER
+            BIND_       s_t_hello, s_g, MAFTER
+            LDR         r0, s_g
+            jsr         whole
+            EXPECT_OK   "OPEN /g, a file its last member: its end is no error"
+            lda         total
+            EXPECT_A    SR_SIZE, "/g: 1 record"
+            BIND_       s_t_hello, s_h2, MREPL
+            BIND_       s_t, s_h2, MAFTER
+            LDR         r0, s_h2
+            jsr         whole
+            EXPECT_OK   "OPEN /h2, a file its first member: it's that file"
+            lda         total
+            EXPECT_A    13, "/h2: the file's 13 bytes"
 
 ; ---- Before, not after: #T first at /v
             BIND_       s_tsub, s_v, MREPL
@@ -286,6 +291,51 @@ first:
 :
             rts
 
+; Path r0 opened, read to its end (a READ more, at the end, its end too), closed.  OUT: total = its bytes; or C = 1, .A = the
+; error
+whole:
+            stz         total
+            stz         total + 1
+            lda         #O_READ
+            jsr         OPEN
+            bcs         @out
+            sta         fd
+@read:
+            LDR         r0, buf
+            LDR         r1, 512
+            lda         fd
+            jsr         READ
+            bcs         @end
+            sta         r2
+            stx         r2 + 1
+            ora         r2 + 1
+            beq         @again
+            clc
+            lda         total
+            adc         r2
+            sta         total
+            lda         total + 1
+            adc         r2 + 1
+            sta         total + 1
+            bra         @read
+
+@again:
+            LDR         r0, buf
+            LDR         r1, 512
+            lda         fd
+            jsr         READ
+            bcs         @end
+            cmp         #1                                  ; (C = 1: something after its end)
+@end:
+            php
+            pha
+            lda         fd
+            jsr         CLOSE
+            pla
+            plp
+@out:
+            rts
+
 ; Path r0 opened, up to 64 bytes read into buf, closed.  OUT: .A = the count read; or C = 1, .A = the error
 cat:
             lda         #O_READ
@@ -318,6 +368,11 @@ s_u:        .byte       "/u", 0
 s_u_inner:  .byte       "/u/inner", 0
 s_u_hello:  .byte       "/u/hello", 0
 s_u_sub:    .byte       "/u/sub", 0
+s_f:        .byte       "/f", 0
+s_g:        .byte       "/g", 0
+s_h2:       .byte       "/h2", 0
+s_t_hello:  .byte       "#T/hello", 0
+s_none:     .byte       "#T/none", 0
 s_v:        .byte       "/v", 0
 s_v_inner:  .byte       "/v/inner", 0
 s_x:        .byte       "/x", 0

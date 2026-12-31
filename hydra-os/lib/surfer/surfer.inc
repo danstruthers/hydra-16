@@ -2,8 +2,9 @@
 ; textsurf [SURF] - the grid's browser on a terminal (docs/design/plans/GRID.md, step 5): an IDML document (docs/design/idml.md)
 ; read, laid out and shown by the IDML libraries (idmllib.s), and moved through with the keys of /rom/lib/textsurf/help.idml (?).
 ; textsurf [SURF] - [file] - its commands are lines, the file's or fd 0's, and its pages plain text (command: below).
-; surf [SURF] - the same on the Vera X's screen, with the mouse, drawn edges and pictures (step 7): vera.inc and pic.inc have its own part.  These sources
-; are assembled for each (modules/textsurf, modules/surf), with SURF_NAME its name and DRAWN 0 for textsurf, 1 for surf.
+; surf [SURF] - the same on the Vera X's screen, with the mouse, drawn edges and pictures (step 7): vera.inc and pic.inc have
+; what's surf's own.  One program is both (modules/surf): drawn is <> 0 for surf, and far.inc's OFSURF and OFTEXT are routines
+; that do nothing for the other.
 ;
 ; danlang's lib/textsurf.dl is what it's made after.  What differs, a page not being kept once it's left:
 ;   A page gone back to is fetched again, and what was typed in it is gone.  The answer to a form isn't fetched again, so it's
@@ -41,8 +42,9 @@ s:          .res        2
 lp:         .res        2                                   ; Where in lbuf
 
 .bss
+tl_msg:     .res        32                                  ; An error's text
+drawn:      .res        1                                   ; <> 0: it's surf
 script:     .res        1                                   ; <> 0: commands are lines
-.if DRAWN
 pend_n:     .res        1                                   ; Keys read already: how many ...
 pend:       .res        2                                   ;   and they
 win:        .res        4                                   ; The window's number
@@ -52,7 +54,6 @@ ov_look:    .res        1                                   ; <> 0: is the mouse
 at_edge:    .res        1                                   ; The style's an edge's: 1 a line, 2 a double one, 3 a bar
 dec_on:     .res        1                                   ; <> 0: the line's in line drawing characters
 open:       .res        256                                 ; An edge's side goes on from this line (line), at each column
-.endif
 typed:      .res        1                                   ;   ($80: from a file)
 going:      .res        1
 noted:      .res        1                                   ; Ctrl-C came
@@ -80,9 +81,7 @@ title:      .res        128
 ch_n:       .res        1                                   ;   what's chosen, by its number (0: nothing)
 fresh:      .res        1                                   ;   1: something's changed since it was laid out; 2: it's not been
                                                             ;   laid out, or its rows are others
-.if DRAWN
 owed:       .res        1                                   ;   <> 0: keys have been done since it was drawn that may show
-.endif
 changed:    .res        1                                   ;   <> 0: (a script's) to be shown
 nolooks:    .res        1                                   ; <> 0: a page's looks aren't used
 keep:       .res        1                                   ;   (looks: the page's things keep their records)
@@ -203,7 +202,16 @@ cbuf:       .res        256
 .endmacro
 
 .code
+; surf's start (textsurf's: main_text, from the module textsurf)
 main:
+            inc         drawn
+            ldx         #DRAWN_SIZE - 1                     ; (Its own name, usage, hint and help)
+:
+            lda         drawn_as,x
+            sta         tl_name,x
+            dex
+            bpl         :-
+main_text:
             lda         $01                                 ; (Its two banks of the paged ROM: far)
             sta         bank1
             inc
@@ -217,14 +225,16 @@ main:
             sta         dfd
             lda         #1
             sta         going
-.if DRAWN
             jsr         vera_open
             bcc         :+
             jmp         tl_end
 :
-.endif
             jsr         idml_open
             bcs         @bad
+            lda         idml_mod                            ; (The libraries' banks: far.inc's lib_)
+            sta         bank1 + 2
+            lda         layout_mod
+            sta         bank1 + 3
             lda         #1
             jsr         BANKS_ALLOC
             bcs         @bad
@@ -239,18 +249,14 @@ main:
             sta         b_seen
             lda         (tl_arg) ; A SURF, or none?
             beq         @screen
-.if .not DRAWN
             jsr         is_dash
             beq         @script
-.endif
             MOVR        s, tl_arg
             jsr         set_raw
             jsr         tl_next
             beq         @screen
-.if .not DRAWN
             jsr         is_dash
             beq         @script
-.endif
             jmp         tl_badusage
 @bad:
             pha
@@ -260,18 +266,18 @@ main:
             jmp         tl_end
 @screen:
             jmp         by_keys
-.if .not DRAWN
 @script:
             jmp         by_lines
-is_dash:
+is_dash:                                                    ; (Not surf's: Z = 0)
             ldy         #1
+            lda         drawn
+            bne         :+
             lda         (tl_arg)
             cmp         #'-'
             bne         :+
             lda         (tl_arg),y
 :
             rts
-.endif
 
 ; Ctrl-C: it's noted, and what waits ends (E_INTR).  Any other note: the default.  (In RAM: whichever bank's in place)
 .data
@@ -284,10 +290,11 @@ note:
 :
             cmp         #NOTE_HANGUP                        ; (The end, but with the screen, or its font, as it was)
             bne         :+
-.if .not DRAWN
+            ldy         drawn
+            bne         @end
             ldy         code::gl_fd
             beq         :+
-.endif
+@end:
             sta         noted
             stz         going
             clc
@@ -304,12 +311,9 @@ quit:
             bne         @files
             LDR         r0, s_leave
             jsr         tl_puts
-.if DRAWN
             jsr         vera_end
-.else
             jsr         tl_flush
             jsr         glyphs_end
-.endif
 @files:
             jsr         tl_flush
             lda         pfd
@@ -1291,12 +1295,10 @@ as_text:
 
 ; What new is, by its name's end: C = 0: ntext 0 IDML, 1 a text, 2 a picture (surf's); C = 1: it can't be shown
 type_of:
-.if DRAWN
             lda         #2
             sta         ntext
             lda         aspic                               ; (A page's picture)
             bne         @good
-.endif
             ldx         #0
             ldy         #0                                  ; (Past the last . of its last name: 0 none)
 @char:
@@ -1346,13 +1348,13 @@ type_of:
             bne         :+
             stz         ntext
 :
-.if DRAWN
-            cpx         #8                                  ; (And bmx the next)
+            cpx         #8                                  ; (And bmx the next: surf's)
             bne         @good
+            lda         drawn
+            beq         @bad
             inc         ntext
             lda         onlyidml
             bne         @bad
-.endif
 @good:
             clc
             rts
@@ -1421,10 +1423,8 @@ fetch:
             sta         nfd
             lda         ntext
             beq         @good
-.if DRAWN
             cmp         #2
             beq         @good
-.endif
             jsr         as_text
             bcs         @close
 @good:
@@ -1514,7 +1514,6 @@ go:
             bcc         :+
             jmp         hk_failed
 :
-.if DRAWN
             lda         ntext
             cmp         #2
             bne         @page
@@ -1533,7 +1532,6 @@ go:
             sec
             rts
 @page:
-.endif
             jsr         arrived
 @sum:
             ldx         #2
@@ -1582,14 +1580,12 @@ arrived:
             stz         top + 1
             stz         ch_n
 :
-.if DRAWN
             jsr         pics_clear
             lda         how
             dec
             bne         :+
             jsr         pics_back
 :
-.endif
             jsr         visit
             jsr         load
             jmp         code_page
@@ -1601,7 +1597,7 @@ load:
             jsr         doc_open
             jsr         read_page
             jsr         wanted                              ; What looks it asks for
-            IDMLCALL    IDML_LOOKS_NEW
+            jsr         lib_IDML_LOOKS_NEW
             lda         nolooks
             bne         @own
             stz         iwant
@@ -1620,9 +1616,9 @@ load:
             stz         onlyidml
             bcs         @next
             lda         nfd
-            IDMLCALL    IDML_READ
+            jsr         lib_IDML_READ
             bcs         :+
-            IDMLCALL    IDML_LOOKS_ADD
+            jsr         lib_IDML_LOOKS_ADD
 :
             lda         nfd
             jsr         CLOSE
@@ -1634,7 +1630,7 @@ load:
             beq         :+
             jsr         read_page
 :
-            IDMLCALL    IDML_LOOKS_ADD
+            jsr         lib_IDML_LOOKS_ADD
 @own:                                                       ; Its reader's, the last
             lda         #HK_LOOKS
             ldx         #<s_hlooks
@@ -1647,17 +1643,13 @@ load:
 @page:
             lda         keep                                ; (Its looks on or off: its things are what they were)
             bne         :+
-            LAYOUTCALL  LAYOUT_NEW
-.if DRAWN
+            jsr         lib_LAYOUT_NEW
             jsr         pics_new
 :
             jsr         pics_reread
-.else
-:
-.endif
             stz         keep
             stz         title
-            LAYOUTCALL  LAYOUT_TITLE
+            jsr         lib_LAYOUT_TITLE
             bcs         :+
             MOVR        s, r0
             LDR         q, title
@@ -1681,9 +1673,9 @@ own_looks:
             sta         toks
             pla
             pha
-            IDMLCALL    IDML_READ
+            jsr         lib_IDML_READ
             bcs         :+
-            IDMLCALL    IDML_LOOKS_ADD
+            jsr         lib_IDML_LOOKS_ADD
             bra         :++
 :
             LDR         r0, s_badlooks
@@ -1780,7 +1772,7 @@ read_page:
             jsr         temp_make
             bcs         @rts
             lda         sfd
-            IDMLCALL    IDML_READ
+            jsr         lib_IDML_READ
             lda         sfd
             jsr         CLOSE
 @rts:
@@ -1794,7 +1786,7 @@ read_it:
             jsr         @fd
             jsr         rewind
             jsr         @fd
-            IDMLCALL    IDML_READ
+            jsr         lib_IDML_READ
             rts
 @fd:
             lda         dfd
@@ -1811,7 +1803,7 @@ wanted:
             stz         iwant
 @next:
             lda         iwant
-            IDMLCALL    IDML_LOOKS_WANTED
+            jsr         lib_IDML_LOOKS_WANTED
             bcs         @rts
             MOVR        s, r0
             jsr         set_raw
@@ -1957,9 +1949,7 @@ back:
             iny
             lda         (q),y
             sta         ch_n
-.if DRAWN
             jsr         pics_back
-.endif
 @rts:
             rts
 
@@ -2113,7 +2103,7 @@ val_its:
             LDR         r0, s_value
             lda         rec
             ldx         rec + 1
-            LAYOUTCALL  LAYOUT_ATTR
+            jsr         lib_LAYOUT_ATTR
             ldy         #0
             bcs         @rts
             pha
@@ -2208,7 +2198,7 @@ rec_at:
 attr:
             lda         rec
             ldx         rec + 1
-            LAYOUTCALL  LAYOUT_ATTR
+            jsr         lib_LAYOUT_ATTR
             rts
 ; Is it the word at .X/.Y?  Z = 1: yes
 attr_is:
@@ -2245,7 +2235,7 @@ pick:
             pla
             sta         t0
             ldx         #0
-            LAYOUTCALL  LAYOUT_ACT
+            jsr         lib_LAYOUT_ACT
             bcs         @rts
             sta         IDML_CHOSEN
             stx         IDML_CHOSEN + 1
@@ -2391,7 +2381,7 @@ first_seen:
             inc         t0
             lda         t0
             ldx         #0
-            LAYOUTCALL  LAYOUT_ACT
+            jsr         lib_LAYOUT_ACT
             bcs         @have
             ldy         #IR_ROW
             jsr         rec_at
@@ -2418,10 +2408,11 @@ act:
             jsr         rec_at
             cmp         #IK_LINK
             beq         act_link
-.if DRAWN
+            ldx         drawn
+            beq         :+
             cmp         #IK_PICTURE
             beq         act_picture
-.endif
+:
             cmp         #IK_CHECK
             bne         * + 5
             jmp         act_check
@@ -2460,13 +2451,11 @@ toggle:
             sta         changed
 act_rts:
             rts
-.if DRAWN
 act_picture:                                                ; (Alone, whatever its name says it is)
             inc         aspic
             jsr         follow
             stz         aspic
             rts
-.endif
 act_link:
             lda         #EV_FOLLOW
             jsr         wants
@@ -2555,7 +2544,7 @@ act_text:
 submit:
             lda         button
             ldx         button + 1
-            LAYOUTCALL  LAYOUT_FORM
+            jsr         lib_LAYOUT_FORM
             bcc         :+
             SAY         s_noform
             rts
@@ -2568,7 +2557,7 @@ submit:
             jsr         tell_edit
             lda         button
             ldx         button + 1
-            LAYOUTCALL  LAYOUT_FORM
+            jsr         lib_LAYOUT_FORM
             stz         rec + 1
             jsr         field_id                            ; (The form's)
             bcs         @send
@@ -2589,7 +2578,7 @@ submit:
 @send:
             lda         button
             ldx         button + 1
-            LAYOUTCALL  LAYOUT_FORM
+            jsr         lib_LAYOUT_FORM
             stz         rec + 1
             LDR         r0, s_method
             jsr         attr
@@ -2619,15 +2608,11 @@ submit:
             jsr         to_path
             bcs         @rts
             jsr         type_of
-.if DRAWN
             bcs         @cant
             lda         ntext
             cmp         #2
             bne         :+
 @cant:
-.else
-            bcc         :+
-.endif
             jmp         cant
 :
             jsr         say_fetching
@@ -2712,7 +2697,7 @@ form_text:
             OPUTS       s_hash
             lda         button
             ldx         button + 1
-            LAYOUTCALL  LAYOUT_FORM
+            jsr         lib_LAYOUT_FORM
 @field:
             jsr         field_next
             bcc         :+
@@ -2740,12 +2725,12 @@ form_text:
 send_if_last:
             lda         ed_rec
             ldx         ed_rec + 1
-            LAYOUTCALL  LAYOUT_FORM
+            jsr         lib_LAYOUT_FORM
             bcs         @rts
             stz         button + 1
             stz         n + 1
 @field:
-            LAYOUTCALL  LAYOUT_FIELD
+            jsr         lib_LAYOUT_FIELD
             bcs         @end
             sta         last
             stx         last + 1
@@ -2800,7 +2785,8 @@ relay:
             lda         bank1
             sta         IDML_VISITED + 2
             sta         IDML_VALUES + 2
-.if DRAWN
+            lda         drawn
+            beq         @plain
             LDR         IDML_PICTURES, code::pic_ask
             lda         bank1 + 1
             sta         IDML_PICTURES + 2
@@ -2815,17 +2801,18 @@ relay:
             bra         :-
 :
             jsr         pics_top
-.else
+            bra         @done
+@plain:
             jsr         @do
             bcs         @bad
-.endif
+@done:
             lda         ch_n                                ; What was chosen, if the page has come back
             beq         @part
             lda         IDML_CHOSEN + 1
             bne         @part
             lda         ch_n
             ldx         #0
-            LAYOUTCALL  LAYOUT_ACT
+            jsr         lib_LAYOUT_ACT
             bcs         :+
             sta         IDML_CHOSEN
             stx         IDML_CHOSEN + 1
@@ -2837,7 +2824,7 @@ relay:
             lda         part
             beq         clamp
             LDR         r0, part
-            LAYOUTCALL  LAYOUT_ID
+            jsr         lib_LAYOUT_ID
             stz         part
             bcs         clamp
             ldy         #IR_ROW + 1
@@ -2852,7 +2839,7 @@ relay:
 @bad:
             jmp         say_cur
 @do:
-            LAYOUTCALL  LAYOUT_DO
+            jsr         lib_LAYOUT_DO
 @rts:
             rts
 ; top no further than the last screenful
@@ -2888,13 +2875,13 @@ row_text:
             stz         rt_n
             lda         row
             ldx         row + 1
-            LAYOUTCALL  LAYOUT_ROW
+            jsr         lib_LAYOUT_ROW
 @run:
             bcs         @rts
             sta         run_b
             MOVR        p, r0
             lda         IDML_STYLE
-            LAYOUTCALL  LAYOUT_STYLE
+            jsr         lib_LAYOUT_STYLE
             lda         r0
             and         #AT_HIDDEN
             sta         t0
@@ -2915,7 +2902,7 @@ row_text:
             bra         :-
 :
             stx         rt_n
-            LAYOUTCALL  LAYOUT_NEXT
+            jsr         lib_LAYOUT_NEXT
             bra         @run
 @rts:
             rts
@@ -3001,9 +2988,7 @@ lstart:
             stz         col
             lda         #$FF
             sta         cur_sty
-.if DRAWN
             stz         dec_on
-.endif
             rts
 ; .A into it.  Keeps .A, .X, .Y
 lput:
@@ -3020,9 +3005,6 @@ lput:
             rts
 lput_latin:
             inc         col
-.if DRAWN
-            bra         lput                                ; (The Vera X's font has them as they are)
-.endif
             cmp         #$80
             bcc         lput
             pha
@@ -3157,10 +3139,11 @@ style:
             sta         cur_sty
             ldx         want_rev
             stx         cur_rev
-            LAYOUTCALL  LAYOUT_STYLE
+            jsr         lib_LAYOUT_STYLE
             lda         r0
             sta         at
-.if DRAWN
+            lda         drawn                               ; (textsurf's: 0, no edge's)
+            beq         :+
             lda         r0 + 1
             sta         at_edge
             cmp         #2                                  ; (A double edge: a line, but bright, as the font has no double one)
@@ -3169,7 +3152,6 @@ style:
             tsb         at
 :
             lda         at
-.endif
             and         #AT_HIDDEN
             sta         at_hidden
             MOVR        ink, r1
@@ -3208,9 +3190,9 @@ style:
 ; The colour .A/.X, as the text's (.Y 0) or its paper
 colour:
             sty         t1
-            LAYOUTCALL  LAYOUT_COLOUR
+            jsr         lib_LAYOUT_COLOUR
             ldx         #16
-            LAYOUTCALL  LAYOUT_NEAR
+            jsr         lib_LAYOUT_NEAR
             bcs         @rts
             pha
             ADD         ';'
@@ -3245,13 +3227,9 @@ colour:
 ; Everything as it should be
 draw:
             stz         heard
-.if DRAWN
             stz         owed
-.endif
             jsr         @it
-.if DRAWN
             inc         ov_look
-.endif
             jmp         saw_top
 @it:
             lda         script
@@ -3259,20 +3237,17 @@ draw:
             rts
 :
             jsr         relay
-.if DRAWN
             jsr         pics_ready
-.else
             jsr         glyphs_draw
-.endif
             stz         curs_x
             stz         line
             jsr         lstart
             jsr         top_line
             jsr         lshow
             MOVR        row, top
-.if DRAWN
+            lda         drawn
+            beq         @row
             jsr         edges_above
-.endif
 @row:
             inc         line
             lda         line
@@ -3311,11 +3286,8 @@ draw:
 :
             jsr         tl_puts
             jsr         tl_flush
-.if DRAWN
-            jmp         pics_draw
-.else
+            jsr         pics_draw
             jmp         glyphs_drawn
-.endif
 
 ; The first: the page's SURF and title, and how far through it this is
 top_line:
@@ -3474,10 +3446,12 @@ page_line:
             stz         want_rev
             lda         row
             ldx         row + 1
-            LAYOUTCALL  LAYOUT_ROW
+            jsr         lib_LAYOUT_ROW
 @run:
             bcc         :+
-.if DRAWN
+            lda         drawn
+            bne         * + 3
+            rts
             jsr         pic_chosen                          ; (A bar down the side of a picture that's what's chosen)
             bcs         @nobar
             cmp         col
@@ -3493,9 +3467,6 @@ page_line:
 @nobar:
             lda         #0
             jmp         line_drawing
-.else
-            rts
-.endif
 :
             sta         run_b
             MOVR        q, r0
@@ -3537,10 +3508,8 @@ page_line:
 @styled:
             lda         IDML_STYLE
             jsr         style
-.if DRAWN
             lda         at_edge
             jsr         line_drawing
-.endif
             lda         run_b
             sta         $00
             ldy         n
@@ -3552,13 +3521,11 @@ page_line:
             bra         @put
 :
             lda         key_c
-.if DRAWN
             ldx         at_edge
             beq         :+
             jsr         edge_char
             bra         @put
 :
-.endif
             ldx         at_own
             beq         @put
             jsr         glyph
@@ -3585,10 +3552,9 @@ page_line:
             inc
             sta         curs_y
 @next:
-            LAYOUTCALL  LAYOUT_NEXT
+            jsr         lib_LAYOUT_NEXT
             jmp         @run
 
-.if DRAWN
 ; ---- Edges, in a terminal's line drawing characters (surf's).  A box's top corners and its bottom ones are all + in the layout: it's
 ; a bottom one if there's a side, or a corner, right above it
 
@@ -3674,14 +3640,14 @@ edges_above:
             sbc         #0
             tax
             tya
-            LAYOUTCALL  LAYOUT_ROW
+            jsr         lib_LAYOUT_ROW
 @run:
             bcs         @rts
             sta         $00
             lda         (r0)
             pha
             lda         IDML_STYLE
-            LAYOUTCALL  LAYOUT_STYLE
+            jsr         lib_LAYOUT_STYLE
             pla
             cmp         #'|'
             bne         @next
@@ -3692,11 +3658,10 @@ edges_above:
             ldx         IDML_X
             stz         open,x
 @next:
-            LAYOUTCALL  LAYOUT_NEXT
+            jsr         lib_LAYOUT_NEXT
             bra         @run
 @rts:
             rts
-.endif
 
 ; The last: what's typed, what's said, or what can be done
 last_line:
@@ -3804,11 +3769,8 @@ by_keys:
             LDR         r1, 5
             lda         cfd
             jsr         WRITE
-.if DRAWN
             jsr         vera_start
-.else
             jsr         glyphs_begin
-.endif
             jsr         sized
             lda         #'g'                                ; (No SURF: it's asked for)
             sta         asking
@@ -3835,10 +3797,11 @@ by_keys:
             jmp         @end
             lda         noted
             beq         :+
-.if DRAWN
+            lda         drawn
+            beq         @code
             jsr         pic_break                           ; (Pictures are coming: they're stopped)
             bcc         :+
-.endif
+@code:
             jsr         code_break                          ; (Its code's at something: that's stopped)
             bcc         * + 5
             jmp         @end
@@ -3870,26 +3833,21 @@ by_keys:
 :
             lda         noted                               ; (One that came since: there would be nothing to end the wait)
             bne         @key
-.if DRAWN
             jsr         pic_step
             bcc         :+
             lda         fresh
             bne         @key
             jmp         @wait
 :
-.else
             jsr         blink_step
-.endif
             jsr         blink_wait
             bcs         @note
             bra         @wait
 @have:
-.if DRAWN
             inc         owed                                ; (A draw; those that change nothing take it back)
             bne         :+
             dec         owed
 :
-.endif
             jsr         on_key
             lda         noted
             bne         @key
@@ -3897,19 +3855,18 @@ by_keys:
             beq         @end
             lda         key                                 ; What's been typed on is done before it's drawn, but after Enter
             cmp         #CR
-            beq         @key
+            beq         @again
             jsr         key_now
             bcs         :+
             cmp         #0
             bne         @have
 :
-.if DRAWN
             lda         owed                                ; (Nothing's changed: the mouse's button let go, a turn of its
             ora         heard                               ;   wheel at the page's end)
             ora         fresh
             bne         * + 5
             jmp         @wait
-.endif
+@again:
             jmp         @key
 @note:
             cmp         #E_INTR
@@ -3923,7 +3880,6 @@ by_keys:
 
 ; The next key that's been typed, if there is one: key.  OUT: READ_NOW's
 key_now:
-.if DRAWN
             lda         pend_n                              ; (What came after an Esc that wasn't a mouse's report)
             beq         :+
             dec         pend_n
@@ -3935,7 +3891,6 @@ key_now:
             clc
             rts
 :
-.endif
             LDR         r0, key
             LDR         r1, 1
             lda         kfd
@@ -3965,9 +3920,7 @@ consctl:                                                    ; abuf, what consctl
             rts
 sized:
             jsr         measure
-.if DRAWN
             jsr         vera_sized
-.endif
             sec
             lda         lines
             sbc         #2
@@ -4011,7 +3964,6 @@ measure:
             sta         lines
             bra         @skip
 :
-.if DRAWN
             cmp         #'w'                                ; "window N"
             bne         @terminal
             ldy         #0
@@ -4029,7 +3981,6 @@ measure:
             sta         win,y
             bra         @skip
 @terminal:
-.endif
             cmp         #'t'
             bne         @skip
             lda         abuf + 10,x
@@ -4106,14 +4057,11 @@ on_key:
             bne         :+
             jmp         sized
 :
-.if DRAWN
             jsr         mouse_key
             bcc         :+
             rts
 :
-.else
             jsr         blink_show
-.endif
             jsr         hk_key                              ; (Its reader's code first)
             bcc         :+
             rts
@@ -4231,10 +4179,8 @@ KEYS_ANY    = * - keys
             .addr       show_source
             .byte       'l'
             .addr       looks
-.if DRAWN
-            .byte       'm'
+            .byte       'm'                                 ; (surf's)
             .addr       mode_key
-.endif
             .byte       0
 k_quit:
             stz         going
@@ -4254,11 +4200,8 @@ k_help:
             jsr         set_raw
             jmp         visit_raw
 k_redraw:
-.if DRAWN
             jsr         pics_again
-.else
             jsr         glyphs_out
-.endif
             jsr         forget
             LDR         r0, s_clear
             jmp         tl_puts
@@ -4733,7 +4676,6 @@ ed_drop:
             ldx         ed_rec + 1
             jmp         val_drop
 
-.if .not DRAWN
 ; ---- As a program of lines (textsurf - [file]), its answers plain text:
 ;   N              link N followed, button N pressed, or box N ticked
 ;   N text         text put in input N
@@ -4940,7 +4882,6 @@ show:
             bne         @row
             inc         row + 1
             bra         @row
-.endif
 
 .bss
 ch_was:     .res        2
@@ -4950,7 +4891,7 @@ at_hidden:  .res        1
 at_own:     .res        1                                   ; AT_BLINK, AT_STRIKE and AT_UNDER, those that letters of the font's own have
 
 .data
-s_temp:     .byte       "/ram/", SURF_NAME, "."
+s_temp:     .byte       "/ram/textsurf."
 s_temp_pid: .byte       "a"
 s_temp_i:   .byte       "0", 0
 s_grid:     .byte       "grid!", 0
@@ -4958,14 +4899,11 @@ s_file:     .byte       "file!", 0
 s_slgrid:   .byte       "/grid/"
 s_index:    .byte       "index.idml", 0
 s_looks:    .byte       "/sram/grid/looks.idml", 0
-s_help:     .byte       "file!/rom/lib/", SURF_NAME, "/help.idml", 0
 s_consctl:  .byte       "/dev/consctl", 0
 s_cons:     .byte       "/dev/cons", 0
 s_rawon:    .byte       "rawon"
 types:      .byte       "idml", 0
-.if DRAWN
             .byte       "bmx", 0
-.endif
             .byte       "txt", 0, "md", 0, "dl", 0, "hy", 0, "hl", 0, "fs", 0, "bas", 0, "s", 0, "c", 0, "h", 0, "js", 0, 0
 
 s_value:    .byte       "value", 0
@@ -5009,24 +4947,17 @@ s_theres:   .byte       "There's no ", 0
 s_onpage:   .byte       " on the page", 0
 s_fetching: .byte       "Fetching ...  Ctrl-C: stop", 0
 s_thegrid:  .byte       "The grid", 0
-.if DRAWN
-s_hint:     .byte       "Click, or Tab and Enter  g: go to  b: back  u: up  ?: keys  q: quit", 0
 s_dec:      .byte       ESC, "(0", 0
 s_ascii:    .byte       ESC, "(B", 0
-.else
-s_hint:     .byte       "Tab: choose  Enter: act  g: go to  b: back  u: up  ?: keys  q: quit", 0
-.endif
 s_edhint:   .byte       "Enter: done  Tab: the next  Esc: as it was", 0
 s_asks:     .byte       "Go to: ", 0
 s_find:     .byte       "Find: ", 0
 s_number:   .byte       "Number: ", 0
 s_keep:     .byte       "Keep as: ", 0
 s_over:     .byte       "There's one already.  Write over it?  y: yes ", 0
-.if .not DRAWN
 s_prompt:   .byte       LF, "> ", 0
 s_bback:    .byte       "  (b: back)", 0
 s_usage:    .byte       "? N: follow, press or tick; N text: put it in; b back, u up, r again, g SURF, s [N] FILE: keep a copy, t text, l looks, q quit", LF, 0
-.endif
 s_two:      .byte       "  ", 0
 
 s_csi:      .byte       ESC, "[", 0
@@ -5047,13 +4978,20 @@ esc_of:     .byte       0, 7, 8, TAB, LF, 11, 12, CR, ESC
 ESCAPED     = * - esc_of
 esc_as:     .byte       "0abtnvfre"
 
-tl_name:    .byte       SURF_NAME, 0
 tl_flagset: .byte       0
-.if DRAWN
-tl_usage:   .byte       "surf [SURF]", 0
-.else
+; What the two say differently: textsurf's here, in RAM, and surf's written over it as it starts (main), of the same lengths
+tl_name:    .byte       "textsurf", 0
 tl_usage:   .byte       "textsurf [SURF] [- [file]]", 0
-.endif
+s_help:     .byte       "file!/rom/lib/textsurf/help.idml", 0
+s_hint:     .byte       "Tab: choose  Enter: act  "
+DRAWN_SIZE  = * - tl_name
+            .byte       "g: go to  b: back  u: up  ?: keys  q: quit", 0
+.rodata
+drawn_as:   .byte       "surf", 0, "    "
+            .byte       "surf [SURF]", 0, "               "
+            .byte       "file!/rom/lib/surf/help.idml", 0, "    "
+            .byte       "Click, or Tab and Enter  "
+.assert     * - drawn_as = DRAWN_SIZE .and DRAWN_SIZE <= 128, error, "drawn_as isn't as tl_name to s_hint"
 
 .include "far.inc"
 .include "code.inc"

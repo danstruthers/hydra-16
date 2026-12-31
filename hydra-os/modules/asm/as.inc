@@ -42,6 +42,7 @@ SF_PASS         = $03           ; The pass it was last defined in (0: none yet)
 SF_LABEL        = $04           ; A label (for the labels file)
 SF_MACRO        = $08           ; A macro (its value: its definition's heap ref)
 SF_LINK         = $10           ; One of the linker's (__DATA_LOAD__ ...): as's own
+SF_REF          = $C0           ; The pass it was last used in, * 64 (.ifref: 0, none yet)
 
 ; Input frames
 FR_FILE         = 1
@@ -60,6 +61,6 @@ CS_OUTER        = $04           ;   and the level it's in assembling
 ; expr.s
 .global     skipws, atend, getid, tok, tlen, sbuf, slen, getstr, expr, val, eu, ef, scope, tokis, isname, here_val
 .global     sym_find, sym_def, sym_set, sym_get, sym_link, sym_each, sref, halloc, hsel, heap_init, heap_free, sym_init, un_def
-.global     lower, peek, eat, expect, number_ok, val_zp, defined, tfind
+.global     lower, peek, eat, expect, number_ok, val_zp, defined, refd, tfind
 ; stmt.s
 .global     statement, stmt_init, cdepth, mcol, cseg, soffl, soffh, sbasel, sbaseh, ssizel, ssizeh, seg_end, mline

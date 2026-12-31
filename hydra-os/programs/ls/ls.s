@@ -132,6 +132,7 @@ one:
             rol         r0
             lda         r0
             sta         left
+            beq         @done                               ; (Part of one: nothing to show)
             LDR         rec, recs
 @entry:
             MOVR        name, rec                           ; (Its name: the record's own)
@@ -454,6 +455,7 @@ fetch:
             rol         r0
             lda         r0
             sta         left
+            beq         @none                               ; (Part of one)
 @rec:
             dec         left
             MOVR        rec, nextrec

@@ -396,13 +396,11 @@ l_kept:     .byte       "Kept: ", 0
 l_comma:    .byte       ", ", 0
 l_bytes:    .byte       " bytes", 0
 l_answer:   .byte       "A form's answer can't be kept", 0
-.if .not DRAWN
 l_nolink:   .byte       "It isn't a link", 0
 l_picture:  .byte       ": a picture, ", 0
 l_by:       .byte       " by ", 0
 l_surf:     .byte       ", which surf shows", 0
 l_bmx:      .byte       ".bmx"
-.endif
 
 .segment "CODE2"
 ; new can't be shown: said, and a copy of it offered
@@ -413,10 +411,11 @@ no_show:
             jsr         say_new
             LDR         r0, new
             jsr         say_add
-.if .not DRAWN
+            lda         drawn
+            bne         :+
             jsr         picture
             bcc         @said
-.endif
+:
             LDR         r0, s_cant
             jsr         say_add
 @said:
@@ -570,7 +569,6 @@ say_num:
             LDR         r0, fl
             jmp         say_add
 
-.if .not DRAWN
 ; Is new a picture, by its name and its beginning?  C = 0: yes, and its size is said; C = 1: no
 picture:
             ldx         #$FF
@@ -725,4 +723,3 @@ keep_line:
             clc
 @rts:
             rts
-.endif

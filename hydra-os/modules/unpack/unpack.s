@@ -22,8 +22,8 @@
 
             HYX2_LIBRARY "unpack", "HEADER", "ROM"
 .code
-.assert     * = $A030, lderror, "The unpack library's entry isn't right after its header"
-            jmp         unpack_banks                        ; $A030: UNPACK_BANKS
+.assert     <* = $30, lderror, "The unpack library's entry isn't right after its header"
+            jmp         unpack_banks                        ; $30 of its page: UNPACK_BANKS
 
 WINDOW      = $8000                                         ; The RAM bank window
 WEND        = $A000                                         ;   and its end
