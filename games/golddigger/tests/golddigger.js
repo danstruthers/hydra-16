@@ -234,6 +234,10 @@ module.exports = {
         for (const [n, a] of [[0, st.m], [1, st.p[0]]]) {
           const [x, y] = xy(n);
           if (x !== a[0] + 96 || y !== a[1] + 80) f.push('sprite ' + n + ' at ' + x + ',' + y + ', not ' + (a[0] + 96) + ',' + (a[1] + 80));
+          // (shown: in front of the layers, 16 x 16, its image one of the actor's own: the miner's 0-6, a gloomer's 7-13)
+          const sp = spr(n), img = (sp[0] | sp[1] << 8) - 512;
+          if ((sp[6] & 12) !== 12 || sp[7] >> 4 !== 5) f.push('sprite ' + n + ' not shown in front at 16 x 16: ' + [...sp].join(' '));
+          if (img % 4 || (n ? img < 28 || img > 52 : img < 0 || img > 24)) f.push('sprite ' + n + '\'s image not its own: ' + [...sp].join(' '));
         }
         return f;
       },

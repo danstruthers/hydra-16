@@ -177,7 +177,9 @@ Plain text, editable by hand. Lines starting with `;` are notes. Each level is:
 The bottom row stands on bedrock. A level's start must be fair (the gdstart test): the miner, reacting within half a
 second, must reach the first way up before the nearest gloomer, and standing still it mustn't be caught in 2 s. A new
 level wants its opening in that test. `count-levels` counts the `level` lines, so levels can be added at the end.
-The file is read 512 bytes at a time and cut into lines by a code word (`lscan`). `read-line` took far longer.
+The file is read 512 bytes at a time and cut into lines by `lscan` (plain Forth since 2026-12-30: it looks for the LF,
+an LF put after the bytes read stopping it, then `move`s the line; the CR of a CR LF is left out). `read-line` took
+far longer.
 
 ### The levels
 
@@ -198,10 +200,10 @@ The file is read 512 bytes at a time and cut into lines by a code word (`lscan`)
 |---|---|
 | `golddigger` | the one-word start (a #!/bin/forth script) |
 | `gd.fs` | loads the rest from the game's folder (`gd-home`: the first of /sd/0-3/games/lib/golddigger/, /games/lib/golddigger/, ./ with a levels.txt) |
-| `gdrules.fs` | the rules run every tick: the maps (a flag byte per tile, built at load; a live byte per tile: kind, hole bit, actor), the actors, the holes, the tick; `code gdcode` (14 entries: tile lookups, moving an actor in and out of the work record, the pace and the in-tile steps, the walls and floors) and `code gdmore` (the file's line cutter, an art row, an actor's sprite bytes) |
+| `gdrules.fs` | the rules run every tick: the maps (a flag byte per tile, built at load; a live byte per tile: kind, hole bit, actor), the actors, the holes, the tick; `code gdcode` (14 entries: tile lookups, moving an actor in and out of the work record, the pace and the in-tile steps, the walls and floors) |
 | `gdsearch.fs` | the gloomers' search, in plain Forth, and its tables (`vt`, `ht`: built by `tables` when a level starts, again in part by `retable` when the escape ladders appear) |
 | `gdlevel.fs` | the rules seldom run: trapping, digging begun and ended, holes filling, the flags built, the way out, a lost gloomer back, a level read, the next life or level |
-| `gdscreen.fs` | the Vera X: its setup, the art read (`art.txt`), the font, tiles and sprites drawn (only what changed: a ring of changed tiles, the sprite bytes compared with what was last sent), the status line, the sound |
+| `gdscreen.fs` | the Vera X: its setup, the art read (`art.txt`), the font, tiles and sprites drawn (only what changed: a ring of changed tiles; an actor's sprite bytes (`sbytes`, plain Forth) made and sent again only when its record may have changed, `sdirt`), the status line, the sound |
 | `gdplay.fs` | the keys, the frame loop, the title, the game, a replay (`gd-show`, `gd-replay`), a recording (`gd-record`), the tests' words |
 | `art.txt` | the palette, 14 tiles and 13 sprite images as hex digits |
 | `levels.txt` | the 8 levels |
@@ -211,7 +213,7 @@ The file is read 512 bytes at a time and cut into lines by a code word (`lscan`)
 The code words' entries are reached through Forth trampolines that jump into a jump table at the start of each
 code word (`: kind@ [ 76 c, gdc 3 + , ] ;`). Each code word starts a fresh 8K code bank (`gd-pad`), so a code word
 and its trampolines share a bank and the calls stay near. `in-bank` checks this at load time and aborts if not.
-The search's words share one bank (with `gdmore`, bank 3: `gd-pad2` starts a fresh bank only if less than 4K is
+The search's words share one bank (after the rules', bank 3: `gd-pad2` starts a fresh bank only if less than 4K is
 left, and `in-bank` checks), so their calls to each other are near.
 
 ## Sound
@@ -280,7 +282,12 @@ middle rope with the miner on the same row but not reachable along it: the walk 
 under the rope that differs from the one before it rated. At most one gloomer searches a tick, so such a tick
 costs the rules plus one search.
 
-**Drawing** (`draw`: changed tiles, sprites, status, sound), per drawn frame on level 8: mean 9,325. The full
+**Drawing** (`draw`: changed tiles, sprites, status, sound), per drawn frame on level 8: mean 9,325 (9,495 on the
+same made-up run measured again, 2026-12-30, while `sbytes` was a code word). The sprites in plain Forth: 10,189.
+`sbytes` costs some 1,100 cycles an actor in Forth (some 400 as code), so the miner's sprite is made every frame
+drawn but a gloomer's only when its record may have changed (`sdirt`: set by `put`, by a step made on the record
+itself, for all at the escape ladders shown and at a redraw) or while it's trapped (it shakes); the bytes are sent
+without comparing them with what was sent last (comparing costs more in Forth than sending). The full
 redraw at a level's start costs about 81,600 (one frame late; its ticks are run up next frame).
 
 **A video frame** while playing level 8, every task's cycles averaged over 1,435 frames: the game's task 27,126,
@@ -295,9 +302,11 @@ ladders shown (`reveal`) cost about 0.48M on level 8 with the tables made again 
 
 ## Room used
 
-- HyForth's dictionary: 20,665 bytes free at start, 4,460 after the game is loaded (lib asm and lib vera
-  included; the search's tables take about 2,000). The start script then loads lib facility (about 2,230) to drain
-  the keys, leaving 2,230. The brief asks for at least 2,048. (Before the search was Forth: 6,965 and 4,735.)
+- HyForth's dictionary: 20,665 bytes free at start, 4,414 after the game is loaded (lib asm and lib vera
+  included; the search's tables take about 2,000), and the same after the start script. The brief asks for at least
+  2,048. The keys typed during play are drained by the game's `gd-drain` (in `gd-end`: the console raw for a moment,
+  /dev/cons read without waiting, as `key?` does), not by the start script with lib facility's `key?` (lib facility
+  cost about 2,200 of the dictionary, which left 2,230). (Before the search was Forth: 6,965 and 4,735.)
 - Code: 7 of the task's 8K code banks (bank 1 the cold words and data words, 2 `gdcode` and the per-tick words,
   3 `gdmore` and the search's words, the rest the level, screen and play words).
 - SD card: about 50K packed (gdrules 15K, art 9K, levels 4.7K; the rest under 6K each).

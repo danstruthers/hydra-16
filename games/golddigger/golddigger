@@ -9,7 +9,4 @@
   s" /games/lib/golddigger/gd.fs" included ;
 gd-load
 gd-play
-\ The keys typed while it ran, read before the shell has them
-require facility.fl
-: gd-drain ( -- ) begin key? while key drop repeat ; gd-drain
 bye

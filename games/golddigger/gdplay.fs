@@ -85,8 +85,13 @@ variable start-level  1 start-level !
 : gd-run ( -- )
   false vera-claim vera-setup art-load make-font snd-open count-levels
   begin title while 0 esc ! start-level @ new-game playing repeat ;
+\ The keys typed while it ran read, so that the shell doesn't get them: the console raw for a moment and its keys read
+\ without waiting (/dev/cons opened O_NONBLOCK, 64), as key? does (so the start needn't load lib facility)
+: gd-drain ( -- ) s" /dev/consctl" w/o open-file if drop exit then >r  s" rawon" r@ write-file drop
+  s" /dev/cons" r/o 64 or open-file 0= if >r begin kbuf 16 r@ read-file swap 0= or until r> close-file then drop
+  r> close-file drop ;
 : gd-end ( -- ) snd-close vera-release
-  kfd @ ?dup if close-file drop 0 kfd ! then  ffd @ ?dup if close-file drop 0 ffd ! then ;
+  kfd @ ?dup if close-file drop 0 kfd ! then  ffd @ ?dup if close-file drop 0 ffd ! then  gd-drain ;
 : gd-play ( -- ) ['] gd-run catch gd-end throw ;
 \ A game recorded: played as gd-play's first game, its ticks' actions written to the file (for gd-replay and gd-show,
 \ with the level and seed it says)
