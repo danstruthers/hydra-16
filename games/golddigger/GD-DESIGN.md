@@ -295,9 +295,11 @@ ladders shown (`reveal`) cost about 0.48M on level 8 with the tables made again 
 
 ## Room used
 
-- HyForth's dictionary: 20,665 bytes free at start, 4,460 after the game is loaded (lib asm and lib vera
-  included; the search's tables take about 2,000). The start script then loads lib facility (about 2,230) to drain
-  the keys, leaving 2,230. The brief asks for at least 2,048. (Before the search was Forth: 6,965 and 4,735.)
+- HyForth's dictionary: 20,665 bytes free at start, 4,414 after the game is loaded (lib asm and lib vera
+  included; the search's tables take about 2,000), and the same after the start script. The brief asks for at least
+  2,048. The keys typed during play are drained by the game's `gd-drain` (in `gd-end`: the console raw for a moment,
+  /dev/cons read without waiting, as `key?` does), not by the start script with lib facility's `key?` (lib facility
+  cost about 2,200 of the dictionary, which left 2,230). (Before the search was Forth: 6,965 and 4,735.)
 - Code: 7 of the task's 8K code banks (bank 1 the cold words and data words, 2 `gdcode` and the per-tick words,
   3 `gdmore` and the search's words, the rest the level, screen and play words).
 - SD card: about 50K packed (gdrules 15K, art 9K, levels 4.7K; the rest under 6K each).
