@@ -2,9 +2,10 @@
 ; native.s - HyForth's native code compiler (/lib/forth/native.fl: lib native).  Loaded, it compiles the common
 ; byte- and address-level sequences as 65C02 code of their own instead of the core's code for each word: a value
 ; kept in a register, memory read and written by its address (absolute, a table and an index, a pointer and an
-; offset), tests joined with the IF, WHILE or UNTIL after them, short moves.  The core asks it about each word it
-; compiles, each literal and each test (nat_vec, fcomp.inc's nat_call); `false optimizing` (lib tools) turns it off
-; with the core's own optimizer.
+; offset), tests joined with the IF, WHILE or UNTIL after them (an OR or AND of tests as two), SWAP done in the
+; code, short moves (4 or 2 bytes a pass, a literal address in the instructions).  The core asks it about each
+; word it compiles, each literal and each test (nat_vec, fcomp.inc's nat_call); `false optimizing` (lib tools)
+; turns it off with the core's own optimizer.
 ;   How: the cells the last words pushed are kept as entries (at most VS_MAX), each an expression (nodes: a literal,
 ; a cell or byte at an address, a cell of the stack, a cell or byte read through an address, an operation of two, a
 ; shift, a test) whose code is the definition's last code: a word that takes them (+, c@, !, IF ...) has their code
@@ -33,7 +34,9 @@ N_T2        = NN + 1                                        ;   tmp3) ...
 N_T3        = NN + 2
 N_TGT       = NN + 3                                        ;   the cell an entry's code makes ...
 N_K         = NN + 4                                        ;   and a literal a test makes (a comparison's + 1)
-N_ALL       = NN + 5
+N_W         = NN + 5                                        ;   and the pointers w and w2 (a move's)
+N_W2        = NN + 6
+N_ALL       = NN + 7
 
 NK_LIT      = 0                                             ; A node's kinds (nk): a literal (nlo, nhi)
 NK_VAR      = 1                                             ;   the cell at an address (nlo, nhi)
@@ -100,7 +103,8 @@ H_TST2      = 11                                            ;   = <> < > u< u> .
 H_DUP       = 12                                            ;   dup over (0, 1) ...
 H_DROP      = 13                                            ;   drop ...
 H_I         = 14                                            ;   i ...
-H_MOVE      = 15                                            ;   move cmove cmove> (0, 1, 2)
+H_MOVE      = 15                                            ;   move cmove cmove> (0, 1, 2) ...
+H_SWAP      = 16                                            ;   swap
 
 ; (OP_DEX, OP_INX, OP_PLA, OP_BNE, OP_STZ_ZPX: the core's)
 OP_TAY      = $A8
@@ -206,7 +210,12 @@ nb_pc .set NB_BSS
             NVAR        mv_n,       1                                                          ; A move: its count ...
             NVAR        mv_s,       1                                                          ;   from ...
             NVAR        mv_d,       1                                                          ;   to ...
-            NVAR        mv_z,       1                                                          ;   and the pointer being set
+            NVAR        mv_z,       1                                                          ;   the pointer being set ...
+            NVAR        mv_k,       1                                                          ;   the bytes a loop's pass ...
+            NVAR        mv_bl,      1                                                          ;   and each one's code
+            NVAR        tl_c,       1                                                          ; A test measured: its true place ...
+            NVAR        tl_s,       1                                                          ;   and sense
+            NVAR        sb_rep,     1                                                          ; swap: the node for the top's reads of the other
             NVAR        nt1,        1                                                          ; Scratch
             NVAR        nt2,        1                       
             NVAR        nt3,        2                       
@@ -348,7 +357,18 @@ nat_init:
             lda         #F_LEAF | F_OPND | F_PB
             sta         nf + N_TGT
             sta         nf + N_K
+            sta         nf + N_W
+            sta         nf + N_W2
             stz         nk + N_K                            ; (NK_LIT)
+            lda         #NK_TMP
+            sta         nk + N_W
+            sta         nk + N_W2
+            lda         #w
+            sta         nlo + N_W
+            lda         #w2
+            sta         nlo + N_W2
+            stz         nent + N_W
+            stz         nent + N_W2
             ; fall through
 
 ; No entries
@@ -462,7 +482,7 @@ decline:
             rts
 
 h_tab:      .word       h_lit, h_var, h_fetch, h_store, h_bin, h_addk, h_shift1, h_shiftn, h_inv, h_tst1, h_tst2
-            .word       h_dup, h_drop, h_i, h_move
+            .word       h_dup, h_drop, h_i, h_move, h_swap
 
 ; The entries still the definition's last code?  (The peephole the entries', HERE where they left it; or the core's
 ; literal just after them, the last entry.)  Else none
@@ -676,6 +696,8 @@ w_tab:      .word       fetch
             .byte       H_MOVE, 1
             .word       cmove_up
             .byte       H_MOVE, 2
+            .word       swap
+            .byte       H_SWAP, 0
             .word       0
 
 ; ---- Nodes
@@ -1071,7 +1093,8 @@ h_i:
             ldy         #>loop_i
             bra         h_var2
 
-; dup over: the top (or the one under it) again: a literal's copy, or its cell
+; dup over: the top (or the one under it) again: the same node if it's a literal or a leaf (and reads no cell the
+; first entry took), else its cell
 h_dup:
             jsr         room
             lda         vs_n
@@ -1084,6 +1107,14 @@ h_dup:
             ldx         vs_node,y
             lda         nk,x
             beq         @lit
+            lda         nf,x
+            and         #F_LEAF
+            beq         :+
+            tya
+            bne         @lit
+            lda         vs_cons
+            beq         @lit
+:
             tya
             ora         #$80
             jsr         mk_slt
@@ -1116,6 +1147,134 @@ push_node:
             tya
             jsr         emit_entry
             jmp         h_ok
+
+; swap: the top two entries the other way (the top's reads of the other its node instead), if the other reads no
+; cell the first took (their code laid down again)
+h_swap:
+            lda         vs_n
+            cmp         #2
+            bcc         @no
+            sbc         #2
+            sta         g_r
+            bne         :+
+            lda         vs_cons
+            bne         @no
+:
+            ldy         g_r
+            lda         vs_node,y
+            sta         sb_rep
+            ldx         vs_node + 1,y
+            jsr         subst
+            bcs         @no
+            tax
+            ldy         g_r
+            lda         vs_node,y
+            pha
+            txa
+            sta         vs_node,y
+            pla
+            sta         vs_node + 1,y
+            lda         vs_slo,y
+            sta         g_start
+            lda         vs_shi,y
+            sta         g_start + 1
+            lda         #$80
+            sta         g_dry
+            stz         g_err
+            jsr         @two
+            lda         g_err
+            bne         @no
+            jsr         rewind
+            jsr         @two
+            jmp         h_ok
+@two:
+            lda         g_r
+            jsr         emit_entry
+            ldy         g_r
+            lda         here
+            sta         vs_slo + 1,y
+            lda         here + 1
+            sta         vs_shi + 1,y
+            lda         g_r
+            inc
+            jmp         emit_entry
+@no:
+            jmp         decline
+
+; Node .X with its reads of ENT g_r node sb_rep instead.  OUT: .A the node (itself if it doesn't read it); C = 1:
+; none left.  Keeps .X
+subst:
+            lda         g_r
+            cmp         nent,x
+            bcc         :+
+            txa
+            clc
+            rts
+:
+            lda         nk,x
+            cmp         #NK_SLT
+            bne         :+
+            lda         sb_rep
+            clc
+            rts
+:
+            phx                                         ; (Its first operand's ...
+            lda         na,x
+            tax
+            jsr         subst
+            plx
+            bcs         @e0
+            pha
+            lda         nb,x                                ;   ... its second's: an op's, a comparison's)
+            ldy         nk,x
+            cpy         #NK_ALU
+            beq         :+
+            cpy         #NK_TST
+            bne         @nb
+            cmp         #N_ALL
+            bcs         @nb
+:
+            phx
+            tax
+            jsr         subst
+            plx
+            bcs         @e1
+@nb:
+            sta         mk_b
+            pla
+            sta         mk_a
+            lda         nlo,x
+            sta         mk_lo
+            lda         nhi,x
+            sta         mk_hi
+            lda         nk,x
+            cmp         #NK_ALU
+            bcs         @mk
+            lda         #$FF                                ; (A read through an address: a table's its index +
+            sta         mk_b                                ;   the table)
+            lda         nhi,x
+            cmp         #FM_ABSY
+            bne         @mk
+            lda         nb,x
+            sta         mk_b
+            lda         #A_ADC
+            sta         mk_lo
+            lda         #NK_ALU
+            jsr         nd_new
+            bcs         @e0
+            sta         mk_a
+            lda         #$FF
+            sta         mk_b
+            lda         nlo,x
+            sta         mk_lo
+@mk:
+            lda         nk,x
+            jmp         nd_new
+@e1:
+            pla
+@e0:
+            sec
+            rts
 
 ; drop: an entry with no reads through an address gone (its cells taken still taken)
 h_drop:
@@ -1844,92 +2003,253 @@ h_move:
 @no:
             jmp         decline
 
-; A move's code: from (op_n) into w, to (op_n + 1) into w2 (each made in tmp, tmp2 first if it reads through an
-; address), then the loop (a count of 1 to 128)
+; A move's code: to (op_n + 1) into w2, from (op_n) into w (made in tmp first if it reads through an address
+; but its own way), a literal's address in the loop's instructions instead (abs,y); then the loop (a count of 1
+; to 128: 4 or 2 bytes a pass when the count allows, its direction move's by the way they lie)
 emit_move:
             jsr         consume
             lda         mv_n
-            bne         @j1852
-            jmp         @done
-@j1852:
-            ldx         op_n
-            stx         mv_s
-            lda         nf,x
-            and         #F_PB | F_INDS
-            cmp         #F_PB
-            beq         :+
-            lda         #N_T1
-            jsr         gen_into
-            lda         #N_T1
-            sta         mv_s
+            bne         :+
+            rts
 :
+            ldy         #4                                  ; (The bytes a pass)
+            and         #3
+            beq         :+
+            ldy         #2
+            and         #1
+            beq         :+
+            ldy         #1
+:
+            sty         mv_k
             ldx         op_n + 1
             stx         mv_d
-            lda         nf,x
-            and         #F_PB | F_INDS
-            cmp         #F_PB
+            lda         nk,x
             beq         :+
-            lda         #N_T2
+            lda         #N_W2
             jsr         gen_into
-            lda         #N_T2
-            sta         mv_d
 :
-            ldx         mv_s
+            ldx         op_n
+            stx         mv_s
+            lda         nk,x
+            beq         @dir
+            lda         nf,x
+            and         #F_INDS
+            beq         @sw
+            cmp         #F_IND                              ; (A read through an address it makes with none)
+            bne         @st
+            lda         nk,x
+            cmp         #NK_IND8
+            bcc         @st
+            cmp         #NK_ALU
+            bcs         @st
+            lda         nhi,x
+            cmp         #FM_NONE
+            bne         @st
+            ldy         na,x
+            lda         nf,y
+            and         #F_INDS
+            bne         @st
+@sw:
+            lda         #N_W
+            jsr         gen_into
+            bra         @dir
+@st:
+            lda         #N_T1
+            jsr         gen_into
+            ldx         #N_T1
             lda         #w
             jsr         @val
+@dir:
+            lda         #5                                  ; (Each byte's code: lda, sta (3 for abs,y, else 2);
+            ldx         mv_s                                ;   dey or iny)
+            ldy         nk,x
+            bne         :+
+            inc
+:
             ldx         mv_d
-            lda         #w2
-            jsr         @val
+            ldy         nk,x
+            bne         :+
+            inc
+:
+            sta         mv_bl
             lda         cl_par                              ; The loop: move's, by the way they lie; cmove's up;
             beq         @move                               ;   cmove>'s down
             dec         a
-            beq         @up
-@down:                                                      ; (ldy #n-1; lda (w),y; sta (w2),y; dey; bpl back)
-            lda         #OP_LDY_IMM
+            bne         @down
+            jmp         @up
+@move:
+            ldx         mv_d
+            ldy         mv_s
+            lda         nk,x
+            ora         nk,y
+            bne         @rt
+            lda         nlo,x                               ; (Two literals: up if to is below from)
+            cmp         nlo,y
+            lda         nhi,x
+            sbc         nhi,y
+            bcs         @down
+            jmp         @up
+@rt:                                                        ; (lda to; cmp from; lda to+1; sbc from+1; bcc up;
+            stz         g_hib                               ;   down; bra past up; up)
+            lda         #$A9
+            jsr         @to
+            lda         #$C9
+            jsr         @from
+            inc         g_hib
+            lda         #$A9
+            jsr         @to
+            lda         #$E9
+            jsr         @from
+            jsr         @dlen
+            clc
+            adc         #2
+            tay
+            lda         #OP_BCC_
+            jsr         eb2
+            jsr         @down
+            jsr         @ulen
+            tay
+            lda         #OP_BRA
+            jsr         eb2
+            jmp         @up
+@down:                                                      ; (ldy #n-1; k times: lda from,y; sta to,y; dey; and
+            lda         #OP_LDY_IMM                         ;   bpl back if more passes)
             ldy         mv_n
             dey
             jsr         eb2
-            jsr         @copy
             lda         #OP_DEY
-            jsr         eb
+            jsr         @pass
+            lda         mv_n
+            cmp         mv_k
+            beq         @done
+            jsr         @body
+            eor         #$FF
+            dec
+            tay
             lda         #OP_BPL_
-            ldy         #$F9
             jmp         eb2
-@up:                                                        ; (ldy #0; lda (w),y; sta (w2),y; iny; cpy #n; bne back)
-            lda         #OP_LDY_IMM
+@up:                                                        ; (ldy #0; k times: lda from,y; sta to,y; iny; and
+            lda         #OP_LDY_IMM                         ;   cpy #n; bne back if more passes)
             ldy         #0
             jsr         eb2
-            jsr         @copy
             lda         #OP_INY
-            jsr         eb
+            jsr         @pass
+            lda         mv_n
+            cmp         mv_k
+            beq         @done
             lda         #OP_CPY_IMM
             ldy         mv_n
             jsr         eb2
+            jsr         @body
+            eor         #$FF
+            sec
+            sbc         #3
+            tay
             lda         #OP_BNE
-            ldy         #$F7
             jmp         eb2
-@copy:
-            lda         #OP_LDA_INDY
-            ldy         #w
-            jsr         eb2
-            lda         #OP_STA_INDY
-            ldy         #w2
-            jmp         eb2
-@move:                                                      ; (to below from: up; else down, then past up)
-            ldx         #0
-:
-            lda         mv_cmp,x
-            jsr         eb
-            inx
-            cpx         #10
-            bne         :-
-            jsr         @down
-            lda         #OP_BRA
-            ldy         #11
-            jsr         eb2
-            bra         @up
 @done:
             rts
+; (A pass: mv_k bytes, .A after each)
+@pass:
+            pha
+            lda         mv_k
+            sta         nt1
+@byte:
+            ldx         mv_s
+            lda         #$B9                                ; (lda abs,y)
+            ldy         #OP_LDA_INDY
+            jsr         @op
+            ldx         mv_d
+            lda         #$99                                ; (sta abs,y)
+            ldy         #OP_STA_INDY
+            jsr         @op
+            pla
+            pha
+            jsr         eb
+            dec         nt1
+            bne         @byte
+            pla
+            rts
+; (Node .X's: .A for a literal, abs,y; else .Y, its pointer)
+@op:
+            phy
+            ldy         nk,x
+            bne         :+
+            ply
+            jsr         eb
+            lda         nlo,x
+            ldy         nhi,x
+            jmp         eb2
+:
+            pla
+            ldy         #w
+            cpx         mv_s
+            beq         :+
+            ldy         #w2
+:
+            jmp         eb2
+; (A pass's code: .A)
+@body:
+            lda         #0
+            ldy         mv_k
+:
+            clc
+            adc         mv_bl
+            dey
+            bne         :-
+            rts
+; (The down loop's code: .A; the up loop's)
+@dlen:
+            jsr         @body
+            clc
+            adc         #2
+            ldy         mv_n
+            cpy         mv_k
+            beq         :+
+            clc
+            adc         #2
+:
+            rts
+@ulen:
+            jsr         @body
+            clc
+            adc         #2
+            ldy         mv_n
+            cpy         mv_k
+            beq         :+
+            clc
+            adc         #4
+:
+            rts
+; (Instruction .A (immediate) on to's byte g_hib (w2's, or its literal's); from's (w's))
+@to:
+            ldx         mv_d
+            ldy         #w2
+            bra         :+
+@from:
+            ldx         mv_s
+            ldy         #w
+:
+            pha
+            lda         nk,x
+            bne         :+
+            pla
+            jsr         eb
+            lda         nlo,x
+            ldy         g_hib
+            beq         @lo
+            lda         nhi,x
+@lo:
+            jmp         eb
+:
+            pla
+            sec
+            sbc         #4                                  ; (The zero page's)
+            jsr         eb
+            tya
+            clc
+            adc         g_hib
+            jmp         eb
 @val:
             sta         mv_z
             jsr         emit_lo
@@ -1949,8 +2269,6 @@ emit_move:
             ldy         mv_z
             iny
             jmp         eb2
-
-mv_cmp:     .byte       $A5, w2, $C5, w, $A5, w2 + 1, $E5, w + 1, $90, 11    ; (lda w2; cmp w; lda w2+1; sbc w+1; bcc up)
 
 ; ---- A test (the core's comp_test, until: the peephole's CT_LIB, tmp2 its kind) of the top entry, HERE at its
 ; start: its code, a branch past the jmp after it when it's true (CT_INV: false); or, if it can't be made, the entry
@@ -2412,6 +2730,8 @@ gen_to:
             lda         g_tfree
             pha
             ldy         g_d
+            cpy         #N_T3 + 1                           ; (w, w2: not the temps')
+            bcs         :+
             lda         nk,y
             cmp         #NK_TMP
             bne         :+
@@ -2689,13 +3009,20 @@ gen_acc:
             ldy         nb,x
             bra         @op
 @r2:
-            lda         g_d                                 ;   ... or made in the next temp
-            cmp         #N_T3
+            ldy         g_d                                 ;   ... or made in the next temp (w, w2: the first
+            tya                                             ;   free one)
+            cmp         #N_W
+            bcc         :+
+            lda         g_tfree
+            dec
+:
+            inc
+            cmp         #N_T3 + 1
             bcc         @j2569
             jmp         gen_err
 @j2569:
             pha
-            inc
+            phy
             sta         g_d
             phx
             lda         nb,x
@@ -2704,8 +3031,7 @@ gen_acc:
             plx
             pla
             sta         g_d
-            tay
-            iny
+            ply
 @op:
             sty         nt5
             stz         g_hib
@@ -2836,6 +3162,30 @@ test_wrap:
 emit_test:
             sta         g_sense
             lda         nk,x
+            cmp         #NK_ALU                             ; (OR of two, one a flag; AND of two flags: two tests)
+            bne         @nalu
+            lda         nlo,x
+            cmp         #A_ORA
+            beq         @or
+            cmp         #A_AND
+            bne         @plain
+            jsr         flags2
+            bcc         @plain
+            lda         #0
+            jmp         test_andor
+@or:
+            ldy         na,x
+            jsr         flagy
+            bcs         :+
+            ldy         nb,x
+            jsr         flagy
+            bcc         @plain
+:
+            lda         #1
+            jmp         test_andor
+@plain:
+            jmp         test_nz
+@nalu:
             cmp         #NK_TST
             beq         :+
             jmp         test_nz
@@ -2856,6 +3206,103 @@ emit_test:
             lda         na,x
             tax
             jmp         test_zlt
+
+; Node .X, OR (.A 1) or AND (0) of two, tested (g_sense) as two: the first's branch to past the second's code or
+; to true, then the second's.  Keeps .X
+test_andor:
+            ldy         g_sense
+            phy
+            pha
+            phx
+            lda         nb,x
+            tax
+            lda         g_c
+            jsr         tlen                                ; (The second's length)
+            plx
+            ply
+            sty         nt1                                 ; (The first's sense: OR's 1, AND's 0)
+            ply
+            sty         nt2
+            cpy         nt1                                 ; (Its place: past the second, and to true if the
+            bne         :+                                  ;   senses are the same)
+            clc
+            adc         g_c
+:
+            phy
+            ldy         nt1
+            phx
+            pha
+            lda         na,x
+            tax
+            pla
+            jsr         test_wrap
+            plx
+            ply
+            phx
+            lda         nb,x
+            tax
+            lda         g_c
+            jsr         test_wrap
+            plx
+            rts
+
+; Node .Y a flag (0 or -1: a test, or OR or AND of two flags)?  C = 1 yes.  Keeps .X
+flagy:
+            lda         nk,y
+            cmp         #NK_TST
+            beq         @yes
+            cmp         #NK_ALU
+            bne         @no
+            lda         nlo,y
+            cmp         #A_ORA
+            beq         :+
+            cmp         #A_AND
+            bne         @no
+:
+            phx
+            tya
+            tax
+            jsr         flags2
+            plx
+            rts
+@yes:
+            sec
+            rts
+@no:
+            clc
+            rts
+; Node .X's two flags?  C = 1 yes.  Keeps .X
+flags2:
+            ldy         na,x
+            jsr         flagy
+            bcc         :+
+            ldy         nb,x
+            jmp         flagy
+:
+            rts
+
+; Node .X's test (test_wrap's: .A, .Y) measured, nothing laid down: .A its length.  Keeps .X
+tlen:
+            sta         tl_c
+            sty         tl_s
+            lda         g_dry
+            pha
+            lda         g_len
+            pha
+            lda         #$80
+            sta         g_dry
+            stz         g_len
+            lda         tl_c
+            ldy         tl_s
+            jsr         test_wrap
+            lda         g_len
+            sta         tl_c
+            pla
+            sta         g_len
+            pla
+            sta         g_dry
+            lda         tl_c
+            rts
 
 ; Value .X not 0 (g_sense)
 test_nz:
