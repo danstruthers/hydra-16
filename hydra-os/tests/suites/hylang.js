@@ -18,8 +18,8 @@ const HYSH_RC = RC_LINES.filter(([l]) => l[0] !== '{' &&
 const HYSH_LINES = [
   ['(+ 1 2)', '=> 3'], ['(map (fn {x} {* x x}) {1 2 3})', '=> {1 4 9}'], ['cd /rom/lib', null, '/rom/lib'], ['pwd', '/rom/lib'],
   ['ls | wc -l', '     15'], ['cmp namespace profile >/dev/null', null], ['(+ status 0)', '=> 1'], ['echo $status', '1'],
-  ['cd /none', '/none: not found'], ['bind -x a b', 'usage: bind [-abcz] new old'], ["bind -a '#n' /mnt", null], ['ls /mnt', 'null\nzero\nkmesg'],
-  ['unmount /mnt', null], ['ls /mnt', null], ['nosuch', 'rc: nosuch: not found'], ['sleep 1 &', null], ['echo $#apid', '1'],
+  ['cd /none', '/none: not found'], ['bind -x a b', 'usage: bind [-abcz] new old'], ["bind -a '#n' /mnt", null], ['ls -U /mnt', 'null\nzero\nkmesg'],
+  ['unmount /mnt', null], ['ls -U /mnt', null], ['nosuch', 'rc: nosuch: not found'], ['sleep 1 &', null], ['echo $#apid', '1'],
   ['cd', null, '/'],
 ];
 
@@ -790,9 +790,9 @@ module.exports = {
       name: 'ask', what: '/dev/ask, files whose questions a program answers (docs/design/plans/SEAL.md; #q, in kdev): hyask.hl as a script: names, questions and answers in every order, readers who go, long ones, eight at once, the program ended; then talk.hl\'s answer (hyanswer.hl) with readers of their own: one, two at once, an error, Ctrl-C on one that waits, the program killed as one waits',
       init: 't_rc', cycles: 900e6,
       get machine() {
-        return { sd: hylangCard(this.name), input: '\u0101cd /sd/0; hylang hyask.hl; echo status $status\r' + '\u0101hylang hyanswer.hl &\r' + '\u0101talk=$apid; sleep 12; ls /dev/ask; cat /dev/ask/hi\r' +
+        return { sd: hylangCard(this.name), input: '\u0101cd /sd/0; hylang hyask.hl; echo status $status\r' + '\u0101hylang hyanswer.hl &\r' + '\u0101talk=$apid; sleep 12; ls -U /dev/ask; cat /dev/ask/hi\r' +
           '\u0101cat /dev/ask/hi & cat /dev/ask/hi; wait $apid; cat /dev/ask/bad\r' + '\u0101cat /dev/ask/slow\r\u0100\x03' + '\u0101cat /dev/ask/hi\r' +
-          '\u0101cat /dev/ask/slow &\r' + '\u0101sleep 1; kill $talk; wait $apid; ls /dev/ask; echo ended\r' };
+          '\u0101cat /dev/ask/slow &\r' + '\u0101sleep 1; kill $talk; wait $apid; ls -U /dev/ask; echo ended\r' };
       },
       expect: ['\n69 checks, 0 failed\nstatus\n%', 'answering\nnew\narc.idml\nbad\nslow\nhi\nhi 1: <>\n%', ': <>\nError: no good\n%', 'cat /dev/ask/hi\nhi 4: <>\n%', '\nnew\nended\n'],
     },
@@ -882,8 +882,8 @@ module.exports = {
         return { sd: shellCard('/bin/hylang -l', 'shellhy'), input: '\u0101(+ 1 2)\r' + '\u0101echo $window\r' + '\u0101\x1dc' +
           '\u0101echo $window\r' + '\u0101(use "cons")\r' + '\u0101(window)\r' };
       },
-      expect: ['/> (+ 1 2)\n=> 3\n/> echo $window\n\n/> ', 'hylang (danlang on the Hydra-16)\nType \'exit\' to Exit\n\n/> echo $window\n1\n' +
-        '/> (use "cons")\n=> NIL\n/> (window)\n=> 1\n/> '],
+      expect: ['0:/> (+ 1 2)\n=> 3\n0:/> echo $window\n\n0:/> ', 'hylang (danlang on the Hydra-16)\nType \'exit\' to Exit\n\n0:/> echo $window\n1\n' +
+        '0:/> (use "cons")\n=> NIL\n0:/> (window)\n=> 1\n0:/> '],
     },
   ],
 };

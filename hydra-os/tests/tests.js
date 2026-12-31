@@ -35,6 +35,7 @@ const SUITES = [
   'suites/holes.js',
   'suites/folders.js',
   'suites/utils.js',
+  'suites/fatwrite.js',
   'suites/limits.js',
   'suites/options.js',
   'suites/clib.js',

@@ -154,22 +154,22 @@ const SHELL = [
   ['cd ' + M + '; cat 7; cat 9:student /db/s/prizes/chess:who student=ada/8:student; cat :', 'id=7\nstudent=../students/ada\nmark=9.5\n../students/half%2Fday\n../students/bob%5Cx\n../../students/ada\n7\t../students/ada\t9.5\n8\t../students/ada\t7\n9\t../students/half%2Fday\t4\n10\t\t3'],
   // A link's a path from the folder its file is in: the kernel follows it
   ['cat `{cat 7:student} `{cat 9:student} `{cat /db/s/prizes/chess:who}', 'name=ada\nsurname=Lovelace\ngrade=11\nname=half/day\nsurname=Both\ngrade=9\nname=bob\\\\x\nsurname=Back'],
-  ['ls -l . student=ada; ls -l 7:student student=ada/7:student', '--rw-rw-rw- h-       38 2000-01-01 00:00 7\n--rw-rw-rw- h-       36 2000-01-01 00:00 8\n--rw-rw-rw- h-       43 2000-01-01 00:00 9\n--rw-rw-rw- h-       13 2000-01-01 00:00 10\n--rw-rw-rw- h-       41 2000-01-01 00:00 7\n--rw-rw-rw- h-       39 2000-01-01 00:00 8\n--rw-rw-rw- h-       16 2000-01-01 00:00 7:student\n--rw-rw-rw- h-       19 2000-01-01 00:00 student=ada/7:student'],
+  ['ls -l1 . student=ada; ls -lU 7:student student=ada/7:student', '--rw-rw-rw- h-       38 2000-01-01 00:00 7\n--rw-rw-rw- h-       36 2000-01-01 00:00 8\n--rw-rw-rw- h-       43 2000-01-01 00:00 9\n--rw-rw-rw- h-       13 2000-01-01 00:00 10\n--rw-rw-rw- h-       41 2000-01-01 00:00 7\n--rw-rw-rw- h-       39 2000-01-01 00:00 8\n--rw-rw-rw- h-       16 2000-01-01 00:00 7:student\n--rw-rw-rw- h-       19 2000-01-01 00:00 student=ada/7:student'],
   // Written, as a path or a key; a row ID is only read
   ['echo ../students/half%2Fday >7:student; echo student=ada >>10; echo ../../../students/bob%5Cx >11:student', null],
   ['cat 7:student 10:student 11:student; echo eve >7:student; echo ../students/eve >7:student', '../students/half%2Fday\n../students/ada\n../students/bob%5Cx\necho: write error: not found\necho: write error: not found'],
   ['echo ../studentz/ada >7:student; echo ../students/ada/x >7:student; echo student= >>10; cat 7:student 10', 'echo: write error: invalid argument\necho: write error: invalid argument\n../students/half%2Fday\nid=10\nmark=3'],
-  ['cd ' + S + '; echo 5 >ada:#; echo index students \'#\' >/db/s/ctl; cat ada:#; ls \'./#=2\'; cat \'./#=1:name\' \':#,name\'', 'echo: write error: invalid argument\necho: write error: invalid argument\n1\nbob\\x\nada\n1\tada\n2\tbob\\\\x\n3\thalf/day'],
+  ['cd ' + S + '; echo 5 >ada:#; echo index students \'#\' >/db/s/ctl; cat ada:#; ls -1 \'./#=2\'; cat \'./#=1:name\' \':#,name\'', 'echo: write error: invalid argument\necho: write error: invalid argument\n1\nbob\\x\nada\n1\tada\n2\tbob\\\\x\n3\thalf/day'],
   // What it's written as goes before its file's closed: it isn't written
   ['echo >' + S + 'zoe; {echo student=zoe; rm ' + S + 'zoe} >>' + M + '10; cat ' + M + '10', 'rc: write error: not found\nid=10\nmark=3'],
   // Renamed: nothing but it is written
-  ['mv ada adah; cd ' + M + '; cat 8:student :student; ls student=adah; ls student=ada; cat student=ada/8', '../students/adah\n../students/half%2Fday\n../students/adah\n../students/half%2Fday\n\n../students/bob%5Cx\n8\ncat: student=ada/8: not found'],
+  ['mv ada adah; cd ' + M + '; cat 8:student :student; ls -1 student=adah; ls -1 student=ada; cat student=ada/8', '../students/adah\n../students/half%2Fday\n../students/adah\n../students/half%2Fday\n\n../students/bob%5Cx\n8\ncat: student=ada/8: not found'],
   // Removed: what a prize links to stays, and so does the table; another goes with its marks
-  ['rm ' + S + 'bob%5Cx; echo drop students >/db/s/ctl; ls ' + S, 'rm: /db/s/students/bob%5Cx: directory not empty\necho: write error: directory not empty\nadah\nbob\\x\nhalf%2Fday'],
-  ['{cat /db/s/log >/ram/log &}; sleep 1; rm ' + S + 'adah; sleep 1; kill $apid; cat /ram/log; ls . ' + S, 'drop marks 8\ndrop students adah\n7\n9\n10\n11\nbob\\x\nhalf%2Fday'],
+  ['rm ' + S + 'bob%5Cx; echo drop students >/db/s/ctl; ls -1 ' + S, 'rm: /db/s/students/bob%5Cx: directory not empty\necho: write error: directory not empty\nadah\nbob\\x\nhalf%2Fday'],
+  ['{cat /db/s/log >/ram/log &}; sleep 1; rm ' + S + 'adah; sleep 1; kill $apid; cat /ram/log; ls -1 . ' + S, 'drop marks 8\ndrop students adah\n7\n9\n10\n11\nbob\\x\nhalf%2Fday'],
   // Without cascade it's refused; and a link dropped, its values are keys
   ['echo link marks student ../students >/db/s/ctl; rm ' + S + 'half%2Fday; echo drop marks student >/db/s/ctl', 'rm: /db/s/students/half%2Fday: directory not empty'],
-  ['cat : /db/s/ctl; rm ' + S + 'half%2Fday; ls ' + S + '; cat :', '7\thalf/day\t9.5\n9\thalf/day\t4\n10\t\t3\n11\tbob\\\\x\t\ntable marks id:number student:text mark:number\ntable prizes name:text who:text\ntable students name:text surname:text grade:number\nlink prizes who ../students\nbob\\x\n7\thalf/day\t9.5\n9\thalf/day\t4\n10\t\t3\n11\tbob\\\\x\t'],
+  ['cat : /db/s/ctl; rm ' + S + 'half%2Fday; ls -1 ' + S + '; cat :', '7\thalf/day\t9.5\n9\thalf/day\t4\n10\t\t3\n11\tbob\\\\x\t\ntable marks id:number student:text mark:number\ntable prizes name:text who:text\ntable students name:text surname:text grade:number\nlink prizes who ../students\nbob\\x\n7\thalf/day\t9.5\n9\thalf/day\t4\n10\t\t3\n11\tbob\\\\x\t'],
   ['echo link marks student ../students >/db/s/ctl; echo link marks student ../prizes >/db/s/ctl', 'echo: write error: not found\necho: write error: not found'],
   ['echo link marks id ../marks >/db/s/ctl; echo link prizes who ../prizes >/db/s/ctl', 'echo: write error: invalid argument\necho: write error: already exists'],
   ['echo link prizes who students >/db/s/ctl; echo link prizes who ../none >/db/s/ctl', 'echo: write error: invalid argument\necho: write error: not found']
@@ -182,9 +182,9 @@ const WAY = [
   ...SHELL.slice(0, 2),
   ['echo link marks student ../students cascade >/db/s/ctl; echo link prizes who ../students >/db/s/ctl; cat /sd/0/more >/db/s/ctl', null],
   ['cd /db/s/marks; cat 7:student.surname; cat :id,student.surname,mark; cat student=ada:mark,student.surname', 'Lovelace\n7\tLovelace\t9.5\n8\tLovelace\t7\n9\tBoth\t4\n10\t\t3\n9.5\tLovelace\n7\tLovelace'],
-  ['ls student.grade=11..,mark=9..; ls \'student.surname=B*\' student.grade=; cat student.name=half%2Fday:id,student,student.#', '7\n9\n7\n8\n9\n9\t../students/half%2Fday\t3'],
-  ['ls -l student.grade=11 student.grade=11/7:student.surname; cat student.grade=9/7', '--rw-rw-rw- h-       41 2000-01-01 00:00 7\n--rw-rw-rw- h-       39 2000-01-01 00:00 8\n--rw-rw-rw- h-        9 2000-01-01 00:00 student.grade=11/7:student.surname\ncat: student.grade=9/7: not found'],
-  ['bind /db/s/marks/student.grade=10.. /n/high; ls /n/high; cat /n/high/8:student.surname /n/high/9:student.surname', '7\n8\nLovelace\ncat: /n/high/9:student.surname: not found'],
+  ['ls -1 student.grade=11..,mark=9..; ls -1 \'student.surname=B*\' student.grade=; cat student.name=half%2Fday:id,student,student.#', '7\n9\n7\n8\n9\n9\t../students/half%2Fday\t3'],
+  ['ls -lU student.grade=11 student.grade=11/7:student.surname; cat student.grade=9/7', '--rw-rw-rw- h-       41 2000-01-01 00:00 7\n--rw-rw-rw- h-       39 2000-01-01 00:00 8\n--rw-rw-rw- h-        9 2000-01-01 00:00 student.grade=11/7:student.surname\ncat: student.grade=9/7: not found'],
+  ['bind /db/s/marks/student.grade=10.. /n/high; ls -1 /n/high; cat /n/high/8:student.surname /n/high/9:student.surname', '7\n8\nLovelace\ncat: /n/high/9:student.surname: not found'],
   ['{cat; cd /db/s/1001/marks; echo grade=12 >../students/ada; cat student.grade=12:id /db/s/marks/7:student.grade} </db/s/new', '1001\n7\n8\n11'],
   // Read, not written, nor an index's; and names that lead nowhere
   ['cd /db/s/marks; echo x >7:student.surname; echo 7 x >:id,student.surname; echo student.surname=x >>7', 'echo: write error: invalid argument\necho: write error: invalid argument\necho: write error: invalid argument'],
@@ -192,7 +192,7 @@ const WAY = [
   ['cat 7:mark.x 7:student.x 7:student.name.x 7:student..name 7:student.#.x student.grade=x: student.name', 'cat: 7:mark.x: invalid argument\ncat: 7:student.x: invalid argument\ncat: 7:student.name.x: invalid argument\ncat: 7:student..name: invalid argument\ncat: 7:student.#.x: invalid argument\ncat: student.grade=x:: invalid argument\ncat: student.name: not found'],
   // The longest value; four links, not five; and as many columns as a name has room for
   ['cat /sd/0/x >/db/s/x/:; echo link x l ../x >/db/s/ctl; cd ../x; cat b:l.t; cat b:l.l.l.l.t b:l.l.l.l.l.t; cat l.l=a:', LONG + '\n' + LONG + '\ncat: b:l.l.l.l.l.t: invalid argument\na\t../x/a\t' + LONG + '\nb\t../x/a\tshort\nc\t../x/b\t'],
-  ['c=\'' + X8 + '\'; cat a:l.l:; cat c:$c,$c,k; ls -l c:$c,$c,k', 'cat: a:l.l:: invalid argument\n' + 'short\t'.repeat(7) + LONG + '\t' + 'short\t'.repeat(7) + LONG + '\tc\n--rw-rw-rw- h-      540 2000-01-01 00:00 c:' + X8 + ',' + X8 + ',k'],
+  ['c=\'' + X8 + '\'; cat a:l.l:; cat c:$c,$c,k; ls -l1 c:$c,$c,k', 'cat: a:l.l:: invalid argument\n' + 'short\t'.repeat(7) + LONG + '\t' + 'short\t'.repeat(7) + LONG + '\tc\n--rw-rw-rw- h-      540 2000-01-01 00:00 c:' + X8 + ',' + X8 + ',k'],
   // (Its first condition isn't an index's, however many columns there are)
   ['cd /db/s/wide; echo l=ada >w; echo link wide l ../students >../ctl; cat l.grade=11:k,l.surname', 'w\tLovelace'],
   ['cd /; forth </sd/0/again.fs', 'Lovelace\t11\nLovelace\t11\nKing\t11\nBoth\t9'],
@@ -265,7 +265,7 @@ const JOBS = [
   // Tried first in a transaction: what can't be done spoils nothing
   [['echo who=77777 >/db/m/notes/4', '{', 'cat', 'echo at=5 >/db/m/1003/towns/extra', 'echo link notes who ../people >/db/m/1003/ctl', 'echo at=6 >/db/m/1003/towns/extra2', 'echo save >/db/m/1003/ctl', '} </db/m/new', 'cat /db/m/towns/extra /db/m/notes/4', 'cat /db/m/people/2:#'],
     '1003\necho: write error: not found\nname=extra\nat=5\nn=4\nwho=77777\ncat: /db/m/people/2:#: invalid argument'],
-  [['rm /db/m/notes/4', 'cat /sd/0/two >/db/m/ctl', 'cat /db/m/ctl', 'cat /db/m/notes/:', 'cat \'/db/m/people/town=town-40/2400\'', 'echo close m >/db/ctl', 'ls /db'],
+  [['rm /db/m/notes/4', 'cat /sd/0/two >/db/m/ctl', 'cat /db/m/ctl', 'cat /db/m/notes/:', 'cat \'/db/m/people/town=town-40/2400\'', 'echo close m >/db/ctl', 'ls -1 /db'],
     'table notes n:number who:number\ntable people id:number name:text town:text\ntable towns name:text at:number\nlink notes who ../people cascade\nlink people town ../towns\n1\t../people/2400\n2\t../people/7\n3\t\ncat: /db/m/people/town=town-40/2400: not found\nctl'],
 ];
 const JOB_FILES = { two: 'link notes who ../people cascade\nindex people name\ndrop people name\n', ...Object.fromEntries(JOBS.map(([l], i) => ['n' + i, l.join('\n') + '\n'])) };

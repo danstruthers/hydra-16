@@ -60,20 +60,20 @@ function tree(v, p, at = '') {
 }
 
 const BIG = [
-  ['cd /sd/0; ls big >/ram/n; echo $status; wc -l /ram/n; sort -u /ram/n | wc -l', '\n    401 /ram/n\n    401'],
-  ['ls -l big | wc -l; ls -d big; ls big/sub nosuch >/ram/n; echo $status; wc -l /ram/n', '    401\nbig/\nls: nosuch: not found\n1\n    200 /ram/n'],
+  ['cd /sd/0; ls -U big >/ram/n; echo $status; wc -l /ram/n; sort -u /ram/n | wc -l', '\n    401 /ram/n\n    401'],
+  ['ls -lU big | wc -l; ls -dU big; ls -U big/sub nosuch >/ram/n; echo $status; wc -l /ram/n', '    401\nbig/\nls: nosuch: not found\n1\n    200 /ram/n'],
   ['walk big >/ram/n; echo $status; wc -l /ram/n; sort -u /ram/n | wc -l', '\n    601 /ram/n\n    601'],
   ['for(n in ' + SIZES.join(' ') + ') walk sizes/$n | wc -l', SIZES.map(n => String(n).padStart(7)).join('\n')],
   ['cp -r big copy && echo ok', 'ok'],
   ['tar -cf t.tar copy; echo $status; tar -tf t.tar | sort -u | wc -l', '\n    602'],
-  ['rm -r copy && ls; mkdir x; cd x; tar -xf ../t.tar && echo ok; cd ..', 'big/\nsizes/\nt.tar\nok'],
+  ['rm -r copy && ls -U; mkdir x; cd x; tar -xf ../t.tar && echo ok; cd ..', 'big/\nsizes/\nt.tar\nok'],
   // (/bin a union: its parts one after another, each name once in its own)
-  ['ls /bin | wc -l >/ram/a; walk /bin | wc -l >/ram/b; cmp /ram/a /ram/b && echo same', 'same'],
+  ['ls -U /bin | wc -l >/ram/a; walk /bin | wc -l >/ram/b; cmp /ram/a /ram/b && echo same', 'same'],
 ];
 const GONE = [
-  ['cd /sd/0; cp -r big copy; compress big; echo $status; walk big | wc -l; ls -l big | grep -c z', '\n    601\n401'],
-  ['compress -d big; echo $status; ls -l big big/sub | grep -c z', '\n0'],
-  ['rm -r sizes && ls', 'big/\ncopy/'],
+  ['cd /sd/0; cp -r big copy; compress big; echo $status; walk big | wc -l; ls -lU big | grep -c z', '\n    601\n401'],
+  ['compress -d big; echo $status; ls -lU big big/sub | grep -c z', '\n0'],
+  ['rm -r sizes && ls -U', 'big/\ncopy/'],
 ];
 const SORTING = [
   ['cd /sd/0', ''],
@@ -141,20 +141,20 @@ module.exports = {
       expect: ['% echo line 33\nline 33\n%'],
     },
     {
-      name: 'homeboot', what: 'reboot: the system started again; $home, where cd goes: the card, or /ram without one',
+      name: 'homeboot', what: 'reboot: the system started again; $home, where the shell starts and cd goes: the card',
       init: 'init', cycles: 200e6,
-      get machine() { return { sd: shellCard('/bin/rc -l', 'home1'), input: input([['echo $home; cd; pwd'], ['reboot'], ['echo up again; cd; pwd']]) }; },
-      expect: ['% echo $home; cd; pwd\n/sd/0\n/sd/0\n%', '% reboot\nreboot: the system starts again\n', 'HydraOS 2.0', '% echo up again; cd; pwd\nup again\n/sd/0\n%'],
+      get machine() { return { sd: shellCard('/bin/rc -l', 'home1'), input: input([['pwd; echo $home; cd /rom; cd; pwd'], ['reboot'], ['echo up again; pwd']]) }; },
+      expect: ['% pwd; echo $home; cd /rom; cd; pwd\n/sd/0\n/sd/0\n/sd/0\n%', '% reboot\nreboot: the system starts again\n', 'HydraOS 2.0', '% echo up again; pwd\nup again\n/sd/0\n%'],
       start(m) {                                                // (The second boot runs with IRQs off: a boot's, not a driver's)
         const run = m.run;
         m.run = (...a) => { const r = run.apply(m, a); for (let i = m.iOffTop.length - 1; i >= 0; i--) if (m.iOffTop[i][0] > 5e5) m.iOffTop.splice(i, 1); return r; };
       },
     },
     {
-      name: 'homeram', what: '$home with no card: /ram, at HyForth\'s prompt',
+      name: 'homeram', what: '$home with no card, where the shell starts and cd goes: /ram, at HyForth\'s prompt',
       init: 'init', cycles: 120e6,
-      machine: { input: '\u0101cd\r\u0101pwd\r' },
-      expect: ['> pwd\n/ram\n'],
+      machine: { input: '\u0101pwd\r\u0101cd /rom\r\u0101cd\r\u0101pwd\r' },
+      expect: ['/ram> pwd\n/ram\n/ram> cd /rom\n/rom> cd\n/ram> pwd\n/ram\n'],
     },
   ],
 };

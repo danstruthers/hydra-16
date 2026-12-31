@@ -1,15 +1,17 @@
 ; ****************************************************************************
-; ls [-ldntSrC] [name ...] - each name: a directory's entries (its stat records, read some at a time: any number), or a file's own record;
+; ls [-ldUtSrC1] [name ...] - each name: a directory's entries (its stat records, read some at a time: any number), or a file's own record;
 ; none: the current directory (.).  A line an entry: its name, and a / after a directory's.  -l: its mode, device
 ; and instance, length, time and name ("d-rwxrwxrwx fr      512 2000-01-01 00:00 lib"; a z after the d, or the -: a
 ; compressed file, or a directory whose files are); -d: a directory itself,
 ; not its entries.  A name that isn't there is said ("ls: name: why"), and ls ends with code 1.
-; They're in the directory's own order, unless one's asked for: -n by name (capitals as small letters), -t by time (the
-; newest first), -S by length (the longest first); those the same, by name; -r: the other way round (of -n's, if it's
-; alone).  -C: by name, or as asked, in as many columns as the console is wide for (across, then down); -l's lines are
-; one each.  The files named are sorted together, and come before what's in the directories named.
-; A directory of any size is sorted in the room there is: the KEEP entries that come first are kept as it's read, and
-; shown; then it's read again, for the first KEEP after those, until there are no more.
+; They're sorted: by name (capitals as small letters), or -t by time (the newest first), -S by length (the longest
+; first), those the same by name; -r: the other way round.  A database's
+; folders (HyBase's, #h) keep the order they come in, which is their question's, unless -t, -S or -r asks for another.  -U: not sorted, in the directory's own order, each shown as
+; it's read (a line an entry).  On a console they're in as many columns as it's wide for (across, then down); into a
+; file or a pipe, a line an entry.  -C: columns wherever it goes; -1: lines, on a console too; -l's lines are one each.
+; The files named are sorted together, and come before what's in the directories named.
+; A directory of any size is sorted in the room there is (memory past the break: KEEP_MAX entries at most): those that
+; come first are kept as it's read, and shown; then it's read again, for the first after those, until there are no more.
 
 .include "hydra.inc"
 .include "hyx2.inc"
@@ -20,13 +22,14 @@
 
 F_L             = $01           ; -l
 F_D             = $02           ; -d
-F_N             = $04           ; -n
+F_U             = $04           ; -U
 F_T             = $08           ; -t
 F_S             = $10           ; -S
 F_R             = $20           ; -r
 F_C             = $40           ; -C
+F_1             = $80           ; -1
 RECS            = 8             ; Records read at a time
-KEEP            = 28            ; Records kept, sorted, at a time (all its bank has room for)
+KEEP_MAX        = 240           ; Records kept, sorted, at a time, at most (15K; 4 a page)
 SR_ORD          = SR_SIZE - 2   ; In a record: which it is of those read, from 1 (2; so that no two are the same)
 
 .zeropage
@@ -48,8 +51,13 @@ have:       .res        1                                   ; <> 0: some have be
 more:       .res        1                                   ; <> 0: there are some after those kept
 ord:        .res        2                                   ; The one read, from 1
 n:          .res        1                                   ; Those kept ...
-ordl:       .res        KEEP                                ;   where each is, in order
-ordh:       .res        KEEP
+ordl:       .res        KEEP_MAX                            ;   where each is, in order
+ordh:       .res        KEEP_MAX
+room:       .res        1                                   ; How many there's room for (0: not asked for yet) ...
+kept:       .res        2                                   ;   and where
+lo:         .res        1                                   ; (keep's search: where it goes is from here ...
+hi:         .res        1                                   ;   to here)
+asis:       .res        1                                   ; <> 0: in the order they come in
 at:         .res        1                                   ; (The one being shown)
 nextrec:    .res        2                                   ; The next record in recs
 longest:    .res        1                                   ; -C: the longest name's length ...
@@ -57,13 +65,12 @@ cols:       .res        1                                   ;   the columns ...
 col:        .res        1                                   ;   the one next ...
 pad:        .res        1                                   ;   and the spaces before it
 last:       .res        SR_SIZE
-kept:       .res        SR_SIZE * KEEP
 
 .code
 main:
             jsr         tl_start
-            and         #F_N | F_T | F_S | F_R | F_C
-            beq         :+
+            and         #F_U
+            bne         :+
             jmp         sorted
 :
             lda         (tl_arg)
@@ -258,11 +265,13 @@ line:
 ; ---- In order
 
 sorted:
+            jsr         memory
             lda         (tl_arg)
             bne         :+
             LDR         tl_arg, s_dot                       ; (None: .)
 :
             MOVR        args, tl_arg
+            stz         asis
             stz         isdir                               ; The files named (and directories, with -d)
             jsr         group
             MOVR        tl_arg, args
@@ -280,7 +289,16 @@ sorted:
             MOVR        dir, tl_arg
             lda         #1
             sta         isdir
+            lda         st + SR_DEV                         ; (A database's: as they come)
+            cmp         #'h'
+            bne         :+
+            lda         tl_flags
+            and         #F_T | F_S | F_R
+            bne         :+
+            inc         asis
+:
             jsr         group
+            stz         asis
 @next:
             jsr         tl_next
             bne         @arg
@@ -332,7 +350,34 @@ group:
 :
             rts
 
-; Read once, all of them: the first KEEP after last kept.  OUT: C = 1: the directory can't be read (said)
+; Room for the records kept, past the break: KEEP_MAX of them, or half as many ...
+memory:
+            stz         r0
+            stz         r0 + 1
+            jsr         BREAK
+            MOVR        kept, r0
+            lda         #KEEP_MAX / 4
+            sta         room                                ; (Pages)
+@try:
+            lda         kept
+            sta         r0
+            clc
+            lda         kept + 1
+            adc         room
+            sta         r0 + 1
+            jsr         BREAK
+            bcc         :+
+            lsr         room
+            bne         @try
+            LDR         r0, s_nomem
+            jsr         tl_warn
+            jmp         tl_end
+:
+            asl         room                                ; (Records)
+            asl         room
+            rts
+
+; Read once, all of them: the first after last kept, as many as there's room for.  OUT: C = 1: the directory can't be read (said)
 pass:
             stz         n
             stz         more
@@ -486,10 +531,10 @@ length:
             adc         #0
             rts
 
-; The record rec kept, if it's one of the first KEEP so far
+; The record rec kept, if it's one of the first so far (room of them)
 keep:
             ldx         n
-            cpx         #KEEP
+            cpx         room
             bcc         @room
             inc         more
             bne         :+                                  ; (255 of them, and one: still some)
@@ -514,10 +559,10 @@ keep:
             sta         r0 + 1
             clc
             lda         r0
-            adc         #<kept
+            adc         kept
             sta         r0
             lda         r0 + 1
-            adc         #>kept
+            adc         kept + 1
             sta         r0 + 1
 @copy:
             ldy         #SR_SIZE - 1
@@ -526,13 +571,31 @@ keep:
             sta         (r0),Y
             dey
             bpl         :-
-            ldx         n                                   ; Its place: those after it moved up one
-@move:
-            cpx         #0
-            beq         @here
-            jsr         kept_x
+            stz         lo                                  ; Its place: the middle one looked at, then half of them ...
+            lda         n
+            sta         hi
+@half:
+            lda         lo
+            cmp         hi
+            bcs         @place
+            adc         hi                                  ; (C = 0)
+            ror         a
+            tax
+            inx
+            jsr         kept_x                              ; (The .Xth, from 0)
             jsr         after
-            bcs         @here
+            bcs         :+
+            dex
+            stx         hi
+            bra         @half
+:
+            stx         lo
+            bra         @half
+@place:
+            ldx         n                                   ; Those after it moved up one
+@move:
+            cpx         lo
+            beq         @here
             lda         ordl - 1,X
             sta         ordl,X
             lda         ordh - 1,X
@@ -575,6 +638,8 @@ after:
             dex
             bne         :-
 @names:
+            lda         asis
+            bne         @order
             ldy         #0
 :
             lda         (rec),Y
@@ -587,6 +652,7 @@ after:
             iny
             cmp         #0
             bne         :-
+@order:
             ldy         #SR_ORD + 1                         ; The same names (/bin's, bound from two): as they came
             lda         (q),Y
             cmp         (rec),Y
@@ -695,9 +761,13 @@ show:
 columns:
             stz         cols
             lda         tl_flags
-            and         #F_L | F_C
-            cmp         #F_C
+            and         #F_L | F_1
             bne         @done
+            bit         tl_flags                            ; (V: -C)
+            bvs         :+
+            jsr         isconsole
+            bne         @done
+:
             jsr         console                             ; (The last place left free; no spaces after the last)
             inc         a
             inc         longest
@@ -712,6 +782,32 @@ columns:
 :
             dec         longest
             dec         longest
+@done:
+            rts
+
+; Is fd 1 a console: a window's cons, #c's or the screen's, #k?  OUT: Z = 1: yes
+isconsole:
+            LDR         r0, recs
+            lda         #1
+            jsr         FSTAT
+            bcs         @no
+            lda         recs + SR_DEV
+            cmp         #'c'
+            beq         :+
+            cmp         #'k'
+            bne         @done
+:
+            ldy         #4
+:
+            lda         recs + SR_NAME,Y
+            cmp         s_cons,Y                            ; (And its end)
+            bne         @done
+            dey
+            bpl         :-
+            lda         #0
+            rts
+@no:
+            lda         #1
 @done:
             rts
 
@@ -790,11 +886,13 @@ console:
 
 .rodata
 s_consctl:  .byte       "/dev/consctl", 0
+s_cons:     .byte       "cons", 0
+s_nomem:    .byte       "out of memory", 0
 s_size:     .byte       "size "
 s_dot:      .byte       ".", 0, 0                           ; (And no name after it)
 s_rwx:      .byte       "rwxrwxrwx"
 tl_name:    .byte       "ls", 0
-tl_flagset: .byte       "ldntSrC", 0
-tl_usage:   .byte       "ls [-ldntSrC] [name ...]", 0
+tl_flagset: .byte       "ldUtSrC1", 0
+tl_usage:   .byte       "ls [-ldUtSrC1] [name ...]", 0
 
 .include "toollib.s"

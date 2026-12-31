@@ -57,31 +57,31 @@ const START_LINES = [
   ['start; echo $status', 'usage: start driver [argument ...]\nusage'],
 ];
 const TOOL_LINES = [
-  ["mkdir /ram/t /ram/t/a; ls /ram/t","a/"],
+  ["mkdir /ram/t /ram/t/a; ls -U /ram/t","a/"],
   ["mkdir /ram/t; echo $status","mkdir: /ram/t: already exists\n1"],
-  ["mkdir -p /ram/t/b/c/d; ls /ram/t/b/c","d/"],
-  ["mkdir -p /sram/m/a /sram/m/a /sram /sd /sd/0/m/a; echo $status; ls /sram/m /sd/0/m; rm -r /sram/m /sd/0/m","\na/\na/"],
+  ["mkdir -p /ram/t/b/c/d; ls -U /ram/t/b/c","d/"],
+  ["mkdir -p /sram/m/a /sram/m/a /sram /sd /sd/0/m/a; echo $status; ls -U /sram/m /sd/0/m; rm -r /sram/m /sd/0/m","\na/\na/"],
   ["echo f >/sram/f; mkdir -p /sram/f/x /sram/f /sd/1/x; echo $status; rm /sram/f",
     "mkdir: /sram/f/x: not a directory\nmkdir: /sram/f: already exists\nmkdir: /sd/1/x: no such device\n1"],
   ["mkdir -p /ram/s/sram/q; echo hi >/ram/s/sram/q/f; cp -r /ram/s/sram /; cat /sram/q/f; rm -r /ram/s /sram/q","hi"],
-  ["touch /ram/t/f /ram/t/a/g; ls /ram/t","a/\nb/\nf"],
+  ["touch /ram/t/f /ram/t/a/g; ls -U /ram/t","a/\nb/\nf"],
   ["echo hi >/ram/t/f; cp /ram/t/f /ram/t/f2; cat /ram/t/f2","hi"],
   ["cp /ram/t/f /ram/t/f; echo $status","cp: /ram/t/f: the same file\n1"],
-  ["cp -r /ram/t /ram/u; ls /ram/u /ram/u/a /ram/u/b/c","a/\nb/\nf\nf2\ng\nd/"],
-  ["mv /ram/t/f2 /ram/t/f3; ls /ram/t","a/\nb/\nf\nf3"],
-  ["mv /ram/t/f3 /ram/u; ls /ram/u","a/\nb/\nf\nf2\nf3"],
-  ["mv /ram/u/f3 /sram/f3; cat /sram/f3; ls /ram/u","hi\na/\nb/\nf\nf2"],
+  ["cp -r /ram/t /ram/u; ls -U /ram/u /ram/u/a /ram/u/b/c","a/\nb/\nf\nf2\ng\nd/"],
+  ["mv /ram/t/f2 /ram/t/f3; ls -U /ram/t","a/\nb/\nf\nf3"],
+  ["mv /ram/t/f3 /ram/u; ls -U /ram/u","a/\nb/\nf\nf2\nf3"],
+  ["mv /ram/u/f3 /sram/f3; cat /sram/f3; ls -U /ram/u","hi\na/\nb/\nf\nf2"],
   ["rm /ram/t/a; echo $status","rm: /ram/t/a: directory not empty\n1"],
-  ["rm -r /ram/t; ls /ram","bin/\nlib/\nu/"],
-  ["rmdir /ram/u/b/c/d; ls /ram/u/b/c",null],
+  ["rm -r /ram/t; ls -U /ram","bin/\nlib/\nu/"],
+  ["rmdir /ram/u/b/c/d; ls -U /ram/u/b/c",null],
   ["rmdir /ram/u/f; echo $status","rmdir: /ram/u/f: not a directory\n1"],
-  ["ls -ld /rom/lib /rom", [
+  ["ls -ldU /rom/lib /rom", [
     "d-r--r--r-- fx        0 2000-01-01 00:00 /rom/lib",
     "d-r--r--r-- fx        0 2000-01-01 00:00 /rom",
   ].join('\n')],
-  ["ls -d /rom /ram","/rom/\n/ram/"],
+  ["ls -dU /rom /ram","/rom/\n/ram/"],
   ["rm -f /nothing; echo $status",""],
-  ["ls -x; echo $status","usage: ls [-ldntSrC] [name ...]\nusage"],
+  ["ls -U -x; echo $status","usage: ls [-ldUtSrC1] [name ...]\nusage"],
   ["du /ram/u; du -a /ram/u/a","0\t/ram/u/a\n0\t/ram/u/b/c\n0\t/ram/u/b\n2\t/ram/u\n0\t/ram/u/a/g\n0\t/ram/u/a"],
   ["df","disk  kind   size        free        label\n0     sdhc   16380 KB    ",true],
   ["cat /proc/$task/args; cd /ram/u; cat /proc/$task/cwd; cd","-l\n/ram/u"],
@@ -132,10 +132,10 @@ const TOOL_LINES = [
   ["sleep 1; echo slept","slept"],
   ["clear","\x1b[H\x1b[2J\x1b[3J%",true],
   ["clear -x; clear x; clear -y; echo $status","\x1b[H\x1b[2Jusage: clear [-x]\nusage: clear [-x]\nusage"],
-  ["ls /rom/bin; whatis mkfs", [...ROM_BIN(), '/bin/mkfs'].join('\n')],
+  ["ls -U /rom/bin; whatis mkfs", [...ROM_BIN(), '/bin/mkfs'].join('\n')],
   ["label s; label s Shared Disk; label s","SRAM\nShared Disk"],
   ["fsck s","hydrafs label=Shared Disk\nfree 253 KB of 255 KB\ncheck: lost 0, unmarked 0, twice 0\nsegment 15"],
-  ["mkfs s Fresh; ls /sram; label s; echo $status","Fresh\n"],
+  ["mkfs s Fresh; ls -U /sram; label s; echo $status","Fresh\n"],
   ["mkfs; label nodisk","usage: mkfs [-fp] disk [label ...]\nlabel: nodisk: not found"],
   ["echo one two >/ram/w; echo three >>/ram/w; wc /ram/w; wc -l /ram/w /ram/w; echo a b | wc -w", [
     "      2       3      14 /ram/w",
@@ -244,7 +244,7 @@ const C_LINES = [
 // 16-byte one at $68): its devices listed, a write and a read through a register address, a device that isn't there
 const GPIO_LINES = [
   ["head -1 /dev/gpio/ca1; head -1 /dev/gpio/ca1","1\n2"],
-  ["ls /dev/gpio; ls /dev/i2c","0\n1\n2\n3\n4\n5\n6\n7\nport\nctl\nca1\nctl\n50\n68"],   // (And a 2.0A board's own time chip, at $6F: the gpio test's)
+  ["ls -U /dev/gpio; ls -U /dev/i2c","0\n1\n2\n3\n4\n5\n6\n7\nport\nctl\nca1\nctl\n50\n68"],   // (And a 2.0A board's own time chip, at $6F: the gpio test's)
   ["cat /dev/gpio/2 /dev/gpio/3; xd /dev/gpio/port","1\n0\n0000000  a7                                               ."],
   ["echo 1 >/dev/gpio/4; echo out 6 >/dev/gpio/ctl; echo ca2 1 >/dev/gpio/ctl; echo ca1 rise >/dev/gpio/ctl; cat /dev/gpio/ctl", [
     "0 in 1",
@@ -284,7 +284,7 @@ const CLOCK_LINES = [
     "echo: write error: invalid argument",
     "usage: date [-n | [YYYY-MM-DD] [hh:mm[:ss]] | trim [N]]",
   ].join('\n')],
-  ["echo 2024-02-29 12:00:00 >/dev/time; date -n; touch /ram/f; ls -l /ram/f","76252320",true],
+  ["echo 2024-02-29 12:00:00 >/dev/time; date -n; touch /ram/f; ls -lU /ram/f","76252320",true],
 ];
 
 // The slowmode test's lines at rc (as the tools test's; F: "fast", or a 1.8D board's "slow"): rc's own speed, a command's at
@@ -338,13 +338,13 @@ module.exports = {
       // there by the kernel (INIT_RUN) and rc in its place.  /bin: the RAM disks' caches (empty), then #m/bin, whose
       // t_child runs by its name.  t_child f makes /ram/mark: in window 0's rc's area, 1 (init's task: rc is in its
       // place), and not in window 1's rc's, 2)
-      get machine() { return { sd: shellCard('/bin/rc -l', 'shellrc'), input: 'āls \'#fr\'\r' + 'āls /ram\r' + 'āls /bin\r' + 'āt_child f\r' + 'āls \'#fr\'/1\r' + 'ācat /rom/lib/profile\r' +
-        'ācat /dev/sd/s/ctl\r' + 'āecho $window\r' + 'ā\x1dc' + 'āecho $window\r' + 'āls \'#fr\'\r' + 'āls /ram\r' + 'āls /dev\r' +
+      get machine() { return { sd: shellCard('/bin/rc -l', 'shellrc'), input: 'āls -U \'#fr\'\r' + 'āls -U /ram\r' + 'āls -U /bin\r' + 'āt_child f\r' + 'āls -U \'#fr\'/1\r' + 'ācat /rom/lib/profile\r' +
+        'ācat /dev/sd/s/ctl\r' + 'āecho $window\r' + 'ā\x1dc' + 'āecho $window\r' + 'āls -U \'#fr\'\r' + 'āls -U /ram\r' + 'āls -U /dev\r' +
         'āecho stop >>\'#d/s/ctl\'; echo still; cat /sram/x\r' }; },
-      expect: ['% ls \'#fr\'\n1/\n%', '% ls /ram\nbin/\nlib/\n%',
-        '% ls /bin\n' + ROM_BIN().join('\n') + '\ninit\nrc\nplay\n', 't_child\n% t_child f\n', '% ls \'#fr\'/1\nbin/\nlib/\nmark\n%',
+      expect: ['% ls -U \'#fr\'\n1/\n%', '% ls -U /ram\nbin/\nlib/\n%',
+        '% ls -U /bin\n' + ROM_BIN().join('\n') + '\ninit\nrc\nplay\n', 't_child\n% t_child f\n', '% ls -U \'#fr\'/1\nbin/\nlib/\nmark\n%',
         'prompt=(', '% cat /dev/sd/s/ctl\nsram 512 KB 1024 blocks\nhydrafs label=SRAM\n', '% echo $window\n0\n%',
-        '% echo $window\n1\n%', '% ls \'#fr\'\n1/\n2/\n%', '% ls /ram\nbin/\nlib/\n%', '\ncons\nconsctl\nwctl\nwnew\nser\nserctl\nkbdin\ntext\nlabel\nsnarf\nkbin\nser9p\n%',
+        '% echo $window\n1\n%', '% ls -U \'#fr\'\n1/\n2/\n%', '% ls -U /ram\nbin/\nlib/\n%', '\ncons\nconsctl\nwctl\nwnew\nser\nserctl\nkbdin\ntext\nlabel\nsnarf\nkbin\nser9p\n%',
         '% echo stop >>\'#d/s/ctl\'; echo still; cat /sram/x\nstill\ncat: /sram/x: no such device\n%'],
     },
     {
@@ -391,7 +391,7 @@ module.exports = {
         return { vera: true, smc: true, sd: shellCard('/bin/rc -l', 'shelltwo'),
           input: P.repeat(12) + 'zz' + W + '\u0102echo key^board $console >/ram/k; echo on the scr^een\r' + P + '\u0103' + W + '\r' +
             'āecho ser^ial $console\r' + "ācat '#k/text'\r" + 'ācat /dev/consctl\r' + 'āsleep 60\r' + '\u0102\x03' + P + '\u0103' + W + '\x03' +
-            'āecho aft^er\r' + '\u0102cat /dev/consctl; ls /dev/ser; sleep 60\r' + P + '\u0103' + P + 'echo qui^et\r' + "ācat '#k/text'\r" +
+            'āecho aft^er\r' + '\u0102cat /dev/consctl; ls -U /dev/ser; sleep 60\r' + P + '\u0103' + P + 'echo qui^et\r' + "ācat '#k/text'\r" +
             '\u0102\x03' + P + 'exit\r' + W + 'echo ag^ain\r' + P + '\u0103' + 'exit\r' + "ācat '#k/text'\r" + 'āps\r' + 'āecho all d^one\r' };
       },
       expect: ['press Enter for a shell', '% echo ser^ial $console\nserial #c\n', 'on the screen\n', 'terminal serial\n', '% sleep 60\n', '% echo aft^er\nafter\n',
@@ -424,7 +424,7 @@ module.exports = {
       get machine() {
         const P = '\u0100';
         return { vera: true, smc: true, sd: shellCard('/bin/hylang -l', 'scrhylang'),
-          input: P.repeat(14) + '\u0102cat /dev/consctl\r' + P.repeat(5) + 'ls /dev/ser\r' + P.repeat(5) + '\u0103' + '\r' + P.repeat(8) + "cat '#k/text'\r" + P.repeat(6) + 'cat /dev/consctl\r' + P.repeat(5) };
+          input: P.repeat(14) + '\u0102cat /dev/consctl\r' + P.repeat(5) + 'ls -U /dev/ser\r' + P.repeat(5) + '\u0103' + '\r' + P.repeat(8) + "cat '#k/text'\r" + P.repeat(6) + 'cat /dev/consctl\r' + P.repeat(5) };
       },
       expect: ['terminal screen\nkeyboard screen\n', '\n/dev/ser\n', 'terminal serial\n'],
     },
@@ -434,7 +434,7 @@ module.exports = {
       get machine() {
         const P = '\u0100';
         return { vera: true, smc: true, sd: shellCard('/bin/basic -l', 'scrbasic'),
-          input: P.repeat(14) + '\u0102cat /dev/consctl\r' + P.repeat(5) + 'ls /dev/ser\r' + P.repeat(5) + '\u0103' + '\r' + P.repeat(8) + "cat '#k/text'\r" + P.repeat(6) + 'cat /dev/consctl\r' + P.repeat(5) };
+          input: P.repeat(14) + '\u0102cat /dev/consctl\r' + P.repeat(5) + 'ls -U /dev/ser\r' + P.repeat(5) + '\u0103' + '\r' + P.repeat(8) + "cat '#k/text'\r" + P.repeat(6) + 'cat /dev/consctl\r' + P.repeat(5) };
       },
       expect: ['terminal screen\nkeyboard screen\n', '\n/dev/ser\n', 'terminal serial\n'],
     },
@@ -604,9 +604,9 @@ module.exports = {
       name: 'standing', what: 'the tasks kept standing: at the login shell\'s prompt the kernel, the shell in init\'s task (init EXECs it) and the drivers, no init, no window starter, no input program, no gpio driver; the console waiting for its own events (its init\'s loop); a program left behind when its shell ends is nobody\'s; the login shell ended is started again by the kernel, in task 1, window 0\'s; a window made while the shell waits for a program (Ctrl-] c: the console\'s own loop makes it, the kernel starts init there); newns twice, the namespace the same, and a file in /ram still there after it',
       init: 'init', cycles: 520e6,
       machine: { input: 'āps\r' + 'āecho mine >/ram/kept\r' + 'āns | wc -l\r' + 'ānewns\r' + 'āns | wc -l\r' + 'ācat /ram/kept\r' + 'āsleep 200 &\r' + 'ābye\r' + 'āps\r' + 'āecho $window\r' + 'āsleep 8\rĀĀ\x1dc' + 'āecho $window\r' + 'āps\r' + 'āecho all done\r' },
-      expect: ['\nall done\n', '/> ns | wc -l\n     28\n/> newns\n/> ns | wc -l\n     28\n/> cat /ram/kept\nmine\n', '/> bye\nHyForth (Forth 2012), bye to end\n/> ps\n', '/> echo $window\n0\n', '/> echo $window\n1\n'],
+      expect: ['\nall done\n', '/ram> ns | wc -l\n     28\n/ram> newns\n/ram> ns | wc -l\n     28\n/ram> cat /ram/kept\nmine\n', '/ram> bye\nHyForth (Forth 2012), bye to end\n/ram> ps\n', '/ram> echo $window\n0\n', '/ram> echo $window\n1\n'],
       check(m, out) {
-        const f = [], text = out.replace(/\r/g, ''), lists = text.split('task  state   parent     cpu group  name\n').slice(1).map(t => t.split('\n/> ')[0].split('\n').map(l => l.trim().split(/\s+/)));
+        const f = [], text = out.replace(/\r/g, ''), lists = text.split('task  state   parent     cpu group  name\n').slice(1).map(t => t.split('\n/ram> ')[0].split('\n').map(l => l.trim().split(/\s+/)));
         const names = l => l.map(r => r[0] + ':' + r[5] + ':' + r[2]).join(' ');
         if (lists.length !== 3) return ['ps listed the tasks ' + lists.length + ' times, not 3'];
         if (names(lists[0]) !== '0:kernel:- 1:forth:- 12:cons:- 13:snd:- 14:kdev:- 15:storage:-') f.push('at the first prompt: ' + names(lists[0]));   // (ps run in the shell's task: RUN)
@@ -748,7 +748,7 @@ module.exports = {
         return Object.assign({ 't_bank.hyx': o('t_bank.hyx'), 't_bank.exp': o('t_bank.exp'), 'count.bp': c, 'fill.bp': o('fill.bp'),
           'bigzp.bp': o('bigzp.bp'), 'nosuch.bp': o('nosuch.bp'), 'b1.bp': o('big.bp'), 'b2.bp': o('big.bp') });
       } },
-      machine: { input: '\u0101for (f in `{ls /pc}) cp /pc/$f /ram/$f\r\u0101/ram/t_bank.hyx\r' },
+      machine: { input: '\u0101for (f in `{ls -U /pc}) cp /pc/$f /ram/$f\r\u0101/ram/t_bank.hyx\r' },
       expect: ['t_bank: PASS']
     },
     {
@@ -980,7 +980,7 @@ module.exports = {
       get machine() {
         return { input: GPIO_LINES.map(l => '\u0101' + l[0] + '\r').join(''), gpioIn: 0xA5, ca1: [30e6, 40e6], i2c: { 0x50: 256, 0x68: 16 } };
       },
-      get expect() { return GPIO_LINES.map(l => defaultBoard() === '2.0A' && l[0].endsWith('ls /dev/i2c') ? [l[0], l[1] + '\n6f'] : l).map(l => '% ' + l[0] + '\n' + (l[2] ? l[1] : (l[1] === null ? '' : l[1] + '\n') + '%')); },
+      get expect() { return GPIO_LINES.map(l => defaultBoard() === '2.0A' && l[0].endsWith('ls -U /dev/i2c') ? [l[0], l[1] + '\n6f'] : l).map(l => '% ' + l[0] + '\n' + (l[2] ? l[1] : (l[1] === null ? '' : l[1] + '\n') + '%')); },
       check(m) {
         const f = [], mem = Buffer.from(m.i2c.devices.get(0x50).mem.subarray(0, 6)).toString('latin1');
         if (mem !== 'hello\n') f.push('the I2C memory at $50: ' + JSON.stringify(mem) + ', not "hello\\n"');
@@ -1118,7 +1118,7 @@ module.exports = {
       init: 't_rc', cycles: 200e6,
       machine: {
         input: 'āsleep 1\r' + 'echo ' + '1234567890'.repeat(7) + '\recho ' + 'abcdefghij'.repeat(7) + '\recho after one\r' +
-          'āls /rom/bin; sleep 1\r' + 'echo ' + '0987654321'.repeat(7) + '\recho ' + 'jihgfedcba'.repeat(7) + '\recho after two\r',
+          'āls -U /rom/bin; sleep 1\r' + 'echo ' + '0987654321'.repeat(7) + '\recho ' + 'jihgfedcba'.repeat(7) + '\recho after two\r',
       },
       expect: ['% sleep 1\n% echo ' + '1234567890'.repeat(7) + '\n' + '1234567890'.repeat(7) + '\n% echo ' + 'abcdefghij'.repeat(7) + '\n' + 'abcdefghij'.repeat(7) + '\n% echo after one\nafter one\n% ',
         '\n% echo ' + '0987654321'.repeat(7) + '\n' + '0987654321'.repeat(7) + '\n% echo ' + 'jihgfedcba'.repeat(7) + '\n' + 'jihgfedcba'.repeat(7) + '\n% echo after two\nafter two\n% '],
@@ -1174,8 +1174,8 @@ module.exports = {
         paste: true,
         input: 'āsleep 30\r' + [1, 2, 3, 4, 5, 6, 7, 8].map(i => 'echo ' + i + ' ' + 'abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGHIJKLM\r').join('') + '\x03' + 'ĀĀĀ' + '\recho back\r',
       },
-      expect: ['/> sleep 30\n', ...[1, 2, 3, 4, 5].map(i => '/> echo ' + i + ' abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGHIJKLM\n' + i + ' abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGHIJKLM\n'),
-        '/> echo back\nback\n/> '],
+      expect: ['/ram> sleep 30\n', ...[1, 2, 3, 4, 5].map(i => '/ram> echo ' + i + ' abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGHIJKLM\n' + i + ' abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGHIJKLM\n'),
+        '/ram> echo back\nback\n/ram> '],
       check(m) {
         const f = [];
         if (m.acia.xoffs < 1) f.push('the console never told the terminal to stop');

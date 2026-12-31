@@ -129,7 +129,7 @@ module.exports = {
           '\u0101PRINT FRE() > 10000\r' + '\u0101DIM x(10000): x(10000) = 7: PRINT x(10000)\r' +
           '\u0101DIM s$(300): FOR i = 0 TO 300: s$(i) = STR$(i) + "abcdefghijklmnopqrstuvwxyz": NEXT: PRINT s$(300)\r' +
           '\u0101BYE\r' + '\u0101basic -l\r' + '\u0101print 1 + 1\r' + '\u0101echo hello from rc\r' + '\u0101x = 5\r' +
-          '\u0101? x * 2\r' + '\u0101ls /rom/lib/basic\r' + '\u0101cd /rom\r' + '\u0101echo $status\r' +
+          '\u0101? x * 2\r' + '\u0101ls -U /rom/lib/basic\r' + '\u0101cd /rom\r' + '\u0101echo $status\r' +
           '\u0101cd /none\r' + '\u0101echo s=$status\r' + '\u0101%echo forced\r' + '\u0101bind\r' +
           '\u0101? ENV$("window") = "0"\r' + '\u010110 print "prog"\r' + '\u0101run\r' + '\u0101exit\r' +
           '\u0101echo $status\r',
@@ -161,7 +161,7 @@ module.exports = {
         '> PRINT FRE() > 10000\n-1 \n',
         'PRINT x(10000)\n 7 \n',
         'PRINT s$(300)\n 300abcdefghijklmnopqrstuvwxyz\n> BYE\n',
-        '% basic -l\nHyBASIC (QuickBASIC\'s kind), BYE to end\n/ram> print 1 + 1\n 2 \n/ram> echo hello from rc\nhello from rc\n/ram> x = 5\n/ram> ? x * 2\n 10 \n/ram> ls /rom/lib/basic\nhybase.bas\nprofile.bas\n/ram> cd /rom\n/rom> ',
+        '% basic -l\nHyBASIC (QuickBASIC\'s kind), BYE to end\n/ram> print 1 + 1\n 2 \n/ram> echo hello from rc\nhello from rc\n/ram> x = 5\n/ram> ? x * 2\n 10 \n/ram> ls -U /rom/lib/basic\nhybase.bas\nprofile.bas\n/ram> cd /rom\n/rom> ',
         '/rom> echo $status\n0\n/rom> cd /none\n/none: not found\n/rom> echo s=$status\ns=not found\n/rom> %echo forced\nforced\n',
         '/rom> bind\nusage: bind [-a|-b] [-cz] new old\n/rom> ? ENV$("window") = "0"\n-1 \n/rom> 10 print "prog"\n/rom> run\nprog\n/rom> exit\n% echo $status\n1\n%'],
       check(m) {
@@ -226,12 +226,12 @@ module.exports = {
       name: 'bacmds', what: 'The shell (basic -l) and the words that are both a keyword and a command (shell.inc\'s kw_cmd): MKDIR, RMDIR, KILL, PLAY, SLEEP, EDIT and AS as commands, by what follows them (a path, an option, a number, ; & |), and as BASIC\'s with a string, a variable, an expression or a comment; a name such as new-window, which isn\'t NEW; a program\'s line; and basic without -l, where they\'re BASIC\'s alone',
       init: 't_rc', cycles: 300e6,
       machine: { input: '\u0101basic -l\r' + '\u0101cd /ram\r' + '\u0101mkdir /ram/a b 2026-10-12\r' + '\u0101mkdir "q d"\r' + '\u0101n$ = "v" : mkdir n$\r' +
-        '\u0101mkdir "s" + "t"\r' + '\u0101mkdir chr$(65)\r' + '\u0101ls\r' + '\u0101rmdir a b\r' + '\u0101rmdir "q d" : rmdir n$\r' +
-        '\u0101ls\r' + '\u0101sleep 1 &\r' + '\u0101sleep 0; echo slept\r' + '\u0101sleep .1 : print "woke"\r' + '\u0101echo x >f; echo x >g\r' +
+        '\u0101mkdir "s" + "t"\r' + '\u0101mkdir chr$(65)\r' + '\u0101ls -U\r' + '\u0101rmdir a b\r' + '\u0101rmdir "q d" : rmdir n$\r' +
+        '\u0101ls -U\r' + '\u0101sleep 1 &\r' + '\u0101sleep 0; echo slept\r' + '\u0101sleep .1 : print "woke"\r' + '\u0101echo x >f; echo x >g\r' +
         '\u0101kill "f" : f$ = "g" : kill f$ : print "gone"\r' + '\u0101kill 99\r' + '\u0101play none.mml\r' + '\u0101play "l64 c" \' not a pipe | or > a file\r' + '\u0101c = 1 : play c, "l64 c" : print "played"\r' +
         '\u0101as none.s\r' + '\u010110 mkdir /x\r' + '\u0101list\r' + '\u0101new-nothing\r' + '\u0101n = 5 : print n\r' + '\u0101list\r' + '\u0101print-n\r' + '\u0101exit\r' +
         '\u0101basic\r' + '\u0101mkdir /ram/z\r' + '\u0101kill 99\r' + '\u0101BYE\r' },
-      expect: ['> ls\nbin/\nlib/\na/\nb/\n2026-10-12/\nq d/\nv/\nst/\nA/\n', '> ls\nbin/\nlib/\n2026-10-12/\nst/\nA/\n', '; echo slept\nslept\n', 'print "woke"\nwoke\n', 'print "gone"\ngone\n',
+      expect: ['> ls -U\nbin/\nlib/\na/\nb/\n2026-10-12/\nq d/\nv/\nst/\nA/\n', '> ls -U\nbin/\nlib/\n2026-10-12/\nst/\nA/\n', '; echo slept\nslept\n', 'print "woke"\nwoke\n', 'print "gone"\ngone\n',
         'kill: 99: no such task\n', 'play: none.mml: not found\n', 'or > a file\n/ram> ', 'print "played"\nplayed\n', 'as: not found: none.s\n', '> list\n10 mkdir /x\n/ram> new-nothing\nrc: new-nothing: not found\n', 'print n\n 5 \n/ram> list\n10 mkdir /x\n', '> print-n\n-5 \n/ram> exit\n',
         '> mkdir /ram/z\nsyntax error\n> kill 99\ntype mismatch\n> BYE\n'],
     },
@@ -275,7 +275,7 @@ module.exports = {
         return { sd: shellCard('/bin/basic -l', 'shellbas'), input: '\u0101? 1+2\r' + '\u0101echo $window\r' + '\u0101\x1dc' +
           '\u0101echo $window\r' + '\u0101? env$("window")\r' + '\u0101x=2: ? x*21\r' };
       },
-      expect: ['/> ? 1+2\n 3 \n/> echo $window\n\n/> ', '/> echo $window\n1\n/> ? env$("window")\n1\n/> x=2: ? x*21\n 42 \n/> '],
+      expect: ['0:/> ? 1+2\n 3 \n0:/> echo $window\n\n0:/> ', '0:/> echo $window\n1\n0:/> ? env$("window")\n1\n0:/> x=2: ? x*21\n 42 \n0:/> '],
     },
   ],
 };

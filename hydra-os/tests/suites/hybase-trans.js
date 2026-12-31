@@ -46,7 +46,7 @@ const TRANS_FS = CHANGE_FS.replace(' cf write-file', ' cv @ write-file')
   .replace('  >r 2drop r> endcase', '  [char] b of begins endof  [char] s of saves endof  [char] u of undoes endof\n  >r 2drop r> endcase');
 const LINES = (banks, dev = 0) => [
   ['start hybase' + banks + '; mount \'#h\' /db; echo open w /sd/' + dev + '/w.hdb >/db/ctl; forth </sd/0/change.fs', null],
-  ['echo changed $status; echo close w >/db/ctl; ls /db', 'changed\nctl'],
+  ['echo changed $status; echo close w >/db/ctl; ls -1 /db', 'changed\nctl'],
 ];
 const say = r => Buffer.from(r.lines.map(l => l + '\n').join(''), 'latin1');
 function iorsAre(card, r, f, got = iors(card)) {
@@ -84,7 +84,7 @@ const fraction = l => l.replace(/ (-?)([0-9]+)(?:\.([0-9]+)|%2F([0-9]+))$/, (_, 
   return ' ' + sign + n / x + '/' + d / x;
 });
 const LOGGED = [['start hybase; mount \'#h\' /db; echo open w /sd/0/w.hdb >/db/ctl; cat /db/w/log >/sd/0/log &', null],
-  ['forth </sd/0/change.fs', null], ['echo changed $status; sleep 1; kill $apid; wait; echo close w >/db/ctl; ls /db', 'changed\nctl']];
+  ['forth </sd/0/change.fs', null], ['echo changed $status; sleep 1; kill $apid; wait; echo close w >/db/ctl; ls -1 /db', 'changed\nctl']];
 const logTest = (seed, changes) => ({
   name: 'hybase-log1', what: 'HyBase\'s log: ' + changes + ' random changes, most of them in transactions, some saved and some not: a line for each record of each save, in its turn, and no other',
   init: 't_rc', cycles: 3000e6,
@@ -151,26 +151,26 @@ const spoiltTest = (name, seed, changes, error, fs, blocks, fault, what, banks =
 // ---- By the shell: who sees what, and what's refused.  A block that reads new is a transaction for as long as it runs.  Each is a
 // program on the card, a command a line, for rc: [its lines, what they say]
 const S = '/db/s/students/', X = n => '/db/s/' + n + '/students/', TRANS = [
-  [['ls /db/s', 'ls -l /db/s/new'], 'ctl\nask\nmarks/\nstudents/\n--r--r--r-- h-        5 2000-01-01 01:08 /db/s/new'],
+  [['ls -1 /db/s', 'ls -l1 /db/s/new'], 'ctl\nask\nmarks/\nstudents/\n--r--r--r-- h-        5 2000-01-01 01:08 /db/s/new'],
   // Its number, the next each time; its tree's there as long as it's open, and isn't listed
-  [['cat /db/s/new', 'cat /db/s/new', 'ls /db/s/1002', '{', 'cat', 'ls /db/s/1003', 'ls -l /db/s/1003/students', 'ls /db/s/1002', 'ls /db/s', '} </db/s/new', 'ls /db/s/1003'], '1001\n1002\nls: /db/s/1002: not found\n1003\nctl\nask\nmarks/\nstudents/\n--rw-rw-rw- h-       35 2000-01-01 05:41 ada\n--rw-rw-rw- h-       34 2000-01-01 05:41 alan\n--rw-rw-rw- h-       35 2000-01-01 05:41 grace\n--rw-rw-rw- h-       10 2000-01-01 05:41 kate\nls: /db/s/1002: not found\nctl\nask\nmarks/\nstudents/\nls: /db/s/1003: not found'],
+  [['cat /db/s/new', 'cat /db/s/new', 'ls -1 /db/s/1002', '{', 'cat', 'ls -1 /db/s/1003', 'ls -l1 /db/s/1003/students', 'ls -1 /db/s/1002', 'ls -1 /db/s', '} </db/s/new', 'ls -1 /db/s/1003'], '1001\n1002\nls: /db/s/1002: not found\n1003\nctl\nask\nmarks/\nstudents/\n--rw-rw-rw- h-       35 2000-01-01 05:41 ada\n--rw-rw-rw- h-       34 2000-01-01 05:41 alan\n--rw-rw-rw- h-       35 2000-01-01 05:41 grace\n--rw-rw-rw- h-       10 2000-01-01 05:41 kate\nls: /db/s/1002: not found\nctl\nask\nmarks/\nstudents/\nls: /db/s/1003: not found'],
   // What's changed in it is its own till it's saved; what isn't is undone at its end
   [['{', 'cat', 'echo grade=99 >>' + X(1004) + 'ada', 'rm ' + X(1004) + 'alan', 'echo >' + X(1004) + 'zoe', 'for(i in ' + X(1004) + ' ' + S + ') cat $i^:name,grade', '} </db/s/new', 'cat ' + S + ':name,grade'], '1004\nada\t99\ngrace\t11\nkate\t\nzoe\t\nada\t11\nalan\t12\ngrace\t11\nkate\t\nada\t11\nalan\t12\ngrace\t11\nkate\t'],
   [['{', 'cat', 'echo grade=98 >>' + X(1005) + 'ada', 'echo save >/db/s/1005/ctl', 'cat ' + S + 'ada:grade', 'echo grade=97 >>' + X(1005) + 'ada', 'cat ' + X(1005) + 'ada:grade ' + S + 'ada:grade', '} </db/s/new', 'cat ' + S + 'ada:grade'], '1005\n98\n97\n98\n98'],
   // Nobody else changes it meanwhile, or begins another; a save's a transaction's
   [['{', 'cat', 'echo grade=1 >>' + S + 'ada', 'echo >' + S + 'zed', 'rm ' + S + 'ada', 'mv ' + S + 'ada ' + S + 'eve', 'echo drop marks >/db/s/ctl', 'echo save >/db/s/ctl', 'cat /db/s/new', 'echo close s >/db/ctl', 'cat ' + S + 'ada:grade', '} </db/s/new', 'echo save >/db/s/ctl'], '1006\nrc: /db/s/students/ada: busy\nrc: /db/s/students/zed: busy\nrm: /db/s/students/ada: busy\nmv: /db/s/students/ada: busy\nrc: /db/s/ctl: busy\nrc: /db/s/ctl: busy\ncat: /db/s/new: busy\necho: write error: busy\n98\necho: write error: invalid argument'],
-  [['{cat /db/s/new} >>' + S + 'ada', '{', 'cat', 'echo save now >/db/s/1007/ctl', 'echo >/db/s/new', 'echo >/db/s/1007', 'rm /db/s/new', 'mkdir /db/s/1007/x', 'ls /db/s/1007/new /db/s/01007 /db/s/1007/1007 /db/s/11007', '} </db/s/new'], 'cat: /db/s/new: busy\n1007\necho: write error: invalid argument\nrc: /db/s/new: not allowed\nrc: /db/s/1007: is a directory\nrm: /db/s/new: not allowed\nmkdir: /db/s/1007/x: not allowed\nls: /db/s/1007/new: not found\nls: /db/s/01007: not found\nls: /db/s/1007/1007: not found\nls: /db/s/11007: not found'],
+  [['{cat /db/s/new} >>' + S + 'ada', '{', 'cat', 'echo save now >/db/s/1007/ctl', 'echo >/db/s/new', 'echo >/db/s/1007', 'rm /db/s/new', 'mkdir /db/s/1007/x', 'ls -1 /db/s/1007/new /db/s/01007 /db/s/1007/1007 /db/s/11007', '} </db/s/new'], 'cat: /db/s/new: busy\n1007\necho: write error: invalid argument\nrc: /db/s/new: not allowed\nrc: /db/s/1007: is a directory\nrm: /db/s/new: not allowed\nmkdir: /db/s/1007/x: not allowed\nls: /db/s/1007/new: not found\nls: /db/s/01007: not found\nls: /db/s/1007/1007: not found\nls: /db/s/11007: not found'],
   // Tables in one; a line of its ctl that's wrong spoils nothing
-  [['{', 'cat', 'for(c in \'table t k:text n:number\' \'index t n\' \'index t m\' \'table t k:text\' \'column t m:text\') echo $c >/db/s/1008/ctl', 'echo n=1/2 >/db/s/1008/t/half', 'ls /db/s/t /db/s/1008/t', 'echo save >/db/s/1008/ctl', 'cat /db/s/t/:', '} </db/s/new'], '1008\necho: write error: invalid argument\necho: write error: already exists\nls: /db/s/t: not found\nhalf\nhalf\t1/2\t'],
+  [['{', 'cat', 'for(c in \'table t k:text n:number\' \'index t n\' \'index t m\' \'table t k:text\' \'column t m:text\') echo $c >/db/s/1008/ctl', 'echo n=1/2 >/db/s/1008/t/half', 'ls -1 /db/s/t /db/s/1008/t', 'echo save >/db/s/1008/ctl', 'cat /db/s/t/:', '} </db/s/new'], '1008\necho: write error: invalid argument\necho: write error: already exists\nls: /db/s/t: not found\nhalf\nhalf\t1/2\t'],
   // One that's killed leaves nothing
   [['{', 'cat', 'echo grade=3 >' + X(1009) + 'ada', 'echo grade=3 >' + X(1009) + 'kate', 'sleep 1000', '} </db/s/new &', 'sleep 1', 'cat ' + X(1009) + 'ada: ' + S + 'ada:', 'echo x >' + S + 'zed', 'kill $apid', 'wait', 'cat ' + S + 'ada: ' + X(1009) + 'ada:', 'echo grade=4 >' + S + 'new', 'cat ' + S + 'new:'], '1009\nada\t\t3\nada\tLovelace\t98\nrc: /db/s/students/zed: busy\nada\tLovelace\t98\ncat: /db/s/1009/students/ada:: not found\nnew\t\t4'],
   // A program that knows nothing of it, in one: its tree's bound over the real one
   [['{', 'cat', 'rc /sd/0/in', 'cat ' + S + ':name,grade', 'rc /sd/0/out', '} </db/s/new', 'cat ' + S + ':name,grade'], '1010\nada\t50\nalan\t50\ngrace\t50\nkate\t50\nnew\t50\nada\t98\nalan\t12\ngrace\t11\nkate\t\nnew\t4\nada\t50\nalan\t50\ngrace\t50\nkate\t50\nnew\t50'],
   // Two databases' at once
-  [['echo make m /sd/0/m.hdb >/db/ctl', 'echo table t k:text >/db/m/ctl', '{', 'cat', '{', 'cat', 'echo >/db/m/1012/t/a', 'echo save >/db/m/1012/ctl', 'rm ' + X(1011) + 'ada', 'ls /db/m/t', '} </db/m/new', 'ls /db/m/1012', '} </db/s/new', 'ls /db/m/t ' + S], '1011\n1012\na\nls: /db/m/1012: not found\na\nada\nalan\ngrace\nkate\nnew'],
+  [['echo make m /sd/0/m.hdb >/db/ctl', 'echo table t k:text >/db/m/ctl', '{', 'cat', '{', 'cat', 'echo >/db/m/1012/t/a', 'echo save >/db/m/1012/ctl', 'rm ' + X(1011) + 'ada', 'ls -1 /db/m/t', '} </db/m/new', 'ls -1 /db/m/1012', '} </db/s/new', 'ls -1 /db/m/t ' + S], '1011\n1012\na\nls: /db/m/1012: not found\na\nada\nalan\ngrace\nkate\nnew'],
   // A table whose design it's changed, read by turns
   [['{', 'cat', 'echo column students v:text >/db/s/1013/ctl', 'cat ' + X(1013) + 'kate: ' + S + 'kate: ' + X(1013) + 'kate: ' + S + 'kate:v', '} </db/s/new'], '1013\nkate\t\t50\t\nkate\t\t50\nkate\t\t50\t\ncat: /db/s/students/kate:v: invalid argument'],
-  [['echo close s >/db/ctl', 'echo close m >/db/ctl', 'ls /db'], 'ctl'],
+  [['echo close s >/db/ctl', 'echo close m >/db/ctl', 'ls -1 /db'], 'ctl'],
 ];
 const TRANS_FILES = {
   in: 'bind /db/s/1010 /db/s\nrc /sd/0/up\ncat /db/s/students/:name,grade\n', out: 'bind /db/s/1010 /db/s\necho save >/db/s/ctl\n', up: 'for(i in /db/s/students/*) echo grade=50 >>$i\n',
@@ -186,14 +186,14 @@ const BULK_FILES = {
   up: 'cat /sd/0/a >/db/s/students/:name,grade\ncat /db/s/students/:name,grade\n',
 };
 const BULK = [
-  [['cat /sd/0/a >' + S + ':name,grade', 'cat ' + S + ':', 'cat ' + S + 'grade=7..8:name', 'cat /sd/0/b >' + S + ':grade,name', 'cat ' + S + ':', 'ls -l ' + S + ':name,grade ' + S + ':grade ' + S + 'grade=1:name'], 'ada\tLovelace\t\nalan\tTuring\t12\ngrace\tHopper\t11\nkate\t\t8\nsue\t\t\nx\\ty\t\t1/2\nzoe\t\t7\nzoe\nkate\nada\tLovelace\t\nalan\tTuring\t12\nann\t\t3\nbob\\nby\t\t4\ncat\t\t3\ngrace\tHopper\t11\nkate\t\t8\nsue\t\t\nx\\ty\t\t1/2\nzoe\t\t7\n--rw-rw-rw- h-       71 2000-01-01 00:00 /db/s/students/:name,grade\n--r--r--r-- h-       22 2000-01-01 00:00 /db/s/students/:grade\n--r--r--r-- h-        0 2000-01-01 00:00 /db/s/students/grade=1:name'],
+  [['cat /sd/0/a >' + S + ':name,grade', 'cat ' + S + ':', 'cat ' + S + 'grade=7..8:name', 'cat /sd/0/b >' + S + ':grade,name', 'cat ' + S + ':', 'ls -lU ' + S + ':name,grade ' + S + ':grade ' + S + 'grade=1:name'], 'ada\tLovelace\t\nalan\tTuring\t12\ngrace\tHopper\t11\nkate\t\t8\nsue\t\t\nx\\ty\t\t1/2\nzoe\t\t7\nzoe\nkate\nada\tLovelace\t\nalan\tTuring\t12\nann\t\t3\nbob\\nby\t\t4\ncat\t\t3\ngrace\tHopper\t11\nkate\t\t8\nsue\t\t\nx\\ty\t\t1/2\nzoe\t\t7\n--rw-rw-rw- h-       71 2000-01-01 00:00 /db/s/students/:name,grade\n--r--r--r-- h-       22 2000-01-01 00:00 /db/s/students/:grade\n--r--r--r-- h-        0 2000-01-01 00:00 /db/s/students/grade=1:name'],
   // One that's wrong, and none is done; what can't be written so
-  [['for(i in bad nokey more long) cat /sd/0/$i >' + S + ':name,grade', 'cat ' + S + 'none:', 'ls ' + S, 'cat /sd/0/k63 >' + S + ':name,grade', 'ls ' + S + 'grade=1', 'rm ' + S + 'k*', 'for(i in :grade :surname grade=1:name grade=1:) echo x >' + S + '$i', 'echo x >/db/s/none/:'], 'cat: write error: invalid argument\ncat: write error: invalid argument\ncat: write error: invalid argument\ncat: write error: too big\ncat: /db/s/students/none:: not found\nada\nalan\nann\nbob%0Aby\ncat\ngrace\nkate\nsue\nx%09y\nzoe\nkkkkkkkkkkkkkkkkkkkkkk~EAD2A410\nrc: /db/s/students/:grade: not allowed\nrc: /db/s/students/:surname: not allowed\nrc: /db/s/students/grade=1:name: not allowed\nrc: /db/s/students/grade=1:: not allowed\nrc: /db/s/none/:: not found'],
+  [['for(i in bad nokey more long) cat /sd/0/$i >' + S + ':name,grade', 'cat ' + S + 'none:', 'ls -1 ' + S, 'cat /sd/0/k63 >' + S + ':name,grade', 'ls -1 ' + S + 'grade=1', 'rm ' + S + 'k*', 'for(i in :grade :surname grade=1:name grade=1:) echo x >' + S + '$i', 'echo x >/db/s/none/:'], 'cat: write error: invalid argument\ncat: write error: invalid argument\ncat: write error: invalid argument\ncat: write error: too big\ncat: /db/s/students/none:: not found\nada\nalan\nann\nbob%0Aby\ncat\ngrace\nkate\nsue\nx%09y\nzoe\nkkkkkkkkkkkkkkkkkkkkkk~EAD2A410\nrc: /db/s/students/:grade: not allowed\nrc: /db/s/students/:surname: not allowed\nrc: /db/s/students/grade=1:name: not allowed\nrc: /db/s/students/grade=1:: not allowed\nrc: /db/s/none/:: not found'],
   // While it's open nobody else changes it, and they see what it was; a cat of one is another's
   [['{', 'echo grade=1 >>' + S + 'ada', 'cat /db/s/new', 'echo x >/db/s/marks/:', 'echo amy >[1=3]', 'cat ' + S + 'amy: >[1=2]', '} >[3]' + S + ':', 'cat ' + S + 'amy:', 'cat ' + S + ': >/ram/t', 'echo table t name:text s:text g:number >/db/s/ctl', 'cp /ram/t /db/s/t/:', 'cat /db/s/t/: >/ram/u', 'cmp /ram/t /ram/u', 'echo same $status'], 'rc: /db/s/students/ada: busy\ncat: /db/s/new: busy\nrc: /db/s/marks/:: busy\ncat: /db/s/students/amy:: not found\namy\t\t\nsame'],
   // In a transaction, more than one of them; a wrong line's is what's lost
   [['cat /db/s/log >/ram/l &', '{', 'cat', 'cat /sd/0/bad >' + X(1001) + ':name,grade', 'cat ' + X(1001) + 'three: ' + X(1001) + 'one:', 'echo 5 >/db/s/1001/marks/:id', 'echo x >' + S + ':name', 'echo save >/db/s/1001/ctl', '} </db/s/new', 'cat ' + S + 'one: /db/s/marks/:', 'echo zed >' + S + ':name', 'cat /sd/0/bad >' + S + ':name,grade', 'sleep 1', 'kill $apid', 'wait', 'cat /ram/l'], '1001\ncat: write error: invalid argument\ncat: /db/s/1001/students/three:: not found\none\t\t1\nrc: /db/s/students/:name: busy\none\t\t1\n-3\tgrace\t1/3\n1\tada\t9.5\n2\talan\t8\n5\t\t\n10\tada\t10\ncat: write error: invalid argument\nput students one\nput marks 5\nput students zed'],
-  [['echo close s >/db/ctl', 'ls /db'], 'ctl'],
+  [['echo close s >/db/ctl', 'ls -1 /db'], 'ctl'],
 ];
 const BULK_LINES = [['start hybase; mount \'#h\' /db; echo open s /sd/0/s.hdb >/db/ctl', null], ...BULK.map(([, says], i) => ['rc /sd/0/n' + i, says])];
 
@@ -209,7 +209,7 @@ const IX = [
   [['cat /sd/0/more >/db/m/ctl', 'cat /db/m/notes/:', '{', 'cat', 'echo a=x >/db/m/1001/notes/2', 'echo index notes b >/db/m/1001/ctl', 'echo index notes a >/db/m/1001/ctl', 'cat /db/m/1001/notes/a=x: /db/m/notes/a=x:', 'echo save >/db/m/1001/ctl',
     'echo index people name >/db/m/1001/ctl &', 'sleep 30', 'echo a=y >/db/m/1001/notes/3', 'echo save >/db/m/1001/ctl', 'cat /db/m/1001/ctl', 'kill -i $apid', 'sleep 1', 'echo a=y >/db/m/1001/notes/3', 'echo save >/db/m/1001/ctl', '} </db/m/new', 'cat /db/m/notes/:', 'cat /db/m/ctl'], '1001\n2\tx\t\nrc: /db/m/1001/notes/3: busy\necho: write error: busy\ntable edges n:number\ntable notes id:number a:text b:text\nindex notes a\nindex notes b\ntable people id:number name:text town:text grade:number\nindex people town\nindex people grade\nrc: write error: interrupted\necho: write error: interrupted\n2\tx\t\ntable edges n:number\ntable notes id:number a:text b:text\nindex notes a\nindex notes b\ntable people id:number name:text town:text grade:number\nindex people town\nindex people grade'],
   // new closed in the middle of it; a line that doesn't end
-  [['{', 'cat', 'echo index people name >/db/m/1002/ctl &', 'sleep 6', '} </db/m/new', 'wait', 'echo -n index notes id >/db/m/ctl', 'echo -n drop notes a >/db/m/ctl', 'echo -n index notes a >/db/m/ctl', 'tail -2 /db/m/ctl', 'echo close m >/db/ctl', 'ls /db'], '1002\nrc: write error: already exists\nindex people town\nindex people grade\nctl'],
+  [['{', 'cat', 'echo index people name >/db/m/1002/ctl &', 'sleep 6', '} </db/m/new', 'wait', 'echo -n index notes id >/db/m/ctl', 'echo -n drop notes a >/db/m/ctl', 'echo -n index notes a >/db/m/ctl', 'tail -2 /db/m/ctl', 'echo close m >/db/ctl', 'ls -1 /db'], '1002\nrc: write error: already exists\nindex people town\nindex people grade\nctl'],
 ];
 const IX_FILES = {
   more: 'table notes id:number a:text b:text\nindex notes a\nindex notes b\ndrop notes a\ndrop notes b\n',
@@ -226,7 +226,7 @@ const loadDesign = db => { const t = db.design().find(l => l.startsWith('table p
 
 // ---- The log, by the shell and in the languages.  (l: a cat of it that's going on, its lines looked at a second later)
 const LOG = [
-  [['ls -l /db/s/log', 'echo x >/db/s/log', 'ls /db/s/1001/log', 'cat /db/s/log >/ram/l &', 'sleep 1', 'echo grade=9 >' + S + 'basil', 'echo 10 >' + S + 'basil:grade', 'touch ' + S + 'ada', 'mv ' + S + 'basil ' + S + 'a%2Fb', 'rm ' + S + 'kate', 'echo 1 >/db/s/marks/0.5:mark',
+  [['ls -l1 /db/s/log', 'echo x >/db/s/log', 'ls -1 /db/s/1001/log', 'cat /db/s/log >/ram/l &', 'sleep 1', 'echo grade=9 >' + S + 'basil', 'echo 10 >' + S + 'basil:grade', 'touch ' + S + 'ada', 'mv ' + S + 'basil ' + S + 'a%2Fb', 'rm ' + S + 'kate', 'echo 1 >/db/s/marks/0.5:mark',
     'echo age=1 >' + S + 'ada', 'cp ' + S + 'ada /ram/a', 'for(c in \'table t k:text\' \'index t k\' \'column t v:number\' \'drop t v\' \'index t v\') echo $c >/db/s/ctl', 'echo >/db/s/t/one', 'echo drop t >/db/s/ctl', 'sleep 1', 'kill $apid', 'wait', 'cat /ram/l'], '--r--r--r-- h-        0 2000-01-01 01:08 /db/s/log\nrc: /db/s/log: not allowed\nls: /db/s/1001/log: not found\necho: write error: invalid argument\necho: write error: already exists\necho: write error: not found\nput students basil\nput students basil\nput students ada\ndrop students basil\nput students a%2Fb\ndrop students kate\nput marks 0.5\nput t one\ndrop t'],
   // A transaction's, all at its save; none of what's undone
   [['cat /db/s/log >/ram/l &', 'sleep 1', '{', 'cat', 'echo grade=1 >' + X(1001) + 'ada', 'rm ' + X(1001) + 'alan', 'sleep 1', 'cat /ram/l', 'echo --', 'echo save >/db/s/1001/ctl', 'sleep 1', 'cat /ram/l', 'echo --', 'rm ' + X(1001) + 'grace', '} </db/s/new', 'echo >' + S + 'end', 'sleep 1', 'kill $apid', 'wait', 'cat /ram/l'], '1001\n--\nput students ada\ndrop students alan\n--\nput students ada\ndrop students alan\nput students end'],
@@ -237,7 +237,7 @@ const LOG = [
   [['hylang /sd/0/log.hl'], 'told: put students hyla\ntold: drop students hyla'],
   [['forth </sd/0/log.fs', 'echo'], '0 put students fort\ndrop students fort\n'],
   // Closed, its bank's given back; more than there's room for
-  [['forth </sd/0/lost.fs', 'echo', 'echo close s >/db/ctl', 'ls /db'], '1500 lost-1 lost-1 0 0 lost 0 opened\nctl'],
+  [['forth </sd/0/lost.fs', 'echo', 'echo close s >/db/ctl', 'ls -1 /db'], '1500 lost-1 lost-1 0 0 lost 0 opened\nctl'],
 ];
 const LOG_FILES = {
   'log.bas': '10 OPEN "/db/s/log" FOR INPUT AS #1\n20 ON INPUT(#1) GOSUB 90: INPUT(#1) ON\n30 SHELL "echo grade=9 >/db/s/students/basil"\n40 SHELL "rm /db/s/students/basil"\n50 IF n < 2 THEN SLEEP 1: GOTO 50\n60 CLOSE #1: END\n90 LINE INPUT #1, l$: PRINT "told: "; l$: n = n + 1: RETURN\nRUN\nSYSTEM\n',

@@ -43,9 +43,9 @@ const NAME_LINES = [
   ['t one -nt nothere; t nothere -nt one; t nothere -ot one; t one -ot one; echo', 'ynyn'],
   ['test 5 -eq x; echo $status; test a b; echo $status; if(test -d a) echo yes; if(! test -d one) echo no', 'test: x: not a number\nbad number\nusage: test expression\nusage\nyes\nno'],
   ['seq 5 | xargs -n 2 echo and; echo | xargs echo none; echo one two | xargs basename; echo $status', 'and 1 2\nand 3 4\nand 5\none two\n'],
-  ["ls | xargs -n 1 echo '{}' is there", 'a/ is there\none is there\nc/ is there'],
+  ["ls -U | xargs -n 1 echo '{}' is there", 'a/ is there\none is there\nc/ is there'],
   ['mkdir m; cd m; seq 1000 1149 | xargs touch; ls | wc -l; ls | xargs rm; ls | wc -l; cd ..', '    150\n      0'],
-  ['seq 5000 | head -2; walk /rom | head -1; cat /rom/doc/api.md | head -1 | wc -l; ls -l /rom/bin | sort | head -1 | wc -l', '1\n2\n/rom/README\n      1\n      1'],
+  ['seq 5000 | head -2; walk /rom | head -1; cat /rom/doc/api.md | head -1 | wc -l; ls -lU /rom/bin | sort | head -1 | wc -l', '1\n2\n/rom/README\n      1\n      1'],
   ['sed p /rom/doc/api.md | head -1 | wc -l; grep . /rom/doc/api.md | head -1 | wc -l; xd /rom/README | head -1 | wc -l', '      1\n      1\n      1'],
   ['echo nope | xargs cat; echo $status; echo x | xargs nosuch; echo $status; xargs; echo $status', 'cat: nope: not found\n1\nxargs: nosuch: not found\n1\nusage: xargs [-n N] command [argument ...]\nusage'],
 ];
@@ -67,7 +67,7 @@ const COMPRESS_LINES = [
     'compress: not a compressed stream\n1\ncompress: the stream is damaged, or its end is missing\n1\ncompress: the stream is damaged, or its end is missing\n1'],
   ['compress -r; e; compress -x x; e; compress <text | head -1 >/dev/null; e', 'usage: compress [-d] <in >out, or compress [-d] name ...\nusage\nusage: compress [-d] <in >out, or compress [-d] name ...\nusage\n'],
   ['{sleep 100 | compress >/ram/k}&', null],
-  ['sleep 1; slay compress sleep; sleep 1; compress -d </ram/k; e; ls -l /ram/k | wc -l', '\n      1'],
+  ['sleep 1; slay compress sleep; sleep 1; compress -d </ram/k; e; ls -lU /ram/k | wc -l', '\n      1'],
 ];
 
 // ---- The regular expressions: patterns made up, each tried on lines made up, on both sides
@@ -213,6 +213,7 @@ function fatFiles() {
 }
 const FAT_LIST = '       17 2026-12-25 13:45 README.TXT\n       12 2026-12-25 13:45 My Letter to Hydra.txt\n      511 2026-12-25 13:45 notes.txt\n        0 2026-12-25 13:45 Photos/\n        0 2026-12-25 13:45 empty\n    20001 2026-12-25 13:45 big.bin';
 const TOO_LONG = 'fat: a very long name that no Hydra file could have.dat: copied as AVERYL~1.DAT (the name\'s too long)';
+const FAT_USAGE = 'usage: fat [-l] disk [path ...]\n       fat -c disk path ... to\n       fat -w[v] disk path ... [:folder]\n       fat -m disk folder ...\n       fat -d[r] disk path ...';
 const FAT_LINES = [
   ['cd /ram; fn e {echo status $status}; fat -l 1; e; fat -l 2; fat -l /pc/f12.img', FAT_LIST + '\nstatus\n' + FAT_LIST + '\n' + FAT_LIST],
   ['for(d in 1 2 /pc/f12.img) {fat $d photos | wc; fat $d PHOTOS/HOLIDA~1/BEACH.BMP | wc -c}', ('     42     132     815\n   9000\n').repeat(3).trimEnd()],
@@ -222,7 +223,7 @@ const FAT_LINES = [
   ['fat -c 2 notes.txt c/n2; cmp c/n2 c/notes.txt; e; walk c', 'status\nc/Holiday 2026\nc/Holiday 2026/beach.bmp\nc/notes.txt\nc/big.bin\nc/n2'],
   ['cp a/big.bin a/notes.txt a/README.TXT /pc; rm -r a b', null],
   ['fat 0; e; fat 3; e; fat; e; fat -c 1 big.bin; e; fat -c 1 notes.txt big.bin c/n2; e',
-    'fat: /dev/sd/0/data: not a FAT disk\nstatus not a FAT disk\nfat: /dev/sd/3/data: no such device\nstatus 1\n' + ('usage: fat [-l] disk [path ...]\n       fat -c disk path ... to\nstatus usage\n').repeat(2) + 'fat: c/n2: not a directory\nstatus 1'],
+    'fat: /dev/sd/0/data: not a FAT disk\nstatus not a FAT disk\nfat: /dev/sd/3/data: no such device\nstatus 1\n' + (FAT_USAGE + '\nstatus usage\n').repeat(2) + 'fat: c/n2: not a directory\nstatus 1'],
   ['fat /pc/exfat.img; e; fat /pc/bad.img big.bin >/dev/null; e', 'fat: /pc/exfat.img: exFAT: format it as FAT32\nstatus exFAT: format it as FAT32\nfat: big.bin: damaged\nstatus 1'],
 ];
 const fatImage = o => require('../fatimg.js').make(Object.assign({ files: fatFiles() }, o));

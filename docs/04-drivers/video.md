@@ -283,7 +283,8 @@ the chip is its own.
             ; ... the chip is this program's: VERA_ADDR_L ... (hw.inc's names)
 ```
 
-X16 code ports to the Hydra with the registers' base changed: `VERA_BASE` is `$FF20` here.
+X16 code ports to the Hydra with the registers' base changed: `VERA_BASE` is `$FF20` here.  [Bringing over a Commander X16
+program](../09-programming/x16.md) is how a whole one is done.
 
 ---
 

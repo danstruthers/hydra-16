@@ -19,7 +19,7 @@ const packed = (card, name, f) => { const v = new hydrafs.Volume(card.file), e =
 
 // A database marked while it's closed, and made plain again; one made in a marked directory
 const TOOL_LINES = [
-  ['fn z { ls -l $1 | sed \'s/ .* / /\' }; start hybase; mount \'#h\' /db; cd /sd/0; echo open m /sd/0/m >/db/ctl', null],
+  ['fn z { ls -l1 $1 | sed \'s/ .* / /\' }; start hybase; mount \'#h\' /db; cd /sd/0; echo open m /sd/0/m >/db/ctl', null],
   ['echo make n /sd/0/z/n.hdb >/db/ctl; z z; compress m; echo $status', '-zrw-rw-rw- n.hdb\ncompress: m: busy\n1'],
   ['echo close m >/db/ctl; compress m; echo $status; z m; echo open m /sd/0/m >/db/ctl; cat /db/m/people/40:name', '\n-zrw-rw-rw- m\nperson-1760'],
   ['echo new >/db/m/people/40:name; cat /db/m/people/40:name; echo table t k:text n:number >/db/n/ctl', 'new'],
@@ -31,7 +31,7 @@ const TOOL_LINES = [
 // opened again
 const roomRows = () => { const { word } = dice(81); return Buffer.from(Array.from({ length: 150 }, (_, i) => 'k' + i + '\t' + Array.from({ length: 12 }, () => word(6).replace(/[^a-z]/g, 'q')).join('') + 'z\n').join(''), 'latin1'); };
 const ONCE_LINES = [
-  ['start hybase; mount \'#h\' /db; echo open w /sd/1/z/w.hdb >/db/ctl; cd /db/w; cat /sd/0/rows >people/:name,note; ls people', 'rc: write error: disk full'],
+  ['start hybase; mount \'#h\' /db; echo open w /sd/1/z/w.hdb >/db/ctl; cd /db/w; cat /sd/0/rows >people/:name,note; ls -1 people', 'rc: write error: disk full'],
   ['rm /sd/1/fill; echo town=a >people/x; cat people/x:town; echo town=b >people/x; cat people/:town', 'a\nb'],
 ];
 
