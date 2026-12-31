@@ -65,20 +65,20 @@ function fullCard() {
   return imageCard(1, c.file, 16384);
 }
 const noise = n => { let s = 99; return Buffer.from(Array.from({ length: n }, () => (s = (s * 1103515245 + 12345) % 0x80000000) >> 16)); };
-const MODES = 'fn m {ls -l $* | sed \'s/ .* / /\'}; fn e {echo $status}';
+const MODES = 'fn m {ls -lU $* | sed \'s/ .* / /\'}; fn e {echo $status}';
 const ZW_LINES = [
   ['cd /sd/0; ' + MODES + '; compress text; e; m text; cmp text text.z; e', '\n-zrw-rw-rw- text\n'],
   ['compress text; e; compress -d text.z; e; m text.z; cmp text text.z; e', '\n\n--rw-rw-rw- text.z\n'],
-  ['mkdir box; echo old >box/old; compress box; ls -ld box | sed \'s/ .* / /\'; echo hi >box/a; cp text.z box/b', 'dzrw-rw-rw- box'],
+  ['mkdir box; echo old >box/old; compress box; ls -ldU box | sed \'s/ .* / /\'; echo hi >box/a; cp text.z box/b', 'dzrw-rw-rw- box'],
   ['mkdir box/c; echo in >box/c/d; m box; m box/c; echo there >>box/a; cat box/a; cmp box/b text; e', '-zrw-rw-rw- a\n-zrw-rw-rw- old\n-zrw-rw-rw- b\ndzrw-rw-rw- c\n-zrw-rw-rw- d\nhi\nthere\n'],
   ['compress -d box/a; e; compress box; e; m box/old; cat box/old', 'compress: box/a: its folder\'s files are all compressed\n1\n\n-zrw-rw-rw- box/old\nold'],
   ['./as -b hi.s box/hi && cat box/hi; tar -cf box/t box/a box/b && tar -tf box/t; cp ls box/ls; cd box; ./ls c; cd ..', 'hi, from as\nbox/a\nbox/b\nd'],
   ['mv box/b out; m out; mv out box/b; echo x | tee box/x | cat', '--rw-rw-rw- out\nx'],
   ['{cat text; echo; echo end} >box/long; tail -1 box/long; wc -c <box/long', 'end\n  50005'],
   ['compress -d box; e; m box | sort; cmp box/b text; e', '\n--rw-rw-rw- a\n--rw-rw-rw- b\n--rw-rw-rw- hi\n--rw-rw-rw- long\n--rw-rw-rw- ls\n--rw-rw-rw- old\n--rw-rw-rw- t\n--rw-rw-rw- x\nd-rw-rw-rw- c\n'],
-  ['compress nosuch; e; v=1; compress /env/v; e; echo $v; ls /env | grep tmp', 'compress: nosuch: not found\n1\ncompress: /env/v: this disk can\'t have compressed files\n1\n1'],
+  ['compress nosuch; e; v=1; compress /env/v; e; echo $v; ls -U /env | grep tmp', 'compress: nosuch: not found\n1\ncompress: /env/v: this disk can\'t have compressed files\n1\n1'],
   ['echo r >/ram/r; compress /ram/r; m /ram/r; cat /ram/r; compress /rom/README; e', '-zrw-rw-rw- /ram/r\nr\ncompress: /rom/README: read-only\n1'],
-  ['cd /sd/1; compress big; e; ls; echo small >s; compress s; e; cat s', 'compress: big: disk full\n1\nbig\nfill\n\nsmall'],
+  ['cd /sd/1; compress big; e; ls -U; echo small >s; compress s; e; cat s', 'compress: big: disk full\n1\nbig\nfill\n\nsmall'],
   ['cp big /sd/0/b1; compress /sd/0/b1; cp /sd/0/b1 b1; e; rm b1; compress .; e', 'cp: b1: disk full\n1\ncompress: ./big: disk full\ncompress: ./fill: disk full\n1'],
   ['cp /sd/0/b1 b1; e; rm b1; cp s s2; m s2; cmp s s2; e', 'cp: b1: disk full\n1\n-zrw-rw-rw- s2\n'],
   ['fsck 0 | tail -1; fsck 1 | tail -1', 'check: lost 0, unmarked 0, twice 0\ncheck: lost 0, unmarked 0, twice 0'],
@@ -178,11 +178,11 @@ const NUM_LINES = [
   ['echo history off >/dev/wctl; echo current one >/dev/wctl; echo float x 0 10 10 >/dev/wctl; cat /dev/wctl', INVAL.repeat(3) + '0 0 80 24 *'],
 ];
 const TREE_LINES = [
-  ['mkdir /ram/d /ram/d/s; echo hi >/ram/d/f; cp -r /ram/d /ram/d/sub; echo $status; ls /ram/d', "cp: /ram/d/sub: a directory can't go into itself\n1\ns/\nf"],
-  ['cp -r /ram/d /ram/d; cp -r /ram/d/. /ram/d/s; cd /ram/d; cp -r . s/t; cd /ram; ls d d/s', "cp: /ram/d/d: a directory can't go into itself\ncp: /ram/d/s/.: a directory can't go into itself\ncp: s/t: a directory can't go into itself\ns/\nf"],
-  ['cp -r /ram/d /ram/dd; echo $status; ls /ram/dd; cp -r /ram/d /ram/dd; ls /ram/dd/d; mv /ram/d /ram/d/s; ls /ram/d', '\ns/\nf\ns/\nf\nmv: /ram/d/s/d: a directory can\'t go into itself\ns/\nf'],
+  ['mkdir /ram/d /ram/d/s; echo hi >/ram/d/f; cp -r /ram/d /ram/d/sub; echo $status; ls -U /ram/d', "cp: /ram/d/sub: a directory can't go into itself\n1\ns/\nf"],
+  ['cp -r /ram/d /ram/d; cp -r /ram/d/. /ram/d/s; cd /ram/d; cp -r . s/t; cd /ram; ls -U d d/s', "cp: /ram/d/d: a directory can't go into itself\ncp: /ram/d/s/.: a directory can't go into itself\ncp: s/t: a directory can't go into itself\ns/\nf"],
+  ['cp -r /ram/d /ram/dd; echo $status; ls -U /ram/dd; cp -r /ram/d /ram/dd; ls -U /ram/dd/d; mv /ram/d /ram/d/s; ls -U /ram/d', '\ns/\nf\ns/\nf\nmv: /ram/d/s/d: a directory can\'t go into itself\ns/\nf'],
   ['mkdir -p /ram/' + 'e/'.repeat(14) + 'e; mkdir /ram/' + 'e/'.repeat(15) + 'e', 'mkdir: /ram/' + 'e/'.repeat(15) + 'e: name too long'],
-  ['rm -r /ram/e /ram/dd; echo $status; ls /ram', '\nbin/\nlib/\nd/'],
+  ['rm -r /ram/e /ram/dd; echo $status; ls -U /ram', '\nbin/\nlib/\nd/'],
 ];
 // (cmp reads its two files a piece of each at a time: they differ past the first)
 const NSFD_LINES = [
@@ -198,11 +198,11 @@ const RAMD_LINES = [
   ["echo start 128 >'#d/s/ctl'; echo init >'#d/s/ctl'; grep sram '#d/s/ctl'", 'sram 1024 KB 2048 blocks'],
 ];
 const DATE_LINES = [
-  ['echo 2100-02-28 23:59:59 >/dev/time; sleep 2; echo a >/ram/a; ls -l /ram/a', '--rw-rw-rw- fr        2 2100-03-01 00:00 /ram/a'],
+  ['echo 2100-02-28 23:59:59 >/dev/time; sleep 2; echo a >/ram/a; ls -lU /ram/a', '--rw-rw-rw- fr        2 2100-03-01 00:00 /ram/a'],
   [`echo 'PRINT DATE$' | basic`, '2100-03-01'],
-  ['echo 2101-01-01 00:00:00 >/dev/time; echo a >/ram/b; ls -l /ram/b', '--rw-rw-rw- fr        2 2101-01-01 00:00 /ram/b'],
+  ['echo 2101-01-01 00:00:00 >/dev/time; echo a >/ram/b; ls -lU /ram/b', '--rw-rw-rw- fr        2 2101-01-01 00:00 /ram/b'],
   [`echo 'PRINT DATE$' | basic`, '2101-01-01'],
-  ['echo 2096-02-28 23:59:59 >/dev/time; sleep 2; echo a >/ram/c; ls -l /ram/c', '--rw-rw-rw- fr        2 2096-02-29 00:00 /ram/c'],
+  ['echo 2096-02-28 23:59:59 >/dev/time; sleep 2; echo a >/ram/c; ls -lU /ram/c', '--rw-rw-rw- fr        2 2096-02-29 00:00 /ram/c'],
   [`echo 'PRINT DATE$' | basic`, '2096-02-29'],
 ];
 

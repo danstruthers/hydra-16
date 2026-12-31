@@ -17,7 +17,7 @@ const ROUND_LENS = [3, 3, 2, 1, 3, 2, 1, 2, 1, 6, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 // The sound test's lines (as the tools test's): #a's files, the volume, claims (one another program holds), its
 // errors, the shadow, the C sample tones, and the bell (no Vera X: 8 channels, the PSG's E_NODEV); fmswap's errors
 const SND_LINES = [
-  ["ls /dev | grep snd; cat /dev/sndctl","snd\nsndctl\nvolume 100\nchannels 8\nfmswap on\nclaimed"],
+  ["ls -U /dev | grep snd; cat /dev/sndctl","snd\nsndctl\nvolume 100\nchannels 8\nfmswap on\nclaimed"],
   ["echo volume 150 >/dev/sndctl; cat /dev/sndctl; echo volume 100 >/dev/sndctl","volume 150\nchannels 8\nfmswap on\nclaimed"],
   ["{echo claim 5 >[1=3]; cat /dev/sndctl} >[3]/dev/sndctl; cat /dev/sndctl","volume 100\nchannels 8\nfmswap on\nclaimed 0 2\nvolume 100\nchannels 8\nfmswap on\nclaimed"],
   ["echo frob >/dev/sndctl; echo claim >/dev/sndctl", [
@@ -58,7 +58,7 @@ const SND_LINES = [
 // PSG's channels: hylang's by number, HyForth's snd-claim-psg); a song of the PSG's alone (play: its PSG writes,
 // its PSG channels claimed while it plays); /zsm (ZSM_WRITE: both chips' writes in one)
 const PSG_LINES = [
-  ["ls /dev | grep 'psg|zsm'; ls /dev/vid | grep psg; cat /dev/sndctl", "psg\nzsm\npsg\nvolume 100\nchannels 24\nfmswap on\nclaimed"],
+  ["ls -U /dev | grep 'psg|zsm'; ls -U /dev/vid | grep psg; cat /dev/sndctl", "psg\nzsm\npsg\nvolume 100\nchannels 24\nfmswap on\nclaimed"],
   ["echo note 8 69 >/dev/sndctl; echo wave 9 saw >/dev/sndctl; echo note 9 60 >/dev/sndctl", null],
   ["echo pan 10 left >/dev/sndctl; echo level 10 64 >/dev/sndctl; echo note 10 72 >/dev/sndctl", null],
   ["echo freq 11 1000 >/dev/sndctl; echo wave 12 2 31 >/dev/sndctl; echo patch 13 3 >/dev/sndctl", null],
@@ -176,7 +176,7 @@ function zsmPsgOns(b) {
 // it plays, the state it leaves; one too big for RAM (from the file), stopped after half a second.  (A redirection is
 // its rc's: another task's command comes through rc -c.)  The FIFO's bytes, and its runs dry, checked in check
 const PCM_LINES = [
-  ["ls /dev/vid | grep pcm; cat /dev/vid/pcmctl", "pcm\npcmctl\nrate 0\nbits 8\nmono\nvolume 15\nclaimed"],
+  ["ls -U /dev/vid | grep pcm; cat /dev/vid/pcmctl", "pcm\npcmctl\nrate 0\nbits 8\nmono\nvolume 15\nclaimed"],
   ["echo rate 22050 >/dev/vid/pcmctl; echo volume 12 >/dev/vid/pcmctl; grep -v claimed /dev/vid/pcmctl", "rate 22126\nbits 8\nmono\nvolume 12"],
   ["echo rate 3800 >/dev/vid/pcmctl; grep rate /dev/vid/pcmctl", "rate 3815"],
   ["cat /sd/0/tone.raw >/dev/vid/pcm; echo drain >/dev/vid/pcmctl; echo drained", "drained"],

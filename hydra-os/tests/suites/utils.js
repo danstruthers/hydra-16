@@ -43,9 +43,9 @@ const NAME_LINES = [
   ['t one -nt nothere; t nothere -nt one; t nothere -ot one; t one -ot one; echo', 'ynyn'],
   ['test 5 -eq x; echo $status; test a b; echo $status; if(test -d a) echo yes; if(! test -d one) echo no', 'test: x: not a number\nbad number\nusage: test expression\nusage\nyes\nno'],
   ['seq 5 | xargs -n 2 echo and; echo | xargs echo none; echo one two | xargs basename; echo $status', 'and 1 2\nand 3 4\nand 5\none two\n'],
-  ["ls | xargs -n 1 echo '{}' is there", 'a/ is there\none is there\nc/ is there'],
+  ["ls -U | xargs -n 1 echo '{}' is there", 'a/ is there\none is there\nc/ is there'],
   ['mkdir m; cd m; seq 1000 1149 | xargs touch; ls | wc -l; ls | xargs rm; ls | wc -l; cd ..', '    150\n      0'],
-  ['seq 5000 | head -2; walk /rom | head -1; cat /rom/doc/api.md | head -1 | wc -l; ls -l /rom/bin | sort | head -1 | wc -l', '1\n2\n/rom/README\n      1\n      1'],
+  ['seq 5000 | head -2; walk /rom | head -1; cat /rom/doc/api.md | head -1 | wc -l; ls -lU /rom/bin | sort | head -1 | wc -l', '1\n2\n/rom/README\n      1\n      1'],
   ['sed p /rom/doc/api.md | head -1 | wc -l; grep . /rom/doc/api.md | head -1 | wc -l; xd /rom/README | head -1 | wc -l', '      1\n      1\n      1'],
   ['echo nope | xargs cat; echo $status; echo x | xargs nosuch; echo $status; xargs; echo $status', 'cat: nope: not found\n1\nxargs: nosuch: not found\n1\nusage: xargs [-n N] command [argument ...]\nusage'],
 ];
@@ -67,7 +67,7 @@ const COMPRESS_LINES = [
     'compress: not a compressed stream\n1\ncompress: the stream is damaged, or its end is missing\n1\ncompress: the stream is damaged, or its end is missing\n1'],
   ['compress -r; e; compress -x x; e; compress <text | head -1 >/dev/null; e', 'usage: compress [-d] <in >out, or compress [-d] name ...\nusage\nusage: compress [-d] <in >out, or compress [-d] name ...\nusage\n'],
   ['{sleep 100 | compress >/ram/k}&', null],
-  ['sleep 1; slay compress sleep; sleep 1; compress -d </ram/k; e; ls -l /ram/k | wc -l', '\n      1'],
+  ['sleep 1; slay compress sleep; sleep 1; compress -d </ram/k; e; ls -lU /ram/k | wc -l', '\n      1'],
 ];
 
 // ---- The regular expressions: patterns made up, each tried on lines made up, on both sides

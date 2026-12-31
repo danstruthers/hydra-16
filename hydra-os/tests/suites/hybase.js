@@ -51,19 +51,19 @@ function other(n) {
 const OTHER_CTL = 'table t4 k:text n:number\n' + WIDE + '\n', PLACES = [530, 0, 3, 540, 511, OTHER_CTL.length - 5, OTHER_CTL.length, 5000, 10];
 const SEEK_FS = 's" /db/d/ctl" r/o open-file throw constant f\n: r 0 f reposition-file throw pad 9 f read-file throw ." <" pad swap type ." >" ;\n' + PLACES.map(n => n + ' r').join(' ') + '\n';
 const FIRST = [
-  ['bind \'#n\' /sd; start hybase; mount \'#h\' /db; ls /sd', 'null\nzero\nkmesg'],
-  ['cat /db/ctl; ls /db', 'ctl'],
+  ['bind \'#n\' /sd; start hybase; mount \'#h\' /db; ls -U /sd', 'null\nzero\nkmesg'],
+  ['cat /db/ctl; ls -1 /db', 'ctl'],
   ['echo open school /sd/0/school.hdb >/db/ctl; echo status $status', 'status'],
-  ['cat /db/ctl; ls /sd', 'open school /sd/0/school.hdb\nnull\nzero\nkmesg'],
-  ['ls /db', 'ctl\nschool/'],
-  ['ls /db/school', 'ctl\nask\nmarks/\nstudents/'],
+  ['cat /db/ctl; ls -U /sd', 'open school /sd/0/school.hdb\nnull\nzero\nkmesg'],
+  ['ls -1 /db', 'ctl\nschool/'],
+  ['ls -1 /db/school', 'ctl\nask\nmarks/\nstudents/'],
   ['cat /db/school/ctl', DB.design().join('\n')],
-  ['ls /db/school/students', DB.answer('students').trimEnd()],
-  ['ls /db/school/marks', DB.answer('marks').trimEnd()],
+  ['ls -1 /db/school/students', DB.answer('students').trimEnd()],
+  ['ls -1 /db/school/marks', DB.answer('marks').trimEnd()],
   ['cat /db/school/students/ada', DB.answer('students/ada').trimEnd()],
   ['cat /db/school/marks/-3 /db/school/marks/1', (DB.answer('marks/-3') + DB.answer('marks/1')).trimEnd()],
   ['cat /db/school/marks/10.0:mark,id /db/school/students/kate:', DB.answer('marks/10:mark,id') + DB.answer('students/kate:').slice(0, -1)],
-  ['ls -l /db/school /db/school/students',
+  ['ls -l1 /db/school /db/school/students',
     '--rw-rw-rw- h-      119 2000-01-01 01:08 ctl\n--rw-rw-rw- h-        0 2000-01-01 01:08 ask\nd-rw-rw-rw- h-        0 2000-01-01 01:08 marks\nd-rw-rw-rw- h-        0 2000-01-01 01:08 students\n--rw-rw-rw- h-       35 2000-01-01 05:41 ada\n--rw-rw-rw- h-       34 2000-01-01 05:41 alan\n--rw-rw-rw- h-       35 2000-01-01 05:41 grace\n--rw-rw-rw- h-       10 2000-01-01 05:41 kate'],
   ['cat /db/school/students/nobody', 'cat: /db/school/students/nobody: not found'],
   ['cat /db/school/students/ada:age', 'cat: /db/school/students/ada:age: invalid argument'],
@@ -83,13 +83,13 @@ const FIRST = [
   ['o open two a b; o shut school; o close none; o; echo status $status',
     'echo: write error: invalid argument\necho: write error: invalid argument\necho: write error: not found\nstatus'],
   ['{o close school} </db/school/students/ada', 'echo: write error: busy'],
-  ['o open b /sd/0/2; o open c /sd/0/3; o open d /sd/0/4; o open e /sd/0/2; ls /db',
+  ['o open b /sd/0/2; o open c /sd/0/3; o open d /sd/0/4; o open e /sd/0/2; ls -1 /db',
     'echo: write error: too many open files\nctl\nschool/\nb/\nc/\nd/'],
   ['o close c; o open e /sd/0/3; cat /db/ctl',
     'open school /sd/0/school.hdb\nopen b /sd/0/2\nopen e /sd/0/3\nopen d /sd/0/4'],
   ['cat /db/e/t3/k /db/e/t3/k:n; cat /db/d/ctl', 'k=k\nn=' + DIGITS + '\n' + DIGITS + '\n' + OTHER_CTL.trimEnd()],
   ['mount \'#f\' /sd; forth </sd/0/seek.fs; echo', PLACES.map(n => '<' + OTHER_CTL.substr(n, 9) + '>').join('')],
-  ['mount \'#h\' /mnt school; ls /mnt; cat /mnt/students/ada:grade; ls -ld /mnt; mount \'#h\' /mnt none; ls /mnt; unmount /mnt',
+  ['mount \'#h\' /mnt school; ls -1 /mnt; cat /mnt/students/ada:grade; ls -ldU /mnt; mount \'#h\' /mnt none; ls -1 /mnt; unmount /mnt',
     'ctl\nask\nmarks/\nstudents/\n11\nd-r--r--r-- h-        0 2000-01-01 01:08 /mnt\nls: /mnt: not found'],
   ['start hybase; start hybase 16; start hybase 0; start hybase x',
     'start: hybase: already exists\nstart: hybase: invalid argument\nstart: hybase: invalid argument\nstart: hybase: invalid argument'],
@@ -100,7 +100,7 @@ const EDIT = '\u0101edit /db/school/students/ada\r' + '\u0100'.repeat(4) + '\x18
 const LAST = [
   ['cp /sd/0/school.hdb /ram/s; o close b; echo open b \'#fr/\'$task/s >/db/ctl; cat /db/b/students/ada:grade /db/ctl',
     '11\nopen school /sd/0/school.hdb\nopen b #fr/2/s\nopen e /sd/0/3\nopen d /sd/0/4'],
-  ['o close school; o close b; o close d; o close e; ls /db', 'ctl'],
+  ['o close school; o close b; o close d; o close e; ls -1 /db', 'ctl'],
 ];
 
 // Databases read whole: tar of all of each, from a card, /sram and the ROM disk, two at a time; the tar files are on the card
@@ -148,7 +148,7 @@ const DAMAGE_LINES = [
   ['fn w {for(i in $*) {echo >/db/x/$i/zz; echo >/db/x/$i/7; rm /db/x/$i/zz; echo column $i zz:text >/db/x/ctl}}', null],
   ['fn v {w words sums deep; echo index words size >/db/x/ctl; echo drop sums >/db/x/ctl; tar c /db/x >/dev/null}', null],
   ['fn t {echo open x /sd/0/$1 >/db/ctl && {tar c /db/x >/dev/null; v; echo close x >/db/ctl}}', null],
-  ['for(i in `{seq 1 ' + (DAMAGED - 1) + '}) t d$i >[2]/dev/null; echo close d0 >/db/ctl; ls /db', 'ctl\ngood/'],
+  ['for(i in `{seq 1 ' + (DAMAGED - 1) + '}) t d$i >[2]/dev/null; echo close d0 >/db/ctl; ls -1 /db', 'ctl\ngood/'],
   ['tar cf /ram/b /db/good/words; cmp /ram/a /ram/b; echo same $status', 'same'],
 ];
 
@@ -250,17 +250,17 @@ const ASKED = 'students/ada:surname\n  Lovelace\nstudents/grade=11..:name,grade\
 const S = '/db/school/students/';
 const NAME_LINES = [
   ['start hybase; mount \'#h\' /db; echo open school /sd/0/school.hdb >/db/ctl', null],
-  ['ls ' + S + 'grade=11..', 'ada\ngrace\nalan'],
-  ['ls -l ' + S + 'grade=11', '--rw-rw-rw- h-       35 2000-01-01 05:41 ada\n--rw-rw-rw- h-       35 2000-01-01 05:41 grace'],
-  ['ls -ld ' + S + 'grade=11 ' + S + 'grade=11: ' + S + 'grade=11/ada',
+  ['ls -1 ' + S + 'grade=11..', 'ada\ngrace\nalan'],
+  ['ls -l1 ' + S + 'grade=11', '--rw-rw-rw- h-       35 2000-01-01 05:41 ada\n--rw-rw-rw- h-       35 2000-01-01 05:41 grace'],
+  ['ls -ldU ' + S + 'grade=11 ' + S + 'grade=11: ' + S + 'grade=11/ada',
     'd-rw-rw-rw- h-        0 2000-01-01 01:08 ' + S + 'grade=11\n--r--r--r-- h-       32 2000-01-01 01:08 ' + S + 'grade=11:\n--rw-rw-rw- h-       35 2000-01-01 05:41 ' + S + 'grade=11/ada'],
-  ['ls ' + S + 'grade=99; echo $status', ''],
-  ['ls ' + S + 'grade=11../surname=L*', 'ada'],
+  ['ls -1 ' + S + 'grade=99; echo $status', ''],
+  ['ls -1 ' + S + 'grade=11../surname=L*', 'ada'],
   ['cat ' + S + 'grade=11../ada ' + S + 'grade=11../ada:grade', 'name=ada\nsurname=Lovelace\ngrade=11\n11'],
   ['cat ' + S + 'grade=12/ada', 'cat: ' + S + 'grade=12/ada: not found'],
   ['cat ' + S + ': ' + S + 'grade=..11:name', 'ada\tLovelace\t11\nalan\tTuring\t12\ngrace\tHopper\t11\nkate\t\t\nada\ngrace'],
-  ['ls ' + S + 'age=1; ls ' + S + 'grade=eleven', 'ls: ' + S + 'age=1: invalid argument\nls: ' + S + 'grade=eleven: invalid argument'],
-  ['bind ' + S + 'grade=11 /mnt; ls /mnt; cat /mnt/grace:surname; cd /mnt; cat ada; cd /', 'ada\ngrace\nHopper\nname=ada\nsurname=Lovelace\ngrade=11'],
+  ['ls -1 ' + S + 'age=1; ls -1 ' + S + 'grade=eleven', 'ls: ' + S + 'age=1: invalid argument\nls: ' + S + 'grade=eleven: invalid argument'],
+  ['bind ' + S + 'grade=11 /mnt; ls -1 /mnt; cat /mnt/grace:surname; cd /mnt; cat ada; cd /', 'ada\ngrace\nHopper\nname=ada\nsurname=Lovelace\ngrade=11'],
   ['bind ' + S + 'grade=11 /mnt; cd /mnt; tar cf /ram/v.tar ada grace; cd /; tar tf /ram/v.tar', 'ada\ngrace'],
 ];
 const LANG_LINES = [

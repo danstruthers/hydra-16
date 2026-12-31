@@ -23,17 +23,17 @@ const TESTS = path.join(__dirname, '..');   // (The tests' folder: their fixture
 const PC_FILES = () => ({ 'hello.txt': 'Hello from the PC\nline two\n', 'sub/x': 'x', 'sub/deep/': '',
   'bin/hi': fs.readFileSync(path.join(TESTS, '..', 'obj', 'samples', 'hi.hyx')) });
 const PC_LINES = [
-  ["ls /pc","bin/\nhello.txt\nsub/"],
+  ["ls -U /pc","bin/\nhello.txt\nsub/"],
   ["cat /pc/hello.txt","Hello from the PC\nline two"],
-  ["ls -l /pc/sub","d-rw-rw-rw- P-        0 2026-10-03 15:04 deep\n--rw-rw-rw- P-        1 2026-10-03 15:04 x"],
+  ["ls -lU /pc/sub","d-rw-rw-rw- P-        0 2026-10-03 15:04 deep\n--rw-rw-rw- P-        1 2026-10-03 15:04 x"],
   ["echo hi >/pc/new.txt; cat /pc/new.txt","hi"],
   ["{cp /rom/README /pc/r} </pc/hello.txt; cmp /rom/README /pc/r; echo $status",""],
-  ["mkdir /pc/d; mv /pc/r /pc/rr; ls /pc","bin/\nd/\nhello.txt\nnew.txt\nrr\nsub/"],
+  ["mkdir /pc/d; mv /pc/r /pc/rr; ls -U /pc","bin/\nd/\nhello.txt\nnew.txt\nrr\nsub/"],
   ["/pc/bin/hi Ann","Hello, Ann!",true],
   ["bind -a /pc/bin /bin; hi Bob","Hello, Bob!",true],
   ["cd /pc/sub; pwd; cat ../hello.txt | wc -l; cd","/pc/sub\n      2"],
   ["rmdir /pc/d; rm /pc/sub/x; cat /pc/nope; rm /pc/nope","cat: /pc/nope: not found\nrm: /pc/nope: not found"],
-  ["ls /pc /pc/sub","bin/\nhello.txt\nnew.txt\nrr\nsub/\ndeep/"],
+  ["ls -U /pc /pc/sub","bin/\nhello.txt\nnew.txt\nrr\nsub/\ndeep/"],
 ];
 // The pc-z test's files and lines: /pc's files in pieces, packed on the line (docs/design/plans/COMPRESS.md).  Copied both ways; one added
 // to as it's read, and one read as it's written; one changed in its middle; streams; no memory for a bank; a writer stopped part-way
@@ -51,10 +51,10 @@ const PC_Z_LINES = [
   ...PC_Z_COPIES,
   ['{cat >/dev/null; echo x >>grow; cat} <grow; echo end >>grow; tail -3 grow', 'x\nabcd\nx\nend'],
   ['{echo one; cat two >/ram/x; echo three} >two; cat /ram/x two', 'one\none\nthree'],
-  ['echo 1 >log; {echo 2; ls -l log; echo 3} >>log; cat log; echo 4 >>log', null],
+  ['echo 1 >log; {echo 2; ls -lU log; echo 3} >>log; cat log; echo 4 >>log', null],
   ['hylang upd.hl', 'now\nHERE\nnow\nHERE'],
   ['compress <text >t.hz; e; compress -d <t.hz >/ram/x; e; cmp /ram/x text; e; compress -d <t.pc >/ram/x; cmp /ram/x text; e', '\n\n\n'],
-  ["compress text; e; compress -d text; e; ls -l text.b | grep -c '^--rw'", 'compress: text: this disk can\'t have compressed files\n1\n\n1'],
+  ["compress text; e; compress -d text; e; ls -lU text.b | grep -c '^--rw'", 'compress: text: this disk can\'t have compressed files\n1\n\n1'],
   ['mkdir /ram/z; compress /ram/z; cat t.pc >/ram/z/s; compress -d </ram/z/s; e', 'compress: a stream, in a file that\'s compressed too: cat file | compress -d\n1'],
   ['cat /ram/z/s | compress -d >/ram/x; cmp /ram/x text; e; rm -r /ram/z', ''],
   ['cat text text text text >part &', null],
@@ -77,19 +77,19 @@ const pcBytes = (m, n) => { const f = path.join(m.pc.dir, n); return fs.existsSy
 // its stamps: the test's, for what's written too)
 const PC_IMG_LINES = [
   ["echo b115200 >/dev/serctl",null],
-  ["ls /pc","big\nhello.txt\nsub/\nbin/"],
+  ["ls -U /pc","big\nhello.txt\nsub/\nbin/"],
   ["cat /pc/hello.txt","Hello from the PC\nline two"],
-  ["ls -l /pc/sub","--rw-rw-rw- P-        1 2026-10-03 15:04 x\nd-rw-rw-rw- P-        0 2026-10-03 15:04 deep"],
-  ["echo hi >/pc/new.txt; cat /pc/new.txt; ls -l /pc/new.txt","hi\n--rw-rw-rw- P-        3 2026-10-03 15:04 /pc/new.txt"],
+  ["ls -lU /pc/sub","--rw-rw-rw- P-        1 2026-10-03 15:04 x\nd-rw-rw-rw- P-        0 2026-10-03 15:04 deep"],
+  ["echo hi >/pc/new.txt; cat /pc/new.txt; ls -lU /pc/new.txt","hi\n--rw-rw-rw- P-        3 2026-10-03 15:04 /pc/new.txt"],
   ["{cp /rom/README /pc/r} </pc/hello.txt; cmp /rom/README /pc/r; echo $status",""],
   ["cp /pc/big /pc/copy; cmp /pc/big /pc/copy; echo $status",""],
-  ["mkdir /pc/d; mv /pc/r /pc/rr; ls /pc","big\nhello.txt\nsub/\nbin/\nnew.txt\nrr\ncopy\nd/"],
+  ["mkdir /pc/d; mv /pc/r /pc/rr; ls -U /pc","big\nhello.txt\nsub/\nbin/\nnew.txt\nrr\ncopy\nd/"],
   ["/pc/bin/hi Ann","Hello, Ann!",true],
-  ["echo shorter >/pc/copy; cat /pc/copy; ls -l /pc/copy","shorter\n--rw-rw-rw- P-        8 2026-10-03 15:04 /pc/copy"],
+  ["echo shorter >/pc/copy; cat /pc/copy; ls -lU /pc/copy","shorter\n--rw-rw-rw- P-        8 2026-10-03 15:04 /pc/copy"],
   ["echo more >>/pc/hello.txt; cat /pc/hello.txt | wc -l","      3"],
   ["mkdir /pc/d; echo no >/pc/sub; cat /pc/hello.txt/x","mkdir: /pc/d: already exists\nrc: /pc/sub: is a directory\ncat: /pc/hello.txt/x: not a directory"],
   ["rmdir /pc/sub; rmdir /pc/d; rm /pc/sub/x; cat /pc/nope; rm /pc/nope","rmdir: /pc/sub: directory not empty\ncat: /pc/nope: not found\nrm: /pc/nope: not found"],
-  ["ls /pc /pc/sub","big\nhello.txt\nsub/\nbin/\nnew.txt\nrr\ncopy\ndeep/"],
+  ["ls -U /pc /pc/sub","big\nhello.txt\nsub/\nbin/\nnew.txt\nrr\ncopy\ndeep/"],
 ];
 // hydrafs.js's Volume, what serving an image needs of it beyond what the Hydra's commands ask in pc-img: a file's
 // length set (longer: zeros; cut: its clusters given back, mid-cluster and to nothing), a write into a hole (the
@@ -164,24 +164,24 @@ const GRID_ASK = `(def {fd} (sys-open "/grid/home/greeting" 2))
 `;
 const GRID_LINES = [
   ["echo b115200 >/dev/serctl",null],
-  ["ls /grid",null],
+  ["ls -U /grid",null],
   ["cat /grid/home/index.idml","Welcome home"],
   ["cat '/grid/home!4800/x' /grid/HOME!4743/about.txt","another port\nAbout"],
-  ["ls /grid","home/\nhome!4800/"],
-  ["ls /grid/home","index.idml\nabout.txt\nnotes/\nbig\na-document-whose-na~BE4F40.idml\ngreeting"],
+  ["ls -U /grid","home/\nhome!4800/"],
+  ["ls -U /grid/home","index.idml\nabout.txt\nnotes/\nbig\na-document-whose-na~BE4F40.idml\ngreeting"],
   ["cat /grid/home/a-document*","a long name"],
-  ["ls -l /grid/home/notes /grid/home/about.txt","--rw-rw-rw- P-        4 2026-10-03 15:04 1.txt\n--r--r--r-- P-        6 2026-10-03 15:04 /grid/home/about.txt"],
+  ["ls -lU /grid/home/notes /grid/home/about.txt","--rw-rw-rw- P-        4 2026-10-03 15:04 1.txt\n--r--r--r-- P-        6 2026-10-03 15:04 /grid/home/about.txt"],
   ["echo new >/grid/home/notes/2.txt; cat /grid/home/notes/2.txt","new"],
   ["echo again >/grid/home/notes/2.txt; echo more >>/grid/home/notes/2.txt; cat /grid/home/notes/2.txt","again\nmore"],
   ["cp /grid/home/big /grid/home/notes/big; cmp /grid/home/big /grid/home/notes/big; echo $status",""],
-  ["mv /grid/home/notes/2.txt /grid/home/notes/two; mkdir /grid/home/notes/d; rm /grid/home/notes/1.txt; ls /grid/home/notes","big\ntwo\nd/"],
-  ["echo x >/grid/home/notes/d/x; rm /grid/home/notes/d; rm -r /grid/home/notes/d; echo $status; ls /grid/home/notes","rm: /grid/home/notes/d: directory not empty\n\nbig\ntwo"],
+  ["mv /grid/home/notes/2.txt /grid/home/notes/two; mkdir /grid/home/notes/d; rm /grid/home/notes/1.txt; ls -U /grid/home/notes","big\ntwo\nd/"],
+  ["echo x >/grid/home/notes/d/x; rm /grid/home/notes/d; rm -r /grid/home/notes/d; echo $status; ls -U /grid/home/notes","rm: /grid/home/notes/d: directory not empty\n\nbig\ntwo"],
   ["hylang /pc/ask.hl","Hello, Ann.\nHello, Bob."],
   ["cd /grid/home/notes; pwd; cat ../about.txt; cd","/grid/home/notes\nAbout"],
   ["echo no >/grid/home/about.txt; rm /grid/home/about.txt; mkdir /grid/home/d","rc: /grid/home/about.txt: not allowed\nrm: /grid/home/about.txt: not allowed\nmkdir: /grid/home/d: not allowed"],
   ["cat /grid/home/nope; cat /grid/home/about.txt/x; cat /grid/nohost/x; cat /grid/refused/x","cat: /grid/home/nope: not found\ncat: /grid/home/about.txt/x: not found\ncat: /grid/nohost/x: no such device\ncat: /grid/refused/x: no such device"],
   ["cat '/grid/ho me/x'; cat /grid/home!0/x; echo x >/grid/x; rm /grid/home","cat: /grid/ho me/x: invalid argument\ncat: /grid/home!0/x: invalid argument\nrc: /grid/x: no such device\nrm: /grid/home: not allowed"],
-  ["cp /grid/gone/x /ram/g; cp /grid/liar/x /ram/l; ls /grid/names; cat /grid/names/c","cp: /grid/gone/x: i/o error\ncp: /grid/liar/x: i/o error\nc\nsee"],
+  ["cp /grid/gone/x /ram/g; cp /grid/liar/x /ram/l; ls -U /grid/names; cat /grid/names/c","cp: /grid/gone/x: i/o error\ncp: /grid/liar/x: i/o error\nc\nsee"],
   ["cat /grid/gone/x /grid/names/c; echo $status","cat: /grid/gone/x: i/o error\nsee\n1"],
   ["cat </grid/gone/x; echo $status; tee /ram/t </grid/gone/x; echo $status","cat: fd 0: i/o error\n1\ntee: fd 0: i/o error\n1"],
   ["cat /pc/hello.txt","Hello from the PC"],
@@ -291,7 +291,7 @@ const GH_SCRIPT = [
   ['g grid!club/docs/.', '\ngrid!club/docs/.  (b: back)\n\nclub/docs\n=========\n\n../[1]\n' + TS_FILE('draft/', 2) + TS_FILE('secret/', 3)], ['4', '\ngrid!club/docs/a document whose nam~E9661C.txt  (b: back)\n\nlong\n'], ['q', '\nbin/\nlib/\nflag.bmx\n%'],
 ];
 const GH_TOOLS = [
-  ['echo a note >in/note.txt; cat in/note.txt', 'a note\n'], ['mv in/note.txt in/n2.txt; ls in', 'd/\nkeep.txt\nn2.txt\nx.txt\n'], ['rm in/n2.txt; ls in', 'd/\nkeep.txt\nx.txt\n'],
+  ['echo a note >in/note.txt; cat in/note.txt', 'a note\n'], ['mv in/note.txt in/n2.txt; ls -U in', 'd/\nkeep.txt\nn2.txt\nx.txt\n'], ['rm in/n2.txt; ls -U in', 'd/\nkeep.txt\nx.txt\n'],
   ['echo no >in/keep.txt', 'rc: in/keep.txt: not allowed\n'], ['echo no >new.txt', 'rc: new.txt: not allowed\n'], ['rm rules.txt', 'rm: rules.txt: not allowed\n'], ['cat in/hid.txt', 'cat: in/hid.txt: not found\n'],
 ];
 const FD_DIAL = () => ({ dial: gridOf({ ...FD_HOSTS(), 'gone:4743': { tree: { '/x.zip': 'x' }, hangup: 'Tread' } }) });
@@ -651,7 +651,7 @@ const PC_RO_LINES = [
   ["echo no >/pc/x","rc: /pc/x: read-only"],
   ["echo no >/pc/hello.txt","rc: /pc/hello.txt: read-only"],
   ["rm /pc/hello.txt; mkdir /pc/d; mv /pc/hello.txt /pc/h","rm: /pc/hello.txt: read-only\nmkdir: /pc/d: read-only\nmv: /pc/hello.txt: read-only"],
-  ["ls -l /pc","--r--r--r-- P-        6 2026-10-03 15:04 hello.txt"],
+  ["ls -lU /pc","--r--r--r-- P-        6 2026-10-03 15:04 hello.txt"],
 ];
 // The pc-long test's folder and lines: names on the PC too long for the Hydra's 31 bytes, each shown by a short name
 // of its own (the start of the name, ~, 6 hex digits of a hash of the whole name, its extension: pc/lib/pcfs.js)
@@ -663,17 +663,17 @@ const PC_LONG_FILES = () => ({ 'a-file-whose-name-is-much-too-long-for-the-hydra
   'collides-with-a-real-file-of-the-same-name.txt': 'the long one\n', 'collides-with-a-real~CC359C.txt': 'the real one\n',
   'directory-with-a-name-too-long-to-fit/inner.txt': 'inner\n', 'short.txt': 'short\n' });
 const PC_LONG_LINES = [
-  ["ls /pc","NTUSER.DAT{b3615014-~E45A99.blf\nNTUSER.DAT{b3615014-d183~1BBD6C\nNTUSER.DAT{b3615014-d183~4D6C95\na-file-whose-name-is~F9AC06.txt\ncollides-with-a-real~341AD5.txt\ncollides-with-a-real~CC359C.txt\ndirectory-with-a-name-to~50DD3F/\nshort.txt"],
+  ["ls -U /pc","NTUSER.DAT{b3615014-~E45A99.blf\nNTUSER.DAT{b3615014-d183~1BBD6C\nNTUSER.DAT{b3615014-d183~4D6C95\na-file-whose-name-is~F9AC06.txt\ncollides-with-a-real~341AD5.txt\ncollides-with-a-real~CC359C.txt\ndirectory-with-a-name-to~50DD3F/\nshort.txt"],
   ["cat /pc/a-file-whose-name-is~F9AC06.txt","long one"],
   ["cat '/pc/NTUSER.DAT{b3615014-~E45A99.blf' '/pc/NTUSER.DAT{b3615014-d183~4D6C95'","blf\ntwo"],
   ["cat /pc/collides-with-a-real~341AD5.txt /pc/collides-with-a-real~CC359C.txt","the long one\nthe real one"],
-  ["ls -l /pc/directory-with-a-name-to~50DD3F","--rw-rw-rw- P-        6 2026-10-03 15:04 inner.txt"],
+  ["ls -lU /pc/directory-with-a-name-to~50DD3F","--rw-rw-rw- P-        6 2026-10-03 15:04 inner.txt"],
   ["cd /pc/directory-with-a-name-to~50DD3F; pwd; cat inner.txt; cd","/pc/directory-with-a-name-to~50DD3F\ninner"],
   ["echo more >>/pc/a-file-whose-name-is~F9AC06.txt; cat /pc/a-file-whose-name-is~F9AC06.txt","long one\nmore"],
   ["mv '/pc/NTUSER.DAT{b3615014-d183~1BBD6C' /pc/renamed; rm '/pc/NTUSER.DAT{b3615014-~E45A99.blf'; cat /pc/renamed","one"],
   ["cat /pc/a-file-whose-name-is~000000.txt","cat: /pc/a-file-whose-name-is~000000.txt: not found"],
   ["cat /pc/A-FILE~1.TXT","cat: /pc/A-FILE~1.TXT: not found"],                          // (Windows's own short name for it, where it makes them)
-  ["ls /pc","NTUSER.DAT{b3615014-d183~4D6C95\na-file-whose-name-is~F9AC06.txt\ncollides-with-a-real~341AD5.txt\ncollides-with-a-real~CC359C.txt\ndirectory-with-a-name-to~50DD3F/\nrenamed\nshort.txt"],
+  ["ls -U /pc","NTUSER.DAT{b3615014-d183~4D6C95\na-file-whose-name-is~F9AC06.txt\ncollides-with-a-real~341AD5.txt\ncollides-with-a-real~CC359C.txt\ndirectory-with-a-name-to~50DD3F/\nrenamed\nshort.txt"],
 ];
 // The paths test's: a directory of 98 characters on /sram (HydraFS), three deep, so a name of 28 there makes a path of
 // 127 (PATH_MAX: kept), one of 29 one of 128 (refused); the same on the PC and on the grid, of 127 and 128 too (a
@@ -697,27 +697,27 @@ const LP_GRID_HOSTS = () => ({ 'home:4743': { tree: Object.assign({}, ...LP_NAME
 const LP_LINES = [
   ["echo b115200 >/dev/serctl",null],
   ["d=" + LP_DIR,null],
-  ["mkdir -p $d; echo $status; ls -d $d","\n" + LP_DIR + "/"],
+  ["mkdir -p $d; echo $status; ls -dU $d","\n" + LP_DIR + "/"],
   ["f=$d/" + 'f'.repeat(28) + "; g=$d/" + 'g'.repeat(29) + "; h=$d/" + 'h'.repeat(28),null],
   ["echo hello >$f; echo $status; cat $f","\nhello"],
   ["cat $g; rm $g; mkdir $g; touch $g",['cat', 'rm', 'mkdir', 'touch'].map(c => c + ": " + LP('g', 29) + ": name too long").join('\n')],
-  ["cd $g; echo w $g | ed >/ram/x; ls $d","rc: cd: name too long\n" + 'f'.repeat(28)],
+  ["cd $g; echo w $g | ed >/ram/x; ls -U $d","rc: cd: name too long\n" + 'f'.repeat(28)],
   ["echo no >$g; echo $status","rc: bad redirection\nbad redirection"],
-  ["cp $f /ram/x; cmp $f /ram/x; echo $status; mv $f $h; ls $d; mv $h $f","\n" + 'h'.repeat(28)],
+  ["cp $f /ram/x; cmp $f /ram/x; echo $status; mv $f $h; ls -U $d; mv $h $f","\n" + 'h'.repeat(28)],
   ["cd $d; mv " + 'f'.repeat(28) + " " + 'h'.repeat(28) + "; ls; pwd; cat <$h; cat /proc/$task/cwd; cd ../..; pwd; cd",'h'.repeat(28) + "\n" + LP_DIR + "\nhello\n" + LP_DIR + "\n/sram/" + LP_NAMES[0]],
   ["cat $d/h*; echo /sram/*/*/*/h*","hello\n" + LP('h')],
   ["cd $d; touch zz " + 'g'.repeat(28) + " " + 'i'.repeat(28) + " b; cd; for(i in $d/*) echo $i",[LP('b', 1), LP('g'), LP('h'), LP('i'), LP('z', 2)].join('\n')],
-  ["rm $d/[gi]*; ls $d",'h'.repeat(28) + "\nzz\nb"],
-  ["rm $d/b $d/zz; ls $d",'h'.repeat(28)],
+  ["rm $d/[gi]*; ls -U $d",'h'.repeat(28) + "\nzz\nb"],
+  ["rm $d/b $d/zz; ls -U $d",'h'.repeat(28)],
   ["du /sram/a*",[3, 2, 1].map(n => "1\t/sram/" + LP_NAMES.slice(0, n).join('/')).join('\n')],
   ["cp /rom/bin/echo $f; $f run there; cp /pc/run $f; $f x y; rm $f","run there\na script: x y"],
   ["cp /rom/bin/cat $d/" + 'f'.repeat(26) + "; /pc/bang; rm $d/f*","#!" + LP('f').slice(0, -2)],
   ["mkdir /ram/m; bind /sram/" + LP_NAMES[0] + " /ram/m; cat /ram/m/b*/c*/h*; unmount /ram/m; bind /rom $d; echo $status","hello\nbind: name too long\nname too long"],
   ["hylang /pc/s.hl",'{"' + LP('h') + '"}\n{"' + LP('h') + '"}\n{"' + LP('h') + '"}\nhello\n\n' + LP('i', 29) + ': name too long'],
-  ["forth /pc/s.fs; ls $d","127 0 0 -522 " + 'h'.repeat(28) + "\n" + 'i'.repeat(28)],
+  ["forth /pc/s.fs; ls -U $d","127 0 0 -522 " + 'h'.repeat(28) + "\n" + 'i'.repeat(28)],
   ["cp /pc/lib.bas $d/" + 'l'.repeat(28) + "; basic /pc/main.bas; basic $d/" + 'l'.repeat(29),"main\nfrom the library\n" + LP('l', 29) + ": name too long"],
   ["cp /pc/l.s $d/" + 'l'.repeat(28) + "; cp /pc/m.s $d/" + 'm'.repeat(28) + "; as -b /pc/main.s /ram/o; xd /ram/o","0000000  01 02                                            .."],
-  ["rm -r /sram/a*; echo $status; ls -d /sram/a*","\nls: /sram/a*: not found"],
+  ["rm -r /sram/a*; echo $status; ls -dU /sram/a*","\nls: /sram/a*: not found"],
   ["p=/pc/" + LP_SUB,null],
   ["cat $p/" + 'p'.repeat(30) + "; cat $p/" + 'p'.repeat(31),"the PC's\ncat: " + LP_PC + "p: name too long"],
   ["cd $p; cp " + 'p'.repeat(30) + " q; cat /pc/a*/b*/c*/q; cd","the PC's"],
@@ -729,15 +729,15 @@ const LP_LINES = [
 // removed or renamed at the top
 const PC_DRIVES = { c: { 'hello.txt': 'Hello from C\n', 'sub/x': 'x' }, d: { 'other.txt': 'Other from D\n' } };
 const PC_DRIVES_LINES = [
-  ["ls /pc","c/\nd/"],
-  ["ls -l /pc","d-rw-rw-rw- P-        0 2026-10-03 15:04 c\nd-rw-rw-rw- P-        0 2026-10-03 15:04 d"],
-  ["ls /pc/c /pc/d","hello.txt\nsub/\nother.txt"],
+  ["ls -U /pc","c/\nd/"],
+  ["ls -lU /pc","d-rw-rw-rw- P-        0 2026-10-03 15:04 c\nd-rw-rw-rw- P-        0 2026-10-03 15:04 d"],
+  ["ls -U /pc/c /pc/d","hello.txt\nsub/\nother.txt"],
   ["cat /pc/c/hello.txt /pc/D/other.txt","Hello from C\nOther from D"],
   ["echo hi >/pc/d/new.txt; cp /pc/c/hello.txt /pc/d/copy.txt; cmp /pc/c/hello.txt /pc/d/copy.txt; echo $status",""],
   ["cd /pc/d; pwd; cat new.txt; cd","/pc/d\nhi"],
   ["mkdir /pc/e; echo x >/pc/f; rm /pc/c; mv /pc/c /pc/z","mkdir: /pc/e: not allowed\nrc: /pc/f: not allowed\nrm: /pc/c: not allowed\nmv: /pc/c: not allowed"],
   ["cat /pc/x/y /pc/c/nope","cat: /pc/x/y: not found\ncat: /pc/c/nope: not found"],
-  ["ls /pc /pc/d","c/\nd/\ncopy.txt\nnew.txt\nother.txt"],
+  ["ls -U /pc /pc/d","c/\nd/\ncopy.txt\nnew.txt\nother.txt"],
 ];
 // Frames from the PC cut short (pc-cut's, pc-reset's): a /pc reply's, its header saying 2 bytes of payload, then one
 // of them and no CRC (three bytes short); a 9P message's header, 20 bytes of payload to come and none come
@@ -1405,8 +1405,8 @@ module.exports = {
     {
       name: 'pc-none', what: '/pc with no PC tool: the attach (its bytes on the terminal) unanswered, an error a second on, each time; the console goes on',
       init: 't_rc', cycles: 80e6,
-      machine: { input: 'āls /pc\rācat /pc/x\rāecho still here\r' },
-      expect: ['% ls /pc\n\x1eA', 'ls: /pc: i/o error\n%', '% cat /pc/x\n\x1eA', 'cat: /pc/x: i/o error\n%', '% echo still here\nstill here\n%'],
+      machine: { input: 'āls -U /pc\rācat /pc/x\rāecho still here\r' },
+      expect: ['% ls -U /pc\n\x1eA', 'ls: /pc: i/o error\n%', '% cat /pc/x\n\x1eA', 'cat: /pc/x: i/o error\n%', '% echo still here\nstill here\n%'],
     },
     {
       name: 'grid', what: '/grid (#P with the spec grid; pc/lib/gridfs.js): documents of other hosts, the PC tool their 9P client: read, made, written again, removed, renamed, asked (a write, then a read of the same open file); a port of its own; names too long for the Hydra; no such host, one that refuses, one that hangs up, one that sends more than was asked, names that aren\'t; and /pc beside it',
@@ -1441,7 +1441,7 @@ module.exports = {
       name: 'textsurf', what: 'textsurf, the grid\'s browser (modules/textsurf; hydra-os/lib/surfer), its commands a file\'s lines: links to a page, a directory, a text, a part of another host\'s page; a page of the grid\'s kept from the Hydra\'s own files; what can\'t be shown and what isn\'t there said; back; a form filled in and sent; a page that\'s wrong as it was sent',
       init: 't_rc', cycles: 900e6,
       pc: { files: { 's.txt': TS_LINES.join('\n') + '\n' }, grid: () => ({ dial: gridOf(TS_HOSTS()) }) },
-      machine: { input: 'āecho b115200 >/dev/serctl\rātextsurf home - /pc/s.txt; echo $status; ls /ram\rāecho after\r' },
+      machine: { input: 'āecho b115200 >/dev/serctl\rātextsurf home - /pc/s.txt; echo $status; ls -U /ram\rāecho after\r' },
       expect: ['% echo after\nafter\n%'],
       check: (m, out) => { const f = []; inTurn(out, TS_WANT, f); return f; },
     },
@@ -1449,7 +1449,7 @@ module.exports = {
       name: 'textsurf-files', what: 'a host\'s folders in textsurf: a folder\'s files, by a SURF that ends in /. and by u, up to the host\'s top; their sizes and dates; a folder opened from a list as its files, though it has an index.idml; names with !, quotes and braces; the Hydra\'s own folders',
       init: 't_rc', cycles: 1500e6,
       pc: { files: { 's.txt': FD_SCRIPT.map(l => l[0]).join('\n') + '\n' }, grid: () => ({ dial: gridOf(FD_HOSTS()) }) },
-      machine: { input: '\u0101echo b115200 >/dev/serctl\r\u0101textsurf site - /pc/s.txt; echo $status; ls /ram\r\u0101echo after\r' },
+      machine: { input: '\u0101echo b115200 >/dev/serctl\r\u0101textsurf site - /pc/s.txt; echo $status; ls -U /ram\r\u0101echo after\r' },
       expect: ['% echo after\nafter\n%'],
       check: (m, out) => { const f = []; inTurn(out, ['\n' + FD_FRONT.replace('  (b: back)', ''), ...FD_SCRIPT.map(l => '\n> ' + l[0] + '\n' + l[1])], f); return f; },
     },
@@ -1457,7 +1457,7 @@ module.exports = {
       name: 'textsurf-keep', what: 'copies of files kept by textsurf (s): of one that can\'t be shown, once that\'s been said, of a link by its number, of the page; the same bytes; not over a file that\'s there, nor a folder, nor a form\'s answer; one whose host goes away leaves no file',
       init: 't_rc', cycles: 1500e6,
       pc: { files: { 's.txt': FD_KEEP.map(l => l[0]).join('\n') + '\n', 'tool.zip': FD_ZIP, 'pic.bmx': FD_BMX, 'page.idml': FD_HOSTS()['site:4743'].tree['/docs/index.idml'] }, grid: FD_DIAL },
-      machine: { input: '\u0101echo b115200 >/dev/serctl\r\u0101textsurf site/docs/. - /pc/s.txt; echo $status; ls /ram\r\u0101for (f in t.zip u.zip) { cmp /ram/$f /pc/tool.zip && echo same $f }\r' +
+      machine: { input: '\u0101echo b115200 >/dev/serctl\r\u0101textsurf site/docs/. - /pc/s.txt; echo $status; ls -U /ram\r\u0101for (f in t.zip u.zip) { cmp /ram/$f /pc/tool.zip && echo same $f }\r' +
         '\u0101cmp /ram/p.bmx /pc/pic.bmx && cmp /ram/page.idml /pc/page.idml && echo same both\r\u0101echo after\r' },
       expect: ['% echo after\nafter\n%', '\nsame t.zip\nsame u.zip\n', '\nsame both\n'],
       check: (m, out) => { const f = []; inTurn(out, FD_KEEP.map(l => '\n> ' + l[0] + '\n' + l[1]), f); return f; },
@@ -1469,7 +1469,7 @@ module.exports = {
       get machine() {
         const W = 'Ā', L = W.repeat(8), E = '\x1b';
         return { input: 'āecho b115200 >/dev/serctl\rācd /ram; echo old >tool.zip\rātextsurf site/docs/old/deeper/x.txt\r' + L + 'u' + L + 'u' + L + 'u' + L + 's' + L + '8' + W + '\r' + L + 's' + W + '\r' + W + 'n' + W + 's' + W + '\r' + W + 'y' + L +
-          's' + W + '\b\b\b' + W + 'club\r' + L + 's' + W + E + W + W + 'gfile!/ram/tool.zip\r' + L + 's' + W + '\r' + W + 'y' + L + 'q' + W + 'ācmp /ram/tool.zip /pc/tool.zip && cmp tool.club /pc/tool.zip && echo same both; ls\rāecho after\r' };
+          's' + W + '\b\b\b' + W + 'club\r' + L + 's' + W + E + W + W + 'gfile!/ram/tool.zip\r' + L + 's' + W + '\r' + W + 'y' + L + 'q' + W + 'ācmp /ram/tool.zip /pc/tool.zip && cmp tool.club /pc/tool.zip && echo same both; ls -U\rāecho after\r' };
       },
       expect: ['% echo after\nafter\n%', '\nsame both\nbin/\nlib/\ntool.zip\ntool.club\n'],
       check(m, out) {
@@ -1489,7 +1489,7 @@ module.exports = {
         this.folder = folder; this.faults = G.check(folder); G.make(folder);
         return { files: { 's.txt': GH_SCRIPT.map(l => l[0]).join('\n') + '\n' }, grid: () => ({ dial: gridOf({ 'club:4743': { reader: require('../../pc/gridhost.js').publish(G.site(folder)).reader } }) }) };
       },
-      machine: { input: '\u0101echo b115200 >/dev/serctl\r\u0101textsurf club/. - /pc/s.txt; echo $status; ls /ram\r\u0101cd /grid/club\r' + GH_TOOLS.map(l => '\u0101' + l[0] + '\r').join('') + '\u0101echo after\r' },
+      machine: { input: '\u0101echo b115200 >/dev/serctl\r\u0101textsurf club/. - /pc/s.txt; echo $status; ls -U /ram\r\u0101cd /grid/club\r' + GH_TOOLS.map(l => '\u0101' + l[0] + '\r').join('') + '\u0101echo after\r' },
       expect: ['% echo after\nafter\n%'],
       check(m, out) {
         const f = this.faults.slice();
@@ -1568,7 +1568,7 @@ module.exports = {
       name: 'textsurf-form', what: 'textsurf\'s forms with long values, hidden and seen (a server\'s conversation of 1,500 characters, and one of 9,000), of every kind of character: the host gets them whole, as danlang writes them, with what\'s typed; from a page\'s code too; and a host that doesn\'t take all of one isn\'t asked, and it\'s said',
       init: 't_rc', cycles: 1500e6,
       pc: { files: { 's.txt': TF_SCRIPT.map(l => l[0]).join('\n') + '\n' }, grid: TF_GRID },
-      machine: { input: '\u0101echo b115200 >/dev/serctl\r\u0101textsurf home - /pc/s.txt; echo $status; ls /ram\r\u0101echo after\r' },
+      machine: { input: '\u0101echo b115200 >/dev/serctl\r\u0101textsurf home - /pc/s.txt; echo $status; ls -U /ram\r\u0101echo after\r' },
       expect: ['% echo after\nafter\n%'],
       check(m, out) {
         const f = [], sent = who => TF_HASH([['who', who], ...TF_HIDDEN, ['seen', TF_LONG]]), rest = TF_HASH([['rest', TF_TEXT(1500)]]);
@@ -1616,7 +1616,7 @@ module.exports = {
       name: 'textsurf-code', what: 'pages\' code in textsurf (lib/surfer/code.inc, /rom/lib/hylang/page.hl): danlang\'s demo site\'s form, answered in its page, and its notes, listed, made and deleted by a page; elements\' values and attributes; what a page can\'t have; hostile names, and code that never ends, takes all the memory or asks and asks; the task and its files gone after',
       init: 't_rc', cycles: 2400e6,
       pc: { files: { 's.txt': TC_SCRIPT.map(l => l[0]).join('\n') + '\n' }, grid: () => ({ dial: gridOf(TC_HOSTS()) }) },
-      machine: { input: '\u0101echo b115200 >/dev/serctl\r\u0101textsurf home - /pc/s.txt; echo $status; ls /ram\r\u0101ps\r\u0101echo after\r' },
+      machine: { input: '\u0101echo b115200 >/dev/serctl\r\u0101textsurf home - /pc/s.txt; echo $status; ls -U /ram\r\u0101ps\r\u0101echo after\r' },
       expect: ['% echo after\nafter\n%'],
       check(m, out) {
         const f = [];
@@ -1926,7 +1926,7 @@ module.exports = {
           (turn.repeat(10) + SNAP).repeat(4) + L + L + SNAP + 'q' + L + '\u0103\r\u0101echo after\r' };
       },
       start(m) { sfStart(this)(m); },
-      expect: ['/> echo after\nafter\n/>'],
+      expect: ['0:/> echo after\nafter\n0:/>'],
       check() {
         const f = [], s = this.shots;
         if (s.length !== 8) return ['the screens: ' + s.length + ' (8 wanted)'];
@@ -1997,7 +1997,7 @@ module.exports = {
         m.run = to => { while (m.cpu.cyc < to && !m.cpu.halted) { const at = m.cpu.cyc; run(Math.min(to, at + 2000)); if (!m.cpu.waiting) n += m.cpu.cyc - at; } };
         m.smc.type = ch => { if (ch === '\u0500') { worked.push(n); n = 0; } return type(ch); };
       },
-      expect: ['/> echo after\nafter\n/>'],
+      expect: ['0:/> echo after\nafter\n0:/>'],
       check() {
         const f = [], w = this.worked, M = n => (n / 1e6).toFixed(1) + 'M cycles', s = this.shots, line = k => sfRows(s[k])[1];
         if (w.length !== 8) return ['the screens: ' + w.length + ' (8 wanted)'];
@@ -2028,7 +2028,7 @@ module.exports = {
           }
         };
       },
-      expect: ['/> echo after\nafter\n/>'],
+      expect: ['0:/> echo after\nafter\n0:/>'],
       check() {
         const f = [], at = this.at, s = this.shots, row = x => sfRows(x).indexOf(sfRows(x).find(l => l.includes('<A button>')));
         const asked = at.asked - at.page, pressed = at.pressed - at.click, M = n => (n / 1e6).toFixed(1) + 'M cycles';
@@ -2274,8 +2274,8 @@ module.exports = {
     {
       name: 'pc-damage', what: '/pc\'s frames damaged on the line: requests (the PC tool asks for them again: its NAK), a reply (the Hydra asks again, and the PC tool answers from its last reply); the answers right, nothing damaged shown; serctl counts them (2 nak, 1 damaged)',
       init: 't_rc', cycles: 140e6, pc: { files: { 'hello.txt': 'Hello from the PC\n' }, damage: ['q3', 'r4', 'q6'] },
-      machine: { input: 'āls /pc\rācat /pc/hello.txt\rācat /pc/hello.txt\rācat /dev/serctl\r' },
-      expect: ['% ls /pc\nhello.txt\n%', '% cat /pc/hello.txt\nHello from the PC\n% cat /pc/hello.txt\nHello from the PC\n%', ' req, 0 cut short, 0 unanswered, 1 damaged, 2 nak, 0 gone\nline 0 overruns, 0 framing errors, 0 dropped\n%'],
+      machine: { input: 'āls -U /pc\rācat /pc/hello.txt\rācat /pc/hello.txt\rācat /dev/serctl\r' },
+      expect: ['% ls -U /pc\nhello.txt\n%', '% cat /pc/hello.txt\nHello from the PC\n% cat /pc/hello.txt\nHello from the PC\n%', ' req, 0 cut short, 0 unanswered, 1 damaged, 2 nak, 0 gone\nline 0 overruns, 0 framing errors, 0 dropped\n%'],
       check: m => pcReport(m, 1, 2, 1),
     },
     {
@@ -2372,7 +2372,7 @@ module.exports = {
     {
       name: '9p-root', jsOnly: P9_JS_ONLY, what: '9P: exportfs -r /sram/pub kept to its root: names with a / in them, .., empty, or with a 0, in a walk, an attach\'s path, a create and a rename; the root not removed; an open or a create with ORCLOSE that failed removing nothing',
       init: 't_rc', cycles: 400e6,
-      get machine() { this.p9 = p9Host(P9_ROOT_STEPS(), { start: t => /-r \/sram\/pub &\r?\n(.|\r|\n)*% $/.test(t), done: 'ls /sram; cat /sram/out; echo 9p-done\r' }); return { pcHost: this.p9.make(), input: '\u0101' + P9_ROOT_SETUP + '\r\u0101exportfs -r /sram/pub &\r' }; },
+      get machine() { this.p9 = p9Host(P9_ROOT_STEPS(), { start: t => /-r \/sram\/pub &\r?\n(.|\r|\n)*% $/.test(t), done: 'ls -U /sram; cat /sram/out; echo 9p-done\r' }); return { pcHost: this.p9.make(), input: '\u0101' + P9_ROOT_SETUP + '\r\u0101exportfs -r /sram/pub &\r' }; },
       expect: ['\nout\n9p-done\n'],
       check(m, text) { const f = this.p9.faults(); if (/made/.test(text)) f.push('something made in /sram'); return f; },
     },
@@ -2419,7 +2419,7 @@ module.exports = {
     {
       name: '9p-tree', jsOnly: P9_JS_ONLY, what: '9P: exportfs -n with nothing bound at the root: the root and the directories on the way listed, with qids of their own, a union (/bin) bound; -n\'s namespace with nothing else in it, and nothing left in it or in /ram when it\'s killed',
       init: 't_rc', cycles: 800e6,
-      get machine() { this.p9 = p9Host(P9_TREE_STEPS(), { start: P9_N_STARTED, done: 'cat /proc/$apid/ns; kill $apid; sleep 1; ls /ram /sram; ns >/sram/ns2; cmp /sram/ns1 /sram/ns2 && echo 9p-done\r' }); return { sd: p9Card(this.name, { 'tree': P9_TREE.join('\n') + '\n', 'a/one': '1\n', 'b.txt': 'b\n' }), pcHost: this.p9.make(), input: '\u0101ns >/sram/ns1\r\u0101exportfs -n /sd/0/tree &\r' }; },
+      get machine() { this.p9 = p9Host(P9_TREE_STEPS(), { start: P9_N_STARTED, done: 'cat /proc/$apid/ns; kill $apid; sleep 1; ls -U /ram /sram; ns >/sram/ns2; cmp /sram/ns1 /sram/ns2 && echo 9p-done\r' }); return { sd: p9Card(this.name, { 'tree': P9_TREE.join('\n') + '\n', 'a/one': '1\n', 'b.txt': 'b\n' }), pcHost: this.p9.make(), input: '\u0101ns >/sram/ns1\r\u0101exportfs -n /sd/0/tree &\r' }; },
       expect: ['\n9p-done\n'],
       check(m, text) {
         const f = this.p9.faults(), ns = /\/ns; kill[^\n]*\n((?:(?:bind|mount) [^\n]*\n)*)/.exec(text.replace(/\r/g, ''));
@@ -2434,11 +2434,11 @@ module.exports = {
       get machine() {
         return { sd: p9Card(this.name, Object.fromEntries(P9_SETTINGS.map(([text], i) => ['pub' + i, text + '\n']))),
           input: '\u0101cd /sd/0\r\u0101for(i in ' + P9_SETTINGS.map((_, i) => i).join(' ') + '){ exportfs -n pub$i /rom/README; echo $status }\r' +
-            '\u0101exportfs -n pub0 -r /rom\r\u0101exportfs -n\r\u0101exportfs -n nosuch; echo $status\r\u0101ls /ram\r' };
+            '\u0101exportfs -n pub0 -r /rom\r\u0101exportfs -n\r\u0101exportfs -n nosuch; echo $status\r\u0101ls -U /ram\r' };
       },
       expect: [P9_SETTINGS.map(([, line, why], i) => 'exportfs: pub' + i + ': ' + (line ? 'line ' + line + ': ' : '') + why + '\n' + why.slice(0, 31) + '\n').join('') + '%',
         ...['-n pub0 -r /rom', '-n'].map(a => '% exportfs ' + a + '\nusage: exportfs [-r root | -n settings] [file]\n%'),
-        'exportfs: nosuch: not found\nnot found\n%', '% ls /ram\nbin/\nlib/\n%'],
+        'exportfs: nosuch: not found\nnot found\n%', '% ls -U /ram\nbin/\nlib/\n%'],
     },
     {
       name: 'xmodem', what: 'xmodem: a file received (1K blocks, a CRC; one damaged, one sent twice) and sent back (128-byte blocks, a checksum, one NAKed; 1K ones), the same; Ctrl-C at its start; the PC cancelling; 115200',

@@ -43,37 +43,37 @@ const FILES = {
 };
 const E = 'echo: write error: ', INVAL = E + 'invalid argument';
 const WRITE_LINES = [
-  ['start hybase; mount \'#h\' /db; echo open s /sd/0/s.hdb >/db/ctl; cd /db/s/students; ls -l; ls -ld /db/s /db/s/ctl',
+  ['start hybase; mount \'#h\' /db; echo open s /sd/0/s.hdb >/db/ctl; cd /db/s/students; ls -l1; ls -ldU /db/s /db/s/ctl',
     '--rw-rw-rw- h-       35 2000-01-01 05:41 ada\n--rw-rw-rw- h-       34 2000-01-01 05:41 alan\n--rw-rw-rw- h-       35 2000-01-01 05:41 grace\n--rw-rw-rw- h-       10 2000-01-01 05:41 kate\n' +
     'd-r--r--r-- h-        0 2000-01-01 01:08 /db/s\n--rw-rw-rw- h-      119 2000-01-01 01:08 /db/s/ctl'],
   // A record's columns: some of them (>>), or all there'll be (>); its values; what's wrong changes nothing
   ['echo grade=13 >>ada; cat ada:; echo surname=Byron >ada; cat ada:; echo 7.5 >ada:grade; cat ada:', 'ada\tLovelace\t13\nada\tByron\t\nada\tByron\t7.5'],
   ['echo age=5 >ada; echo grade=x >ada; echo name=bob >ada; echo grade >ada; cat ada:', [INVAL, INVAL, INVAL, INVAL, 'ada\tByron\t7.5'].join('\n')],
-  ['cat /sd/0/two >ada:surname,grade; cat ada:; cat /sd/0/one >ada:surname,grade; cat ada:; ls grade=..11', 'cat: write error: invalid argument\nada\tByron\t7.5\nada\tx\t1\nada\ngrace'],
+  ['cat /sd/0/two >ada:surname,grade; cat ada:; cat /sd/0/one >ada:surname,grade; cat ada:; ls -1 grade=..11', 'cat: write error: invalid argument\nada\tByron\t7.5\nada\tx\t1\nada\ngrace'],
   ['echo >new; cat new; echo -n grade=7 >new; cat new; echo grade=8 >new:grade; cat new:; echo 1 2 >new:', 'name=new\nname=new\ngrade=7\n' + INVAL + '\nnew\t\t7\n' + INVAL],
-  ['cat none; echo x >>none:grade; echo x >none:grade; ls none', 'cat: none: not found\n' + INVAL + '\n' + INVAL + '\nls: none: not found'],
+  ['cat none; echo x >>none:grade; echo x >none:grade; ls -1 none', 'cat: none: not found\n' + INVAL + '\n' + INVAL + '\nls: none: not found'],
   // Made, renamed (what's there by its new name is gone first), removed
-  ['cp /sd/0/cop.txt cop; cp cop /ram/c; mv cop kate; ls; cat kate', 'ada\nalan\ngrace\nkate\nnew\nname=kate\nsurname=Edited\ngrade=5'],
-  ['mv kate a:b; mv kate a%2Fb; ls; cat a%2Fb:; mv a%2Fb kate', 'mv: kate: invalid argument\na%2Fb\nada\nalan\ngrace\nnew\na/b\tEdited\t5'],
-  ['mv ada 01234567890123456789012345678901; cp ada eve; ls; rm new nobody; touch rosa', 'mv: 01234567890123456789012345678901: name too long\ncp: eve: invalid argument\nada\nalan\ngrace\nkate\nnew\nrm: nobody: not found'],
-  ['echo grade=5 >grade=5/ada; echo grade=5 >grade=5/nova; ls grade=5; rm grade=5/nova; rm grade=5; mkdir x; rmdir grade=5',
+  ['cp /sd/0/cop.txt cop; cp cop /ram/c; mv cop kate; ls -1; cat kate', 'ada\nalan\ngrace\nkate\nnew\nname=kate\nsurname=Edited\ngrade=5'],
+  ['mv kate a:b; mv kate a%2Fb; ls -1; cat a%2Fb:; mv a%2Fb kate', 'mv: kate: invalid argument\na%2Fb\nada\nalan\ngrace\nnew\na/b\tEdited\t5'],
+  ['mv ada 01234567890123456789012345678901; cp ada eve; ls -1; rm new nobody; touch rosa', 'mv: 01234567890123456789012345678901: name too long\ncp: eve: invalid argument\nada\nalan\ngrace\nkate\nnew\nrm: nobody: not found'],
+  ['echo grade=5 >grade=5/ada; echo grade=5 >grade=5/nova; ls -1 grade=5; rm grade=5/nova; rm grade=5; mkdir x; rmdir grade=5',
     'rc: grade=5/ada: already exists\nkate\nnova\nrm: grade=5: not allowed\nmkdir: x: not allowed\nrmdir: grade=5: not allowed'],
   ['echo x >grade=5:name; echo x=1 >/db/s/nothing; rm /db/s/ask /db/s /db/ctl ada:grade; cat ada:', 'rc: grade=5:name: not allowed\nrc: /db/s/nothing: not found\nrm: /db/s/ask: not allowed\nrm: /db/s: not allowed\nrm: /db/ctl: not allowed\nrm: ada:grade: not allowed\nada\tx\t1'],
   // Tables, columns and indexes: a command a line, each done as it's read
   ['cd /db/s; for(c in \'index none grade\' bogus \'drop marks x y\' \'drop marks student\' \'table 9 a:text\') echo $c >ctl', [E + 'not found', INVAL, INVAL, E + 'not found', INVAL].join('\n')],
   ['for(c in \'table ask a:text\' \'table z a:int\' \'table z\' \'index marks id\' \'column marks id:text\') echo $c >ctl', [INVAL, INVAL, INVAL, E + 'already exists', E + 'already exists'].join('\n')],
-  ['cat /sd/0/ctl >ctl; tail -4 ctl; echo k=x >a/x; ls a; echo column a more:text >ctl; echo more=y >>a/x; cat a/x', 'cat: write error: already exists\ntable b k:number\ntable marks id:number student:text mark:number\ntable students name:text surname:text grade:number\nindex students grade\nx\nk=x\nmore=y'],
+  ['cat /sd/0/ctl >ctl; tail -4 ctl; echo k=x >a/x; ls -1 a; echo column a more:text >ctl; echo more=y >>a/x; cat a/x', 'cat: write error: already exists\ntable b k:number\ntable marks id:number student:text mark:number\ntable students name:text surname:text grade:number\nindex students grade\nx\nk=x\nmore=y'],
   // A table to a tar, and back
-  ['tar cf /ram/t marks; echo drop marks >ctl; ls', 'ctl\nask\na/\nb/\nstudents/'],
+  ['tar cf /ram/t marks; echo drop marks >ctl; ls -1', 'ctl\nask\na/\nb/\nstudents/'],
   ['echo table marks id:number student:text mark:number >ctl; tar xf /ram/t; cat marks/:; echo drop b >ctl', '-3\tgrace\t1/3\n1\tada\t9.5\n2\talan\t8\n10\tada\t10'],
   ['basic </sd/0/w.bas; hylang /sd/0/w.hl; cat students/grade=9..:', 'refused\nhyla\tAng\t9\ngrace\tHopper\t11\nalan\tTuring\t12\nbasil\tHume\t13'],
   ['forth </sd/0/w.fs; echo; cat students/surname=..:name,surname,grade; cd /', '0 0 0 -514 0 0 0 0 0 0 0 0 -519 -551 0 0 0 0 0 \nhyla\tAng\t9\ntwo\tBoth\t2\nkate\tEdited\t5\ngrace\tHopper\t11\nbasil\tHume\t13\nforth\tMoore\t\nalan\tTuring\t12\nada\tx\t1'],
   // A database made here: its first table, and a record
-  ['for(c in \'make m /sd/0/s.hdb\' \'make s /sd/0/m.hdb\' \'make m /sd/0/no/m\' \'make m\') echo $c >/db/ctl; ls /sd/0/m.hdb', E + 'already exists\n' + E + 'already exists\n' + E + 'not found\n' + INVAL + '\nls: /sd/0/m.hdb: not found'],
-  ['echo make m /sd/0/m.hdb >/db/ctl; ls -l /sd/0/m.hdb', '--rw-rw-rw- f0     1024 2000-01-01 00:00 /sd/0/m.hdb'],
+  ['for(c in \'make m /sd/0/s.hdb\' \'make s /sd/0/m.hdb\' \'make m /sd/0/no/m\' \'make m\') echo $c >/db/ctl; ls -1 /sd/0/m.hdb', E + 'already exists\n' + E + 'already exists\n' + E + 'not found\n' + INVAL + '\nls: /sd/0/m.hdb: not found'],
+  ['echo make m /sd/0/m.hdb >/db/ctl; ls -l1 /sd/0/m.hdb', '--rw-rw-rw- f0     1024 2000-01-01 00:00 /sd/0/m.hdb'],
   ['echo table t k:text n:number >/db/m/ctl; echo n=1/3 >/db/m/t/k; cat /db/m/t/:', 'k\t1/3'],
   // One on the ROM disk isn't changed; one closed and opened again is as it was left
-  ['echo open r /rom/rom.hdb >/db/ctl; ls -l /db/r/marks/1; echo mark=1 >/db/r/marks/1; rm /db/r/marks/1; echo >/db/r/ctl', '--r--r--r-- h-       26 2000-01-01 05:41 /db/r/marks/1\nrc: /db/r/marks/1: read-only\nrm: /db/r/marks/1: read-only\nrc: /db/r/ctl: read-only'],
+  ['echo open r /rom/rom.hdb >/db/ctl; ls -l1 /db/r/marks/1; echo mark=1 >/db/r/marks/1; rm /db/r/marks/1; echo >/db/r/ctl', '--r--r--r-- h-       26 2000-01-01 05:41 /db/r/marks/1\nrc: /db/r/marks/1: read-only\nrm: /db/r/marks/1: read-only\nrc: /db/r/ctl: read-only'],
   ['cat /db/s/students/: >/ram/a; echo close s >/db/ctl; echo open s /sd/0/s.hdb >/db/ctl', null],
   ['cat /db/s/students/: >/ram/b; cmp /ram/a /ram/b; echo same $status', 'same'],
 ];
@@ -188,7 +188,7 @@ const REFUSED_FS = CHANGE_FS.replace(' cf write-file', ' cv @ write-file').repla
 // A card with little room left: what's refused for that changes nothing, and what's done after it is right
 const FULL_LINES = [
   ['start hybase 1; mount \'#h\' /db; echo open w /sd/1/w.hdb >/db/ctl; forth </sd/0/change.fs', null],
-  ['ls -l /db/w >/ram/l; echo changed $status', 'changed'],
+  ['ls -l1 /db/w >/ram/l; echo changed $status', 'changed'],
 ];
 
 // How long a change takes in a table of 5,000 records (the plan's budgets, section 13): 25 of each kind, each in another leaf than the

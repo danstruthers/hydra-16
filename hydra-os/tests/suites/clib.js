@@ -209,7 +209,7 @@ module.exports = {
       init: 't_rc', cycles: 600e6, clib: 'rom',
       pc: { files: Object.assign({ 't_bank.hyx': built('t_bank.hyx', 'rom'), 't_bank.exp': built('t_bank.exp', 'rom') },
         ...[['count'], ['fill'], ['bigzp'], ['nosuch'], ['big', 'b1'], ['big', 'b2']].map(([f, n]) => ({ [(n || f) + '.bp']: built(f + '.bp') }))) },
-      machine: { input: '\u0101for (f in `{ls /pc}) cp /pc/$f /ram/$f\r\u0101/ram/t_bank.hyx\r' },
+      machine: { input: '\u0101for (f in `{ls -U /pc}) cp /pc/$f /ram/$f\r\u0101/ram/t_bank.hyx\r' },
       expect: ['t_bank: PASS'],
       check() {
         const has = built('t_bank.exp', 'rom')().toString('latin1'), list = fs.readFileSync(path.join(__dirname, '..', '..', 'sdk', 'c', 'clib.def'), 'latin1');

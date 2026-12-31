@@ -16,7 +16,7 @@
 ;     its namespace built again (the devices the script started);
 ;   * the boot's only: the windows' chrome (/lib/windows's lines written to #c/wctl, a card's before the ROM's), the
 ;     tasks listed, and hello run and waited for;
-;   * $home (cd's): /sd/0, or with no card there /ram;
+;   * $home (cd's, and where the shell starts): /sd/0, or with no card there /ram;
 ;   * then the shell, in its place (EXEC: the task, its fds, its namespace, its environment and its note group
 ;     are the shell's): /lib/shell's line, if there is one (its program and arguments: /bin/forth -l, HyForth as a
 ;     shell; a card's /lib/shell, or the shared RAM disk's, /sram/lib/shell), else rc -l.  The shell's -l builds its
@@ -506,17 +506,8 @@ shell:
             lda         #1
             jmp         EXITS
 
-; $home, where cd goes: the card in slot 0, if there is one, or the shell's own area of the RAM disk; one that's set
-; already (the boot script's) stays
+; $home, where the shell starts and cd goes: the card in slot 0, if there is one, or the shell's own area of the RAM disk
 home:
-            LDR         r0, s_home
-            LDR         r1, msg
-            LDR         r2, 32
-            stz         r3
-            stz         r3 + 1
-            lda         #$FF
-            jsr         ENV_GET
-            bcc         @done
             LDR         r0, s_card
             LDR         r1, wbuf
             jsr         STAT
@@ -526,13 +517,20 @@ home:
             LDR         r1, s_ram
             LDR         r2, S_RAM_LEN
 :
+            lda         r1                                  ; (Where it is, for CHDIR)
+            pha
+            lda         r1 + 1
+            pha
             LDR         r0, s_home
             stz         r3
             stz         r3 + 1
             lda         #$FF
-            jmp         ENV_PUT
-@done:
-            rts
+            jsr         ENV_PUT
+            pla
+            sta         r0 + 1
+            pla
+            sta         r0
+            jmp         CHDIR
 
 ; The shell (shline, shargs): /lib/shell's first line's words, or, with no /lib/shell or none in it, rc -l
 shell_line:
