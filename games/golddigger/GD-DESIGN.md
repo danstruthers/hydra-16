@@ -282,7 +282,7 @@ is now `get` and `put` (some 1,200 each: the 24-byte record copied in and out), 
 `resched` (some 750-900 each), then `pmove`, `pfast` and `phorz` (400-500). Play is the same tick by tick (the
 rules' state but the pace sums, and the sprites' bytes, hashed over the replays, the start logs, the scenes and a
 wander on every level, against step 3's). Loading gd.fs: 46.25 million cycles on a 1.8D (12.9 s; 41.95 million on
-the 2.0A). The dictionary: 5,796 bytes free after the load (also after the start script), 1,494 under forth -l
+the 2.0A). The dictionary: 5,796 bytes free after the load, 5,653 under the start script, 1,494 under forth -l
 (lib asm's room given back). Code: 7 code banks. Drawing: 6,191 a frame (the same run as below; `fptr` and
 `fwait` are now cleared at load: `allot` had left whatever was there, so a different dictionary had sent noise
 through the effects for a while).
@@ -332,8 +332,8 @@ ladders shown (`reveal`) cost about 0.48M on level 8 with the tables made again 
 ## Room used
 
 - HyForth's dictionary: 20,665 bytes free at start, 5,796 after the game is loaded (lib native's 37 bytes and lib
-  vera included; the search's tables take about 2,000), and the same after the start script; under `forth -l`
-  1,494. The brief asks for at least
+  vera included; the search's tables take about 2,000), 5,653 under the start script (its own words), and
+  1,494 under `forth -l`. The brief asks for at least
   2,048. The keys typed during play are drained by the game's `gd-drain` (in `gd-end`: the console raw for a moment,
   /dev/cons read without waiting, as `key?` does), not by the start script with lib facility's `key?` (lib facility
   cost about 2,200 of the dictionary, which left 2,230). (Before the search was Forth: 6,965 and 4,735.)
