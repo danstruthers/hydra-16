@@ -57,12 +57,12 @@ when the Hydra starts.
 | `ca2 in` | Make CA2 an input |
 
 ```session
-/> echo out 2 >/dev/gpio/ctl
-/> echo 1 >/dev/gpio/2
-/> cat /dev/gpio/2
+0:/> echo out 2 >/dev/gpio/ctl
+0:/> echo 1 >/dev/gpio/2
+0:/> cat /dev/gpio/2
 1
-/> echo 0 >/dev/gpio/2
-/> cat /dev/gpio/ctl
+0:/> echo 0 >/dev/gpio/2
+0:/> cat /dev/gpio/ctl
 0 in 1
 1 in 1
 2 out 0
@@ -83,7 +83,7 @@ ground (pin 1). A resistor on the board, in RN1, holds CA1 high until you press.
 read of `/dev/gpio/ca1` waits for the next press:
 
 ```text
-/> cat /dev/gpio/ca1
+0:/> cat /dev/gpio/ca1
 1
 ```
 
@@ -105,10 +105,8 @@ by its address in hex:
 -->
 
 ```session
-/> ls /dev/i2c
-ctl
-42
-6f
+0:/> ls /dev/i2c
+42   6f   ctl
 ```
 
 Here, `42` is the Vera X's keyboard controller, and `6f` is the time chip. Writing to a chip's file sends it bytes, and
@@ -153,7 +151,8 @@ The kernel counts **ticks**, 200 a second, and keeps the time. Three files, from
 | `/dev/rtc` | Whether there's a time chip: `running`, `stopped` or `none`. `stopped` means it needs setting |
 
 The **time chip**, U22 (section 5.5), keeps the clock running on its battery while the Hydra is off. The Hydra sets
-its clock from the chip as it starts, and setting `/dev/time` sets the chip too.
+its clock from the chip as it starts, and setting `/dev/time` sets the chip too. The easy way to do that is the `date`
+command (Chapter 13), as in `date 2026-10-12 09:41`. It writes `/dev/time` for you.
 
 ## 19.6 null, zero and kmesg
 
@@ -170,13 +169,8 @@ parent's environment. That's how a shell passes settings like `$path` to the pro
 shows the environment of the task that's looking, with a file for each variable:
 
 ```session
-/> ls /env
-window
-console
-task
-path
-prompt
-prog
+0:/> ls /env
+console  home     path     prog     prompt   task     window
 ```
 
 `window` is the number of the window you're in, and `console` is its console's device, `#c` or `#k`. `prog` is the path
@@ -184,7 +178,7 @@ of the program that's looking, which is `/bin/ls` here. The shell gives it to ea
 starts (section 10.4). A variable is a list of words, with a zero byte after each one:
 
 ```session
-/> cat /env/path | xd
+0:/> cat /env/path | xd
 0000000  2e 00 2f 62 69 6e 00                             ../bin.
 ```
 
@@ -196,16 +190,8 @@ program that sets a variable doesn't change its parent's.
 `#p`, at `/proc`, has a directory for each task in use, named by its number:
 
 ```session
-/> ls /proc
-0/
-1/
-2/
-10/
-11/
-12/
-13/
-14/
-15/
+0:/> ls /proc
+0/   1/   10/  11/  12/  13/  14/  15/  2/
 ```
 
 In each are these files:
@@ -225,16 +211,16 @@ In each are these files:
 | `note` | Writing a note's name or number sends the task that note. The names are `interrupt`, `kill`, `hangup` and `alarm` |
 
 ```session
-/> cat /proc/1/status
-forth call - 43 1
-/> cat /proc/1/fd
-/
-0 rw #c 91 #c/cons
-1 rw #c 91 #c/cons
-2 rw #c 91 #c/cons
+0:/> cat /proc/1/status
+forth call - 42 1
+0:/> cat /proc/1/fd
+/sd/0
+0 rw #c 95 #c/cons
+1 rw #c 95 #c/cons
+2 rw #c 95 #c/cons
 3 r #p 0 /proc/1/fd
-/> cat /proc/1/regs
-PC=CEE3 A=E7 X=86 Y=FE S=D9 P=37 W=04 U=CE RAM=00 ROM=27
+0:/> cat /proc/1/regs
+PC=CEE3 A=E7 X=F0 Y=FE S=D5 P=87 W=04 U=CE RAM=00 ROM=24
 ```
 
 | `ctl` command | What it does |
@@ -267,11 +253,10 @@ find it. It also keeps the segment alive as long as it's named.
 Each name is a file. It reads as the segment's number and its size in 8K banks:
 
 ```session
-/> echo name disk-s 15 >/dev/seg/ctl
-/> ls /dev/seg
-ctl
-disk-s
-/> cat /dev/seg/disk-s
+0:/> echo name disk-s 15 >/dev/seg/ctl
+0:/> ls /dev/seg
+ctl     disk-s
+0:/> cat /dev/seg/disk-s
 15 64
 ```
 
@@ -298,7 +283,7 @@ To ask a question that isn't empty, open the file to read and write, write the q
 file, and read. Until a program makes a file, there's only `new`:
 
 ```session
-/> ls /dev/ask
+0:/> ls /dev/ask
 new
 ```
 

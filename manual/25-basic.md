@@ -16,7 +16,7 @@ Type `basic`. HyBASIC says who it is, and how to leave it, in a line of its own.
 typed without a number is done at once, which is called **direct mode**. `SYSTEM`, or `BYE`, leaves HyBASIC.
 
 ```session
-/> basic
+0:/> basic
 HyBASIC (QuickBASIC's kind), BYE to end
 > PRINT "Hello, world!"
 Hello, world!
@@ -143,7 +143,7 @@ file doesn't need them, and is easier to read without them. Write it with the sc
 shell with `basic` and the file's name:
 
 ```text
-/> edit /ram/dice.bas
+0:/> edit /ram/dice.bas
 ```
 
 <!-- listing samples/dice.bas -->

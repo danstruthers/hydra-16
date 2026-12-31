@@ -20,9 +20,9 @@ it takes, so `dup` is how a value is kept for a second use.
 #### Example
 
 ```session
-/> 7 dup * .
+0:/> 7 dup * .
 49
-/> 1 2 dup .s
+0:/> 1 2 dup .s
 <3> 1 2 2
 ```
 
@@ -49,9 +49,9 @@ where `dup if ... else drop then` would be needed without it.
 #### Example
 
 ```session
-/> 5 ?dup .s
+0:/> 5 ?dup .s
 <2> 5 5
-/> 2drop 0 ?dup .s
+0:/> 2drop 0 ?dup .s
 <1> 0
 ```
 
@@ -77,9 +77,9 @@ of the line is not run.
 #### Example
 
 ```session
-/> 1 2 drop .s
+0:/> 1 2 drop .s
 <1> 1
-/> drop drop
+0:/> drop drop
 stack underflow
 ```
 
@@ -104,9 +104,9 @@ Exchanges the top two cells.
 #### Example
 
 ```session
-/> 1 2 swap .s
+0:/> 1 2 swap .s
 <2> 2 1
-/> 10 3 swap - .
+0:/> 10 3 swap - .
 -7
 ```
 
@@ -131,7 +131,7 @@ Copies the second cell to the top.
 #### Example
 
 ```session
-/> 1 2 over .s
+0:/> 1 2 over .s
 <3> 1 2 1
 ```
 
@@ -157,9 +157,9 @@ puts the top cell under the other two.
 #### Example
 
 ```session
-/> 1 2 3 rot .s
+0:/> 1 2 3 rot .s
 <3> 2 3 1
-/> rot rot .s
+0:/> rot rot .s
 <3> 1 2 3
 ```
 
@@ -184,9 +184,9 @@ Leaves the number of cells that were on the stack before `depth` ran.
 #### Example
 
 ```session
-/> depth .
+0:/> depth .
 0
-/> 10 20 30 depth .
+0:/> 10 20 30 depth .
 3
 ```
 
@@ -213,9 +213,9 @@ tuck   ( x1 x2 -- x2 x1 x2 )
 #### Example
 
 ```session
-/> 1 2 nip .s
+0:/> 1 2 nip .s
 <1> 2
-/> drop 1 2 tuck .s
+0:/> drop 1 2 tuck .s
 <3> 2 1 2
 ```
 
@@ -246,9 +246,9 @@ whatever is in the memory there, and is not an error.
 #### Example
 
 ```session
-/> 10 20 30 1 pick .
+0:/> 10 20 30 1 pick .
 20
-/> 0 pick .
+0:/> 0 pick .
 30
 ```
 
@@ -274,7 +274,7 @@ were above it each move down one. `1 roll` is `swap`, `2 roll` is `rot`, and `0 
 #### Example
 
 ```session
-/> 1 2 3 2 roll .s
+0:/> 1 2 3 2 roll .s
 <3> 2 3 1
 ```
 
@@ -307,13 +307,13 @@ can have 255 bytes, or 614 digits.
 #### Example
 
 ```session
-/> 3 4 + .
+0:/> 3 4 + .
 7
-/> 3 4 - .
+0:/> 3 4 - .
 -1
-/> 3 4 * .
+0:/> 3 4 * .
 12
-/> 32767 1 + .
+0:/> 32767 1 + .
 -32768
 ```
 
@@ -350,15 +350,15 @@ HyForth's division is symmetric: the quotient is rounded toward zero, and the re
 #### Example
 
 ```session
-/> 7 2 / .
+0:/> 7 2 / .
 3
-/> -7 2 / .
+0:/> -7 2 / .
 -3
-/> -7 2 mod .
+0:/> -7 2 mod .
 -1
-/> 7 2 /mod . .
+0:/> 7 2 /mod . .
 3 1
-/> 1 0 /
+0:/> 1 0 /
 division by zero
 ```
 
@@ -397,11 +397,11 @@ The quotient itself must fit in a cell. One that does not is not reported: the r
 #### Example
 
 ```session
-/> 1000 1000 100 */ .
+0:/> 1000 1000 100 */ .
 10000
-/> 1000 1000 * 100 / .
+0:/> 1000 1000 * 100 / .
 169
-/> 100 7 3 */mod . .
+0:/> 100 7 3 */mod . .
 233 1
 ```
 
@@ -431,11 +431,11 @@ shifts it one bit to the right and keeps the sign bit as it was, which halves it
 #### Example
 
 ```session
-/> 5 1+ . 5 1- .
+0:/> 5 1+ . 5 1- .
 6 4
-/> 5 2* . 5 2/ .
+0:/> 5 2* . 5 2/ .
 10 2
-/> -5 2/ .
+0:/> -5 2/ .
 -3
 ```
 
@@ -464,9 +464,9 @@ leaves is right as the unsigned number 32,768.
 #### Example
 
 ```session
-/> 5 negate . -5 abs .
+0:/> 5 negate . -5 abs .
 -5 5
-/> -32768 abs u.
+0:/> -32768 abs u.
 32768
 ```
 
@@ -495,11 +495,11 @@ The comparison is signed: 65535 is −1, and is less than 1.
 #### Example
 
 ```session
-/> 3 9 min . 3 9 max .
+0:/> 3 9 min . 3 9 max .
 3 9
-/> -1 1 min .
+0:/> -1 1 min .
 -1
-/> 150 0 max 100 min .
+0:/> 150 0 max 100 min .
 100
 ```
 
@@ -527,9 +527,9 @@ For an unsigned cell, the high cell is always 0: put a `0` on the stack.
 #### Example
 
 ```session
-/> 3 s>d . .
+0:/> 3 s>d . .
 0 3
-/> -3 s>d . .
+0:/> -3 s>d . .
 -1 -3
 ```
 
@@ -556,12 +556,12 @@ unsigned and leaves an unsigned double; `m*` takes them as signed and leaves a s
 #### Example
 
 ```session
-/> lib double
-/> 40000 3 um* d.
+0:/> lib double
+0:/> 40000 3 um* d.
 120000
-/> -2 3 m* d.
+0:/> -2 3 m* d.
 -6
-/> 300 300 m* d.
+0:/> 300 300 m* d.
 90000
 ```
 
@@ -608,11 +608,11 @@ The quotient must fit in a cell: one that does not is not reported.
 #### Example
 
 ```session
-/> 100000. 7 um/mod . .
+0:/> 100000. 7 um/mod . .
 14285 5
-/> -7. 2 fm/mod . .
+0:/> -7. 2 fm/mod . .
 -4 1
-/> -7. 2 sm/rem . .
+0:/> -7. 2 sm/rem . .
 -3 -1
 ```
 
@@ -644,11 +644,11 @@ flag first, with `0<>`.
 #### Example
 
 ```session
-/> 12 10 and . 12 10 or . 12 10 xor .
+0:/> 12 10 and . 12 10 or . 12 10 xor .
 8 14 6
-/> $1234 $FF and .
+0:/> $1234 $FF and .
 52
-/> 3 5 < 3 0 > and .
+0:/> 3 5 < 3 0 > and .
 -1
 ```
 
@@ -675,9 +675,9 @@ number it is not: `5 invert` is −6, which is still true. For "is zero", which 
 #### Example
 
 ```session
-/> 0 invert . 5 invert .
+0:/> 0 invert . 5 invert .
 -1 -6
-/> 3 5 < invert .
+0:/> 3 5 < invert .
 0
 ```
 
@@ -706,11 +706,11 @@ For a right shift of a signed number by one place, keeping its sign, use `2/`.
 #### Example
 
 ```session
-/> 1 4 lshift . 256 4 rshift .
+0:/> 1 4 lshift . 256 4 rshift .
 16 16
-/> -1 1 rshift .
+0:/> -1 1 rshift .
 32767
-/> $1234 8 rshift .
+0:/> $1234 8 rshift .
 18
 ```
 
@@ -744,11 +744,11 @@ There is no `<=` or `>=`: use `> 0=` and `< 0=`.
 #### Example
 
 ```session
-/> 1 1 = . 1 2 = .
+0:/> 1 1 = . 1 2 = .
 -1 0
-/> 1 2 < . 2 1 < .
+0:/> 1 2 < . 2 1 < .
 -1 0
-/> -1 1 < . -1 1 u< .
+0:/> -1 1 < . -1 1 u< .
 -1 0
 ```
 
@@ -777,9 +777,9 @@ it turns any true value to false, and false to true.
 #### Example
 
 ```session
-/> 0 0= . 5 0= .
+0:/> 0 0= . 5 0= .
 -1 0
-/> -1 0< . 1 0< . 0 0< .
+0:/> -1 0< . 1 0< . 0 0< .
 -1 0 0
 ```
 
@@ -809,13 +809,13 @@ the cell is greater than zero.
 #### Example
 
 ```session
-/> 1 2 <> . 1 1 <> .
+0:/> 1 2 <> . 1 1 <> .
 -1 0
-/> -1 1 u> .
+0:/> -1 1 u> .
 -1
-/> 5 0<> . 0 0<> .
+0:/> 5 0<> . 0 0<> .
 -1 0
-/> 5 0> . -5 0> . 0 0> .
+0:/> 5 0> . -5 0> . 0 0> .
 -1 0 0
 ```
 
@@ -841,7 +841,7 @@ The two flags, as constants: `true` is −1, a cell with every bit set, and `fal
 #### Example
 
 ```session
-/> true . false .
+0:/> true . false .
 -1 0
 ```
 
@@ -871,8 +871,8 @@ wrong order the result is not simply false: it is true for the numbers *outside*
 #### Example
 
 ```session
-/> 5 1 10 within . 1 1 10 within . 10 1 10 within .
+0:/> 5 1 10 within . 1 1 10 within . 10 1 10 within .
 -1 -1 0
-/> -1 -5 5 within .
+0:/> -1 -5 5 within .
 -1
 ```

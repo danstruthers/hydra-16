@@ -1,7 +1,7 @@
 # Lab 6. Scripts
 
 > **THIS LAB:** One lesson, and a second for the extra steps, after Labs 5 and 20. Manual: sections 26.3 and 11.7. You
-> need a Hydra at its `/>` prompt.
+> need a Hydra at its `0:/>` prompt.
 
 <p class="fields">Name <span></span> Team <span class="short"></span> Date <span class="short"></span> My first job <span class="short"></span></p>
 
@@ -21,8 +21,8 @@
 1. `SHELL` runs a command from HyBASIC. So a loop can run one again and again.
 
 ```text
-/> SHELL "echo number 1"
-/> FOR I = 1 TO 3 : SHELL "echo number" + STR$(I) : NEXT I
+0:/> SHELL "echo number 1"
+0:/> FOR I = 1 TO 3 : SHELL "echo number" + STR$(I) : NEXT I
 ```
 
    ✎ What did the second line print? `STR$` turns a number into a string. Why is it needed here?
@@ -32,9 +32,9 @@
 2. A program can find out whether a command worked. `STATUS` is the status of the last command that `SHELL` ran.
 
 ```text
-/> SHELL "ls /rom" : PRINT STATUS
-/> SHELL "ls /nowhere" : PRINT STATUS
-/> SHELL "ls /nowhere >[2]/dev/null" : IF STATUS = 0 THEN PRINT "yes" ELSE PRINT "no"
+0:/> SHELL "ls /rom" : PRINT STATUS
+0:/> SHELL "ls /nowhere" : PRINT STATUS
+0:/> SHELL "ls /nowhere >[2]/dev/null" : IF STATUS = 0 THEN PRINT "yes" ELSE PRINT "no"
 ```
 
    ✎ First, guess the last thing that each line will print. Then type them. What did each one really print?
@@ -44,9 +44,9 @@
 3. `SHELL$` runs a command too. It gives your program what the command printed, as a string.
 
 ```text
-/> D$ = SHELL$("date")
-/> PRINT "It was "; D$
-/> PRINT LEFT$(D$, 10)
+0:/> D$ = SHELL$("date")
+0:/> PRINT "It was "; D$
+0:/> PRINT LEFT$(D$, 10)
 ```
 
    ✎ Wait a minute, and type the second line again. Is the time right? Why not?

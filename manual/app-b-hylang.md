@@ -395,7 +395,7 @@ hylang> (save "a string")
 
 | Function | What it does |
 |---|---|
-| `(open path [mode])` | A stream on a file: `:read`, `:write`, `:append` or `:update` |
+| `(open path [mode [:compressed]])` | A stream on a file: `:read`, `:write`, `:append` or `:update` |
 | `(close s)` | Close it |
 | `(print-to s x ...)`, `(write-to s x ...)` | Write to it |
 | `(read-bytes s n)`, `(write-bytes s bytes [i [n]])` | Read bytes; write bytes |
@@ -484,7 +484,7 @@ hylang> (buffer? b)
 | `(peek a)` `(poke a b)` `(peek-word a)` `(poke-word a n)` | Memory |
 | `(banks)` `(bank-alloc n)` `(bank-free b n)` `(bank-read b off n)` `(bank-write b off bytes)` | RAM banks |
 | `(seg-create n)` `(seg-attach s)` `(seg-detach s)` `(seg-read s b off n)` `(seg-write s b off bytes)` | Shared segments |
-| `(bind new old ...)`, `(mount dev old ...)`, `(unmount old [new])`, `(ns)` | Change the namespace (with `:before`, `:after`, `:create`) |
+| `(bind new old ...)`, `(mount dev old ...)`, `(unmount old [new])`, `(ns)` | Change the namespace (with `:before`, `:after`, `:create`, `:compressed`) |
 | `(note task n)`, `(note-group g n)`, `(on-note f)` | Notes |
 | `(sys name x ...)`, `(sys-`*name* `x ...)` | A system call (Appendix K) |
 

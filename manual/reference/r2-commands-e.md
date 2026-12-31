@@ -125,13 +125,16 @@ bad arguments.
 
 ## fat
 
-A program: lists and copies the files on a card that a PC wrote.
+A program: lists and copies the files on a PC's card, and writes to it.
 
 #### Syntax
 
 ```text
 fat [-l] disk [path ...]
 fat -c disk path ... to
+fat -w[v] disk path ... [:folder]
+fat -m disk folder ...
+fat -d[r] disk path ...
 ```
 
 #### Arguments
@@ -140,7 +143,8 @@ fat -c disk path ... to
 : The card's number, as in `/dev/sd`: `1` is the card in `/dev/sd/1`. Or the name of a file that is the image of a card.
 
 *path*
-: A file or a directory on the card. Capitals and small letters are the same. A name with spaces in it goes in quotes.
+: A file or a directory on the card. Capitals and small letters are the same. A name with spaces in it goes in quotes. With
+  `-w`, a file or a directory of the Hydra's.
 
 `-l`
 : The long form of a list: each file's length, date and time before its name.
@@ -148,23 +152,37 @@ fat -c disk path ... to
 `-c`
 : Copy each *path* to *to*, on the Hydra's own disks. `/` is all of the card.
 
+`-w`
+: Copy each *path* to the card: to its first directory, or into *folder*, a directory on the card, if the last name has a
+  `:` in front of it. `-wv` prints each name as it is copied.
+
+`-m`
+: Make each directory on the card.
+
+`-d`
+: Remove each file, or empty directory, from the card. `-dr` removes directories with all that is in them.
+
 #### Description
 
-A card formatted by a PC or a camera has a FAT file system, which the Hydra's disks don't use. `fat` reads one directly:
-FAT12, FAT16 and FAT32. It never writes to the card.
+A card formatted by a PC or a camera has a FAT file system, which the Hydra's disks don't use. `fat` reads and writes one
+directly: FAT12, FAT16 and FAT32.
 
-Without `-c`, a directory's names are listed, one a line, with a `/` after a directory's; with no *path*, those of the
+With no option, a directory's names are listed, one a line, with a `/` after a directory's; with no *path*, those of the
 card's first directory. A file is written to standard output: `fat 1 notes.txt | more`.
 
 With `-c`, files and directories are copied as `cp -r` copies them. If *to* is a directory, each *path* goes into it.
 Otherwise there can be only one *path*, and its copy is named *to*. A name of more than 31 characters, which is as many as the
 Hydra allows, is copied under its short name, such as `LETTER~1.TXT`, and `fat` says so.
 
+With `-w`, a file of the same name on the card is replaced, without a question. A directory is copied with all that is in it,
+and joined with one of the same name that is there. Each file keeps its own date.
+
 If the card was put in while the system was running, `echo init >/dev/sd/1/ctl` makes the system look at it.
 
 #### Exit status
 
-Empty on success. `1` if something couldn't be read or copied. `not a FAT disk` if it isn't one. `usage` for bad arguments.
+Empty on success. `1` if something couldn't be read, copied, made or removed. `not a FAT disk` if it isn't one. `usage` for bad
+arguments.
 
 #### Errors
 
@@ -173,12 +191,21 @@ Empty on success. `1` if something couldn't be read or copied. `not a FAT disk` 
 | `exFAT: format it as FAT32` | The card has the file system that cards of 64 GB and more are sold with |
 | `past the first 2 GB` | The file is further into the card than the Hydra reads. Format the card, and copy only what is wanted to it |
 | `damaged` | The card's own tables make no sense there |
+| `not taken out cleanly: check it on a PC first` | The card was pulled out of a PC, or lost its power, while it was being written. `fat` won't write to it until a PC has checked it. |
+| `its two tables differ: check it on a PC first` | The same, found another way |
+| `no room on the disk` | The file doesn't fit in the card's first 2 GB. Nothing of it is written |
+| `not a name a FAT disk can have` | A name with one of `" * : < > ? \ |` in it |
+| `the one there is read-only` | The card's file is marked so. It is neither replaced nor removed |
+| `not empty (-dr: all that's in it too)` | `-d`, and a directory with something in it |
 
 #### Notes
 
 A name of one character is always a card's number. Write `./x` for an image called `x`.
 
-A copy's date is that of the copying.
+A copy that `-c` makes has the date of the copying.
+
+If the card is pulled out, or the power goes, while `fat` is writing, each file on it is the old one or the new one, whole. Some
+space may be lost, which a PC's check gives back.
 
 #### See also
 
@@ -191,6 +218,53 @@ A copy's date is that of the copying.
       512 2026-12-25 13:45 notes.txt
         0 2026-12-25 13:45 Photos/
 % fat -c 1 notes.txt /ram
+% fat -wv 1 song.mml :Music
+```
+
+## file
+
+A program: says what kind of file each is.
+
+#### Syntax
+
+```text
+file name ...
+```
+
+#### Description
+
+Each file's first 512 bytes are read, and a line is printed that says what it is. The answer comes from what is in the file. Its
+name isn't looked at.
+
+| Answer | Of |
+|---|---|
+| `a program: ls, run in a bank` | The Hydra's programs, with the name each has in itself, if it has one; `in the ROM` for the paged ROM's modules. Drivers and libraries are named too |
+| `a script` | A text whose first line starts with `#!` |
+| `text` | Text. It adds `in UTF-8` for text with accented letters written that way, and `its lines ended as a PC's` for lines that end with CR and LF |
+| `a ZSM song`, `a WAV sound` | Music and sound |
+| `a PNG picture`, and JPEG, GIF and BMX | Pictures. BMX is the Vera's |
+| `a HyBase database`, `a tar archive`, `a zip archive`, `a gzip file`, `a PDF document` | What it says |
+| `a HydraFS disk's image`, `a FAT disk's image`, `a disk's image, with partitions` | A whole disk in a file |
+| `a directory`, `empty` | |
+| `a device's file (#c)` | A driver's file. It isn't read, as reading it could wait, or do something |
+| `data` | Anything else. Text in Latin-1 with accented letters is `data` too |
+
+#### Exit status
+
+Empty on success. `1` if a file can't be read. `usage` with no names.
+
+#### See also
+
+`ls`, `xd`, `dis`.
+
+#### Example
+
+```session
+% file /rom/lib/profile /bin/cat /rom/songs/scom.zsm /dev/time
+/rom/lib/profile: text
+/bin/cat: a program: cat, run in a bank
+/rom/songs/scom.zsm: a ZSM song
+/dev/time: a device's file (#t)
 ```
 
 ## forth
@@ -259,7 +333,7 @@ Empty. `usage` for an option.
 #### Example
 
 ```session
-/> free
+0:/> free
 ram     384 KB a task (3 modules)
 shared  1024 KB, 512 KB in segments (1), 512 KB free
 ```
@@ -305,7 +379,7 @@ All three are 0 on a sound disk. `-f` puts the free map right, which cures the f
 #### Example
 
 ```session
-/> fsck r
+0:/> fsck r
 hydrafs label=RAM
 free 252 KB of 255 KB
 check: lost 0, unmarked 0, twice 0
@@ -319,7 +393,7 @@ A program: prints the lines that match a pattern.
 #### Syntax
 
 ```text
-grep [-chilnsv] [-e] pattern [file ...]
+grep [-chilnrsv] [-e] pattern [file ...]
 ```
 
 #### Arguments
@@ -337,6 +411,7 @@ grep [-chilnsv] [-e] pattern [file ...]
 | `-i` | Treat capitals and small letters as the same |
 | `-l` | Print only the names of the files that have a matching line |
 | `-n` | Put each line's number before it |
+| `-r` | Look in every file of each directory named, and of the directories in it. With no name, the current directory's |
 | `-s` | Say nothing about files that can't be read |
 | `-v` | Print the lines that don't match |
 | `-e` | The next argument is the pattern, even if it starts with `-` |
@@ -344,7 +419,13 @@ grep [-chilnsv] [-e] pattern [file ...]
 #### Description
 
 Each line of each file is tested, and printed if some part of it matches the pattern. When more than one file
-is named, each line printed has its file's name and a colon before it.
+is named, or with `-r`, each line printed has its file's name and a colon before it.
+
+A file that isn't text, such as a program, has no lines to print. If the pattern is in it, `grep` prints `NAME: not text, but it
+matches`.
+
+`-r` stays on one disk: a directory where another disk is mounted is skipped, with the message `another disk: not looked in`. Without
+`-r`, a directory is reported: `a directory (-r: what's in it)`.
 
 The pattern's language:
 
@@ -407,12 +488,12 @@ A program: prints the first lines of files.
 #### Syntax
 
 ```text
-head [-N] [file ...]
+head [-N | -n N] [file ...]
 ```
 
 #### Arguments
 
-`-`*N*
+`-`*N*, `-n` *N*
 : How many lines: a number. 10 if it is not given.
 
 #### Description
@@ -447,6 +528,29 @@ hello [word]
 
 `bye`, always.
 
+## help
+
+A program: shows a newcomer where to begin.
+
+#### Syntax
+
+```text
+help
+```
+
+#### Description
+
+One screen is printed: the commands to start with, how to find the others with `man`, where files are kept, and the
+keys that bring back a line and stop a command.
+
+#### Exit status
+
+Empty on success. `usage` if there's an argument: about one command, ask `man`.
+
+#### See also
+
+`man`; section 8.10.
+
 ## hwtest
 
 A program: restarts the Hydra into its hardware test.
@@ -464,7 +568,7 @@ Everything that was running stops, as at any reset.
 
 #### See also
 
-Section 6.7.
+`reboot`; section 6.7.
 
 ## hybase
 
@@ -494,6 +598,9 @@ database's folder there is printed when it is open. A database that is open alre
 
 A command typed in HyBASIC's or hylang's shell can't change that shell's namespace. There, type `mount '#h' /db` after
 this one, or put `start hybase` in the card's boot script.
+
+The file can be a compressed one: `compress` it while the database is closed, or make it in a compressed directory. It
+takes less room, and changes to it are slower.
 
 #### Errors
 
@@ -637,7 +744,7 @@ A program: lists files.
 #### Syntax
 
 ```text
-ls [-ld] [name ...]
+ls [-ldUtSrC1] [name ...]
 ```
 
 #### Arguments
@@ -651,11 +758,35 @@ ls [-ld] [name ...]
 `-d`
 : List a directory itself, not what is in it.
 
+`-t`
+: In the order of their times, the newest first.
+
+`-S`
+: In the order of their lengths, the longest first.
+
+`-r`
+: The other way round: by name from the last, or with `-t` or `-S` the oldest or the shortest first.
+
+`-U`
+: Unsorted: in the directory's own order.
+
+`-C`
+: In columns, into a pipe or a file too.
+
+`-1`
+: One to a line, at a console too. (It is the digit one.)
+
 #### Description
 
-For a directory, each entry in it is listed, one to a line, in the directory's own order, which is the order
-the entries were made in and not alphabetical. A directory's name has a `/` after it, except in the long form,
-where the mode says what it is. For a file, its own name is listed.
+For a directory, each entry in it is listed, in the order of their names. Capitals and small letters are the same for the order. A
+directory's name has a `/` after it, except in the long form, where the mode says what it is. For a file, its own name is
+listed. Files named are listed before the contents of the directories named.
+
+At a console, the names are in as many columns as fit the window, across and then down. Into a pipe or a file, they are one to a
+line, which is what `wc -l`, `grep` and `xargs` want.
+
+A directory in a HyBase database (`/db`) keeps its own order, which is that of the question asked, unless `-t`, `-S` or `-r` asks
+for another.
 
 The long form's line has five parts: the mode, the device, the length in bytes, the date and time the file was
 last changed, and the name.
@@ -689,13 +820,10 @@ cd /ram
 ```session
 % echo one >a; mkdir d
 % ls
-bin/
-lib/
-a
-d/
+a     bin/  d/    lib/
 % ls -ld d nothere
-d-rw-rw-rw- fr        0 2026-10-12 09:41 d
 ls: nothere: not found
+d-rw-rw-rw- fr        0 2026-10-12 09:41 d
 ```
 
 ## man
@@ -721,8 +849,8 @@ man -k word
 
 The entry is the one in this chapter, without its examples. The shell's own commands have entries too.
 
-The text is folded to the width of the window. At a console it is shown a screen at a time, as `more` does it:
-<kbd>RETURN</kbd> shows the next screen, and `q` then <kbd>RETURN</kbd> stops. Into a pipe or a file, all of it is written, in
+The text is folded to the width of the window. At a console it is shown a screen at a time, with `--more--` after each: any
+key shows the next screen, and `q` stops. Into a pipe or a file, all of it is written, in
 lines of up to 79 characters.
 
 #### Exit status
@@ -740,7 +868,7 @@ Empty on success. `1` if there is no entry for a name. `no matches` if `-k` foun
 #### Example
 
 ```session
-/> man -k disk
+0:/> man -k disk
 df           lists the disks, with their sizes and the space free
 fsck         checks a disk's file system, and can repair it
 label        shows or sets a disk's label
@@ -874,13 +1002,30 @@ more [file ...]
 
 #### Description
 
-Each file, or standard input if there are none, is shown 22 lines at a time. After each 22 lines `more` prints
-`--more--` and waits for a line from the console: Return alone shows the next 22, and `q` then Return stops.
+Each file, or standard input if there are none, is shown a screen at a time, whatever the window's size. The bottom line
+shows `--more--`, and `more` waits for a key from the console:
 
-The answer is read from the console itself, not from standard input, so `more` works at the end of a pipe: `ls
-/rom/bin | more`.
+| Key | Effect |
+|---|---|
+| space, <kbd>RETURN</kbd>, Page Down | The next screen |
+| `b`, Page Up | The screen before |
+| `j`, down; `k`, up | A line on; a line back |
+| `g`, Home; `G`, End | The start; the end |
+| `/`*word* and <kbd>RETURN</kbd> | The next line that has the word in it: a pattern, as `grep`'s, capitals and small letters the same |
+| `n` | The next one after that |
+| `h` | The keys |
+| `q` | Stop |
 
-Text that ends before 22 lines is printed and `more` ends without asking.
+The keys are read from the console itself, not from standard input, so `more` works at the end of a pipe: `ls
+-l /rom/bin | more`.
+
+`more` ends by itself after the last line, and text that fits on the screen is printed without a stop. If the end was reached
+with `G`, or by finding a word, it shows `--end--` and waits, so that there is a way back.
+
+What has been shown is kept in the task's RAM banks. Of a text longer than those, the start is let go, and `more` can't go
+back to it.
+
+If the output isn't a console, `more` only copies, as `cat` does.
 
 #### Exit status
 
@@ -897,8 +1042,8 @@ A program: moves or renames files.
 #### Syntax
 
 ```text
-mv from to
-mv from ... dir
+mv [-iv] from to
+mv [-iv] from ... dir
 ```
 
 #### Arguments
@@ -909,20 +1054,28 @@ mv from ... dir
 *to*
 : The new name. If it is an existing directory, *from* goes into it under its own name.
 
+`-i`
+: Ask before replacing a file that is there: `replace NAME?` at the console. An answer that starts with `y` replaces it.
+
+`-v`
+: Print each file as it is moved: `a -> b`.
+
 #### Description
 
 **Within one directory**, a move is a rename: the entry's name is changed, and nothing is copied. A file
-already at the new name is removed first. Files and directories can both be renamed.
+already at the new name is removed first.
 
-**To another directory**, a file is copied there and the original is then removed. A directory can't be moved
-to another directory: `mv` refuses, as Plan 9's does. Copy it with `cp -r` and remove the original with `rm
--r`.
+**To another directory**, on the same disk or another, the file is copied there and the original is then removed. A
+directory is copied with all that is in it. Only when the whole of it has been copied is the original removed. If some of it can't be
+copied, the original stays as it was, and so does what was copied.
 
-Moving a file to itself does nothing.
+What is moved is compressed or not as files made in its new directory are. A directory that is marked compressed keeps its mark.
+
+Moving a file to itself does nothing. A directory is never put in place of another, nor joined with it.
 
 #### Exit status
 
-Empty on success. `1` if anything could not be moved. `usage` with fewer than two names.
+Empty on success. `1` if anything could not be moved. `usage` with fewer than two names, or for an unknown option.
 
 #### Errors
 
@@ -931,7 +1084,10 @@ Each is printed as `mv: name: reason`.
 | Reason | Cause |
 |---|---|
 | `not found` | *from* isn't there, or a directory in *to*'s path isn't |
-| `is a directory` | *from* is a directory, and *to* is in another directory |
+| `already exists` | *from* is a directory, and there is something of that name there |
+| `a directory can't go into itself` | *to* is inside *from* |
+| `not moved: some of it can't be copied` | The new disk is full, for example |
+| `another disk, or a mount point: not removed` | *from* is a disk's own directory, such as `/ram`, or has another disk mounted in it |
 | `read-only` | A disk that can't be written |
 
 #### See also
@@ -951,7 +1107,9 @@ cd /ram
 one
 % mv b d; ls d
 b
-% mv d e; echo status $status
-mv: d: is a directory
+% mv d e; ls e
+d/
+% mv e e/d/x; echo status $status
+mv: e/d/x: a directory can't go into itself
 status 1
 ```

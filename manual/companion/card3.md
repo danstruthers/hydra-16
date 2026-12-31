@@ -1,6 +1,6 @@
 # Card 3. rc
 
-rc is the command language (Chapter 10). At the `/>` prompt, a line that isn't HyBASIC goes to rc. Put `%` in
+rc is the command language (Chapter 10). At the `0:/>` prompt, a line that isn't HyBASIC goes to rc. Put `%` in
 front of a line to make sure it does. `rc` starts rc itself, with the prompt `%`, and `exit` leaves it. Its loops, `if`
 and functions work only there, because HyBASIC has its own.
 

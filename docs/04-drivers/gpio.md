@@ -77,9 +77,7 @@ reads a 24C02 EEPROM as a file of 256 bytes.
 
 ```
 % ls /dev/i2c
-ctl
-42
-6f
+42   6f   ctl
 % echo subaddress 1 >/dev/i2c/ctl
 ```
 

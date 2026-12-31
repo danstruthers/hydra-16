@@ -28,7 +28,7 @@ web browser, the emulator.
 * If a student is stuck, ask "what did it say, exactly?", and have them read the screen to you. That's often the
   answer.
 * <kbd>CTRL</kbd>-<kbd>C</kbd> stops a program that won't stop. For a strange prompt, Card 1's table "Where am I?"
-  says how to get back to the usual `/>` prompt.
+  says how to get back to the usual `0:/>` prompt.
 * **No soldering.** If the room has soldering benches, the irons stay off today. Nothing goes into a Hydra or comes
   out.
 

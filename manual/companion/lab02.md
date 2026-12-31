@@ -28,8 +28,8 @@
 2. Click in the serial console and press <kbd>RETURN</kbd>. Then type these two lines. ✎ What does each print?
 
 ```text
-/> PRINT 2 + 3
-/> ls /
+0:/> PRINT 2 + 3
+0:/> ls /
 ```
 
 <div class="write l2"></div>
@@ -47,8 +47,8 @@
 4. Try an experiment to find where a file survives. Make one file on the RAM disk and one on the SD card:
 
 ```text
-/> echo hello >/ram/a.txt
-/> echo hello >/sd/0/a.txt
+0:/> echo hello >/ram/a.txt
+0:/> echo hello >/sd/0/a.txt
 ```
 
    First, guess. After each thing in the table, will each file be kept, or gone? Write your guesses. Then do each

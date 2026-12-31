@@ -1,6 +1,6 @@
 # Lab 7. The Tree of Files
 
-> **THIS LAB:** One lesson, after Lab 3. Manual: Chapter 11. You need a Hydra at its `/>` prompt.
+> **THIS LAB:** One lesson, after Lab 3. Manual: Chapter 11. You need a Hydra at its `0:/>` prompt.
 
 <p class="fields">Name <span></span> Team <span class="short"></span> Date <span class="short"></span> My first job <span class="short"></span></p>
 
@@ -57,11 +57,11 @@
 6. `bind` makes one directory appear in another place. Try it, and undo it:
 
 ```text
-/> ls /mnt
-/> bind /rom/songs /mnt
-/> ls /mnt
-/> unmount /mnt
-/> ls /mnt
+0:/> ls /mnt
+0:/> bind /rom/songs /mnt
+0:/> ls /mnt
+0:/> unmount /mnt
+0:/> ls /mnt
 ```
 
    ✎ What was in `/mnt` before, during and after? Were any files copied? While yours showed the songs, what did

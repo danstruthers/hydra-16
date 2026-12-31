@@ -98,7 +98,7 @@ An input with nothing connected reads 1.
 | `echo layout columns >/dev/wctl` | Show the group's windows side by side. The other layouts are `tabs`, `rows` and `grid` (section 15.5) |
 | `echo my window >/dev/label` | Give your window a name |
 | `cat /dev/consctl` | Your window's settings, its number and its size (section 15.4) |
-| `echo 2026-10-12 09:41:00 >/dev/time` | Set the date and time (section 19.5) |
+| `echo 2026-10-12 09:41:00 >/dev/time` | Set the date and time (section 19.5). `date 2026-10-12 09:41` does the same |
 | `ls /proc`, `cat /proc/1/status` | List the tasks, or show task 1's name, state, parent, time and note group (section 19.8) |
 | `cat /proc/1/fd` | Task 1's current directory, then the files it has open |
 | `echo stop >/proc/12/ctl` | Stop task 12 until `start`. `kill` ends it |

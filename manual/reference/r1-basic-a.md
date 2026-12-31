@@ -1093,6 +1093,10 @@ imaginary number. The `i` must follow a number. `1+i` is 1 plus the variable `I`
 illegal function call
 ```
 
+## COMPRESSED
+
+A word of `OPEN`, after the mode: `OPEN path$ FOR OUTPUT COMPRESSED AS #f` makes a compressed file. See `OPEN`.
+
 ## CONST
 
 A statement: gives names to constant values.

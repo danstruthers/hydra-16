@@ -505,7 +505,7 @@ textsurf /ram/p.idml - cmds
 -->
 
 ```session
-/> cd /ram
+0:/> cd /ram
 /ram> echo '~metadata{~look(name: a, text: hidden)~look(name: a, when: pressed, text: plain)}' >p.idml
 /ram> echo 'Which month has 28 days? ~a{All of them.}' >>p.idml
 /ram> echo 1 >cmds

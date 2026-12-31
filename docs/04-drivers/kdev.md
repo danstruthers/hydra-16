@@ -48,7 +48,7 @@ list.
   `echo card swapped >/dev/kmesg`.
 
 ```
-/> cat /dev/kmesg | head -4
+0:/> cat /dev/kmesg | head -4
 
 Hydra-16: kernel ABI 2
 POST ZP:0 ST:0 OS:0 HI:0 SH:S W:0
@@ -63,7 +63,7 @@ RAM U:0 F0:0/00/0000 F4:0/00/0000 F8:0/00/0000 FC:0/00/0000 00:0/00/0000 10:0/00
 
 * **`/dev/ticks`**: the tick count (200 a second), in decimal.
 * **`/dev/time`**: the date and time as text.  Write one to set the clock, and the time chip with it:
-  `echo 2026-10-11 09:30:00 >/dev/time`.  `date` reads it.
+  `echo 2026-10-11 09:30:00 >/dev/time`.  `date` reads it, and `date 2026-10-11 09:30` writes it.
 * **`/dev/rtc`**: the time chip: `running`, `stopped` (it's there, but wasn't keeping time as kdev started, and the clock
   hasn't been set since) or `none`.
 
@@ -76,9 +76,9 @@ the chip's rate, through `/dev/i2c/6f` ([the tools](../07-tools.md)).  Its 64 by
 with it (`/dev/i2c/6f`, its registers `$20-$5F`: [I2C](gpio.md#the-i2c-bus-devi2c)).
 
 ```
-/> cat /dev/ticks
+0:/> cat /dev/ticks
 1115
-/> cat /dev/time
+0:/> cat /dev/time
 2000-01-01 00:00:10
 ```
 
@@ -92,13 +92,13 @@ With no time chip (a 1.8D board), or one never set, the clock starts at 2000-01-
 reads).  `#m/bin` lists the programs alone, and is bound into `/bin`, so `rc` runs the ROM's `rc`.
 
 ```
-/> ls /dev/mod | head -6
+0:/> ls /dev/mod | head -6
+asm
+basic
 bin/
-init
 clib
 cons
-storage
-kdev
+forth
 ```
 
 `mods` lists the modules with their banks and types.
@@ -110,20 +110,9 @@ kdev
 `#p`, mounted at `/proc`: a directory for each task in use, by its number.
 
 ```
-/> ls /proc/1
+0:/> ls /proc/1
+args    ctl     cwd     env     fd      mem     note    ns      ram     regs
 status
-ctl
-args
-cwd
-fd
-ns
-env
-regs
-mem
-ram
-note
-/> cat /proc/1/status
-forth call - 71 1
 ```
 
 `status` is the task's name, state, parent (`-`: none), CPU time in ticks, and note group.  The other files:
@@ -142,7 +131,7 @@ forth call - 71 1
 | `ctl` | Commands ([below](#ctl)) |
 
 ```
-/> cat /proc/1/ns | head -4
+0:/> cat /proc/1/ns | head -4
 bind '#/' /
 bind '#/dev' /dev
 bind -a '#n' /dev
@@ -181,18 +170,13 @@ pipes can be open at once.  rc's `|` uses them.
 of its parent's, made as it starts), so a variable a program sets is its own and its children's, not its parent's.
 
 ```
-/> rc
+0:/> rc
 % greeting=hello
 % cat /env/greeting
 hello% echo $greeting
 hello
 % ls /env
-console
-task
-path
-prompt
-prog
-greeting
+console   greeting  home      path      prog      prompt    task      window
 ```
 
 rc keeps its variables here (a list's words each followed by a zero byte, which is why `cat` showed no new line), and

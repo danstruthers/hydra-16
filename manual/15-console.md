@@ -36,8 +36,10 @@ X, a second `cons` looks after its screen, as device `#k`. It has the same files
 
 Normally, the console is in **cooked mode**. A program that reads `cons` gets a whole line at a time, after you've
 typed it and pressed <kbd>RETURN</kbd>. Until then, the console itself lets you edit the line, with the keys in
-section 8.3. It keeps the last four lines you typed, and <kbd>↑</kbd> and <kbd>↓</kbd> bring them back. A line can
-be up to 127 characters long. If it's longer than the window is wide, it goes on to the next rows.
+section 8.3. It keeps the lines you typed before, and <kbd>↑</kbd> and <kbd>↓</kbd> bring them back. Each window has
+512 bytes for them, which is room for two dozen short lines or more. When it's full, the oldest is forgotten. A line the
+same as the one before it isn't kept twice. A line can be up to 127 characters long. If it's longer than the window is
+wide, it goes on to the next rows.
 
 Pressing <kbd>CTRL</kbd>-<kbd>D</kbd> at the start of a line marks the **end of the input**. The program's read gets
 nothing, which tells it there's no more. For example, `cat` typed on its own copies what you type to the screen,
@@ -107,7 +109,7 @@ to be sure it isn't the start of a longer sequence.
 Reading `consctl` shows the window's settings, its number and its size:
 
 ```session
-/> cat /dev/consctl
+0:/> cat /dev/consctl
 rawoff
 keys hydra
 scroll smooth
@@ -154,7 +156,7 @@ the window key, and `key ctrl-tab` *action*, `key ctrl-shift-tab` *action* and `
 For example, this makes <kbd>CTRL</kbd>-<kbd>]</kbd> <kbd>K</kbd> close a group:
 
 ```text
-/> echo key k close >/dev/wctl
+0:/> echo key k close >/dev/wctl
 ```
 
 Reading `wctl` lists the windows, one on each line. Each line gives a window's number, group, columns and rows. A
@@ -199,7 +201,7 @@ A terminal that's set to *XON/XOFF* stops sending between the two, so nothing is
 | `x0` | None: the console never asks the terminal to wait |
 
 ```session
-/> cat /dev/serctl
+0:/> cat /dev/serctl
 b9600
 x1
 pc 0 req, 0 cut short, 0 unanswered, 0 damaged, 0 nak, 0 gone

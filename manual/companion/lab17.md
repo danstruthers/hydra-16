@@ -32,7 +32,7 @@
 2. `if` uses a flag. Type this, and try it with 5, with -5 and with 0:
 
 ```text
-/> : sign ( n -- ) dup 0< if ." negative" else ." not negative" then drop cr ;
+0:/> : sign ( n -- ) dup 0< if ." negative" else ." not negative" then drop cr ;
 ```
 
    ✎ Why is the `dup` there? What would happen without the `drop`?
@@ -63,11 +63,11 @@
 6. A variable keeps a number between words:
 
 ```text
-/> variable score
-/> 0 score !
-/> : hit ( -- ) 10 score +! ;
-/> hit hit hit
-/> score @ .
+0:/> variable score
+0:/> 0 score !
+0:/> : hit ( -- ) 10 score +! ;
+0:/> hit hit hit
+0:/> score @ .
 ```
 
    ✎ What do `!`, `@` and `+!` do? What's on the stack after you type just `score`?

@@ -207,7 +207,7 @@ From here on, the kernel keeps a copy of everything it prints. You can read it a
 -->
 
 ```session
-/> cat /dev/kmesg
+0:/> cat /dev/kmesg
 
 Hydra-16: kernel ABI 2
 POST ZP:0 ST:0 OS:0 HI:0 SH:S W:0
@@ -335,7 +335,9 @@ init: hello ended: code $07 (bye)
 8. It **becomes the shell** in window 0. Which shell? The one named in `/lib/shell`. On the ROM disk, that file
    says `/bin/forth -l`, which is HyForth, as a login shell. init doesn't start the shell in another task and wait
    for it. Instead it asks the kernel to put the shell *in its own place*, with the `EXEC` call. From then on, task
-   1, with its console and its files, belongs to the shell, and init is gone.
+   1, with its console and its files, belongs to the shell, and init is gone. Just before that, init sets `$home` to
+   `/sd/0`, or to `/ram` if there's no SD card, and goes there. So that's where the shell starts, and where `cd` on its own
+   goes back to (section 10.4).
 
 So no task is used up just waiting. The kernel does the two jobs that a waiting init would do:
 
@@ -366,7 +368,7 @@ HyForth says hello, and prints its prompt:
 
 ```text
 HyForth (Forth 2012), bye to end
-/>
+0:/>
 ```
 
 The prompt shows where you are in the file tree, and `/` is the top. The Hydra is ready.
@@ -376,17 +378,17 @@ The prompt shows where you are in the file tree, and `/` is the top. The Hydra i
 The `ps` command lists the tasks. It's friendlier than init's table, and shows the task numbers in decimal:
 
 ```session
-/> ps
+0:/> ps
 task  state   parent     cpu group  name
    0  ready   -         17.9     0  kernel
-   1  ready   -          0.2     1  forth
+   1  ready   -          0.1     1  forth
    2  event   -          0.2     2  forth
   10  sleep   -          0.3    10  cons
   11  event   -          0.0    11  cons
-  12  idle    -          0.1    12  vid
+  12  idle    -          0.2    12  vid
   13  idle    -          0.0    13  snd
   14  sleep   -          0.1    14  kdev
-  15  idle    -          1.5    15  storage
+  15  idle    -          1.6    15  storage
 ```
 
 You can see the kernel (task 0), two shells, and the six drivers in tasks 10 to 15 (A to F). Each shell is a `forth`.

@@ -160,7 +160,7 @@ and 6 taught.
 5. A loop (1) that prints the table correctly (1). For example:
 
 ```session
-/> FOR I = 1 TO 12 : PRINT I; "x 9 ="; I * 9 : NEXT
+0:/> FOR I = 1 TO 12 : PRINT I; "x 9 ="; I * 9 : NEXT
  1 x 9 = 9
  2 x 9 = 18
  3 x 9 = 27

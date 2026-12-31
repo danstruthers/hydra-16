@@ -1,6 +1,6 @@
 # Card 6. HyBASIC
 
-Chapter 25 teaches it, and Appendix C lists every keyword. It's your Hydra's shell, so type it at the `/>` prompt.
+Chapter 25 teaches it, and Appendix C lists every keyword. It's your Hydra's shell, so type it at the `0:/>` prompt.
 `basic file.bas` runs a file. `basic` alone starts a second HyBASIC, with the prompt `>`, and `SYSTEM` leaves it.
 
 ### At the prompt
@@ -115,7 +115,8 @@ that it uses.
 | Written | What it does |
 |---|---|
 | `CLS`, `LOCATE 5, 10`, `COLOR 3, 4` | Clear the screen, go to row 5, column 10, and use yellow on blue. Card 9 has the colours |
-| `K$ = INKEY$` | The key being pressed, or `""` if none. It doesn't wait |
+| `K$ = INKEY$` | The key just typed, or `""` if none. It doesn't wait |
+| `INSTR(KEYS$, "z")` | Not 0 while <kbd>Z</kbd> is held down on the Vera X's keyboard. It's for games |
 | `TIMER`, `SLEEP 2`, `BEEP` | Seconds since midnight, wait 2 seconds, and ring the bell |
 
 ### Waiting for several things at once (section 26.9)

@@ -30,10 +30,10 @@ but the base on its own doesn't start it: a system that wants disks names it in 
 | `s` | **The shared RAM disk**: a shared segment, 512K as it starts | `/sram` | At once |
 
 ```
-/> df
+0:/> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    13080 KB    HYDRA-16
-x     rom    719 KB      15 KB       ROM
+0     sdhc   16380 KB    12892 KB    HYDRA-16
+x     rom    783 KB      1 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -57,17 +57,10 @@ The disks' file systems are mounted by the default namespace ([namespaces](../03
 * **`/sram`** is the shared RAM disk: every shell sees the same one.
 
 ```
-/> ls /rom
-README
-bin/
-doc/
-lib/
-songs/
-/> ls /sd/0
-bench/
-games/
-sample/
-songs/
+0:/> ls /rom
+bin/    doc/    lib/    README  songs/
+0:/> ls /sd/0
+bench/   games/   pages/   sample/  songs/
 ```
 
 HydraOS's own card (`hydra-os/bin/sdcard.img`) has the SDK's samples (`/sd/0/sample`, the C ones in `/sd/0/sample/c`,
@@ -91,12 +84,12 @@ same with the class's language in `/lib/shell` and no games.
   `bit-banged`: it works, but slower.  If every card says so, look at U47 and the VIA's CB1 and CB2.
 
 ```
-/> cat /dev/sd/0/ctl
+0:/> cat /dev/sd/0/ctl
 sdhc 17 MB 34816 blocks
 hydrafs label=HYDRA-16
 partition at block 2048
-free 13080 KB of 16380 KB
-/> cat /dev/sd/r/ctl
+free 12892 KB of 16380 KB
+0:/> cat /dev/sd/r/ctl
 ram 256 KB 512 blocks
 hydrafs label=RAM
 free 253 KB of 255 KB
@@ -180,8 +173,11 @@ names and short, whichever case they're in.
 | :--- | :----------- |
 | `fat [-l] 1 [path ...]` | Card 1's files: a directory's list (`-l`: with lengths and times), a file's bytes |
 | `fat -c 1 path ... to` | Copied to the Hydra's own disks, a directory with all that's in it |
+| `fat -w[v] 1 path ... [:folder]` | The Hydra's files and folders copied to the card, into its root or `folder`: a file of the same name replaced without asking, a folder joined; `-v`: each said |
+| `fat -m 1 folder ...` | Folders made |
+| `fat -d[r] 1 path ...` | Files, and empty folders, removed; `-r`: folders and all in them |
 
-In the card's number's place there can be a file: an image of a card (`/pc/card.img`).  It never writes to the card.  It reads the
+In the card's number's place there can be a file: an image of a card (`/pc/card.img`).  Only `-w`, `-m` and `-d` write to the card.  `fat` uses the
 first 2 GB of it, which is where a card with little on it has its files.  A name longer than HydraFS's 31 characters is copied by its
 short one, and said.  exFAT (cards of 64 GB and more, as sold) it doesn't read: format the card as FAT32.
 
@@ -210,7 +206,7 @@ HydraFS is the Hydra's own file system, designed for the 65C02 and Plan 9's file
 * **A file can be compressed** (`compress name`; `ls -l` shows a `z`): packed in pieces of 4K, which the kernel unpacks and packs, so
   programs read, write and seek in it as in any other.  A **marked directory**'s new files are.  A disk's first makes it version 3,
   which an older HydraOS refuses.  Up to 4K of what's written is kept back in the kernel till the file is closed, or a `WRITE` of 0
-  bytes: `sync` doesn't reach that.  `fsck` counts its clusters, and only the PC's `hydrafs.js check` looks inside.  The design:
+  bytes: `sync` doesn't reach that.  Names bound with `bind -z` make compressed files too.  `fsck` counts its clusters, and only the PC's `hydrafs.js check` looks inside.  The design:
   `docs/design/plans/COMPRESS.md`.
 
 ---

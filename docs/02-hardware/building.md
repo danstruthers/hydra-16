@@ -211,7 +211,7 @@ HydraOS 2.0 for the Hydra-16
 init: up in task 01
 ...
 HyForth (Forth 2012), bye to end
-/>
+0:/>
 ```
 
 (The other drivers, the console's among them, are started by [the boot

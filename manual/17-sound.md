@@ -50,9 +50,9 @@ The simplest way to make a sound is to write commands to `/dev/sndctl`. Choose a
 it:
 
 ```text
-/> echo patch 0 0 >/dev/sndctl
-/> echo note 0 60 >/dev/sndctl
-/> echo off 0 >/dev/sndctl
+0:/> echo patch 0 0 >/dev/sndctl
+0:/> echo note 0 60 >/dev/sndctl
+0:/> echo off 0 >/dev/sndctl
 ```
 
 `patch 0 0` gives channel 0 patch 0, the acoustic piano. `note 0 60` plays note 60, **middle C**, on channel 0.
@@ -72,8 +72,8 @@ Note 69 is the A above middle C. It vibrates 440 times a second (440 Hz), and it
 It's quicker to play a tune with `play -m`, which takes a line of MML (section 17.6):
 
 ```text
-/> play -m 0 'o4 l8 c d e f g a b > c'
-/> play -m 0 'I40 o5 l4 c c g g a a g2'
+0:/> play -m 0 'o4 l8 c d e f g a b > c'
+0:/> play -m 0 'I40 o5 l4 c c g g a a g2'
 ```
 
 The first line plays a scale of C on channel 0. The second plays "Twinkle, Twinkle, Little Star" on patch 40, the
@@ -83,7 +83,7 @@ violin.
 and G on channels 0, 1 and 2:
 
 ```text
-/> play -c 0 c e g
+0:/> play -c 0 c e g
 ```
 
 ## 17.3 /dev/sndctl: the sound driver's commands
@@ -116,7 +116,7 @@ Reading `sndctl` shows the master volume, how many channels there are (8, or 24 
 is on, and which channels are claimed:
 
 ```session
-/> cat /dev/sndctl
+0:/> cat /dev/sndctl
 volume 100
 channels 24
 fmswap on
@@ -333,7 +333,7 @@ C x35 4 x38 4 x35 4 x38 4 x35 4 x38 4 x35 4 x38 4
 Save it as `/ram/tune.mml` with `edit`, and play it:
 
 ```text
-/> play /ram/tune.mml
+0:/> play /ram/tune.mml
 ```
 
 ## 17.7 play
@@ -364,8 +364,8 @@ echo 'C x35 4 x38 4 x35 4 x38 4 x35 4 x38 4 x35 4 x38 4' >>/ram/tune.mml
 -->
 
 ```session
-/> play -o /ram/tune.mml /ram/tune.zsm
-/> ls -l /ram/tune.zsm
+0:/> play -o /ram/tune.mml /ram/tune.zsm
+0:/> ls -l /ram/tune.zsm
 --rw-rw-rw- fr      703 2026-10-12 09:41 /ram/tune.zsm
 ```
 

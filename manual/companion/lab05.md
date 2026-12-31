@@ -2,7 +2,7 @@
 
 > **THIS LAB:** One lesson, and a second for the extra steps, after Lab 3. Manual: sections 10.2, 10.6, 10.7, 10.9 and
 > 10.10. You need a Hydra at its prompt. The manual shows its examples at a `%` prompt. Type them at your Hydra's own
-> prompt, `/>`.
+> prompt, `0:/>`.
 
 <p class="fields">Name <span></span> Team <span class="short"></span> Date <span class="short"></span> My first job <span class="short"></span></p>
 
@@ -40,11 +40,11 @@
 2. Send output to a file, add to it, and count its lines:
 
 ```text
-/> echo one >/ram/n.txt
-/> echo two >>/ram/n.txt
-/> echo three >>/ram/n.txt
-/> cat /ram/n.txt
-/> wc -l </ram/n.txt
+0:/> echo one >/ram/n.txt
+0:/> echo two >>/ram/n.txt
+0:/> echo three >>/ram/n.txt
+0:/> cat /ram/n.txt
+0:/> wc -l </ram/n.txt
 ```
 
    ✎ What did `wc -l` say? What does the `<` do?
@@ -67,7 +67,7 @@
 
 | I typed | What it shows |
 |---|---|
-| `ls /rom/bin` \| `sort` \| `more` | |
+| `ls /rom/bin` \| `sort -r` \| `more` | |
 | `ls /rom/bin` \| `grep k` | |
 | `cat /ram/n.txt /ram/n.txt` \| `sort` \| `uniq` | |
 
@@ -75,11 +75,11 @@
    command before them.
 
 ```text
-/> ls /rom >/dev/null && echo there
-/> ls /nowhere >/dev/null && echo there
-/> ls /rom >/dev/null || echo not there
-/> ls /nowhere >/dev/null || echo not there
-/> ls /nowhere >[2]/dev/null || echo not there
+0:/> ls /rom >/dev/null && echo there
+0:/> ls /nowhere >/dev/null && echo there
+0:/> ls /rom >/dev/null || echo not there
+0:/> ls /nowhere >/dev/null || echo not there
+0:/> ls /nowhere >[2]/dev/null || echo not there
 ```
 
    ✎ First, guess which lines will print `there` or `not there`. Then type them. What do `&&` and `||` do? What's

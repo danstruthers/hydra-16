@@ -646,7 +646,7 @@ call WRITE file impl=K_WRITE far
 call SEEK file impl=K_SEEK far
   in:     .A = an fd; r0, r1 = an offset (low word, high word: signed); .X = from: 0 the start, 1 the offset, 2 the end
   out:    r0, r1 = the new offset
-  errors: E_BADF, E_INVAL (before the start, or no such from)
+  errors: E_BADF, E_INVAL (before the start, no such from, a compressed stream, or a union directory)
   blocks: yes
   hl:     .A=n r0/r1=i .X=n? -> r0/r1
   doc:    Move an fd's offset (shared by the fds that DUP or SPAWN made of it).
@@ -687,7 +687,7 @@ call FWSTAT file impl=K_FWSTAT far
 call REMOVE file impl=K_REMOVE far
   in:     r0 = a path
   out:    -
-  errors: E_NOENT, E_NODEV, E_NAMETOOLONG, E_NOTEMPTY, E_NOSYS
+  errors: E_NOENT, E_NODEV, E_NAMETOOLONG, E_NOTEMPTY, E_ROFS
   blocks: yes
   hl:     r0=s ->
   doc:    Remove a file, or an empty directory.

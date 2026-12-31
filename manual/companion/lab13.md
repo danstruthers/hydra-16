@@ -38,15 +38,15 @@
    line out, and type `clear` first.)
 
 ```text
-/> echo text off >/dev/vid/ctl
-/> echo bitmap 320 8 >/dev/vid/ctl
-/> echo clear 0 >/dev/vid/draw
-/> echo pen 12 >/dev/vid/draw
-/> echo circle 160 110 60 >/dev/vid/draw
-/> echo pen 10 >/dev/vid/draw
-/> echo box 40 30 280 190 >/dev/vid/draw
-/> echo pen 11 >/dev/vid/draw
-/> echo line 40 30 280 190 >/dev/vid/draw
+0:/> echo text off >/dev/vid/ctl
+0:/> echo bitmap 320 8 >/dev/vid/ctl
+0:/> echo clear 0 >/dev/vid/draw
+0:/> echo pen 12 >/dev/vid/draw
+0:/> echo circle 160 110 60 >/dev/vid/draw
+0:/> echo pen 10 >/dev/vid/draw
+0:/> echo box 40 30 280 190 >/dev/vid/draw
+0:/> echo pen 11 >/dev/vid/draw
+0:/> echo line 40 30 280 190 >/dev/vid/draw
 ```
 
    ✎ First, guess. The last line goes from (40, 30) to (280, 190). Will it start at the box's top left corner, or

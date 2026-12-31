@@ -108,6 +108,6 @@ Use `after` in place of `every` to do something once.
 |---|---|
 | *word* `?` | HyForth doesn't know that word. A missing space? |
 | `rc:` *word*`: not found` | The line's first word wasn't Forth, so rc had the line |
-| No `/>`, and the line starts further in | A `:` has no `;` yet, so the prompt is a tab |
+| No `0:/>`, and the line starts further in | A `:` has no `;` yet, so the prompt is a tab |
 | `stack underflow` | A word wanted more numbers than there were |
 | `if: compile only` | That word only works inside a definition |

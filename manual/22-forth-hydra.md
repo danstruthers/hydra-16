@@ -16,15 +16,15 @@ Exception, File Access and Programming-Tools word sets. The shell adds a fifth, 
 that are loaded:
 
 ```session
-/> libs
+0:/> libs
 forth coreext exception file tools shell
 ```
 
 `lib` *name* loads another. If that library is loaded already, it does nothing:
 
 ```session
-/> lib hydra
-/> libs
+0:/> lib hydra
+0:/> libs
 forth coreext exception file tools shell hydra
 ```
 
@@ -48,6 +48,8 @@ forth coreext exception file tools shell hydra
 | `bits` | `tbit`, `sbit`, `cbit`: testing, setting and clearing bits |
 | `random` | Random numbers: `rand`, `random`, `rseed` |
 | `disasm` | The disassembler: `disasm` (Chapter 32) |
+| `asm` | Words written in assembly language: `code` ... `end-code` (section 31.21) |
+| `vera` | The Vera X's chip, taken over by a program (section 22.7) |
 | `gpio`, `i2c`, `spi`, `clock`, `disk`, `cons`, `proc`, `pc`, `video` | The devices, in Forth (sections 22.5 to 22.7) |
 
 `-lib` *name* hides a library's words again. Its code stays, for the words that use it. `require` *file* loads any
@@ -88,18 +90,18 @@ lib hydra
 -->
 
 ```session
-/> s" ls /nothing" sh .
+0:/> s" ls /nothing" sh .
 ls: /nothing: not found
 1
-/> s" /bin/echo hi there" run drop
+0:/> s" /bin/echo hi there" run drop
 hi there
-/> s" date" sh-out type
+0:/> s" date" sh-out type
 2026-10-12 09:41:23
-/> : hi ." Hello" cr ." there" cr ;
-/> ' hi | wc -l
+0:/> : hi ." Hello" cr ." there" cr ;
+0:/> ' hi | wc -l
       2
-/> s" color" s" green" setenv
-/> echo $color
+0:/> s" color" s" green" setenv
+0:/> echo $color
 green
 ```
 
@@ -127,15 +129,16 @@ turns into an error.
 | `delete-file` | ( *c-addr u* -- *ior* ) | Remove a file |
 | `rename-file` | ( *c-addr1 u1 c-addr2 u2* -- *ior* ) | Rename one |
 | `bin` | ( *fam* -- *fam* ) | Read and write bytes, as they are |
+| `compressed` | ( *fam* -- *fam* ) | Make a compressed file (section 16.8): `w/o compressed create-file` |
 
 This writes a file:
 
 ```session
-/> s" /ram/out.txt" w/o create-file throw constant g
-/> s" first line" g write-line throw
-/> s" second line" g write-line throw
-/> g close-file throw
-/> cat /ram/out.txt
+0:/> s" /ram/out.txt" w/o create-file throw constant g
+0:/> s" first line" g write-line throw
+0:/> s" second line" g write-line throw
+0:/> g close-file throw
+0:/> cat /ram/out.txt
 first line
 second line
 ```
@@ -144,13 +147,13 @@ This reads one, a line at a time. The definition is long, so it's typed over sev
 prompt, a tab, shows that the definition isn't finished.
 
 ```session
-/> create buf 80 allot
-/> : show-file ( c-addr u -- )
+0:/> create buf 80 allot
+0:/> : show-file ( c-addr u -- )
         r/o open-file throw >r
         begin buf 80 r@ read-line throw while
         buf swap type cr
         repeat drop r> close-file throw ;
-/> s" /rom/lib/shell" show-file
+0:/> s" /rom/lib/shell" show-file
 /bin/forth -l
 ```
 
@@ -277,6 +280,7 @@ offset c-addr u* -- ) reads its RAM banks. `slow` ( -- ) puts HyForth itself in 
 | `snd-sens`, `snd-lfo`, `snd-noise`, `snd-reg` | | The LFO, the noise, a register (as `sndctl`'s commands) |
 | `snd-volume` | ( *v* -- ) | The master volume, 0 to 200 |
 | `snd-claim`, `snd-release` | ( *mask* -- ) | Claim or release channels 0 to 7, with bit *n* for channel *n*. `snd-claim-psg` and `snd-release-psg` do it for 8 to 23 |
+| `snd-writes` | ( *c-addr n* -- ) | Write *n* pairs of bytes to the YM2151, a register and its value each, all at once |
 | `snd-reset` | ( -- ) | Silence everything |
 | `note-of` | ( *c-addr u* -- *n* ) | A note's number from its name: `s" A4" note-of` is 69 |
 | `tune` | ( *c-addr u ch tempo* -- ) | Play a tune of note names and their beats |
@@ -285,11 +289,11 @@ offset c-addr u* -- ) reads its RAM banks. `slow` ( -- ) puts HyForth itself in 
 | `snd-play` | ( *c-addr u times* -- *status* ) | Play a song file *times* times (0 plays it until <kbd>CTRL</kbd>-<kbd>C</kbd>) |
 
 ```session
-/> lib sound
-/> s" A4" note-of .
+0:/> lib sound
+0:/> s" A4" note-of .
 69
-/> 0 0 snd-patch
-/> s" C4 1 D4 1 E4 1 C4 1" 0 120 tune
+0:/> 0 0 snd-patch
+0:/> s" C4 1 D4 1 E4 1 C4 1" 0 120 tune
 ```
 
 A tune is note names and beats. `C4 1` is middle C for one beat, and a `-` is a rest. `0 120` plays the tune on
@@ -342,6 +346,11 @@ For programs that need more, `lib video` reaches the VERA itself:
 * `palette!` ( *index rgb* -- ) sets a colour, given as $RGB with 4 bits each.
 * `sprite!` ( *n c-addr* -- ), `sprite-at` ( *n x y* -- ) and `sprite-off` ( *n* -- ) work the sprites.
 * `vsync` ( -- ) waits for the next frame, and `mouse` and `mouse-wait` ( -- *x y buttons* ) read the mouse.
+* `held?` ( *char* -- *flag* ) says whether a key is being held down on the Vera X's keyboard (section 18.9), as in `char z held?`. The
+  arrows are 128 up, 129 down, 130 right and 131 left. `keys` ( -- *mods c-addr u* ) gives all the keys that are down.
+
+A game that needs every bit of speed can take the chip over (section 18.6). `lib vera` has the words for that: `vera-claim` takes it,
+`vera-release` gives it back, and Appendix A lists the rest.
 
 ## 22.8 Big numbers
 
@@ -355,14 +364,14 @@ With the library loaded, any number that Forth can't fit in a cell goes on the n
 `n>s` moves one back.
 
 ```session
-/> lib numbers
-/> 2/3 n.
+0:/> lib numbers
+0:/> 2/3 n.
 2/3
-/> 1/3 1/6 n+ n.
+0:/> 1/3 1/6 n+ n.
 1/2
-/> 100 s>n 10 s>n npow n.
+0:/> 100 s>n 10 s>n npow n.
 100000000000000000000
-/> 7 s>n 2 s>n n/ n.s
+0:/> 7 s>n 2 s>n n/ n.s
 <1> 7/2
 ```
 
@@ -373,8 +382,8 @@ The math functions are `nsqrt`, `nexp`, `nlog`, `nsin`, `ncos`, `ntan`, `natan` 
 precision in the variable `digits`, which is 12 unless you change it:
 
 ```session
-/> lib numbers
-/> 50 digits ! 2 s>n nsqrt n.
+0:/> lib numbers
+0:/> 50 digits ! 2 s>n nsqrt n.
 1.4142135623730950488016887242096980785696718753769
 ```
 
@@ -394,8 +403,8 @@ leaves the call's outputs. A call that can fail leaves an ior on top too. You gi
 string, which `>z` ( *c-addr u* -- *z-addr* ) makes.
 
 ```session
-/> lib hydra
-/> sys-getpid .
+0:/> lib hydra
+0:/> sys-getpid .
 1
 ```
 
@@ -409,7 +418,9 @@ name. `arg` ( *n* -- *c-addr u* ) is one of them, and `0 arg` is the script's na
 
 **Banks.** `bank!` ( *bank* -- ) puts one of the task's RAM banks at `bank-window` ($8000), and `bank@` ( -- *bank* )
 says which bank is there. `seg-bank!` ( *seg n* -- *ior* ) puts a shared segment's bank there. HyForth keeps compiled
-words in RAM banks of its own. So a word that changes the bank must be compiled with `false code-banks` first.
+words in RAM banks of its own. So a word that changes the bank must be compiled with `false code-banks` first. Six more words reach
+a bank from anywhere, with no such trouble. `bank-@` ( *bank offset* -- *x* ) and `bank-!` ( *x bank offset* -- ) read and write a
+number, `bank-c@` and `bank-c!` a byte, and `bank-read` and `bank-write` ( *c-addr u bank offset* -- ) several bytes.
 
 **Notes.** `note` ( *task n* -- ) sends a task a note, and `note-group` ( *group n* -- ) sends one to every task in a
 note group. `on-note` ( *xt* -- ) gives a word to handle the notes that come to HyForth.
@@ -444,11 +455,11 @@ wait
 -->
 
 ```session
-/> lib events
-/> : tick ( -- ) ." tick " ;
-/> : ding ( -- ) ." ding!" cr stop-events ;
-/> : wait ( -- ) ['] tick 1000 every drop  ['] ding 3500 after drop  run-events ;
-/> wait
+0:/> lib events
+0:/> : tick ( -- ) ." tick " ;
+0:/> : ding ( -- ) ." ding!" cr stop-events ;
+0:/> : wait ( -- ) ['] tick 1000 every drop  ['] ding 3500 after drop  run-events ;
+0:/> wait
 tick tick tick ding!
 ```
 
@@ -537,10 +548,10 @@ quick
 -->
 
 ```session
-/> lib events
-/> : ask ( -- flag ) ." Quick! Press a key. " 2000 keys ev-press await-event nip ;
-/> : quick ( -- ) ask if ." Well done." else ." Too slow!" then cr ;
-/> quick
+0:/> lib events
+0:/> : ask ( -- flag ) ." Quick! Press a key. " 2000 keys ev-press await-event nip ;
+0:/> : quick ( -- ) ask if ." Well done." else ." Too slow!" then cr ;
+0:/> quick
 Quick! Press a key. Too slow!
 ```
 
@@ -548,12 +559,12 @@ Quick! Press a key. Too slow!
 listening. `event:` makes a name for it. The source can be any number you like, such as the number of a door:
 
 ```session
-/> lib events
-/> event: opened
-/> : creak ( door x -- ) drop ." Door " . ." creaks." cr ;
-/> : greet ( door x -- ) 2drop ." Who's there?" cr ;
-/> ' creak true opened on-event  ' greet 1 opened on-event
-/> 0 2 opened signal  0 1 opened signal  run-events
+0:/> lib events
+0:/> event: opened
+0:/> : creak ( door x -- ) drop ." Door " . ." creaks." cr ;
+0:/> : greet ( door x -- ) 2drop ." Who's there?" cr ;
+0:/> ' creak true opened on-event  ' greet 1 opened on-event
+0:/> 0 2 opened signal  0 1 opened signal  run-events
 Door 2 creaks.
 Door 1 creaks.
 Who's there?
@@ -575,12 +586,12 @@ are, 128 at most. At the end of the file the data is 0, and that's the last time
 (`sh-out` makes you wait until it's all there.)
 
 ```session
-/> lib events
-/> variable job
-/> : ended ( file -- ) close-file drop  job @ wait  stop-events ;
-/> : got ( file n -- ) ?dup if nip ev-buf swap type else ended then ;
-/> s" echo one; sleep 1; echo two" sh-open  ' got over ev-ready on-event  drop job !
-/> run-events
+0:/> lib events
+0:/> variable job
+0:/> : ended ( file -- ) close-file drop  job @ wait  stop-events ;
+0:/> : got ( file n -- ) ?dup if nip ev-buf swap type else ended then ;
+0:/> s" echo one; sleep 1; echo two" sh-open  ' got over ev-ready on-event  drop job !
+0:/> run-events
 one
 two
 ```

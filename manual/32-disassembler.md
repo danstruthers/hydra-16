@@ -290,7 +290,7 @@ from the source again. Here is the start of `echo`:
 -->
 
 ```session indented
-/> dis /rom/bin/echo | head -40
+0:/> dis /rom/bin/echo | head -40
 ; /rom/bin/echo, a bank program, as dis read it: its text as linked, at $8000
 .include "hydra.inc"
 
@@ -349,20 +349,20 @@ word written in machine code, as HyForth's own words are:
 -->
 
 ```session indented
-/> lib disasm
-/> see dup
+0:/> lib disasm
+0:/> see dup
 code dup
- A2A4  CA        dex
- A2A5  B5 23     lda $23,x
- A2A7  95 22     sta $22,x
- A2A9  B5 43     lda $43,x
- A2AB  95 42     sta $42,x
- A2AD  60        rts
+ A2A7  CA        dex
+ A2A8  B5 23     lda $23,x
+ A2AA  95 22     sta $22,x
+ A2AC  B5 43     lda $43,x
+ A2AE  95 42     sta $42,x
+ A2B0  60        rts
 end-code
-/> see 2dup
-code 2dup
- A323  20 D8 A2  jsr $A2D8  \ over
- A326  4C D8 A2  jmp $A2D8  \ over
+0:/> see tuck
+code tuck
+ 1498  20 C3 A2  jsr $A2C3  \ swap
+ 149B  4C DC A2  jmp $A2DC  \ over
 end-code
 ```
 
@@ -370,7 +370,7 @@ This shows how HyForth keeps its stack. It's on the zero page, with the low byte
 high bytes from $42, and X points at the top. `dup` takes 1 from X, to make room, and copies the top cell's two bytes
 into the new top.
 
-`2dup` is just `over over`. It's a `jsr` to `over`, then a `jmp` to it, which is quicker than another `jsr` and an
+`tuck` ( *a b* -- *b a b* ) is just `swap over`. It's a `jsr` to `swap`, then a `jmp` to `over`, which is quicker than another `jsr` and an
 `rts`. A `jsr` or `jmp` to a word has the word's name after it.
 
 `disasm` can reach anywhere. Here is the start of HydraOS's jump table, at $F800, and then `PUTC` and `PUTS`, at
@@ -381,12 +381,12 @@ lib disasm
 -->
 
 ```session indented
-/> hex f800 4 disasm decimal
+0:/> hex f800 4 disasm decimal
  F800  4C C0 E1  jmp $E1C0
  F803  4C C6 E1  jmp $E1C6
  F806  4C 1D FC  jmp $FC1D
  F809  4C 53 E8  jmp $E853
-/> hex f950 2 disasm decimal
+0:/> hex f950 2 disasm decimal
  F950  4C E4 E1  jmp $E1E4
  F953  4C EA E1  jmp $E1EA
 ```

@@ -153,16 +153,16 @@ task 1: init
 HydraOS 2.0 for the Hydra-16
 init: up in task 01
 T ST FL PA CPU    NAME
-0 01 00 FF 000047 kernel
-1 01 00 FF 000016 init
-C 08 01 FF 000015 cons
-D 04 01 FF 000002 snd
-E 06 01 FF 000010 kdev
+0 01 00 FF 000041 kernel
+1 01 00 FF 00001C init
+C 08 01 FF 000018 cons
+D 04 01 FF 000001 snd
+E 06 01 FF 000011 kdev
 F 04 01 FF 00006F storage
 hello, from init
 init: hello ended: code $07 (bye)
 HyForth (Forth 2012), bye to end
-/>
+0:/>
 ```
 
 Congratulations: you've built a computer! Here's what the messages mean. Chapter 9 tells the whole story.
@@ -179,7 +179,7 @@ Congratulations: you've built a computer! Here's what the messages mean. Chapter
 | The table and `hello, from init` | A little program called **hello** says hello, and shows the tasks running. |
 | `init: hello ended: code $07 (bye)` | hello has finished, as it should. It always ends with the code 7 and the word `bye`, so init can tell that a program ran from start to end. |
 | `HyForth (Forth 2012), bye to end` | **HyForth**, the shell, has started, ready for your commands. |
-| `/>` | The **prompt**. The Hydra is waiting for you to type. |
+| `0:/>` | The **prompt**. The Hydra is waiting for you to type. |
 
 > **NOTE:** The numbers in the `CPU` column may be a little different on your Hydra. They count how much work each
 > task has done so far.
@@ -222,7 +222,7 @@ F 04 01 FF 00006F storage
 hello, from init
 init: hello ended: code $07 (bye)
 HyForth (Forth 2012), bye to end
-/>
+0:/>
 ```
 
 There are two more drivers: `vid`, for the screen, and a second `cons`, because the Hydra now has two consoles. Press
@@ -240,7 +240,7 @@ Type `date` and press <kbd>RETURN</kbd>. If the Hydra answers, its keyboard side
 -->
 
 ```session
-/> date
+0:/> date
 2000-01-01 00:00:03
 ```
 
@@ -252,7 +252,7 @@ Now ask it how much memory it found. `free` shows the memory each task can have,
 Hydra has three RAM modules, on its memory card:
 
 ```session
-/> free
+0:/> free
 ram     384 KB a task (3 modules)
 shared  1024 KB, 512 KB in segments (1), 512 KB free
 ```
@@ -274,7 +274,7 @@ At 9600 baud, the serial port sends about 900 letters a second, so a screenful t
 than ten times faster. Type:
 
 ```text
-/> echo b115200 >/dev/serctl
+0:/> echo b115200 >/dev/serctl
 ```
 
 Then switch your terminal program to 115200 baud too. In the PC tool, quit with <kbd>CTRL</kbd>-<kbd>A</kbd>
@@ -294,7 +294,8 @@ You can switch the Hydra off at any time, but first:
   they're empty again each time the Hydra starts.
 
 The **reset button** starts the Hydra again without switching it off. It's the button to press when a program has
-gone wrong and won't stop. A reset empties the RAM disks too.
+gone wrong and won't stop. A reset empties the RAM disks too. While the prompt still answers you, you can type `reboot`
+instead, which does the same.
 
 If someone else is using the Hydra as well, ask them before you switch off or reset it. Both stop everything (section
 8.12).
@@ -380,7 +381,7 @@ hwtest
 -->
 
 ```session
-/> hwtest
+0:/> hwtest
 hwtest: the system starts again, into the hardware test, on the serial port
 
 Hydra-16: kernel ABI 2

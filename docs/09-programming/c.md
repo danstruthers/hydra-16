@@ -33,7 +33,7 @@ to take anywhere.  In the table, (base) marks what's in `base/sdk/c`; a program 
 | `include/hydrabase.h` (base) | Tasks and exit statuses, the namespace, the tick, RAM banks, semaphores, shared segments, any call by `hy_call`, and what cc65's headers leave to a target: `setenv`, `fstat`, `isatty` |
 | `include/hydracalls.h` (base) | Every system call's address, error code and constant, each with `HY_` before its name.  Made from `base/spec/` by the build, kept in Git: never edit it |
 | `include/snd.h` | Sound: the YM2151 and the Vera X's PSG through the sound driver: claims, patches, notes, volumes, bends, drums, waveforms, MML, songs |
-| `include/vera.h` | The Vera X: the bitmap and drawing on it, VRAM, the palette, sprites, frames, the mouse; the chip claimed and its registers; `hydra_tgi`, cc65's TGI's driver |
+| `include/vera.h` | The Vera X: the bitmap and drawing on it, VRAM, the palette, sprites, frames, the mouse, the keys held (`vid_keys`); the chip claimed and its registers; `hydra_tgi`, cc65's TGI's driver |
 | `include/event.h` | [Events](#events): keys, files, times and the program's own signals, each its function, waited for all at once |
 | `include/num.h`, `numdefs.h` | The Hydra's numbers ([below](#numbers)) |
 | `include/asm.h`, `asmdefs.h` | The asm library: `dis_insn` (an instruction disassembled), symbol files (`lbl_load` ...) |
@@ -75,6 +75,9 @@ int main (int argc, char* argv[])
   directory: another directory is refused (`EINVAL`; `mv` copies the file, then removes it).  With `O_APPEND` (and
   `fopen`'s `"a"`) each write goes to the file's end first.  A `close` or `fclose` that fails has closed the file all
   the same: something written to it was lost.
+* Compressed files: a `z` in `fopen`'s mode (`"wz"`), or `O_COMPRESS` in `open`'s, makes one, and `HY_MCOMPRESS` is `hy_bind`'s `-z`.
+  They're read and written as any other.  `open`'s `O_COMPRESS` is `$100`, not the kernel's `$20` (`HY_O_COMPRESS`), which is
+  `O_TRUNC` here.
 * `stdio` given the NULL of a failed `fopen` does nothing, and gives an error as for a closed file.
 * A failed call returns -1 (or NULL) and sets `errno` (cc65's: `ENOENT` ...) and `_oserror` (the kernel's own
   code, `HY_E_NOENT` ...; `_stroserror` and `hy_errstr` give its text, the kernel's).

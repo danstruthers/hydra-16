@@ -99,7 +99,7 @@ textsurf /ram/p.idml - /dev/null
 -->
 
 ```session
-/> cd /ram
+0:/> cd /ram
 /ram> echo '~metadata{~code{(alert (list "one" 2))}}Look down.' >p.idml
 /ram> textsurf /ram/p.idml - /dev/null
 * The page says: {"one" 2}
@@ -156,7 +156,7 @@ textsurf /ram/p.idml - /dev/null
 -->
 
 ```session
-/> cd /ram
+0:/> cd /ram
 /ram> echo '~metadata{~code{(alert (value :a)) (set-attr :a :surf "b.idml")' >p.idml
 /ram> echo '(alert (attr :a :surf)) (alert (attr :a :zip))}}' >>p.idml
 /ram> echo '~link(id: a, surf: a.idml){On}' >>p.idml
@@ -209,7 +209,7 @@ textsurf /ram/p.idml - cmds
 -->
 
 ```session
-/> cd /ram
+0:/> cd /ram
 /ram> echo '~metadata{~code{(await :go :press) (set-value :s "once")' >p.idml
 /ram> echo '(await :go :press) (set-value :s "twice")}}' >>p.idml
 /ram> echo '~input(type: button, id: go){Go} Pressed: ~span(id: s){never}' >>p.idml
@@ -282,7 +282,7 @@ textsurf /ram/p.idml - cmds
 -->
 
 ```session
-/> cd /ram
+0:/> cd /ram
 /ram> echo '~metadata{~code{(on :top :press (fn {id data} {go "/rom/songs"}))}}' >p.idml
 /ram> echo '~input(type: button, id: top){Songs}' >>p.idml
 /ram> echo 1 >cmds
@@ -397,9 +397,9 @@ textsurf localhost/guests.idml - /ram/cmds
 -->
 
 ```text
-/> echo 1 Hi, I am Sam! >/ram/cmds
-/> echo 2 >>/ram/cmds
-/> textsurf localhost/guests.idml - /ram/cmds
+0:/> echo 1 Hi, I am Sam! >/ram/cmds
+0:/> echo 2 >>/ram/cmds
+0:/> textsurf localhost/guests.idml - /ram/cmds
 
 grid!localhost/guests.idml
 
@@ -489,7 +489,7 @@ textsurf /ram/p.idml - /dev/null
 -->
 
 ```session
-/> cd /ram
+0:/> cd /ram
 /ram> echo '~metadata{~code{' >p.idml
 /ram> echo '(def {doc} (idml-read "~p{See ~link(surf: a.idml){Ants}.}"))' >>p.idml
 /ram> echo '(alert doc) (def {l} (fst (idml-find doc :link)))' >>p.idml
@@ -587,7 +587,7 @@ textsurf /ram/p.idml - cmds
 -->
 
 ```session
-/> cd /ram
+0:/> cd /ram
 /ram> echo '~metadata{~code{(on :go :press (fn {id data} {do' >p.idml
 /ram> echo '(set-value :s "Once only") (off :go :press)}))}}' >>p.idml
 /ram> echo '~input(type: button, id: go){Go} ~span(id: s){?}' >>p.idml
@@ -741,7 +741,7 @@ textsurf /ram/p.idml - /dev/null
 -->
 
 ```session
-/> cd /ram
+0:/> cd /ram
 /ram> echo '~metadata{~code{(alert (value :f))' >p.idml
 /ram> echo '(set-value :s {"so " {:b NIL "bold"} "."}) (set-value :who "Bob")' >>p.idml
 /ram> echo '(alert (value :s)) (alert (value :who))}}' >>p.idml
@@ -845,7 +845,7 @@ textsurf /ram/p.idml - cmds
 -->
 
 ```session
-/> cd /ram
+0:/> cd /ram
 /ram> echo '~metadata{~code{(start {do (await :go :press) (set-value :s "Pressed")})' >p.idml
 /ram> echo '(set-value :s "Waiting")}}' >>p.idml
 /ram> echo '~input(type: button, id: go){Go} ~span(id: s){?}' >>p.idml
@@ -933,7 +933,7 @@ textsurf /ram/p.idml - cmds
 -->
 
 ```session
-/> cd /ram
+0:/> cd /ram
 /ram> echo '~metadata{~code{(on :who :change (fn {id text} {set-value :s text}))' >p.idml
 /ram> echo '(on :ok :change (fn {id on} {set-value :s (if on "Yes" "No")}))}}' >>p.idml
 /ram> echo '~input(name: who){Name}~input(type: check, name: ok){Ready}~p(id: s){-}' >>p.idml
@@ -992,7 +992,7 @@ textsurf /ram/p.idml - cmds
 -->
 
 ```session
-/> cd /ram
+0:/> cd /ram
 /ram> echo '~metadata{~code{(on :a :choose (fn {id data} {alert "chosen"}))' >p.idml
 /ram> echo '(on :a :press (fn {id data} {alert "pressed"}))}}' >>p.idml
 /ram> echo '~input(type: button, id: a){A}' >>p.idml
@@ -1031,7 +1031,7 @@ textsurf /ram/p.idml - cmds
 -->
 
 ```session
-/> cd /ram
+0:/> cd /ram
 /ram> echo '~metadata{~code{(on :w :edit (fn {id text} {set-value :n (len text)}))}}' >p.idml
 /ram> echo '~input(name: w){Write}~p{~span(id: n){0} letters}' >>p.idml
 /ram> echo 1 Hello >cmds
@@ -1079,7 +1079,7 @@ textsurf /ram/p.idml - cmds
 -->
 
 ```session
-/> cd /ram
+0:/> cd /ram
 /ram> echo '~metadata{~code{' >p.idml
 /ram> echo '(on :page :error (fn {id what} {set-value :s (fst what)}))' >>p.idml
 /ram> echo '(on :b :press (fn {id data} {/ 1 0}))}}' >>p.idml
@@ -1124,7 +1124,7 @@ textsurf /ram/p.idml - cmds
 -->
 
 ```session
-/> cd /ram
+0:/> cd /ram
 /ram> echo '~metadata{~code{(on :out :follow (fn {id surf} {do' >p.idml
 /ram> echo '(alert (+ "Not " surf)) NIL}))}}' >>p.idml
 /ram> echo '~link(id: out, surf: gone.idml){The way out}' >>p.idml
@@ -1183,7 +1183,7 @@ textsurf /ram/p.idml - /dev/null
 -->
 
 ```session
-/> cd /ram
+0:/> cd /ram
 /ram> echo '~metadata{~code{(on :page :load (fn {id data} {alert "loaded"}))' >p.idml
 /ram> echo '(alert "run")}}Ready.' >>p.idml
 /ram> textsurf /ram/p.idml - /dev/null
@@ -1252,7 +1252,7 @@ textsurf /ram/p.idml - cmds
 -->
 
 ```session
-/> cd /ram
+0:/> cd /ram
 /ram> echo '~metadata{~code{(def {n} 0) (on :up :press (fn {id data} {do' >p.idml
 /ram> echo '(set! {n} (+ n 1)) (set-value :s n)}))}}' >>p.idml
 /ram> echo '~input(type: button, id: up){Up} ~p(id: s){0}' >>p.idml
@@ -1336,7 +1336,7 @@ textsurf /ram/p.idml - cmds
 -->
 
 ```session
-/> cd /ram
+0:/> cd /ram
 /ram> echo '~metadata{~code{(on :f :submit (fn {id data} {' >p.idml
 /ram> echo 'set-value :s (format "Hello, {}!" (data :who))}))}}' >>p.idml
 /ram> echo '~form(id: f){~input(name: who){Name}~input(type: check, name: ok){Ready}' >>p.idml

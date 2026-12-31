@@ -64,7 +64,7 @@ Type this into a file called `/ram/club.idml`, with `edit /ram/club.idml`:
 Then look at it:
 
 ```text
-/> textsurf /ram/club.idml
+0:/> textsurf /ram/club.idml
 ```
 
 <figure><img src="figures/grid-club.svg" alt="The club's page in textsurf: a heading, the rules numbered 1 and 2, and a list of two links"><figcaption>Figure 28-1. The Treehouse Club's page, in textsurf.</figcaption></figure>
@@ -461,7 +461,7 @@ you're hunting for a mistake, `(alert x)` shows you what `x` is, in the same pla
 With a Vera X, use `surf` on its screen:
 
 ```text
-/> surf /ram/jokes.idml
+0:/> surf /ram/jokes.idml
 ```
 
 <figure><img src="figures/grid-surf.png" alt="The jokes page in surf on the Vera X's screen, with one answer shown"><figcaption>Figure 28-4. The same jokes in surf, with one answer pressed.</figcaption></figure>
@@ -549,7 +549,7 @@ to see it by itself. (With big letters, a picture more than 320 dots wide is sho
 The sample card has pages of pictures to look at:
 
 ```text
-/> surf /sd/0/pages/gallery
+0:/> surf /sd/0/pages/gallery
 ```
 
 <figure><img src="figures/grid-gallery.png" alt="The gallery in surf: six small pictures, of a planet, a sunset, a city, six balls, a cloud among the stars and a hydra"><figcaption>Figure 28-6. The gallery. Six pictures, one set of four colours.</figcaption></figure>
@@ -589,19 +589,19 @@ node hydra-os/sim/run.js -i --9p 4743
 On it, put the club's pages in a directory called `/ram/site`, and share that:
 
 ```text
-/> mkdir /ram/site
-/> cp /ram/club.idml /ram/jokes.idml /ram/guess.idml /ram/site
-/> exportfs -r /ram/site &
+0:/> mkdir /ram/site
+0:/> cp /ram/club.idml /ram/jokes.idml /ram/guess.idml /ram/site
+0:/> exportfs -r /ram/site &
 ```
 
 Start the second Hydra with `--grid`. The host is on the same PC, and every PC calls itself `localhost`:
 
 ```text
-/> ls /grid/localhost
+0:/> ls /grid/localhost
 club.idml
 jokes.idml
 guess.idml
-/> textsurf localhost/club.idml - /dev/null
+0:/> textsurf localhost/club.idml - /dev/null
 
 grid!localhost/club.idml
 
@@ -635,7 +635,7 @@ textsurf localhost/guests/. - /ram/cmds
 -->
 
 ```text
-/> textsurf localhost/guests/. - /ram/cmds
+0:/> textsurf localhost/guests/. - /ram/cmds
 
 grid!localhost/guests/.
 
@@ -744,7 +744,7 @@ own files: section 28.12 says why.) Put it in the first Hydra's `/ram/site`, mak
 and then on the second Hydra:
 
 ```text
-/> textsurf localhost/guests.idml
+0:/> textsurf localhost/guests.idml
 ```
 
 Write a note, and press **Sign it**. Then look in `/ram/site/guests` on the first Hydra. There's a new file, with your

@@ -34,7 +34,7 @@
 2. Try to change the ROM disk:
 
 ```text
-/> echo hello >/rom/test
+0:/> echo hello >/rom/test
 ```
 
    ✎ What did the Hydra say? Why can't it be done?
@@ -44,11 +44,11 @@
 3. How much room does a file really take? Make a tiny file on the SD card, and watch the free space:
 
 ```text
-/> df
-/> echo x >/sd/0/tiny
-/> ls -l /sd/0/tiny
-/> df
-/> rm /sd/0/tiny
+0:/> df
+0:/> echo x >/sd/0/tiny
+0:/> ls -l /sd/0/tiny
+0:/> df
+0:/> rm /sd/0/tiny
 ```
 
    ✎ First, guess. The file holds two bytes. How much less free space will there be after you make it? Then type
@@ -60,7 +60,7 @@
 4. Check a disk for faults. `s` is the shared RAM disk:
 
 ```text
-/> fsck s
+0:/> fsck s
 ```
 
    ✎ What did it report?
@@ -82,9 +82,9 @@
    date in place of this one, and your own name in place of `bob`. Each person copies their own directory:
 
 ```text
-/> mkdir /pc/2026-10-12
-/> cp -r /sd/0/bob /pc/2026-10-12
-/> ls /pc/2026-10-12/bob
+0:/> mkdir /pc/2026-10-12
+0:/> cp -r /sd/0/bob /pc/2026-10-12
+0:/> ls /pc/2026-10-12/bob
 ```
 
    In the web emulator, press **Save card** instead. ✎ Bob breaks the SD card. What do you type to get Bob's work back
