@@ -53,7 +53,7 @@ r0
 A
 : The mode: one of `O_READ` (0), `O_WRITE` (1) or `O_RDWR` (2), to which can be added `O_TRUNC` ($10), to empty
   the file as it is opened, `O_NONBLOCK` ($40), to make reads and writes of this descriptor return `E_AGAIN`
-  where they would otherwise wait, and `O_COMPRESS` ($20), to make them a compressed stream (`COMPRESS`).
+  where they would otherwise wait, and `O_COMPRESS` ($20), for compression, as described below.
 
 #### Result
 
@@ -78,6 +78,16 @@ it. When the directory is a union, the records of all its members follow one ano
 
 `OPEN` never makes a file. `CREATE` does, and opens it.
 
+`O_COMPRESS` does one of four things:
+
+* **A compressed file on a disk** is opened as it would be without it.
+* **An empty file opened to write, or one emptied by `O_TRUNC`,** becomes a compressed file, if its disk can have them.
+* **A plain file with something in it, opened to write and not emptied,** is refused with `E_INVAL`, and left as it was.
+* **Anything else** (a device, a pipe, a plain file opened to read) is a compressed stream: `READ` unpacks and `WRITE` packs,
+  as after `COMPRESS`.
+
+A name bound with `MCOMPRESS` (`BIND`) is opened as if `O_COMPRESS` had been given.
+
 #### Errors
 
 | Code | Name | Cause |
@@ -88,6 +98,7 @@ it. When the directory is a union, the records of all its members follow one ano
 | $26 | `E_MFILE` | The task has all 16 of its descriptors in use |
 | $27 | `E_NFILE` | All 48 of the system's channels are in use (every open file in every task takes one; `DUP`s share) |
 | $05 | `E_INTR` | A note arrived while the call was waiting for the driver |
+| $02 | `E_INVAL` | `O_COMPRESS`, to write a plain file that has something in it, without `O_TRUNC` |
 
 A driver adds its own: `E_ROFS` ($29) for a write mode on a read-only disk, and `E_ISDIR` ($23) for a write mode on
 a directory.

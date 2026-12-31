@@ -184,10 +184,8 @@ that's standing in its slot.
 Now ask it what's on its I²C bus, the pair of wires that U3 is listening on:
 
 ```session
-/> ls /dev/i2c
-ctl
-42
-6f
+0:/> ls /dev/i2c
+42   6f   ctl
 ```
 
 `42` is your U3. (`6f` is the main board's time chip.)
@@ -257,7 +255,7 @@ prompt too.
 There's no keyboard on the card yet, so type this at the terminal:
 
 ```session
-/> cat /dev/vid/ctl
+0:/> cat /dev/vid/ctl
 vera 47.0.2
 mode 80x60
 cursor blink
@@ -266,8 +264,8 @@ bitmap off
 text on
 output vga
 claimed
-/> echo border 4 >/dev/vid/ctl
-/> echo border 0 >/dev/vid/ctl
+0:/> echo border 4 >/dev/vid/ctl
+0:/> echo border 0 >/dev/vid/ctl
 ```
 
 The first line is the version of the module's own program, and yours may be a later one. The two `echo` commands turn
@@ -287,15 +285,15 @@ power off: the keyboard in **J3**, the upper socket, and the mouse in **J4**. Sw
 a speaker into the jack, and type:
 
 ```session
-/> echo note 8 69 >/dev/sndctl
-/> echo off 8 >/dev/sndctl
+0:/> echo note 8 69 >/dev/sndctl
+0:/> echo off 8 >/dev/sndctl
 ```
 
 The first command starts a note, and the second one stops it. If you've connected the SD card, with HydraOS's sample
 card in it (section 5.9), play a whole tune. It uses both of the Hydra's sound chips at once:
 
 ```text
-/> play /sd/0/songs/vera.mml
+0:/> play /sd/0/songs/vera.mml
 ```
 
 The module has an SD card socket of its own as well, along its top edge. A card in it is `/sd/v` (section 16.2).

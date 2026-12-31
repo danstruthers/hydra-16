@@ -22,7 +22,7 @@ They are the constants 0, 1 and 2, which are the system's own numbers for the th
 #### Example
 
 ```session
-/> r/o . w/o . r/w .
+0:/> r/o . w/o . r/w .
 0 1 2
 ```
 
@@ -46,6 +46,41 @@ plain bytes, with no difference between text and binary: `bin` leaves the value 
 
 `r/o`, `open-file`.
 
+## compressed
+
+File Access; in the `file` library, which is loaded as HyForth starts. The Hydra's own.
+
+#### Stack
+
+```text
+compressed   ( fam1 -- fam2 )
+```
+
+#### Description
+
+Changes a way of opening into the same way for a compressed file. A file that `create-file` makes with it takes less room
+on its disk, and the system unpacks and packs it for every program (see the command `compress`, Chapter 2). It is opened again
+with or without this word. The bytes of a device or a pipe are themselves packed as they are written, and unpacked as
+they are read.
+
+A plain file that has something in it can't be opened to write this way: `open-file` gives the ior for `invalid argument`,
+and the file is left as it was. Opened to read, it gives that ior when it is read.
+
+#### See also
+
+`w/o`, `create-file`, `open-file`; `compress`, the command.
+
+#### Example
+
+```session
+0:/> s" /ram/z.txt" w/o compressed create-file throw value fd
+0:/> s" hello" fd write-line throw  fd close-file throw
+0:/> ls -l /ram/z.txt
+-zrw-rw-rw- fr        6 2026-10-12 09:41 /ram/z.txt
+0:/> cat /ram/z.txt
+hello
+```
+
 ## open-file, create-file
 
 File Access; in the `file` library, which is loaded as HyForth starts.
@@ -63,7 +98,7 @@ create-file   ( c-addr u fam -- fileid ior )
 : The file's name. One that doesn't start with `/` is looked for from the current directory.
 
 *fam*
-: `r/o`, `w/o` or `r/w`.
+: `r/o`, `w/o` or `r/w`, with `compressed` after it for a compressed file.
 
 #### Description
 
@@ -91,12 +126,12 @@ message: −544 is `not found`, −547 `is a directory`, −553 `read-only`.
 #### Example
 
 ```session
-/> s" /ram/f.txt" w/o create-file throw value fd
-/> s" line one" fd write-line throw
-/> fd close-file throw
-/> s" /ram/nothere" r/o open-file . .
+0:/> s" /ram/f.txt" w/o create-file throw value fd
+0:/> s" line one" fd write-line throw
+0:/> fd close-file throw
+0:/> s" /ram/nothere" r/o open-file . .
 -544 0
-/> s" /ram/nothere" r/o open-file throw
+0:/> s" /ram/nothere" r/o open-file throw
 not found
 ```
 
@@ -122,10 +157,10 @@ is 0, or −549, `bad file descriptor`, for a fileid that is not open.
 #### Example
 
 ```session
-/> s" /rom/lib/shell" r/o open-file throw value fd
-/> fd close-file .
+0:/> s" /rom/lib/shell" r/o open-file throw value fd
+0:/> fd close-file .
 0
-/> fd close-file .
+0:/> fd close-file .
 -549
 ```
 
@@ -154,16 +189,16 @@ The bytes are read as they are, line ends included.
 #### Example
 
 ```session
-/> s" /rom/lib/shell" r/o open-file throw value fd
-/> pad 5 fd read-file . .
+0:/> s" /rom/lib/shell" r/o open-file throw value fd
+0:/> pad 5 fd read-file . .
 0 5
-/> pad 5 type
+0:/> pad 5 type
 /bin/
-/> pad 100 fd read-file . .
+0:/> pad 100 fd read-file . .
 0 9
-/> pad 100 fd read-file . .
+0:/> pad 100 fd read-file . .
 0 0
-/> fd close-file drop
+0:/> fd close-file drop
 ```
 
 ## read-line
@@ -195,18 +230,18 @@ while the flag is true.
 #### Example
 
 ```session
-/> s" /ram/f.txt" w/o create-file throw value fd
-/> s" line one" fd write-line throw  s" two" fd write-line throw  fd close-file throw
-/> s" /ram/f.txt" r/o open-file throw to fd
-/> pad 80 fd read-line . . .
+0:/> s" /ram/f.txt" w/o create-file throw value fd
+0:/> s" line one" fd write-line throw  s" two" fd write-line throw  fd close-file throw
+0:/> s" /ram/f.txt" r/o open-file throw to fd
+0:/> pad 80 fd read-line . . .
 0 -1 8
-/> pad 8 type
+0:/> pad 8 type
 line one
-/> pad 80 fd read-line . . .
+0:/> pad 80 fd read-line . . .
 0 -1 3
-/> pad 80 fd read-line . . .
+0:/> pad 80 fd read-line . . .
 0 0 0
-/> fd close-file drop
+0:/> fd close-file drop
 ```
 
 ## write-file, write-line
@@ -234,15 +269,15 @@ The file must have been opened `w/o` or `r/w`: writing to one opened `r/o` is th
 #### Example
 
 ```session
-/> s" /ram/f.txt" w/o create-file throw value fd
-/> s" one" fd write-line .
+0:/> s" /ram/f.txt" w/o create-file throw value fd
+0:/> s" one" fd write-line .
 0
-/> s" two" fd write-file .
+0:/> s" two" fd write-file .
 0
-/> fd close-file drop
-/> cat /ram/f.txt
+0:/> fd close-file drop
+0:/> cat /ram/f.txt
 one
-two/>
+two0:/>
 ```
 
 ## file-position, reposition-file
@@ -272,14 +307,14 @@ that long, and the bytes between, which were never written, read as zeros.
 #### Example
 
 ```session
-/> s" /rom/lib/shell" r/o open-file throw value fd
-/> 5. fd reposition-file .
+0:/> s" /rom/lib/shell" r/o open-file throw value fd
+0:/> 5. fd reposition-file .
 0
-/> pad 5 fd read-file 2drop  pad 5 type
+0:/> pad 5 fd read-file 2drop  pad 5 type
 forth
-/> fd file-position . . .
+0:/> fd file-position . . .
 0 0 10
-/> fd close-file drop
+0:/> fd close-file drop
 ```
 
 ## file-size, resize-file
@@ -305,15 +340,15 @@ shorter loses what was beyond the new end, and one made longer gains bytes whose
 #### Example
 
 ```session
-/> s" /ram/g.txt" w/o create-file throw value fd
-/> s" 0123456789" fd write-file throw
-/> fd file-size . . .
+0:/> s" /ram/g.txt" w/o create-file throw value fd
+0:/> s" 0123456789" fd write-file throw
+0:/> fd file-size . . .
 0 0 10
-/> 4. fd resize-file .
+0:/> 4. fd resize-file .
 0
-/> fd file-size . . .
+0:/> fd file-size . . .
 0 0 4
-/> fd close-file drop
+0:/> fd close-file drop
 ```
 
 ## file-status
@@ -339,9 +374,9 @@ bits the system keeps for it (438, octal 666, for a file that can be read and wr
 #### Example
 
 ```session
-/> s" /rom/lib/shell" file-status nip .
+0:/> s" /rom/lib/shell" file-status nip .
 0
-/> s" /rom/nothere" file-status nip .
+0:/> s" /rom/nothere" file-status nip .
 -544
 ```
 
@@ -394,14 +429,14 @@ strings are kept.
 #### Example
 
 ```session
-/> s" /ram/a.txt" w/o create-file throw close-file throw
-/> s" /ram/a.txt" s" b.txt" rename-file .
+0:/> s" /ram/a.txt" w/o create-file throw close-file throw
+0:/> s" /ram/a.txt" s" b.txt" rename-file .
 0
-/> s" /ram/b.txt" file-status nip .
+0:/> s" /ram/b.txt" file-status nip .
 0
-/> s" /ram/b.txt" delete-file .
+0:/> s" /ram/b.txt" delete-file .
 0
-/> s" /ram/b.txt" delete-file .
+0:/> s" /ram/b.txt" delete-file .
 -544
 ```
 
@@ -428,9 +463,9 @@ for a file that the program has opened and looked at first.
 #### Example
 
 ```session
-/> s" /ram/inc.fs" w/o create-file throw value fd
-/> s" .( from the file ) 1 2 + ." fd write-line throw  fd close-file throw
-/> s" /ram/inc.fs" r/o open-file throw include-file
+0:/> s" /ram/inc.fs" w/o create-file throw value fd
+0:/> s" .( from the file ) 1 2 + ." fd write-line throw  fd close-file throw
+0:/> s" /ram/inc.fs" r/o open-file throw include-file
 from the file 3
 ```
 
@@ -460,12 +495,12 @@ The comparison is by code, so capitals come before small letters: `"ABC"` is bef
 #### Example
 
 ```session
-/> lib string
-/> s" abc" s" abc" compare .
+0:/> lib string
+0:/> s" abc" s" abc" compare .
 0
-/> s" abc" s" abd" compare .
+0:/> s" abc" s" abd" compare .
 -1
-/> s" abc" s" ab" compare .
+0:/> s" abc" s" ab" compare .
 1
 ```
 
@@ -494,10 +529,10 @@ An empty second string is found at the start.
 #### Example
 
 ```session
-/> lib string
-/> s" hello world" s" o w" search . type
+0:/> lib string
+0:/> s" hello world" s" o w" search . type
 -1 o world
-/> s" hello world" s" xyz" search . type
+0:/> s" hello world" s" xyz" search . type
 0 hello world
 ```
 
@@ -526,8 +561,8 @@ start back.
 #### Example
 
 ```session
-/> lib string
-/> s" hello world" 6 /string type
+0:/> lib string
+0:/> s" hello world" 6 /string type
 world
 ```
 
@@ -553,8 +588,8 @@ string without them. A string of nothing but spaces becomes one of length 0.
 #### Example
 
 ```session
-/> lib string
-/> s" hi   " -trailing . drop
+0:/> lib string
+0:/> s" hi   " -trailing . drop
 2
 ```
 
@@ -604,12 +639,12 @@ what is wanted.
 #### Example
 
 ```session
-/> lib string
-/> create buf 8 allot
-/> s" abcdefgh" buf swap cmove
-/> buf buf 1+ 7 cmove>  buf 8 type
+0:/> lib string
+0:/> create buf 8 allot
+0:/> s" abcdefgh" buf swap cmove
+0:/> buf buf 1+ 7 cmove>  buf 8 type
 aabcdefg
-/> buf buf 1+ 7 cmove  buf 8 type
+0:/> buf buf 1+ 7 cmove  buf 8 type
 aaaaaaaa
 ```
 
@@ -637,9 +672,9 @@ so that the word leaves the copy's address and length when it runs. It is `liter
 #### Example
 
 ```session
-/> lib string
-/> : motto  [ s" compiled in" ] sliteral ;
-/> motto type
+0:/> lib string
+0:/> : motto  [ s" compiled in" ] sliteral ;
+0:/> motto type
 compiled in
 ```
 
@@ -669,13 +704,13 @@ as the program runs, or which is needed for a while.
 #### Example
 
 ```session
-/> lib memory
-/> 100 allocate throw value m
-/> m 100 char A fill  m 5 type
+0:/> lib memory
+0:/> 100 allocate throw value m
+0:/> m 100 char A fill  m 5 type
 AAAAA
-/> m free .
+0:/> m free .
 0
-/> 40000 allocate nip .
+0:/> 40000 allocate nip .
 -59
 ```
 
@@ -724,13 +759,13 @@ If it can't be done the ior is −61, `resize failed`, and the block is as it wa
 #### Example
 
 ```session
-/> lib memory
-/> 100 allocate throw value m
-/> m 100 char A fill
-/> m 200 resize throw to m
-/> m 5 type
+0:/> lib memory
+0:/> 100 allocate throw value m
+0:/> m 100 char A fill
+0:/> m 200 resize throw to m
+0:/> m 5 type
 AAAAA
-/> m free drop
+0:/> m free drop
 ```
 
 ## {:
@@ -764,12 +799,12 @@ them; they can be used inside `do` loops.
 #### Example
 
 ```session
-/> lib locals
-/> : add3  {: a b c :}  a b + c + ;
-/> 1 2 3 add3 .
+0:/> lib locals
+0:/> : add3  {: a b c :}  a b + c + ;
+0:/> 1 2 3 add3 .
 6
-/> : hypot2  {: x y | sum -- n :}  x x * y y * + to sum  sum ;
-/> 3 4 hypot2 .
+0:/> : hypot2  {: x y | sum -- n :}  x x * y y * + to sum  sum ;
+0:/> 3 4 hypot2 .
 25
 ```
 
@@ -808,11 +843,11 @@ is not there; `open-blocks` names another.
 #### Example
 
 ```session
-/> lib block
-/> s" /ram/work.fb" open-blocks
-/> 1 block 1024 bl fill
-/> s" .( block one ) 5 6 + ." 1 block swap move update flush
-/> 1 load
+0:/> lib block
+0:/> s" /ram/work.fb" open-blocks
+0:/> 1 block 1024 bl fill
+0:/> s" .( block one ) 5 6 + ." 1 block swap move update flush
+0:/> 1 load
 block one 11
 ```
 
@@ -871,12 +906,12 @@ Block 0 can't be loaded: by custom it holds a description of the file. `0 load` 
 #### Example
 
 ```session
-/> lib block
-/> s" /ram/two.fb" open-blocks
-/> 1 block 1024 bl fill  s" .( one ) " 1 block swap move update
-/> 2 block 1024 bl fill  s" .( two ) " 2 block swap move update
-/> flush
-/> 1 2 thru
+0:/> lib block
+0:/> s" /ram/two.fb" open-blocks
+0:/> 1 block 1024 bl fill  s" .( one ) " 1 block swap move update
+0:/> 2 block 1024 bl fill  s" .( two ) " 2 block swap move update
+0:/> flush
+0:/> 1 2 thru
 one two
 ```
 

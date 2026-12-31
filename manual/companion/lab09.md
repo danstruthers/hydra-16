@@ -54,10 +54,10 @@
 3. Make a small file to play with:
 
 ```text
-/> echo pear >/ram/fruit
-/> echo apple >>/ram/fruit
-/> echo pear >>/ram/fruit
-/> echo fig >>/ram/fruit
+0:/> echo pear >/ram/fruit
+0:/> echo apple >>/ram/fruit
+0:/> echo pear >>/ram/fruit
+0:/> echo fig >>/ram/fruit
 ```
 
    ✎ Write the command, and what it printed.

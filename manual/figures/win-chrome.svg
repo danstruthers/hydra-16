@@ -9,13 +9,9 @@
 <text x="625.2" y="42" fill="#6b6b6b" font-weight="bold" xml:space="preserve">0 forth</text>
 <text x="12.0" y="59" fill="#d9d9d9" xml:space="preserve">press Enter for a shell                                                         </text>
 <text x="12.0" y="76" fill="#d9d9d9" xml:space="preserve">HyForth (Forth 2012), bye to end                                                </text>
-<text x="12.0" y="93" fill="#d9d9d9" xml:space="preserve">/&gt; ls /rom                                                                      </text>
-<text x="12.0" y="110" fill="#d9d9d9" xml:space="preserve">README                                                                          </text>
-<text x="12.0" y="127" fill="#d9d9d9" xml:space="preserve">bin/                                                                            </text>
-<text x="12.0" y="144" fill="#d9d9d9" xml:space="preserve">doc/                                                                            </text>
-<text x="12.0" y="161" fill="#d9d9d9" xml:space="preserve">lib/                                                                            </text>
-<text x="12.0" y="178" fill="#d9d9d9" xml:space="preserve">songs/                                                                          </text>
-<text x="12.0" y="195" fill="#d9d9d9" xml:space="preserve">/&gt; echo chrome serial on &gt;/dev/wctl                                             </text>
-<text x="12.0" y="212" fill="#d9d9d9" xml:space="preserve">/&gt;                                                                              </text>
-<rect x="37.2" y="212" width="8.4" height="3" fill="#d9d9d9"/>
+<text x="12.0" y="93" fill="#d9d9d9" xml:space="preserve">0:/&gt; ls /rom                                                                    </text>
+<text x="12.0" y="110" fill="#d9d9d9" xml:space="preserve">bin/    doc/    lib/    README  songs/                                          </text>
+<text x="12.0" y="127" fill="#d9d9d9" xml:space="preserve">0:/&gt; echo chrome serial on &gt;/dev/wctl                                           </text>
+<text x="12.0" y="144" fill="#d9d9d9" xml:space="preserve">0:/&gt;                                                                            </text>
+<rect x="54.0" y="144" width="8.4" height="3" fill="#d9d9d9"/>
 </svg>

@@ -1,6 +1,6 @@
 # Lab 3. First Steps
 
-> **THIS LAB:** Two lessons, after Lab 2. Manual: Chapter 8. You need a Hydra at its `/>` prompt. If the terminal says
+> **THIS LAB:** Two lessons, after Lab 2. Manual: Chapter 8. You need a Hydra at its `0:/>` prompt. If the terminal says
 > `press Enter for a shell`, press <kbd>RETURN</kbd> first.
 
 <p class="fields">Name <span></span> Team <span class="short"></span> Date <span class="short"></span> My first job <span class="short"></span></p>
@@ -16,7 +16,7 @@
 > * make a file, and keep it on the SD card.
 >
 > **Words to know:** A **command** is a line that tells the Hydra to do something. Its first word names a program,
-> and the words after it are the program's **arguments**. A **prompt**, like `/>`, shows that a program is waiting
+> and the words after it are the program's **arguments**. A **prompt**, like `0:/>`, shows that a program is waiting
 > for you to type. A **directory** is a folder of files.
 
 ### Do
@@ -75,9 +75,9 @@
    `bob`, here and in every sheet after this (section 8.12).
 
 ```text
-/> mkdir /sd/0/bob
-/> cp /ram/me.txt /sd/0/bob
-/> cd /sd/0/bob
+0:/> mkdir /sd/0/bob
+0:/> cp /ram/me.txt /sd/0/bob
+0:/> cd /sd/0/bob
 0:/bob> ls -l
 ```
 

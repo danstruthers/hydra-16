@@ -280,7 +280,7 @@ function capture(script, o) {
   if (snaps) return '';                                       // (A screen's pictures: no transcript)
   let lines = clean(m.out);
   if (!o.boot) {
-    const k = lines.findIndex(l => /^(\/[^ ]*> |% )/.test(l) || /^\/[^ ]*>$/.test(l));
+    const k = lines.findIndex(l => /^((?:[0-9a-z]:)?\/[^ ]*> |% )/.test(l) || /^(?:[0-9a-z]:)?\/[^ ]*>$/.test(l));
     if (k > 0) lines = lines.slice(k);
   }
   while (lines.length && !lines[lines.length - 1].trim()) lines.pop();

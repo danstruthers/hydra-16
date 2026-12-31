@@ -33,13 +33,13 @@ step 2. A right table gives eight digits for the first line, starting with a 0. 
 is seven digits, because `calc` doesn't print leading zeros. It's the same number.
 
 ```session
-/> calc -b b 65
+0:/> calc -b b 65
 1000001
-/> calc -b x 200
+0:/> calc -b x 200
 C8
-/> calc '#x2A'
+0:/> calc '#x2A'
 42
-/> calc '#b11111111'
+0:/> calc '#b11111111'
 255
 ```
 
@@ -65,7 +65,7 @@ address would be $FFFFF, or 1,048,575. That's one less than a megabyte.
 ## Lab 2. A Hydra on Your PC
 
 **1.** `press Enter for a shell`. (Once they do, HyBASIC says `HyBASIC (QuickBASIC's kind), BYE to
-end`, and the prompt, `/>`, comes. On the Vera X's screen, that has happened already.)
+end`, and the prompt, `0:/>`, comes. On the Vera X's screen, that has happened already.)
 
 **2.** `5`, and then the twelve names at the top of the file tree, from `bin/` to `tmp/`, each with a `/`.
 
@@ -126,19 +126,15 @@ there to make them look hard at what comes back. The date is the Hydra's own, so
 whose clock has never been set, it starts at 2000-01-01 when the Hydra does.
 
 ```session
-/> date
+0:/> date
 2026-10-12 09:41:20
-/> echo Hello, Hydra!
+0:/> echo Hello, Hydra!
 Hello, Hydra!
-/> ls /sd/0
-bench/
-pages/
-sample/
-songs/
-lib/
-/> PRINT 2 + 3
+0:/> ls /sd/0
+bench/   lib/     pages/   sample/  songs/
+0:/> PRINT 2 + 3
  5
-/> free
+0:/> free
 ram     384 KB a task (3 modules)
 shared  1024 KB, 512 KB in segments (1), 512 KB free
 ```
@@ -146,15 +142,15 @@ shared  1024 KB, 512 KB in segments (1), 512 KB free
 **2.**
 
 ```session
-/> dat
+0:/> dat
 rc: dat: not found
-/> LS
+0:/> LS
 rc: LS: not found
-/> PRNT 2 + 3
+0:/> PRNT 2 + 3
 rc: PRNT: not found
-/> PRINT 2 plus 3
+0:/> PRINT 2 plus 3
  2  0  3
-/> cat /ram/nothing
+0:/> cat /ram/nothing
 cat: /ram/nothing: not found
 ```
 
@@ -166,8 +162,8 @@ cat: /ram/nothing: not found
 | `2  0  3` | No message at all. HyBASIC took `plus` for a variable that has never been given a value, which is 0. So it printed three numbers. A wrong answer with no message is the worst kind of mistake |
 | `cat: /ram/nothing: not found` | The program `cat` ran, and couldn't find that file |
 
-`LS` is the fourth line back, the furthest that <kbd>↑</kbd> reaches (section 8.3). When it's fixed to `ls`, it
-lists the directory the student is in. At the `/>` prompt, that's `/`.
+`LS` is the fourth line back. When it's fixed to `ls`, it lists the directory the student is in. At the `0:/>` prompt, that's
+the top of the SD card.
 
 **3.** <kbd>CTRL</kbd>-<kbd>C</kbd>.
 
@@ -213,7 +209,7 @@ say 20. With a `;` at the end of line 10, there's no new line after each name, s
 **1.**
 
 ```session
-/> cat /dev/kmesg | head -6
+0:/> cat /dev/kmesg | head -6
 
 Hydra-16: kernel ABI 2
 POST ZP:0 ST:0 OS:0 HI:0 SH:S W:0
@@ -227,7 +223,7 @@ has seven, because it has no `vid`, no second `cons` and no second shell (Lab 2,
 may the drivers' numbers, on a Hydra with other cards.
 
 ```session
-/> ps
+0:/> ps
 task  state   parent     cpu group  name
    0  ready   -         18.2     0  kernel
    1  wait    -          0.1     1  basic
@@ -269,8 +265,8 @@ ps
 -->
 
 ```session
-/> sleep 60 &
-/> ps
+0:/> sleep 60 &
+0:/> ps
 task  state   parent     cpu group  name
    0  ready   -         18.8     0  kernel
    1  wait    -          0.1     1  basic
@@ -282,11 +278,11 @@ task  state   parent     cpu group  name
   12  idle    -          0.2    12  vid
   13  idle    -          0.0    13  snd
   14  sleep   -          0.1    14  kdev
-  15  idle    -          1.2    15  storage
-/> kill 3
-/> ps
+  15  idle    -          1.3    15  storage
+0:/> kill 3
+0:/> ps
 task  state   parent     cpu group  name
-   0  ready   -         20.5     0  kernel
+   0  ready   -         20.6     0  kernel
    1  wait    -          0.1     1  basic
    2  event   -          0.1     2  basic
    4  ready    1         0.0     1  ps
@@ -307,7 +303,7 @@ that shell, and a new one took its place. `sleep` is still in the list. With no 
 **5.** On the manual's Hydra, each task has 384 KB. That's three RAM modules, at 128 KB each.
 
 ```session
-/> free
+0:/> free
 ram     384 KB a task (3 modules)
 shared  1024 KB, 512 KB in segments (1), 512 KB free
 ```
@@ -334,7 +330,7 @@ shared  1024 KB, 512 KB in segments (1), 512 KB free
 6. A timer in the VIA interrupts the processor 200 times a second. On each tick, the kernel can stop the task
    that's running and give another its turn. It also counts the time.
 
-**Challenge.** `mods | wc -l` says 24, which is a heading and twenty-three modules. `forth` is in 1 bank (bank 37),
+**Challenge.** `mods | wc -l` says 25, which is a heading and twenty-four modules. `forth` is in 1 bank (bank 36),
 `basic` in 5 (banks 9 to 13), and `hylang` in 8 (banks 14 to 21). hylang is by far the biggest language to
 *implement*, and Forth the smallest. That's one reason Forth was so popular on small machines.
 
@@ -345,16 +341,16 @@ shared  1024 KB, 512 KB in segments (1), 512 KB free
 lines show the difference best. `PRINT` works out a sum. `echo` only repeats the words it's given.
 
 ```session
-/> date
+0:/> date
 2026-10-12 09:41:20
-/> PRINT DATE$
+0:/> PRINT DATE$
 2026-10-12
-/> pets = 3
-/> PRINT pets + 1
+0:/> pets = 3
+0:/> PRINT pets + 1
  4
-/> echo pets + 1
+0:/> echo pets + 1
 pets + 1
-/> pets
+0:/> pets
 rc: pets: not found
 ```
 
@@ -367,15 +363,15 @@ echo three >>/ram/n.txt
 -->
 
 ```session
-/> cat /ram/n.txt
+0:/> cat /ram/n.txt
 one
 two
 three
-/> wc -l </ram/n.txt
+0:/> wc -l </ram/n.txt
       3
 ```
 
-**3.** The first line says 65, the number of programs on the ROM disk. The second says 10, the number of names in
+**3.** The first line says 73, the number of programs on the ROM disk. The second says 10, the number of names in
 `/sd/0/sample`. The third prints the three words in alphabetical order.
 
 <!-- session
@@ -385,17 +381,17 @@ echo three >>/ram/n.txt
 -->
 
 ```session
-/> ls /rom/bin | wc -l
-     65
-/> ls /sd/0/sample | wc -l
+0:/> ls /rom/bin | wc -l
+     73
+0:/> ls /sd/0/sample | wc -l
      10
-/> cat /ram/n.txt | sort
+0:/> cat /ram/n.txt | sort
 one
 three
 two
 ```
 
-**4.** The first shows the names in alphabetical order, a screenful at a time. The second shows only the names with a
+**4.** The first shows the names backwards, from `xmodem` to `as`, a screenful at a time. The second shows only the names with a
 `k` in them. The third puts the six lines in order, so that `uniq` can drop the second of each pair.
 
 <!-- session
@@ -405,14 +401,14 @@ echo three >>/ram/n.txt
 -->
 
 ```session
-/> ls /rom/bin | grep k
+0:/> ls /rom/bin | grep k
 bankrun
 fsck
 kill
 mkdir
 mkfs
 walk
-/> cat /ram/n.txt /ram/n.txt | sort | uniq
+0:/> cat /ram/n.txt /ram/n.txt | sort | uniq
 one
 three
 two
@@ -422,41 +418,34 @@ two
 prints `there`, and the last two print `not there`. The last line also hides the error message.
 
 ```session
-/> ls /rom >/dev/null && echo there
+0:/> ls /rom >/dev/null && echo there
 there
-/> ls /nowhere >/dev/null && echo there
+0:/> ls /nowhere >/dev/null && echo there
 ls: /nowhere: not found
-/> ls /rom >/dev/null || echo not there
-/> ls /nowhere >/dev/null || echo not there
+0:/> ls /rom >/dev/null || echo not there
+0:/> ls /nowhere >/dev/null || echo not there
 ls: /nowhere: not found
 not there
-/> ls /nowhere >[2]/dev/null || echo not there
+0:/> ls /nowhere >[2]/dev/null || echo not there
 not there
 ```
 
 **6.**
 
 ```session
-/> ls /rom/bin/s*
-/rom/bin/scom
-/rom/bin/sed
-/rom/bin/seq
-/rom/bin/slay
-/rom/bin/sleep
-/rom/bin/sort
-/rom/bin/start
-/> ls /rom/bin/[x-z]*
-/rom/bin/xargs
-/rom/bin/xd
-/rom/bin/xmodem
-/> echo /rom/*
+0:/> ls /rom/bin/s*
+/rom/bin/scom   /rom/bin/sed    /rom/bin/seq    /rom/bin/setup  /rom/bin/slay
+/rom/bin/sleep  /rom/bin/sort   /rom/bin/start  /rom/bin/sum
+0:/> ls /rom/bin/[x-z]*
+/rom/bin/xargs   /rom/bin/xd      /rom/bin/xmodem
+0:/> echo /rom/*
 /rom/README /rom/bin /rom/doc /rom/lib /rom/songs
-/> echo '/rom/*'
+0:/> echo '/rom/*'
 /rom/*
 ```
 
-`/rom/bin/??` lists the thirteen programs with two-letter names: `as`, `cp`, `db`, `df`, `du`, `ed`, `ls`, `mv`, `ns`,
-`ps`, `rm`, `wc` and `xd`. The last two lines show who works a pattern out. rc does, before `echo` ever sees it, and
+`/rom/bin/??` lists the fourteen programs with two-letter names: `as`, `cp`, `db`, `df`, `du`, `ed`, `ls`, `mv`, `ns`,
+`ps`, `rm`, `tr`, `wc` and `xd`. The last two lines show who works a pattern out. rc does, before `echo` ever sees it, and
 quotes tell rc to leave it alone.
 
 **Questions.**
@@ -472,17 +461,17 @@ quotes tell rc to leave it alone.
    sent to different places.
 4. It looks in each directory in `$path`, in order. First comes `.`, the current directory, and then `/bin`.
    `whatis ls` says `/bin/ls`.
-5. `ls /rom/bin/s* | wc -l`, or `ls /rom/bin | grep '^s' | wc -l`. Both say 7.
+5. `ls /rom/bin/s* | wc -l`, or `ls /rom/bin | grep '^s' | wc -l`. Both say 9.
 
 **Challenge.**
 
 ```session
-/> ls /rom/bin | sort -r | head -3
+0:/> ls /rom/bin | sort -r | head -3
 xmodem
 xd
 xargs
-/> ls /rom/bin | grep e | wc -l
-     24
+0:/> ls /rom/bin | grep e | wc -l
+     29
 ```
 
 What sets the limit? Each program in a pipeline is a task, and the Hydra has sixteen. So count the lines that `ps`
@@ -499,9 +488,9 @@ join a string to a number. So `STR$` makes the number a string first. Without it
 puts a space in front of the number, so the line needs none.
 
 ```session
-/> SHELL "echo number 1"
+0:/> SHELL "echo number 1"
 number 1
-/> FOR I = 1 TO 3 : SHELL "echo number" + STR$(I) : NEXT I
+0:/> FOR I = 1 TO 3 : SHELL "echo number" + STR$(I) : NEXT I
 number 1
 number 2
 number 3
@@ -511,17 +500,13 @@ number 3
 succeed, but many ways to fail, so the numbers above 0 are kept for the failures.
 
 ```session
-/> SHELL "ls /rom" : PRINT STATUS
-README
-bin/
-doc/
-lib/
-songs/
+0:/> SHELL "ls /rom" : PRINT STATUS
+bin/    doc/    lib/    README  songs/
  0
-/> SHELL "ls /nowhere" : PRINT STATUS
+0:/> SHELL "ls /nowhere" : PRINT STATUS
 ls: /nowhere: not found
  1
-/> SHELL "ls /nowhere >[2]/dev/null" : IF STATUS = 0 THEN PRINT "yes" ELSE PRINT "no"
+0:/> SHELL "ls /nowhere >[2]/dev/null" : IF STATUS = 0 THEN PRINT "yes" ELSE PRINT "no"
 no
 ```
 
@@ -539,21 +524,11 @@ cd /sd/0/bob
 ```session
 0:/bob> tour
 In /rom there are:
-README
-bin/
-doc/
-lib/
-songs/
+bin/    doc/    lib/    README  songs/
 In /ram there are:
-bin/
-lib/
+bin/  lib/
 In /sd/0 there are:
-bench/
-pages/
-sample/
-songs/
-lib/
-bob/
+bench/   bob/     lib/     pages/   sample/  songs/
 ```
 
 **5.** Into `/ram/bin`. `/bin` is a union. A new file made in a union goes into the first of its directories that
@@ -607,7 +582,7 @@ usually the third. Students think `..` means "back to where I was". It means "th
 is the `songs` beside `lib`, in `/rom`.
 
 ```session
-/> cd /rom/lib/forth
+0:/> cd /rom/lib/forth
 /rom/lib/forth> cd ..
 /rom/lib> cd ../songs
 /rom/songs> cd /
@@ -620,21 +595,21 @@ under `lib`.
 length of 0.
 
 ```session
-/> ls -l /rom
---r--r--r-- fx     2977 2000-01-01 00:00 README
+0:/> ls -l /rom
 d-r--r--r-- fx        0 2000-01-01 00:00 bin
 d-r--r--r-- fx        0 2000-01-01 00:00 doc
 d-r--r--r-- fx        0 2000-01-01 00:00 lib
+--r--r--r-- fx     2977 2000-01-01 00:00 README
 d-r--r--r-- fx        0 2000-01-01 00:00 songs
 ```
 
 **4.**
 
 ```session
-/> df
+0:/> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14444 KB    HYDRA-16
-x     rom    719 KB      15 KB       ROM
+0     sdhc   16380 KB    14428 KB    HYDRA-16
+x     rom    783 KB      1 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -654,12 +629,12 @@ time. For a while, `/mnt` was another *name*
 for the directory `/rom/songs`.
 
 ```session
-/> ls /mnt
-/> bind /rom/songs /mnt
-/> ls /mnt
+0:/> ls /mnt
+0:/> bind /rom/songs /mnt
+0:/> ls /mnt
 scom.zsm
-/> unmount /mnt
-/> ls /mnt
+0:/> unmount /mnt
+0:/> ls /mnt
 ```
 
 **7.** Four lines, so `/bin` is four directories seen as one.
@@ -764,11 +739,11 @@ final word.
 **2.**
 
 ```session
-/> wc -l /sd/0/sample/as/hi.s
+0:/> wc -l /sd/0/sample/as/hi.s
      84 /sd/0/sample/as/hi.s
-/> tail -1 /sd/0/sample/as/hi.s
+0:/> tail -1 /sd/0/sample/as/hi.s
 s_end:      .byte       ".", LF, 0
-/> grep -c PRINT /sd/0/sample/as/hi.s
+0:/> grep -c PRINT /sd/0/sample/as/hi.s
 9
 ```
 
@@ -785,23 +760,23 @@ echo fig >>/ram/fruit
 -->
 
 ```session
-/> sort /ram/fruit
+0:/> sort /ram/fruit
 apple
 fig
 pear
 pear
-/> sort -r /ram/fruit
+0:/> sort -r /ram/fruit
 pear
 pear
 fig
 apple
-/> sort -u /ram/fruit
+0:/> sort -u /ram/fruit
 apple
 fig
 pear
-/> wc -c /ram/fruit
+0:/> wc -c /ram/fruit
      20 /ram/fruit
-/> xd /ram/fruit
+0:/> xd /ram/fruit
 0000000  70 65 61 72 0a 61 70 70 6c 65 0a 70 65 61 72 0a  pear.apple.pear.
 0000010  66 69 67 0a                                      fig.
 ```
@@ -821,17 +796,16 @@ be given.
 3. `kill` takes a task's number. `slay` takes a program's name, and stops every task running it.
 4. Any three, with reasons. Expect `ls`, `cat`, `edit`, `cp` and `ps`.
 
-**Challenge.** `m` and `s` tie for the most, with seven each. `c`, `d` and `t` have six:
+**Challenge.** `s` has the most, with nine. `t` has eight, and `c` and `m` have seven:
 
 | Letter | Its programs |
 |---|---|
-| `c` | `calc`, `cat`, `clear`, `cmp`, `compress`, `cp` |
-| `d` | `date`, `db`, `df`, `diff`, `dis`, `du` |
+| `c` | `cal`, `calc`, `cat`, `clear`, `cmp`, `compress`, `cp` |
 | `m` | `man`, `mkdir`, `mkfs`, `mods`, `more`, `mount`, `mv` |
-| `s` | `scom`, `sed`, `seq`, `slay`, `sleep`, `sort`, `start` |
-| `t` | `tail`, `tar`, `tee`, `test`, `top`, `touch` |
+| `s` | `scom`, `sed`, `seq`, `setup`, `slay`, `sleep`, `sort`, `start`, `sum` |
+| `t` | `tail`, `tar`, `tee`, `test`, `time`, `top`, `touch`, `tr` |
 
-Here is one way to find out, trying the likely letters one at a time. `ls /rom/bin/s* | wc -l` says 7. To try every
+Here is one way to find out, trying the likely letters one at a time. `ls /rom/bin/s* | wc -l` says 9. To try every
 letter, let a loop do it. This finishes with the winners, since only the best so far is printed:
 
 ```text

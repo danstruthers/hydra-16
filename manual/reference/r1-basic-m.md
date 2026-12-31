@@ -565,7 +565,7 @@ A statement: opens a file, and gives it a number for the statements that read an
 #### Syntax
 
 ```text
-OPEN path$ FOR {INPUT | OUTPUT | APPEND | BINARY} AS [#]f [LEN = n]
+OPEN path$ FOR {INPUT | OUTPUT | APPEND | BINARY} [COMPRESSED] AS [#]f [LEN = n]
 ```
 
 #### Arguments
@@ -596,6 +596,12 @@ Up to 8 files can be open at once. A file stays open until `CLOSE` names it, `CL
 the program ends (a `STOP` or an error leaves them open). `RUN` closes every file first. Leaving HyBASIC closes them too.
 
 `EOF(f)` is always true (−1) for a file opened `FOR OUTPUT` or `FOR APPEND`.
+
+With `COMPRESSED`, a file that is made or emptied is a compressed file, if its disk can have them: it takes less room, and
+the system unpacks and packs it for every program (see the command `compress`, Chapter 2). It is opened again with or without
+the word. On a device such as `/dev/ser`, the bytes themselves are packed as they are written, and unpacked as they
+are read. A plain file that has something in it can't be opened `COMPRESSED` for `APPEND` or `BINARY`: the error is
+`invalid argument`, and the file is left as it was. For `INPUT`, the first read of a plain file gives that error.
 
 #### Errors
 
@@ -642,6 +648,16 @@ file already open
 file not found
 > PRINT ERR
  53
+```
+
+A compressed file, read back as any other:
+
+```session
+> OPEN "/ram/z.txt" FOR OUTPUT COMPRESSED AS #1 : PRINT #1, "hello" : CLOSE
+> SHELL "ls -l /ram/z.txt"
+-zrw-rw-rw- fr        6 2026-10-12 09:41 /ram/z.txt
+> OPEN "/ram/z.txt" FOR INPUT AS #1 : LINE INPUT #1, L$ : PRINT L$ : CLOSE
+hello
 ```
 
 ## OPTION

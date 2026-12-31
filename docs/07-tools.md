@@ -6,8 +6,9 @@ where a module of the paged ROM took a bank.  Most are **bank programs** ([the k
 a command at rc's or HyForth's prompt runs one in the shell's own task, from a RAM bank of the shell's where it stays
 loaded, so it starts at once the next time and takes no task; in a pipeline or the background it gets a task of its
 own, as any program does.  `as`, `new-window` and `tail` are bank programs that always get a task of their own (`as`'s
-library and `tail` use the task's RAM, `new-window` changes the environment); `ed`, `edit`, `dis`, `db`, `calc`, `grep`,
-`sed`, `sort`, `diff`, `fat`, `start`, `exportfs` and `bankrun` are RAM programs, read into their task's RAM as they start (about 50 ms for one of 2.4K, at 3.58 MHz).  The paged ROM keeps what must run in place (the drivers, init, rc, the languages, `play`;
+library and `tail` use the task's RAM, `new-window` changes the environment); `ed`, `edit`, `dis`, `db`, `cal`, `calc`, `file`, `grep`,
+`more`, `sed`, `sort`, `sum`, `diff`, `fat`, `start`, `time`, `tr`, `exportfs` and `bankrun` are RAM programs, read into their task's RAM as they start (about
+50 ms for one of 2.4K, at 3.58 MHz).  `fat`, `dis` and `db` are kept compressed on the ROM disk, and start 0.1 s later for it.  The paged ROM keeps what must run in place (the drivers, init, rc, the languages, `play`;
 `/dev/mod/NAME`, bound into `/bin` by `#m/bin`).  `/bin` is a union, so a program of your own in `/ram/bin`,
 `/sram/bin` or a card's `/bin` comes before the ROM's of the same name.
 
@@ -49,30 +50,32 @@ The disks' tools (`df`, `mkfs`, `fsck`, `label`) are in [storage](04-drivers/sto
 
 | Tool | What it does |
 | :--- | :----------- |
-| `ls [-ld] [name ...]` | A directory's entries, a line each (a `/` after a directory's); a file's own name.  `-l`: the mode, the device letter and instance, the length, the time, the name: `--rw-rw-rw- fr       13 2000-01-01 00:00 a` (`-z...`: compressed).  `-d`: a directory itself, not its entries.  None: the current directory |
+| `ls [-ldUtSrC1] [name ...]` | A directory's entries, sorted by name (either case), a `/` after a directory's; a file's own name.  At a console in columns, across then down; into a pipe or a file, a line each.  `-1`: a line each; `-C`: columns, wherever it goes.  `-t`: the newest first; `-S`: the longest first; `-r`: the other way round; `-U`: the directory's own order (as `/db`'s folders are in any case, unless `-t`, `-S` or `-r` is given).  `-l`: the mode, the device letter and instance, the length, the time, the name: `--rw-rw-rw- fr       13 2000-01-01 00:00 a` (`-z...`: compressed).  `-d`: a directory itself, not its entries.  None: the current directory |
 | `cat [file ...]` | Each file to fd 1 (none: fd 0) |
-| `cp [-r] from to`, `cp [-r] from ... dir` | Each file copied to a file made (one there already is emptied first), or into a directory by its own name.  `-r`: a directory's whole tree.  A file isn't copied onto itself, nor a directory into itself |
-| `mv from to`, `mv from ... dir` | Moved, or renamed: in its own directory a rename (a file there by the new name goes first); to another, a file is copied then removed, and a directory can't be moved |
+| `cp [-riuv] from to`, `cp [-riuv] from ... dir` | Each file copied to a file made (one there already is emptied first), or into a directory by its own name.  `-r`: a directory's whole tree.  `-i`: `replace NAME?` asked at the console first; `-u`: only one that isn't there, or is newer, or of another length; `-v`: each said, `a/x -> b/x`.  A file isn't copied onto itself, nor a directory into itself |
+| `mv [-iv] from to`, `mv [-iv] from ... dir` | Moved, or renamed: in its own directory a rename (a file there by the new name goes first); to another, or another disk, copied, a directory with its whole tree, and only when all of it is, the original removed.  A directory isn't put in another's place (`already exists`) nor in itself, and a disk's root, or a directory with something mounted in it, isn't removed.  `-i`, `-v`: as `cp`'s |
 | `rm [-rf] name ...` | Each file removed, or empty directory.  `-r`: a directory's tree too, the deepest first; `-f`: quiet about what can't be.  `-r` keeps to its tree: a disk's root (`/ram`, `/sd/0`), or anything mounted or bound, given or inside the tree, is said and kept, with `-f` too |
 | `mkdir [-p] dir ...` | Each directory made.  `-p`: the directories it's in too, as needed, and no complaint about one there (each looked for first, so a mount point, as `/sram` or a card's `/sd/0`, counts as there) |
 | `rmdir dir ...` | Each empty directory removed |
 | `touch name ...` | Each file made empty if it isn't there, or its time changed if it is |
-| `du [-a] [name ...]` | The kilobytes each tree takes (its files' lengths rounded up to whole KB), a line a directory, the deepest first; `-a`: a line a file too |
+| `du [-as] [name ...]` | The kilobytes each tree takes (its files' lengths rounded up to whole KB), a line a directory, the deepest first; `-a`: a line a file too; `-s`: each name's total alone |
 | `pwd` | The current directory |
 | `cmp file1 file2` | Compared byte by byte: the first that differs said (`file1 file2 differ: byte 5`), or nothing, and the status |
 | `compress [-d] name ...`, `compress [-d] <in >out` | Each file compressed in place, by way of `compress.tmp` beside it, and used as before; a directory: all in it, and marked, so what's made there later is.  `-d`: undone.  With no names, fd 0 packed to fd 1 as a compressed stream (`-d`: unpacked, to its end mark), as `hydra-os/pc/compress.js` does on the PC; a stream kept in a compressed file: `cat file \| compress -d` ([COMPRESS.md](design/plans/COMPRESS.md)) |
 | `diff [-bqr] file1 file2` | What's different, line by line, as Unix's `diff` says it (`2c2`, `<`, `>`): the changes that make file2 of file1.  `-b`: runs of blanks alike; `-q`: only that they differ; `-r`: two directories, their trees.  Status `differ` if they do.  At most 16,384 lines a file from the first difference on |
 | `walk [-df] [name ...]` | Every path in a directory's tree, a line each: `walk /pc \| grep '\.fs$'` finds files.  `-d`: directories only; `-f`: only the rest |
 | `tar c\|x\|t[v][f file] [name ...]` | Many files as one, a PC's ustar format: made, taken out into the current directory, or listed (`v`: each name said).  It reads GNU's and pax's long names; not compressed ones.  Without `f`, fd 0 and 1 |
-| `fat [-l] disk [path ...]`, `fat -c disk path ... to` | A PC's card (FAT12, 16 or 32), listed, read, or copied to the Hydra's disks (`-c`): [storage](04-drivers/storage.md#a-pcs-card) |
+| `sum [file ...]`, `sum -c [list ...]` | Each file's CRC-32 (zip's), length and name; `-c`: the files in a list it made looked at again, each `ok` or `differs`, the status 1 unless all are ok |
+| `file name ...` | What each is, from its first 512 bytes: a program, a script, text, a picture, a song, a database, a disk's image ... or `data`.  A device's file isn't read |
+| `fat [-l] disk [path ...]`, `fat -c disk path ... to`, `fat -w[v] disk path ... [:folder]`, `fat -m disk folder ...`, `fat -d[r] disk path ...` | A PC's card (FAT12, 16 or 32), listed, read, or copied to the Hydra's disks (`-c`); written (`-w`), folders made (`-m`), files and folders removed (`-d`, `-dr`): [storage](04-drivers/storage.md#a-pcs-card) |
 
 ```
-/> mkdir /ram/notes
-/> echo first >/ram/notes/a; echo second >>/ram/notes/a
-/> cp /ram/notes/a /ram/notes/b; ls -l /ram/notes
+0:/> mkdir /ram/notes
+0:/> echo first >/ram/notes/a; echo second >>/ram/notes/a
+0:/> cp /ram/notes/a /ram/notes/b; ls -l /ram/notes
 --rw-rw-rw- fr       13 2000-01-01 00:00 a
 --rw-rw-rw- fr       13 2000-01-01 00:00 b
-/> rm -r /ram/notes
+0:/> rm -r /ram/notes
 ```
 
 ### Text
@@ -81,24 +84,25 @@ The disks' tools (`df`, `mkfs`, `fsck`, `label`) are in [storage](04-drivers/sto
 | :--- | :----------- |
 | `echo [-n] [words]` | The words, a space between each, and a new line (`-n`: none) |
 | `wc [-lwc] [file ...]` | Lines, words and bytes (`-l`, `-w`, `-c`: only those), a line a file, and a total for several |
-| `head [-N] [file ...]` | Each file's first N lines (10) |
-| `tail [-N] [file]` | The last N lines (10); the file's last 16K are what it looks at |
-| `grep [-chilnsv] [-e] pattern [file ...]` | The lines that match a regular expression, Plan 9's (`.`, `[a-z]`, `[^a]`, `^`, `$`, `*`, `+`, `?`, `\|`, `( )`): `-c` the count, `-l` the files' names, `-n` with line numbers, `-i` case ignored, `-v` the lines that don't, `-s` no messages, `-h` no file names; status `no matches` when none did |
-| `sed [-n] [-e script] [-f file] [script] [file ...]` | Lines changed on their way by a script, as Unix's `sed`: `s/re/text/` (`g`, a number, `p`, `i`), `d p q y = a i c n N P D h H g G x { } : b t`, with addresses (`3`, `$`, `/re/`, `a,b`, `!`).  Its expressions are `grep`'s (`lib/regexp`), so `( )` and `+` need no `\`.  Lines of up to 2,047 characters |
-| `sort [-bfnru] [file ...]` | The lines in order: by bytes; `-n` by the number each starts with; `-f` case folded; `-b` leading blanks ignored; `-r` reversed; `-u` one of each run of equal lines.  Stable; some 20K of lines at most |
-| `uniq [-c] [file]` | Each run of the same line once; `-c` with its count |
+| `head [-N \| -n N] [file ...]` | Each file's first N lines (10) |
+| `tail [-N \| +N \| -n N \| -n +N] [-f] [file]` | The last N lines (10; the file's last 16K are what it looks at), or from line N on (`+N`); `-f`: then what's added, looked for twice a second, until Ctrl-C |
+| `tr [-cds] set1 [set2]` | Fd 0's characters to fd 1, each in set1 made the one at its place in set2 (its last, past its end); `-d`: left out; `-s`: a run of one made one; `-c`: those not in set1.  `a-z`, `\n \t \r \- \NNN`, `[:upper:]` and the like |
+| `grep [-chilnrsv] [-e] pattern [file ...]` | The lines that match a regular expression, Plan 9's (`.`, `[a-z]`, `[^a]`, `^`, `$`, `*`, `+`, `?`, `\|`, `( )`): `-c` the count, `-l` the files' names, `-n` with line numbers, `-i` case ignored, `-v` the lines that don't, `-s` no messages, `-h` no file names, `-r` a directory's whole tree (the current one's, none named), but not another disk mounted in it; status `no matches` when none did.  A file that isn't text: only that it matches |
+| `sed [-in] [-e script] [-f file] [script] [file ...]` | Lines changed on their way by a script, as Unix's `sed`: `s/re/text/` (`g`, a number, `p`, `i`), `d p q y = a i c n N P D h H g G x { } : b t`, with addresses (`3`, `$`, `/re/`, `a,b`, `!`).  Its expressions are `grep`'s (`lib/regexp`), so `( )` and `+` need no `\`.  Lines of up to 2,047 characters.  `-i`: the files themselves changed, each on its own, by way of `sed.tmp` beside it |
+| `sort [-bfnru] [-k N[,M]] [-t C] [-o out] [file ...]` | The lines in order: by bytes; `-n` by the number each starts with; `-f` case folded; `-b` leading blanks ignored; `-r` reversed; `-u` one of each run of equal lines (the first); `-k` by field N to the line's end, or to field M (blanks between them, or `-t`'s character), then by the whole line; `-o` into a file, one of those sorted too.  The text in the task's RAM banks (128K a RAM module), some 5,300 lines at most |
+| `uniq [-cdu] [file]` | Each run of the same line once; `-c` with its count; `-d` only those repeated, `-u` only those not |
 | `tee [-a] [file ...]` | Fd 0 to fd 1 and to each file (`-a`: added to its end) |
 | `xd [file ...]` | Bytes in hex, 16 a line after their offset, then as text: `0000010  68 65 6c 6c 6f 0a    hello.` |
-| `more [file ...]` | A screen at a time (22 lines, then `--more--`): Enter for the next, `q` to stop.  Its keys come from the console even when fd 0 is the file |
+| `more [file ...]` | A screen at a time, whatever the window's size, then `--more--` and a key: space, Enter or PgDn the next, `b` or PgUp the one before, `j` `k` (the arrows) a line, `g` `G` (Home, End) the start and the end, `/word` Enter the next line it's in (`grep`'s patterns, either case) and `n` the one after, `h` the keys, `q` to stop.  Its keys come from the console even when fd 0 is the file.  The text shown is kept in the task's RAM banks, for the way back |
 | `clear [-x]` | The terminal cleared, as Unix's `clear`: the cursor at the top left, the screen erased, and the window's scrollback emptied (`ESC [H`, `ESC [2J`, `ESC [3J`); `-x` keeps the scrollback.  The Vera X's bitmap isn't the terminal's: `echo clear >/dev/vid/draw` clears that.  At HyForth's prompt, `lib video`'s `clear` (the bitmap's) shadows it, as BASIC's `CLEAR` does at BASIC's: `% clear` runs the program |
 | `ed [file]` | The line editor, ed's way: `p`, `a`, `i`, `c`, `d`, `w [name]`, `q` (twice if the text's changed), `Q`, `h`, with line numbers (`1,5p`, `$`).  Lines are typed after `a`, `i` or `c` until a line of just `.`; Ctrl-C comes back to its `*` prompt |
 
 ```
-/> ls /rom/bin | sort -r | head -3
+0:/> ls -r /rom/bin | head -3
 xmodem
 xd
 xargs
-/> grep -n Hydra /rom/README
+0:/> grep -n Hydra /rom/README
 1:The Hydra-16's ROM disk
 5:machine.  It's a HydraFS volume, as a card's is, in the paged ROM's banks after
 ```
@@ -107,6 +111,8 @@ xargs
 
 | Tool | What it does |
 | :--- | :----------- |
+| `time command [argument ...]` | A program or a script run, then how long it took on fd 2 (`1.25 s`, its loading counted); its status.  The shell's own words, or several commands: `time rc -c '...'` |
+| `sleep seconds` | Nothing, for so long: `2`, `0.5`, `.25` (hundredths) |
 | `test expression` | Is it so?  Its status says: none, or `false`: `if(test -f notes) ...`.  Files: `-e -f -d -s -w`, `a -nt b`, `a -ot b`; words: `a = b`, `a != b`, `-z`, `-n`; whole numbers of 32 bits: `-eq -ne -lt -le -gt -ge`; `!`, `-a`, `-o`, `'(' ')'` |
 | `seq [-w] [first [step]] last` | The numbers from first (1) to last, a line each: ``for(i in `{seq 10}) ...``.  `-w`: as wide as each other, with zeros |
 | `basename name [ending]`, `basename -d name` | A path's last part, without the ending; `-d`: the directory's part |
@@ -167,15 +173,15 @@ it one), and `ctl` (`kill`, `interrupt`, `note N`, `stop` and `start`: a stopped
 again; `step`, `next`, `break` and `nobreak`: the debugger's: [db](#db-the-debugger)).  Another task's memory and registers are anyone's but the kernel task's and a driver's.
 
 ```
-/> sleep 100 &
-/> ps
+0:/> sleep 100 &
+0:/> ps
 task  state   parent     cpu group  name
 ...
    2  sleep    1         0.0     2  sleep
 ...
-/> echo stop >/proc/2/ctl; cat /proc/2/status
+0:/> echo stop >/proc/2/ctl; cat /proc/2/status
 sleep stopped 1 4 2
-/> echo kill >/proc/2/ctl
+0:/> echo kill >/proc/2/ctl
 ```
 
 ---
@@ -203,7 +209,7 @@ offset (`main+14`); a count is decimal.
 | `q` | Quit: a program `db` started is killed; a task it stopped runs on |
 
 ```
-/> db /sd/0/sample/hi Ann Bob
+0:/> db /sd/0/sample/hi Ann Bob
 task 3
 PC=0830 A=30 X=FF Y=88 S=FD P=nv--dizc W=1 U=0 RAM=00 ROM=00
 0830  A5 02     lda $02
@@ -287,11 +293,11 @@ once they're mended.  `hi.s`, with the files it includes (some 54K of source), t
 `upper.s`, with `toollib.s` too (89K), about 11.
 
 ```
-/> as -l /sd/0/sample/as/hi.s /ram/hi
-/> /ram/hi Ann
+0:/> as -l /sd/0/sample/as/hi.s /ram/hi
+0:/> /ram/hi Ann
 Hello, Ann!
 I'm task 2, in /.
-/> db /ram/hi Ann
+0:/> db /ram/hi Ann
 ...
 db> l /ram/hi.lbl
 8 symbols
@@ -319,7 +325,7 @@ most of `/rom/bin` is, shown as it's linked at `$8000`: to read, not to assemble
   RAM banks whole); `-w`, the SDK's sources' columns.
 
 ```
-/> dis /sd/0/sample/tick
+0:/> dis /sd/0/sample/tick
 ; /sd/0/sample/tick, as dis read it: as assembles this to its bytes again
 .include "hydra.inc"
 
@@ -336,7 +342,7 @@ L0841:
         ldx #$00
         jsr SLEEP
 ...
-/> dis -l /pc/db.lbl /rom/bin/db >/ram/db.s; as /ram/db.s /ram/db2; cmp /rom/bin/db /ram/db2
+0:/> dis -l /pc/db.lbl /rom/bin/db >/ram/db.s; as /ram/db.s /ram/db2; cmp /rom/bin/db /ram/db2
 ```
 
 The instructions are the **asm library**'s (`modules/asm`, `spec/asm.def`), which `db`'s `d` and HyForth's `disasm`
@@ -358,10 +364,13 @@ and its zero page (`$22` on) is the caller's, put back as each call ends.
 
 | Tool | What it does |
 | :--- | :----------- |
-| `date [-n \| trim [N]]` | The clock (`2026-10-03 15:04:05`), or `-n` seconds since 2000-01-01.  Set it with `echo 2026-10-03 15:04:05 >/dev/time`, which sets the time chip too.  `date trim` shows the time chip's rate correction, about 1 ppm a step (0.09 seconds a day); `date trim N` sets it, -127 to 127: more than 0 for a clock that loses time |
+| `cal [-m] [month] [year]` | A month's calendar, or a year's (1583 to 9999); none: this month's, with today marked at a console.  `-m`: weeks from Monday |
+| `date [-n \| [YYYY-MM-DD] [hh:mm[:ss]] \| trim [N]]` | The clock (`2026-10-03 15:04:05`), or `-n` seconds since 2000-01-01.  With a date, a time or both, the clock set, and the time chip too (it writes `/dev/time`): what isn't given stays, the seconds 0.  `date trim` shows the time chip's rate correction, about 1 ppm a step (0.09 seconds a day); `date trim N` sets it, -127 to 127: more than 0 for a clock that loses time |
 | `free` | RAM: each task's own banks (16 for each RAM module, 8K each), and the shared RAM: what segments have, what's free |
 | `mods` | The paged ROM's modules: bank(s) (`4+0F`: a small module sharing bank 4, its header at `$A000 + $0F00`), type (program, driver, library; `boot` a driver started at boot), name |
+| `help` | A screen for a newcomer: the commands to start with, and `man` for the rest |
 | `hwtest` | The system starts again into the hardware test, on the serial port (as a T typed during POST does); the reset button ends it |
+| `reboot` | The system starts again, as at the reset button (`REBOOT`), without asking: what isn't written is lost, `/ram` and `/sram` too |
 
 The kernel's messages (the boot's, POST's, a driver's) are `/dev/kmesg`, its last 4K; a write adds to them.
 

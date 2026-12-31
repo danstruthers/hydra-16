@@ -36,7 +36,7 @@ textsurf /ram/bad.idml - /dev/null
 -->
 
 ```session
-/> cd /ram
+0:/> cd /ram
 /ram> echo '~p{One ~b{two}' >bad.idml
 /ram> textsurf /ram/bad.idml - /dev/null
 * file!/ram/bad.idml: line 1: ~p{ isn't closed
@@ -586,7 +586,7 @@ textsurf /ram/one.idml - cmds
 -->
 
 ```session
-/> cd /ram
+0:/> cd /ram
 /ram> echo '~p{See ~link(surf: two.idml){page two}.}' >one.idml
 /ram> echo '~h1{Two}~link(surf: one.idml){Back}' >two.idml
 /ram> echo 1 >cmds
@@ -636,7 +636,7 @@ textsurf /ram/l.idml - /dev/null
 -->
 
 ```session
-/> cd /ram
+0:/> cd /ram
 /ram> echo '~list{~item{Fruit~list{~item{apples}~item{pears}}}~item{Bread}}' >l.idml
 /ram> textsurf /ram/l.idml - /dev/null
 

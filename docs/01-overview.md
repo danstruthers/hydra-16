@@ -127,7 +127,7 @@ The top 8K, `$E000-$FFFF`, is the **BIOS ROM**, where the kernel lives.  It's pa
 pages.  The top 4K, `$F000-$FFFF`, is always the chip's first page, with the vectors and the kernel's common code;
 the 4K at `$E000-$EFFF` is the page chosen by a fourth register, **`W`** (`$FFF3`).  Changing `W` changes the code
 being run there under the processor's feet, so the kernel moves between pages from the fixed 4K, which never moves.
-(`W`'s top bit sets the processor's speed.)  The kernel's 103 system calls are in a **jump table** in the fixed 4K, at
+(`W`'s top bit sets the processor's speed.)  The kernel's 104 system calls are in a **jump table** in the fixed 4K, at
 `$F800`, with room for 192: a program calls the system with `JSR` to a call's slot.
 
 ### Interrupts with priorities
@@ -182,7 +182,7 @@ The **base** is what every system on the Hydra-16 shares, and what the kernel ne
 repository's `base/` folder:
 
 * **The kernel**, the whole BIOS ROM: the boot and the power-on self test (POST), the scheduler, the interrupt path,
-  tasks and memory, files and namespaces, and the 103 system calls (a jump table with room for 192).  It runs as task 0.
+  tasks and memory, files and namespaces, and the 104 system calls (a jump table with room for 192).  It runs as task 0.
 * **`ser`**, the console driver: the serial port as a file.  It runs as task F (15).
 * **`kdev`**, the kernel's devices: the list of modules a program is started from, the tasks (`/proc`), pipes, the
   environment.  It runs as task E (14).
@@ -288,7 +288,7 @@ HydraOS 2.0 for the Hydra-16
 init: up in task 01
 ...
 HyForth (Forth 2012), bye to end
-/>
+0:/>
 ```
 
 The emulator takes keys after **Ctrl-A**: Ctrl-A x quits, Ctrl-A r presses the reset button, Ctrl-A h lists the rest.
@@ -299,17 +299,17 @@ press Enter for its shell), with the Vera X's screen, a console of its own, besi
 
 ### The shell
 
-The prompt, `/>`, is the current directory and `>`.  The login shell is **HyForth working as a shell**: a line that
+The prompt, `0:/>`, is the current directory and `>`: `0:/` is `/sd/0`, the card, where a shell starts (with no card in, `/ram`: `/ram>`).  The login shell is **HyForth working as a shell**: a line that
 starts with a Forth word or a number is Forth, and any other line is a command for **rc**, the Plan 9 shell.  So both
 work at the same prompt:
 
 ```
-/> 2 3 + .
+0:/> 2 3 + .
 5
-/> : sq dup * ;
-/> 7 sq .
+0:/> : sq dup * ;
+0:/> 7 sq .
 49
-/> echo hello | wc
+0:/> echo hello | wc
       1       1       6
 ```
 
@@ -318,32 +318,19 @@ word, `sq`, that squares a number.  `echo hello | wc` is an rc command line: `ec
 them to `wc`, which counts the lines, words and characters.
 
 The console edits a line as you type: Backspace, the arrow keys, Home and End, Ctrl-U to clear the line, and Up and
-Down for the lines you typed before.  **Ctrl-C** stops whatever's running.
+Down for the lines you typed before.  **Ctrl-C** stops whatever's running.  `help` shows the commands to start with, and
+`man NAME` all about one.
 
 ### Files
 
 Everything is in one tree of names:
 
 ```
-/> ls /
-bin/
-dev/
-env/
-lib/
-mnt/
-pc/
-proc/
-ram/
-rom/
-sd/
-sram/
+0:/> ls /
+bin/   dev/   env/   lib/   mnt/   pc/    proc/  ram/   rom/   sd/    sram/
 tmp/
-/> ls /rom
-README
-bin/
-doc/
-lib/
-songs/
+0:/> ls /rom
+bin/    doc/    lib/    README  songs/
 ```
 
 | Directory | What's there |
@@ -373,32 +360,12 @@ the sample programs, the games, the sample songs, the benchmarks, and pages for 
 ([the IDML tour](../hydra-os/sdk/idml/README.md), whose gallery has pictures: `surf /sd/0/pages/gallery`).
 
 ```
-/> ls /sd/0
-bench/
-games/
-pages/
-sample/
-songs/
-/> ls /sd/0/sample/c
-chorus
-code
-ctest
-harn
-hello
-jukebox
-keys
-ntest
-philo
-prodcons
-race
-round
-shapes
-sketch
-stamp
-tones
+0:/> ls /sd/0
+bench/   games/   pages/   sample/  songs/
+0:/> ls /sd/0/sample/c
+chorus    code      ctest     harn      hello     jukebox   keys      ntest
+philo     prodcons  race      round     shapes    sketch    stamp     tones
 upper
-/> /sd/0/sample/c/hello world
-hello from C, world
 ```
 
 On a board, write the same card to a real SD card with `node ../base/tools/sdwrite.js` (see
@@ -409,7 +376,7 @@ On a board, write the same card to a real SD card with `node ../base/tools/sdwri
 Every program runs in a task of its own.  `ps` lists them:
 
 ```
-/> ps
+0:/> ps
 task  state   parent     cpu group  name
    0  ready   -          2.0     0  kernel
    1  ready   -          0.5     1  forth
@@ -431,10 +398,10 @@ keys.  A window you aren't looking at keeps running, and its output is there whe
 The multitasking demos show tasks working together, sharing memory and taking turns with semaphores:
 
 ```
-/> bind -a /sd/0/sample/c /bin
-/> race
-/> philo
-/> round
+0:/> bind -a /sd/0/sample/c /bin
+0:/> race
+0:/> philo
+0:/> round
 ```
 
 `bind -a` adds the card's samples to the end of `/bin`, so they run by name.  `race` shows several tasks losing each
@@ -447,7 +414,7 @@ philosophers; `round` is a four-voice round, each voice a task keeping its own t
 **HyForth** is the shell you're in already.  **hylang** is a Lisp:
 
 ```
-/> hylang
+0:/> hylang
 hylang> (+ 1/3 1/6)
 => 1/2
 hylang> (map (fn {n} {* n n}) {1 2 3})
@@ -458,7 +425,7 @@ hylang> exit
 **HyBASIC** is BASIC in the QuickBASIC style, with numbered lines or none:
 
 ```
-/> basic
+0:/> basic
 HyBASIC (QuickBASIC's kind), BYE to end
 > PRINT 1 / 3 + 1 / 6; 2 ^ 70
  1/2  1180591620717411303424
@@ -486,7 +453,7 @@ $ node sim/run.js -i --pc-dir hi
 `--pc-dir hi` gives the Hydra your folder as `/pc`, as the PC tool does for a real board over the serial line:
 
 ```
-/> /pc/hi.hyx one two
+0:/> /pc/hi.hyx one two
 Hello, one!
 Hello, two!
 I'm task 2, in /.

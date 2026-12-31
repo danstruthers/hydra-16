@@ -20,7 +20,7 @@ function gives.
 
 <!-- calls:begin -->
 
-Made from `base/spec/api.def` and `base/spec/errors.def` by `node docs/build/callref.js`: 103 calls in 9 groups.
+Made from `base/spec/api.def` and `base/spec/errors.def` by `node docs/build/callref.js`: 104 calls in 9 groups.
 
 **The groups:** [system](#system-f800), [task](#task-f830), [memory](#memory-f890), [file](#file-f8c0), [name](#name-f920), [cons](#cons-f950), [time](#time-f980), [server](#server-f9b0), [dbg](#dbg-fa10); [the error codes](#the-error-codes); [the constants](#the-constants).
 
@@ -811,7 +811,7 @@ How to reach a bank of a segment: write U, then $00, and it's at $8000-$9FFF.
 | | |
 | :-- | :-- |
 | **In** | - |
-| **Out** | .A = the shared banks segments can have (8K each: the good chips'); .X = those segments have now; r0 = the segments in use (bit = segment) |
+| **Out** | .A = the shared banks segments can have (8K each: the good chips'); .X = those in use now, segments' and compressed streams'; r0 = the segments in use (bit = segment) |
 | **Errors** | - |
 | **Waits** | no |
 | **HyForth** | `sys-seginfo ( -- .A .X r0 )` |
@@ -883,7 +883,7 @@ Give up every program and child in this task's code cache (but a program running
 
 ## file (`$F8C0`)
 
-Files: 32 slots from `$F8C0`, 19 used.
+Files: 32 slots from `$F8C0`, 20 used.
 
 | Call | Address | What it does |
 | :--- | :------ | :----------- |
@@ -906,6 +906,7 @@ Files: 32 slots from `$F8C0`, 19 used.
 | [`FD2PATH`](#fd2path) | `$F8F0` | The name an fd's file was opened by (Plan 9's fd2path), whole and clean, as OPEN or CREATE made it (an fd SPAWN or DUP gave shares its channel, and its name). |
 | [`FD_WAIT`](#fd_wait) | `$F8F3` | Wait for whichever of several files is ready first, or a time, or a note. |
 | [`READ_NOW`](#read_now) | `$F8F6` | READ, of what's there now. |
+| [`COMPRESS`](#compress) | `$F8F9` | An open file's bytes a compressed stream from here on (what O_COMPRESS does at its OPEN), for a file opened by another. |
 
 ### OPEN
 
@@ -913,7 +914,7 @@ Files: 32 slots from `$F8C0`, 19 used.
 
 | | |
 | :-- | :-- |
-| **In** | r0 = a path; .A = the mode (O_READ, O_WRITE, O_RDWR; \| O_TRUNC, O_NONBLOCK) |
+| **In** | r0 = a path; .A = the mode (O_READ, O_WRITE, O_RDWR; \| O_TRUNC, O_NONBLOCK, O_COMPRESS) |
 | **Out** | .A = an fd |
 | **Errors** | E_NOENT, E_NODEV (no such device), E_NAMETOOLONG, E_MFILE (no fd free), E_NFILE (no channel free) |
 | **Waits** | yes |
@@ -928,14 +929,14 @@ Open a file.  Its server may answer other errors.  The path is looked up in the 
 
 | | |
 | :-- | :-- |
-| **In** | r0 = a path; .A = the mode; .X = the new file's mode, high byte (DM_DIR: a directory) |
+| **In** | r0 = a path; .A = the mode; .X = the new file's mode, high byte (DM_DIR: a directory; DM_COMPRESS: a compressed file) |
 | **Out** | .A = an fd |
 | **Errors** | E_NOENT, E_NODEV, E_NAMETOOLONG, E_MFILE, E_NFILE, E_EXIST |
 | **Waits** | yes |
 | **HyForth** | `sys-create ( r0 .A .X -- .A ior )` |
 | **hylang** | `sys-create r0=s .A=n? .X=n? -> .A` |
 
-Make a file or a directory, and open it.
+Make a file or a directory, and open it.  With O_COMPRESS, a disk that can have compressed files makes one (DM_COMPRESS); any other's file is a compressed stream, as OPEN's.
 
 ### CLOSE
 
@@ -980,7 +981,7 @@ Read from the fd's offset, and move it on.  A count short of the one asked for i
 | **HyForth** | `sys-write ( .A r0 r1 -- .A/.X ior )` |
 | **hylang** | `sys-write .A=n r0=bytes(r1) -> .A/.X` |
 
-Write at the fd's offset, and move it on.
+Write at the fd's offset, and move it on.  A compressed file is packed 4K at a time: a WRITE of no bytes sends what's been written so far to its server, as the CLOSE does; and a full disk may be said by a later WRITE, or by the CLOSE.
 
 ### SEEK
 
@@ -990,7 +991,7 @@ Write at the fd's offset, and move it on.
 | :-- | :-- |
 | **In** | .A = an fd; r0, r1 = an offset (low word, high word: signed); .X = from: 0 the start, 1 the offset, 2 the end |
 | **Out** | r0, r1 = the new offset |
-| **Errors** | E_BADF, E_INVAL (before the start, or no such from) |
+| **Errors** | E_BADF, E_INVAL (before the start, no such from, a compressed stream, or a union directory) |
 | **Waits** | yes |
 | **HyForth** | `sys-seek ( .A r0/r1 .X -- r0/r1 ior )` |
 | **hylang** | `sys-seek .A=n r0/r1=i .X=n? -> r0/r1` |
@@ -1065,7 +1066,7 @@ Change an open file from a stat record.
 | :-- | :-- |
 | **In** | r0 = a path |
 | **Out** | - |
-| **Errors** | E_NOENT, E_NODEV, E_NAMETOOLONG, E_NOTEMPTY, E_NOSYS |
+| **Errors** | E_NOENT, E_NODEV, E_NAMETOOLONG, E_NOTEMPTY, E_ROFS |
 | **Waits** | yes |
 | **HyForth** | `sys-remove ( r0 -- ior )` |
 | **hylang** | `sys-remove r0=s ->` |
@@ -1192,6 +1193,21 @@ Wait for whichever of several files is ready first, or a time, or a note.  A cou
 
 READ, of what's there now: E_AGAIN rather than a wait, however the file was opened (O_NONBLOCK is for all the reads and writes of an fd, and of those that share its channel; this is for the one read).  With FD_WAIT, for a program with more to wait for than one file: a pipe's end among them.
 
+### COMPRESS
+
+`$F8F9`, a far call (its routine on another BIOS page).
+
+| | |
+| :-- | :-- |
+| **In** | .A = an open fd; .X = what's compressed from now on: Z_READS, Z_WRITES, both; 0: no more |
+| **Out** | - |
+| **Errors** | E_BADF (not open, or not for that), E_INVAL (.X), E_ISDIR, E_NOMEM (no shared bank free) (and WRITE's errors) |
+| **Waits** | yes |
+| **HyForth** | `sys-compress ( .A .X -- ior )` |
+| **hylang** | `sys-compress .A=n .X=n ->` |
+
+An open file's bytes a compressed stream from here on (what O_COMPRESS does at its OPEN), for a file opened by another: a filter's input or output.  With 0 the stream's end is written, and the fd's as it was; so it is when the program ends.  Its channel's fds are all so, in whatever task.  A WRITE's bytes are sent at once, packed; what a READ gives is what has come.  A stream that isn't one: READ's E_INVAL; damaged, or cut short: E_IO.  No SEEK in it (E_INVAL).  A compressed file (QT_COMPRESS) is let be, and can't be made plain so (.X = 0: E_INVAL); but one of /pc's, packed for the line alone, has the stream's bytes in it.
+
 ---
 
 ## name (`$F920`)
@@ -1211,14 +1227,14 @@ Namespaces: 16 slots from `$F920`, 4 used.
 
 | | |
 | :-- | :-- |
-| **In** | r0 = new (a path); r1 = old (a path: absolute); .A = MREPL, MBEFORE or MAFTER, and MCREATE |
+| **In** | r0 = new (a path); r1 = old (a path: absolute); .A = MREPL, MBEFORE or MAFTER, and MCREATE, MCOMPRESS |
 | **Out** | - |
 | **Errors** | E_NOENT, E_INVAL, E_NSFULL, E_NODEV, E_NAMETOOLONG |
 | **Waits** | yes |
 | **HyForth** | `sys-bind ( r0 r1 .A -- ior )` |
 | **hylang** | `sys-bind r0=s r1=s .A=n? ->` |
 
-Bind new at old: in old's place (MREPL), or a union with what's there, new first (MBEFORE) or last (MAFTER); with MCREATE, a CREATE in the union comes to new.  New is what it is now: a mount point itself is all of its union's members, anything else the first of its candidates that's there.  A union's first bind at a directory that's there (and isn't a mount point itself) keeps it as a member. Old, and new's path in its device, are MOUNT_MAX characters at most (E_NAMETOOLONG: nothing's changed); a name under old can be PATH_MAX.
+Bind new at old: in old's place (MREPL), or a union with what's there, new first (MBEFORE) or last (MAFTER); with MCREATE, a CREATE in the union comes to new.  New is what it is now: a mount point itself is all of its union's members, anything else the first of its candidates that's there.  A union's first bind at a directory that's there (and isn't a mount point itself) keeps it as a member. With MCOMPRESS, a file opened or made by a name under old is as if with O_COMPRESS, by programs that know nothing of it. Old, and new's path in its device, are MOUNT_MAX characters at most (E_NAMETOOLONG: nothing's changed); a name under old can be PATH_MAX.
 
 ### MOUNT
 
@@ -1257,7 +1273,7 @@ Undo a bind or a mount at old: all of what's there (r0 = 0), or new's member (as
 | | |
 | :-- | :-- |
 | **In** | .A = a task ($FF: this one); .X = which entry of its namespace (0 on); r0 = a buffer (NI_SIZE bytes) |
-| **Out** | the entry in the buffer (NI_*): its mount point, its device letter and spec, the path in that device, its flags (MCREATE) and its place among the union's members |
+| **Out** | the entry in the buffer (NI_*): its mount point, its device letter and spec, the path in that device, its flags (MCREATE, MCOMPRESS) and its place among the union's members |
 | **Errors** | E_RANGE (past the last), E_SRCH |
 | **Waits** | no |
 | **HyForth** | `sys-nsinfo ( .A .X r0 -- ior )` |
@@ -1864,6 +1880,7 @@ What `hydra.inc` defines besides the calls and the error codes (`hydracalls.h` h
 | `MBEFORE` | `1` | BIND's and MOUNT's flags: a union, new first |
 | `MAFTER` | `2` | BIND's and MOUNT's flags: a union, new last |
 | `MCREATE` | `4` | BIND's and MOUNT's flags: a CREATE in the union comes to new |
+| `MCOMPRESS` | `$20` | BIND's and MOUNT's flags: what's opened by a name under old is compressed (O_COMPRESS) |
 | `EXIT_MSG_MAX` | `31` | An exit message's length at most (WAIT's buffer: 32 bytes) |
 | `KMESG_SIZE` | `4096` | KMESG: the kernel's messages held at most (then the oldest go) |
 | `TR_ARGS` | `0` | TASKREAD: a task's arguments (ARGS_MAX bytes) |
@@ -1873,7 +1890,7 @@ What `hydra.inc` defines besides the calls and the error codes (`hydracalls.h` h
 | `TR_ENVAT` | `4` | TASKREAD: part of a task's environment (r1 bytes at most, from offset r2; .A/.X its bytes in use) |
 | `TR_FD` | `5` | TASKREAD: a task's fd r2 (FI_SIZE bytes) |
 | `FI_NAME` | `0` | TR_FD's: the name its file was opened by (PATH_MAX + 1 bytes, zero-terminated) ... |
-| `FI_MODE` | `128` | TR_FD's: its open mode (O_*) ... |
+| `FI_MODE` | `128` | TR_FD's: its open mode (O_*; $04, $08: its reads unpacked, its writes packed, COMPRESS's) ... |
 | `FI_DEV` | `129` | TR_FD's: its server's device letter ... |
 | `FI_QTYPE` | `130` | TR_FD's: its qid type (QT_DIR ...) ... |
 | `FI_OFFSET` | `131` | TR_FD's: and its offset (4 bytes, low first) |
@@ -1901,7 +1918,7 @@ What `hydra.inc` defines besides the calls and the error codes (`hydracalls.h` h
 | `NI_PATH` | `64` | NSINFO: the path in the device (MOUNT_MAX + 1 bytes, zero-terminated, no leading /) |
 | `NI_DEV` | `128` | NSINFO: the device letter |
 | `NI_SPEC` | `129` | NSINFO: the spec (8 bytes, zero-padded, and a 0) |
-| `NI_FLAGS` | `138` | NSINFO: the flags (MCREATE) |
+| `NI_FLAGS` | `138` | NSINFO: the flags (MCREATE, MCOMPRESS) |
 | `NI_SEQ` | `139` | NSINFO: its place among the union's members (lowest first) |
 | `NI_SIZE` | `140` |  |
 | `KEY_UP` | `$80` | Keys: a raw console read gives the terminal's cursor and function keys as one code each |
@@ -1935,6 +1952,9 @@ What `hydra.inc` defines besides the calls and the error codes (`hydracalls.h` h
 | `O_RW_MASK` | `3` |  |
 | `O_TRUNC` | `$10` | Open modes: empty the file first |
 | `O_NONBLOCK` | `$40` | Open modes: E_AGAIN rather than wait |
+| `O_COMPRESS` | `$20` | Open modes: a compressed stream, unpacked as it's read, packed as it's written |
+| `Z_READS` | `1` | COMPRESS: what's read unpacked |
+| `Z_WRITES` | `2` | COMPRESS: what's written packed |
 | `FD_MAX` | `16` | Fds a task has (0 stdin, 1 stdout, 2 stderr) |
 | `PATH_MAX` | `127` | A path's length at most |
 | `MOUNT_MAX` | `63` | A mount point's length at most, and that of the path (in its device) bound there |
@@ -1950,8 +1970,11 @@ What `hydra.inc` defines besides the calls and the error codes (`hydracalls.h` h
 | `SR_INST` | `49` | Stat: the device's instance (its spec's first character) |
 | `SR_SIZE` | `64` |  |
 | `QT_DIR` | `$80` | Qid types: a directory |
+| `QT_COMPRESS` | `$20` | Qid types: a compressed file (its bytes are read and written as any file's: the kernel unpacks and packs) |
+| `QT_EITHER` | `$10` | With QT_COMPRESS, in the qid type a server answers an open with: it takes plain READs and WRITEs too (/pc's) |
 | `QT_FILE` | `$00` |  |
 | `DM_DIR` | `$80` | A mode's high byte: a directory |
+| `DM_COMPRESS` | `$20` | A mode's high byte: a compressed file; a directory: the files and directories made in it are |
 | `DM_APPEND` | `$40` | A mode's high byte: append-only (writes go to the end) |
 | `TASK_INBOX` | `$0200` | A server's copy of the request it's serving (RQ_*) |
 | `TASK_PATH` | `$02C0` | A server's copy of the name a request names (PATH_MAX + 1 bytes) |
@@ -1973,6 +1996,13 @@ What `hydra.inc` defines besides the calls and the error codes (`hydracalls.h` h
 | `RQ_EVENT` | `28` | Request: the server's event count as it took it (after E_AGAIN, the client waits for a change) |
 | `RQ_SIZE` | `32` |  |
 | `RF_NONBLOCK` | `$01` | Request flags: answer E_AGAIN rather than wait |
+| `RF_COMPRESS` | `$02` | Request flags: an open or a create with O_COMPRESS (its mode hasn't the bit): a server that places pieces makes a file it empties a compressed one |
+| `RF_PACKED` | `$04` | Request flags: a compressed file's packed bytes (its server answered the open with QT_COMPRESS): piece n's from offset n * PIECE_SIZE; out: RQ_PERM its form (PF_*), RQ_COUNT its length unpacked.  A write: a piece whole, a block a request, in order (one request for a piece of zeros), these two in |
+| `PIECE_SIZE` | `4096` | A compressed file's piece, unpacked |
+| `PF_PACKED` | `$80` | A piece's form: packed (else as it is) |
+| `PF_MAP` | `$40` | HydraFS's, in a file's entry: it has a map of its pieces |
+| `PF_PLACE` | `$30` | And there, of a file with one piece: its first block in the file, * 2 |
+| `PF_BLOCKS` | `$0F` | A piece's form: its blocks of 512 bytes (0: none, its bytes all zeros) |
 | `R_OPEN` | `1` | Requests |
 | `R_CREATE` | `2` |  |
 | `R_READ` | `3` |  |

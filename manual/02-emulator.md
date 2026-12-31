@@ -34,7 +34,7 @@ Safari all work, and double-clicking the file is usually enough.
 
 The Hydra switches on at once. Within a few seconds the **serial console** fills with the Hydra's start-up
 messages. The last of them is `press Enter for a shell`. Click in the console and press <kbd>RETURN</kbd>. The
-prompt `/>` appears, which means HydraOS is ready for you to type.
+prompt `0:/>` appears, which means HydraOS is ready for you to type.
 
 <figure>
 <img src="figures/web-emulator.png" alt="The web emulator after typing two commands">
@@ -45,20 +45,10 @@ Try your first two commands. Type `2 3 + .` and press <kbd>RETURN</kbd>, then ty
 and press <kbd>RETURN</kbd>:
 
 ```session
-/> 2 3 + .
+0:/> 2 3 + .
 5
-/> ls /
-bin/
-dev/
-env/
-lib/
-mnt/
-pc/
-proc/
-ram/
-rom/
-sd/
-sram/
+0:/> ls /
+bin/   dev/   env/   lib/   mnt/   pc/    proc/  ram/   rom/   sd/    sram/
 tmp/
 ```
 
@@ -217,7 +207,7 @@ node hydra-os/sim/run.js -i
 ```
 
 The `-i` means *interactive*. Your terminal becomes the Hydra's serial console, running in real time. After the
-start-up messages you'll see the `/>` prompt, just as in the browser.
+start-up messages you'll see the `0:/>` prompt, just as in the browser.
 
 ### The emulator's keys
 

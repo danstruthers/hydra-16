@@ -24,12 +24,12 @@ define words, and a word in it that isn't known is the same error as at the prom
 #### Example
 
 ```session
-/> s" 2 3 + ." evaluate
+0:/> s" 2 3 + ." evaluate
 5
-/> : thirty  s" 10 20 +" evaluate ;
-/> thirty .
+0:/> : thirty  s" 10 20 +" evaluate ;
+0:/> thirty .
 30
-/> s" nothere" evaluate
+0:/> s" nothere" evaluate
 nothere ?
 ```
 
@@ -60,11 +60,11 @@ easier.
 #### Example
 
 ```session
-/> : name  c" dup" ;
-/> name find . ' dup = .
+0:/> : name  c" dup" ;
+0:/> name find . ' dup = .
 -1 -1
-/> : none  c" nothere" ;
-/> none find . count type
+0:/> : none  c" nothere" ;
+0:/> none find . count type
 0 nothere
 ```
 
@@ -94,7 +94,7 @@ To find out whether a word is there, use `[defined]`.
 #### Example
 
 ```session
-/> s" /counted-string" environment? .
+0:/> s" /counted-string" environment? .
 0
 ```
 
@@ -137,13 +137,13 @@ already, use `required`, or for a library, `lib`.
 #### Example
 
 ```session
-/> s" /ram/t.fs" w/o create-file drop
-/> dup s" : loaded 77 ; .( loading) " rot write-line drop close-file drop
-/> include /ram/t.fs
+0:/> s" /ram/t.fs" w/o create-file drop
+0:/> dup s" : loaded 77 ; .( loading) " rot write-line drop close-file drop
+0:/> include /ram/t.fs
 loading
-/> loaded .
+0:/> loaded .
 77
-/> include /ram/nothere.fs
+0:/> include /ram/nothere.fs
 /ram/nothere.fs: not found
 ```
 
@@ -202,11 +202,11 @@ last.
 #### Example
 
 ```session
-/> : two-words  parse-name type ." |" parse-name type ." |" ;
-/> two-words one   two
+0:/> : two-words  parse-name type ." |" parse-name type ." |" ;
+0:/> two-words one   two
 one|two|
-/> : to-comma  [char] , parse type ." |" ;
-/> to-comma a b,
+0:/> : to-comma  [char] , parse type ." |" ;
+0:/> to-comma a b,
 a b|
 ```
 
@@ -231,8 +231,8 @@ Prints the cell stored at an address: it is `@ .`. It is for looking at a variab
 #### Example
 
 ```session
-/> variable v  42 v !
-/> v ?
+0:/> variable v  42 v !
+0:/> v ?
 42
 ```
 
@@ -260,9 +260,9 @@ It is the most useful word there is for finding out what a line or a definition 
 #### Example
 
 ```session
-/> 1 2 3 .s
+0:/> 1 2 3 .s
 <3> 1 2 3
-/> 2drop drop .s
+0:/> 2drop drop .s
 <0>
 ```
 
@@ -288,10 +288,10 @@ bytes in hex, and then the same bytes as characters, with a dot for any that can
 #### Example
 
 ```session
-/> create msg  char H c, char y c, char d c, char r c, char a c, 0 c, 1 c, 255 c, 16 c,
-/> msg 9 dump
-3D0C: 48 79 64 72 61 00 01 FF  Hydra...
-3D14: 10                       .
+0:/> create msg  char H c, char y c, char d c, char r c, char a c, 0 c, 1 c, 255 c, 16 c,
+0:/> msg 9 dump
+3F1E: 48 79 64 72 61 00 01 FF  Hydra...
+3F26: 10                       .
 ```
 
 ## see
@@ -331,18 +331,40 @@ loaded (`lib disasm`), `see` shows its machine code; without it, just its name.
 #### Example
 
 ```session
-/> : square  ( n -- n*n )  dup * ;
-/> see square
+0:/> : square  ( n -- n*n )  dup * ;
+0:/> see square
 : square dup * ;
-/> : count-up  10 0 do i . loop ;
-/> see count-up
+0:/> : count-up  10 0 do i . loop ;
+0:/> see count-up
 : count-up 10 0 do i . loop ;
-/> : pick-one  if 1 else 2 then ;
-/> see pick-one
-: pick-one ?branch $804B 1 branch $8054 2 ;
-/> 5 constant five  see five
+0:/> : pick-one  if 1 else 2 then ;
+0:/> see pick-one
+: pick-one ?branch $806C 1 branch $8075 2 ;
+0:/> 5 constant five  see five
 : five 5 ;
 ```
+
+## optimizing
+
+Programming-Tools; in the `tools` library, which is loaded as HyForth starts.
+
+#### Stack
+
+```text
+optimizing   ( flag -- )
+```
+
+#### Description
+
+With *flag* true, as HyForth starts, the compiler looks at pairs of words and puts something quicker in their place where it can: a
+variable and `@`, a number and `+`, a comparison and the `if` after it. The word does the same as before. With false, words compiled
+from then on are plain calls, one after another.
+
+There is seldom a reason to turn it off, except to see how much it helps.
+
+#### See also
+
+`see`, `code-banks`.
 
 ## words
 
@@ -375,8 +397,8 @@ since are at the top.
 The first lines, after two words were defined:
 
 ```text
-/> : square dup * ;  : cube dup square * ;
-/> words
+0:/> : square dup * ;  : cube dup square * ;
+0:/> words
  3B9E --f cube            3B91 --f square          387D --a unsetenv
  380E --a setenv          3798 --a getenv          3786 --a wait
  3768 -ia exit            3744 --a exits           3730 --a status
@@ -405,10 +427,10 @@ library that `-lib` has hidden is shown in parentheses.
 #### Example
 
 ```session
-/> libs
+0:/> libs
 forth coreext exception file tools shell
-/> lib bits
-/> libs
+0:/> lib bits
+0:/> libs
 forth coreext exception file tools shell bits
 ```
 
@@ -450,8 +472,8 @@ A compiled library is small and loads at once.
 #### Example
 
 ```session
-/> lib bits
-/> lib nothere
+0:/> lib bits
+0:/> lib nothere
 nothere.fs: not found
 ```
 
@@ -479,9 +501,9 @@ This settles a clash, when two libraries have a word of the same name and the ot
 #### Example
 
 ```session
-/> lib bits
-/> -lib bits
-/> libs
+0:/> lib bits
+0:/> -lib bits
+0:/> libs
 forth coreext exception file tools shell (bits)
 ```
 
@@ -516,8 +538,8 @@ stack, and HyForth stops.
 #### Example
 
 ```session
-/> : hide-three  1 2 3 3 n>r depth . nr> .s ;
-/> hide-three
+0:/> : hide-three  1 2 3 3 n>r depth . nr> .s ;
+0:/> hide-three
 0 <4> 1 2 3 3
 ```
 
@@ -549,8 +571,8 @@ and when it is compiled, and is immediate if the old one is.
 #### Example
 
 ```session
-/> synonym plus +
-/> 2 3 plus .
+0:/> synonym plus +
+0:/> 2 3 plus .
 5
 ```
 
@@ -581,10 +603,10 @@ A name token, *nt*, stands for one entry in the dictionary. The words below take
 #### Example
 
 ```session
-/> lib search
-/> : count-it  ( n nt -- n' flag )  drop 1+ true ;
-/> : first-three  ( n nt -- n' flag )  name>string type space  1+ dup 3 < ;
-/> 0 ' first-three forth-wordlist traverse-wordlist drop
+0:/> lib search
+0:/> : count-it  ( n nt -- n' flag )  drop 1+ true ;
+0:/> : first-three  ( n nt -- n' flag )  name>string type space  1+ dup 3 < ;
+0:/> 0 ' first-three forth-wordlist traverse-wordlist drop
 first-three count-it end-library
 ```
 
@@ -644,12 +666,12 @@ needed.
 #### Example
 
 ```session
-/> [defined] dup .
+0:/> [defined] dup .
 -1
-/> [defined] nothere .
+0:/> [defined] nothere .
 0
-/> [undefined] 2rot [if] lib double [then]
-/> [defined] 2rot .
+0:/> [undefined] 2rot [if] lib double [then]
+0:/> [defined] 2rot .
 -1
 ```
 
@@ -684,11 +706,11 @@ They work at the prompt and in a file. Inside a colon definition, they choose wh
 #### Example
 
 ```session
-/> 1 [if] .( yes) [else] .( no) [then]
+0:/> 1 [if] .( yes) [else] .( no) [then]
 yes
-/> 0 [if] .( yes) [else] .( no) [then]
+0:/> 0 [if] .( yes) [else] .( no) [then]
 no
-/> 0 [if] .( skipped) [then] .( after)
+0:/> 0 [if] .( skipped) [then] .( after)
 after
 ```
 
@@ -726,13 +748,13 @@ survives division by zero, a file that isn't there, or a word of its own that gi
 #### Example
 
 ```session
-/> : safe/  ( n1 n2 -- n3 )  ['] / catch if 2drop 0 then ;
-/> 10 2 safe/ .
+0:/> : safe/  ( n1 n2 -- n3 )  ['] / catch if 2drop 0 then ;
+0:/> 10 2 safe/ .
 5
-/> 10 0 safe/ .
+0:/> 10 0 safe/ .
 0
-/> : risky  10 20 -99 throw ;
-/> 1 2 ' risky catch .s
+0:/> : risky  10 20 -99 throw ;
+0:/> 1 2 ' risky catch .s
 <3> 1 2 -99
 ```
 
@@ -796,15 +818,15 @@ Any other number is reported as `error` and the number.
 #### Example
 
 ```session
-/> : check  ( n -- )  100 > if 1 throw then ;
-/> 50 ' check catch .
+0:/> : check  ( n -- )  100 > if 1 throw then ;
+0:/> 50 ' check catch .
 0
-/> 500 ' check catch . drop
+0:/> 500 ' check catch . drop
 1
-/> -10 throw
+0:/> -10 throw
 division by zero
-/> 99 throw
+0:/> 99 throw
 error 99
-/> -544 throw
+0:/> -544 throw
 not found
 ```

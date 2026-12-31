@@ -54,6 +54,7 @@ choices. *n* and *x* are numbers, *s$* is a string, *v* is a variable and *f* is
 | `COLOR` | `COLOR [fg] [, bg]` | Set the colours (with a bitmap, the pen's colour) |
 | `COMMAND$` | `COMMAND$` | A program's arguments |
 | `COMPLEX` | `COMPLEX(re, im)` | A complex number |
+| `COMPRESSED` | `OPEN ... FOR OUTPUT COMPRESSED` | Make a compressed file |
 | `CONST` | `CONST` *name* `=` *value*, ... | Constants |
 | `CONT` | `CONT` | Carry on after `STOP`, <kbd>CTRL</kbd>-<kbd>C</kbd> or an error (its statement again) |
 | `COS` | `COS(x)` | The cosine |
@@ -109,6 +110,7 @@ choices. *n* and *x* are numbers, *s$* is a string, *v* is a variable and *f* is
 | `INT` | `INT(x)` | Round down |
 | `INTEGER`, `LONG`, `SINGLE`, `DOUBLE`, `NUMBER` | `AS INTEGER` ... | Types: each means any number |
 | `IS` | `CASE IS > 5` | In `CASE` |
+| `KEYS$` | `KEYS$` | The keys held down now on the Vera X's keyboard |
 | `KEY` | `KEY(n) ON` \| `OFF` \| `STOP` | Look for an `ON KEY` event, or don't |
 | `KILL` | `KILL f$` | Remove a file |
 | `LBOUND`, `UBOUND` | `LBOUND(a [, d])` | An array's lowest and highest index |
@@ -139,7 +141,7 @@ choices. *n* and *x* are numbers, *s$* is a string, *v* is a variable and *f* is
 | `OFF` | | After an event, and in `SPRITE n OFF` |
 | `ON` | `ON n GOTO` \| `GOSUB` *lines*; `ON ERROR GOTO` *line* | Jump to the *n*th line; catch errors (`GOTO 0`: stop catching) |
 | `ON` *event* | `ON TIMER(s)` \| `KEY(n)` \| `NOTE(n)` \| `INPUT(#f)` \| `SIGNAL(name$) GOSUB` *line* | Do a `GOSUB` each time that event comes (`GOSUB 0`: don't any more): section 26.9 |
-| `OPEN` | `OPEN path$ FOR INPUT \| OUTPUT \| APPEND \| BINARY AS [#]f [LEN = n]` | Open a file |
+| `OPEN` | `OPEN path$ FOR INPUT \| OUTPUT \| APPEND \| BINARY [COMPRESSED] AS [#]f [LEN = n]` | Open a file |
 | `OPTION` | `OPTION BASE 0` \| `1` | Arrays' lowest index |
 | `OR` | *a* `OR` *b* | True if either is |
 | `OUTPUT` | `OPEN ... FOR OUTPUT` | Open a file to write |

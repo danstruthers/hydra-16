@@ -93,13 +93,13 @@ Most chapters have examples you can try. In the examples, what **you type** is p
 Hydra prints is in plain type:
 
 ```session
-/> 2 3 + .
+0:/> 2 3 + .
 5
-/> echo Hello, Hydra!
+0:/> echo Hello, Hydra!
 Hello, Hydra!
 ```
 
-The text before your typing, like `/>` or `%`, is the **prompt**. It's the computer's way of saying "I'm ready, type
+The text before your typing, like `0:/>` or `%`, is the **prompt**. It's the computer's way of saying "I'm ready, type
 something." You type only the bold part, then press the <kbd>RETURN</kbd> key. Your keyboard may call it
 <kbd>ENTER</kbd>.
 

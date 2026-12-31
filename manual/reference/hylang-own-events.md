@@ -407,11 +407,11 @@ before the end, the command's next write fails, with `broken pipe`; most program
 hylang> (def {s} (sh-open "ls /rom; exit 3"))
 => NIL
 hylang> (read-line s)
-=> "README"
-hylang> (read-line s)
 => "bin/"
+hylang> (read-line s)
+=> "doc/"
 hylang> (len (read-all s))
-=> 17
+=> 19
 hylang> (close s)
 => 3
 ```

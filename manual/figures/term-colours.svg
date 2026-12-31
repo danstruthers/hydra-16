@@ -17,6 +17,6 @@
 <text x="45.6" y="76" fill="#3fae5a" xml:space="preserve">green </text>
 <text x="96.0" y="76" fill="#3d74c9" xml:space="preserve">blue </text>
 <text x="138.0" y="76" fill="#f06a5e" xml:space="preserve">bright red</text>
-<text x="12.0" y="93" fill="#d9d9d9" xml:space="preserve">/&gt;                                                                              </text>
-<rect x="37.2" y="93" width="8.4" height="3" fill="#d9d9d9"/>
+<text x="12.0" y="93" fill="#d9d9d9" xml:space="preserve">0:/&gt;                                                                            </text>
+<rect x="54.0" y="93" width="8.4" height="3" fill="#d9d9d9"/>
 </svg>

@@ -61,9 +61,9 @@ uses.  With a board that's `hydrapc.js`, which does it unless it's told `--no-gr
 The grid is a directory, `/grid`: `/grid/HOST/PATH`, or `/grid/HOST!PORT/PATH`.  So the file tools work on it:
 
 ```
-/> ls /grid/mars/club
-/> cat /grid/mars/club/index.idml
-/> cp /grid/mars/club/rules.txt /sd/0/rules.txt
+0:/> ls /grid/mars/club
+0:/> cat /grid/mars/club/index.idml
+0:/> cp /grid/mars/club/rules.txt /sd/0/rules.txt
 ```
 
 A host's name needn't be listed to be used: `ls /grid` has the ones used so far.  A path has at most 127 characters, `/grid/` and

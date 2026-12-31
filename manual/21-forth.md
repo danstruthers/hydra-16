@@ -11,7 +11,7 @@ type at.
 
 ## 21.1 Talking to HyForth
 
-At the `/>` prompt, any line that starts with a Forth word, or a number, is Forth (section 10.1). Everything else is a
+At the `0:/>` prompt, any line that starts with a Forth word, or a number, is Forth (section 10.1). Everything else is a
 command for rc. If you'd rather every line was Forth, type `forth` to start a plain HyForth. It says `ok` after
 each line it has done. Type `bye` to leave it.
 
@@ -27,11 +27,11 @@ number in angle brackets is how many numbers are on it, and the top is on the ri
 number off, and prints it:
 
 ```session
-/> 1 2 3 .s
+0:/> 1 2 3 .s
 <3> 1 2 3
-/> . . .
+0:/> . . .
 3 2 1
-/> .s
+0:/> .s
 <0>
 ```
 
@@ -44,15 +44,15 @@ The numbers are on the stack, so a word like `+` doesn't need anything after it.
 stack, adds them, and puts the answer back. So in Forth, you write the numbers first, and then what to do with them:
 
 ```session
-/> 2 3 + .
+0:/> 2 3 + .
 5
-/> 10 3 - .
+0:/> 10 3 - .
 7
-/> 6 7 * .
+0:/> 6 7 * .
 42
-/> 20 4 / .
+0:/> 20 4 / .
 5
-/> 7 2 mod .
+0:/> 7 2 mod .
 1
 ```
 
@@ -60,7 +60,7 @@ stack, adds them, and puts the answer back. So in Forth, you write the numbers f
 the answer:
 
 ```session
-/> 7 2 /mod . .
+0:/> 7 2 /mod . .
 3 1
 ```
 
@@ -68,9 +68,9 @@ This way of writing sums is called **postfix**, or **reverse Polish**, notation.
 the order of the words says what's done first:
 
 ```session
-/> 2 3 + 4 * .
+0:/> 2 3 + 4 * .
 20
-/> 2 3 4 * + .
+0:/> 2 3 4 * + .
 14
 ```
 
@@ -91,7 +91,7 @@ To turn a sum from school into Forth, work from the inside out, and do the parts
 (3 + 4) × (5 − 2), make the 7, then make the 3, then multiply them:
 
 ```session
-/> 3 4 + 5 2 - * .
+0:/> 3 4 + 5 2 - * .
 21
 ```
 
@@ -121,10 +121,10 @@ from the stack, then `--`, then what it leaves, with the top on the right.
 | `2drop` | ( *a b* -- ) | Throw away the top two |
 
 ```session
-/> 1 2 swap .s
+0:/> 1 2 swap .s
 <2> 2 1
-/> drop drop
-/> 1 2 3 rot .s
+0:/> drop drop
+0:/> 1 2 3 rot .s
 <3> 2 3 1
 ```
 
@@ -134,8 +134,8 @@ This is where Forth comes alive. You can make new words out of old ones, and use
 **definition** starts with `:` and the new word's name, and ends with `;`:
 
 ```session
-/> : square dup * ;
-/> 5 square .
+0:/> : square dup * ;
+0:/> 5 square .
 25
 ```
 
@@ -146,8 +146,8 @@ Now `square` is a word, as good as `dup` or `*`. You can use it to make more wor
 -->
 
 ```session
-/> : cube ( n -- n^3 ) dup square * ;
-/> 3 cube .
+0:/> : cube ( n -- n^3 ) dup square * ;
+0:/> 3 cube .
 27
 ```
 
@@ -163,7 +163,7 @@ comment.
 -->
 
 ```session
-/> see cube
+0:/> see cube
 : cube dup square * ;
 ```
 
@@ -174,17 +174,17 @@ old one.
 
 **A definition on several lines.** A definition doesn't have to fit on one line. Until its `;`, HyForth is still
 **compiling** it. That means it adds each word you type to the new word, instead of doing it. To show this, the
-prompt changes. There's no `/>`, and the line starts further in, because the prompt is a tab:
+prompt changes. There's no `0:/>`, and the line starts further in, because the prompt is a tab:
 
 ```session
-/> : half
+0:/> : half
         2 /
         ;
-/> 10 half .
+0:/> 10 half .
 5
 ```
 
-So if the `/>` ever disappears when you didn't expect it, you've left out a `;`. Type one, and the normal prompt
+So if the `0:/>` ever disappears when you didn't expect it, you've left out a `;`. Type one, and the normal prompt
 comes back. A line can be 127 characters long at most, so a long definition *has* to be on several lines.
 
 > **TRY THIS:** Define `double` ( *n* -- *2n* ), and then `quadruple`, using `double` twice. Check them: `5 quadruple
@@ -204,8 +204,8 @@ comes back. A line can be 127 characters long at most, so a long definition *has
 | `type` | ( *c-addr u* -- ) | Print a string (section 21.11) |
 
 ```session
-/> : hello ." Hello, world!" cr ;
-/> hello
+0:/> : hello ." Hello, world!" cr ;
+0:/> hello
 Hello, world!
 ```
 
@@ -216,11 +216,11 @@ The space after `."` isn't part of the text. It just separates the word from the
 A **comparison** takes two numbers, and leaves a **flag**: -1 for true, or 0 for false.
 
 ```session
-/> 5 3 > .
+0:/> 5 3 > .
 -1
-/> 5 3 < .
+0:/> 5 3 < .
 0
-/> 5 5 = .
+0:/> 5 5 = .
 -1
 ```
 
@@ -243,10 +243,10 @@ In a definition, `if` takes a flag from the stack. If the flag is true, which me
 the flag is false:
 
 ```session
-/> : test ( n -- ) 0< if ." negative" else ." not negative" then cr ;
-/> -4 test
+0:/> : test ( n -- ) 0< if ." negative" else ." not negative" then cr ;
+0:/> -4 test
 negative
-/> 7 test
+0:/> 7 test
 not negative
 ```
 
@@ -254,7 +254,7 @@ not negative
 inside definitions, and so do the loops of the next section. If you type one at the prompt, you get this answer:
 
 ```session
-/> if
+0:/> if
 if: compile only
 ```
 
@@ -275,8 +275,8 @@ To choose between several cases, use `case`:
 stack:
 
 ```session
-/> : count-up 10 0 do i . loop cr ;
-/> count-up
+0:/> : count-up 10 0 do i . loop cr ;
+0:/> count-up
 0 1 2 3 4 5 6 7 8 9
 ```
 
@@ -284,16 +284,16 @@ The loop stops before it reaches the end, so 10 0 counts from 0 to 9. `+loop` co
 takes:
 
 ```session
-/> : evens 10 0 do i . 2 +loop cr ;
-/> evens
+0:/> : evens 10 0 do i . 2 +loop cr ;
+0:/> evens
 0 2 4 6 8
 ```
 
 `begin` ... `until` repeats until a flag is true:
 
 ```session
-/> : countdown ( n -- ) begin dup . 1- dup 0= until drop cr ;
-/> 5 countdown
+0:/> : countdown ( n -- ) begin dup . 1- dup 0= until drop cr ;
+0:/> 5 countdown
 5 4 3 2 1
 ```
 
@@ -321,12 +321,12 @@ A **variable** is a named place in memory that holds a number. `variable score` 
 **address**, which is where it is, on the stack. `!` ("store") puts a number there, and `@` ("fetch") gets it back:
 
 ```session
-/> variable score
-/> 10 score !
-/> score @ .
+0:/> variable score
+0:/> 10 score !
+0:/> score @ .
 10
-/> 5 score +!
-/> score ?
+0:/> 5 score +!
+0:/> score ?
 15
 ```
 
@@ -335,17 +335,17 @@ A **variable** is a named place in memory that holds a number. `variable score` 
 A **constant** has a fixed value, which its name puts on the stack:
 
 ```session
-/> 42 constant answer
-/> answer .
+0:/> 42 constant answer
+0:/> answer .
 42
 ```
 
 A **value** is between the two. Its name gives its value, like a constant, but `to` changes it:
 
 ```session
-/> 0 value lives
-/> 3 to lives
-/> lives .
+0:/> 0 value lives
+0:/> 3 to lives
+0:/> lives .
 3
 ```
 
@@ -355,17 +355,17 @@ Every character has a number, called its **code**. Appendix E has them all. `cha
 `emit` prints the character for a code:
 
 ```session
-/> char A .
+0:/> char A .
 65
-/> 65 emit cr
+0:/> 65 emit cr
 A
 ```
 
 In a definition, `[char] A` does the same as `char A`:
 
 ```session
-/> : stars ( n -- ) 0 do [char] * emit loop cr ;
-/> 5 stars
+0:/> : stars ( n -- ) 0 do [char] * emit loop cr ;
+0:/> 5 stars
 *****
 ```
 
@@ -373,10 +373,10 @@ A **string** is a row of characters in memory. Forth keeps a string as two numbe
 length. Stack diagrams write them as *c-addr u*. `s"` makes a string, and `type` prints one:
 
 ```session
-/> s" hello" type cr
+0:/> s" hello" type cr
 hello
-/> : greet ( c-addr u -- ) ." Hello, " type ." !" cr ;
-/> s" Sam" greet
+0:/> : greet ( c-addr u -- ) ." Hello, " type ." !" cr ;
+0:/> s" Sam" greet
 Hello, Sam!
 ```
 
@@ -386,8 +386,8 @@ A variable is one cell of memory. For more, `create` makes a name for the place 
 ("comma") puts a number there, in the next cell:
 
 ```session
-/> create primes 2 , 3 , 5 , 7 , 11 ,
-/> primes 3 cells + @ .
+0:/> create primes 2 , 3 , 5 , 7 , 11 ,
+0:/> primes 3 cells + @ .
 7
 ```
 
@@ -413,7 +413,7 @@ HyForth reads and prints numbers in the base held in the variable `base`, usuall
 `decimal` sets it back to 10:
 
 ```session
-/> 255 hex . decimal
+0:/> 255 hex . decimal
 FF
 ```
 
@@ -421,7 +421,7 @@ A number can also say its own base. Put `$` in front for hex, `%` for binary and
 single quotes is its code:
 
 ```session
-/> $FF . %1010 . #99 . 'A' .
+0:/> $FF . %1010 . #99 . 'A' .
 255 10 99 65
 ```
 
@@ -433,8 +433,8 @@ A word can use itself, with `recurse`. The **factorial** of a number is that num
 5 × 4 × 3 × 2 × 1. Put another way, the factorial of *n* is *n* times the factorial of *n* - 1:
 
 ```session
-/> : fact ( n -- n! ) dup 1 > if dup 1- recurse * then ;
-/> 5 fact .
+0:/> : fact ( n -- n! ) dup 1 > if dup 1- recurse * then ;
+0:/> 5 fact .
 120
 ```
 
@@ -447,16 +447,16 @@ happens, open another window (Chapter 12), look for `forth` in `ps`, and `kill` 
 When HyForth doesn't know a word, it prints the word and a `?`:
 
 ```session
-/> : oops nothere ;
+0:/> : oops nothere ;
 nothere ?
 ```
 
 Other mistakes give a message. HyForth empties its stack and carries on with the next line:
 
 ```session
-/> 1 0 / .
+0:/> 1 0 / .
 division by zero
-/> drop
+0:/> drop
 stack underflow
 ```
 
@@ -468,7 +468,7 @@ Here are the mistakes everyone makes when they start, and what to do about each:
 |---|---|---|
 | `3+ ?` | There was no space, so `3+` was read as one word | Put a space between every two words |
 | `rc: sqare: not found` | The line's first word wasn't a Forth word, so the whole line went to rc as a command (section 10.1) | Check the first word's spelling |
-| No `/>`, and the line starts further in | You're inside a definition. There was a `:` with no `;` | Type `;`, then define the word again, properly |
+| No `0:/>`, and the line starts further in | You're inside a definition. There was a `:` with no `;` | Type `;`, then define the word again, properly |
 | `if: compile only` | You typed `if`, a loop or `."` outside a definition | Put it in a definition |
 | `stack underflow` | A word needed more numbers than there were | Count what each word takes, and write its stack diagram |
 | A wrong answer, with no message | Numbers left on the stack by an earlier line got used | Type `.s` to look, and `drop` what shouldn't be there |
@@ -479,10 +479,10 @@ A program can catch errors itself. `catch` runs a word, and leaves 0 if it worke
 **threw** one. You give `catch` the word's **execution token**, which `'` or `[']` gives you:
 
 ```session
-/> : safe-div ( a b -- ) ['] / catch if 2drop ." can't divide" cr else . cr then ;
-/> 10 2 safe-div
+0:/> : safe-div ( a b -- ) ['] / catch if 2drop ." can't divide" cr else . cr then ;
+0:/> 10 2 safe-div
 5
-/> 10 0 safe-div
+0:/> 10 0 safe-div
 can't divide
 ```
 
@@ -495,11 +495,11 @@ Words you type at the prompt are gone when HyForth ends. To keep them, write the
 13), and **include** it:
 
 ```session
-/> echo ': twice ( n -- 2n ) 2 * ;' >/ram/my.fs
-/> echo '21 twice . cr' >>/ram/my.fs
-/> include /ram/my.fs
+0:/> echo ': twice ( n -- 2n ) 2 * ;' >/ram/my.fs
+0:/> echo '21 twice . cr' >>/ram/my.fs
+0:/> include /ram/my.fs
 42
-/> 4 twice .
+0:/> 4 twice .
 8
 ```
 
@@ -524,11 +524,11 @@ That's how a language is learned.
 `table` prints one row, and `tables` uses it for nine:
 
 ```session
-/> : table ( n -- ) 11 1 do dup i * 4 .r loop drop cr ;
-/> 7 table
+0:/> : table ( n -- ) 11 1 do dup i * 4 .r loop drop cr ;
+0:/> 7 table
    7  14  21  28  35  42  49  56  63  70
-/> : tables ( -- ) 10 1 do i table loop ;
-/> tables
+0:/> : tables ( -- ) 10 1 do i table loop ;
+0:/> tables
    1   2   3   4   5   6   7   8   9  10
    2   4   6   8  10  12  14  16  18  20
    3   6   9  12  15  18  21  24  27  30
@@ -551,13 +551,13 @@ The `random` library has `random` ( *n* -- *r* ), which gives a number from 0 to
 has six faces, numbered from 1:
 
 ```session
-/> lib random
-/> : die ( -- n ) 6 random 1+ ;
-/> : roll ( -- ) die die 2dup . . + ." makes " . cr ;
-/> roll
-1 6 makes 7
-/> roll
-3 6 makes 9
+0:/> lib random
+0:/> : die ( -- n ) 6 random 1+ ;
+0:/> : roll ( -- ) die die 2dup . . + ." makes " . cr ;
+0:/> roll
+6 1 makes 7
+0:/> roll
+5 4 makes 9
 ```
 
 Yours will fall differently, because the library shakes its dice with the clock as it loads. `roll` throws two dice,

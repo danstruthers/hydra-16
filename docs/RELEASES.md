@@ -29,9 +29,30 @@ What each release of HydraOS brought, the newest first.  A release is a tag in G
   files can use it, and HyBASIC, hylang and HyForth have a small library each.  Changes are saved whole or not at all, whatever
   moment the power goes.  A column can link to another table's records: it reads as their path, stays right when one is renamed, a question can follow it (`student.surname`), and
   removing one is refused or takes what links to it along ([HyBase](04-drivers/hybase.md)).
+* **Compressed files**: `compress NAME` makes a file on an SD card or a RAM disk smaller, and every program goes on using it as before; a folder can
+  have all its files so.  Text shrinks to about 70%, programs' source to half or less.  `bind -z` does it by name, and HyBASIC, hylang, HyForth and C
+  can each make one.  A HyBase database can be one, as safe from a power cut, half the size and slower to change.  `compress <in >out` packs a stream
+  for a slow line.  An older HydraOS can't read a card once it has a compressed file on it.  In HyBASIC, `COMPRESSED` can't be a variable's name any more.
+* **`/pc` is quicker**: files go packed on the serial line, by themselves.  At 115200 baud 30,000 bytes of a program's source are read in
+  4.5 seconds (it took 10).  It needs this version's PC tool too.
+* **`help` and `reboot`** are new: a screen for a newcomer, and the reset button as a command.
+* **`date` sets the clock**: `date 2026-12-28 10:00`, or only a date or a time.
+* **The shells start on the SD card**, in `/sd/0` (the prompt is `0:/>`), or in `/ram` without one, and `cd` on its own goes back there (`$home`).
+  Before, both were `/`.  A boot script can't set `$home`.
+* **`ls` is sorted, and in columns** at a console, with `-t`, `-S`, `-r`, `-C`, `-1`, and `-U` for the old order.  Into a pipe it's a name a line, as before.
+* **`fat` writes PCs' cards** too: files and folders copied (`-w`), folders made (`-m`), either removed (`-d`, `-dr`).
+* **`mv` moves folders** anywhere, to another disk too, and has `-i` and `-v`; `cp` has them and `-u`, for what's new only.
+* **`more` goes back** as well as on, finds words, fills the window whatever its size, and takes a key without Enter.
+* **New programs**: `cal`, `tr`, `time`, `file` and `sum`.
+* **More options**: `grep -r`; `tail +N` and `-f`; `sort -k`, `-t`, `-o`; `sed -i`; `uniq -d`, `-u`; `du -s`; `df NAME`; `sleep 0.5`; `play` with several songs.
+* **Held keys**, for games: `/dev/vid/keys`, `KEYS$`, `held?`, `vid_keys`.
+* **HyForth is quicker**: its own benchmarks take three quarters of the time.  It has code words (`lib asm`), and words for the Vera X claimed (`lib vera`).
+* **Up and Down** bring back two dozen lines or more.  Before, it was four.
+* **Folders of any size**: `ls`, `walk`, `du`, `cp -r`, `rm -r`, `tar` and `compress` ran out of memory at some 130 files or more.
+* **`sort`** takes about 5,300 lines, and as much text as the RAM banks hold.  Before, it was some 20K.
+* **Making or removing a file where there's no disk**, in `/` or `/dev`, says `read-only`.  Before, it said `no such call`.
 * **A class's card and page**, for a class whose language is HyBASIC: `sdcard-hybasic.img`, HydraOS's card with HyBASIC for
   the shell and no games, and `hydra-16-hybasic.html`, the emulator's page with that card in it.
-
 * **The power-on test finds a fault that comes and goes.**  It tests each memory chip's lines 64 times, and leaves out a chip
   that fails once.  Before, it tested them once, and a chip with a poor joint could pass and then spoil what was kept in it.
   The start takes about a quarter of a second longer on a 1.8D board, and half that on a 2.0A.

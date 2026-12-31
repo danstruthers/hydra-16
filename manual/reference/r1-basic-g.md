@@ -537,7 +537,7 @@ While the program looks for a key with `ON KEY`, `INKEY$` doesn't see that key.
 
 #### See also
 
-`INPUT$`, `INPUT`, `LINE INPUT`, `SLEEP`.
+`KEYS$`, `INPUT$`, `INPUT`, `LINE INPUT`, `SLEEP`.
 
 ## INPUT
 
@@ -800,6 +800,41 @@ toward zero, and `CINT` rounds to the nearest (a half away from zero).
 ## IS
 
 Part of `SELECT CASE`: `CASE IS < 10` tests the selected value with a comparison. See `SELECT`.
+
+## KEYS$
+
+A string function: the keys that are being held down now, for a game.
+
+#### Syntax
+
+```text
+KEYS$
+```
+
+#### Result
+
+A string with each key that is down on the Vera X's keyboard, in the order they were pressed, as `INKEY$` has it:
+
+* An ordinary key is a string of one byte, its character with no <kbd>SHIFT</kbd>, so a letter is a small one.
+* A cursor key or a function key is two bytes, `CHR$(0)` and its code.
+
+Shift, Alt and Ctrl come first, as `CHR$(0)` and 42, 56 and 29. With no key down, or no Vera X, it is the empty string.
+
+#### Description
+
+`KEYS$` never waits. `INSTR` finds a key in it: `INSTR(KEYS$, "z")` is not 0 while Z is down, and
+`INSTR(KEYS$, CHR$(0) + "H")` while the up arrow is.
+
+#### Notes
+
+The keys are typed as well, so `INKEY$` still has them. A game that uses `KEYS$` should empty them before it ends:
+`DO : LOOP UNTIL INKEY$ = ""`.
+
+At most ten keys are kept, besides Shift, Alt and Ctrl. A terminal on the serial port never says when a key is let go, so its keys are never in `KEYS$`.
+
+#### See also
+
+`INKEY$`, `INSTR`, `KEY`; section 18.9.
 
 ## KILL
 

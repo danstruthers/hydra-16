@@ -19,7 +19,7 @@ OPEN "name" FOR APPEND AS #1    ' write on to its end (made if it isn't there)
 OPEN "name" FOR BINARY AS #1    ' read and write bytes, anywhere in it
 ```
 
-A `'` starts a comment, as `REM` does.
+A `'` starts a comment, as `REM` does. With `COMPRESSED` after `OUTPUT`, the new file is a compressed one (section 16.8).
 
 ```session
 > 10 OPEN "/ram/data.txt" FOR OUTPUT AS #1
@@ -69,11 +69,23 @@ profile         shell           surf/           textsurf/       windows
 | `CSRLIN`, `POS(0)` | The cursor's row and column |
 | `WIDTH n` | The screen's width, for `PRINT`'s zones |
 | `INKEY$` | The key pressed, or `""` if none (it doesn't wait) |
+| `KEYS$` | All the keys being held down now on the Vera X's keyboard (below) |
 | `INPUT$(n)` | Wait for *n* keys |
 | `SLEEP [s]` | Wait *s* seconds. With no *s*, wait until a key, or an event (section 26.9) |
 | `BEEP` | Ring the bell |
 | `SPEED$` | The program's speed, `"fast"` or `"slow"`. `SPEED$ = "slow"` sets slow mode (section 9.2) |
 | `TIMER`, `TIME$`, `DATE$` | Seconds since midnight, the time, the date |
+
+`INKEY$` tells a program that a key was typed. `KEYS$` tells it which keys are down at this moment, which is what a game wants
+(section 18.9). It's a string, with every key that's down in it, so `INSTR` finds one. This line of a game's loop moves a ship while
+<kbd>Z</kbd> or <kbd>X</kbd> is held:
+
+```text
+IF INSTR(KEYS$, "z") THEN X = X - 1 ELSE IF INSTR(KEYS$, "x") THEN X = X + 1
+```
+
+An arrow or a function key is two characters, as in `INKEY$`: `INSTR(KEYS$, CHR$(0) + "H")` looks for the up arrow. The keys are typed as
+well. So before the game ends, empty them with `DO : LOOP UNTIL INKEY$ = ""`.
 
 `PRINT USING` prints numbers in a fixed form. Each `#` is a digit, and `.` places the decimal point. `,` puts commas
 in, and `$$` puts a dollar sign in front:
@@ -99,7 +111,7 @@ Total:  $1,234.50
 
 ```session
 > PRINT SHELL$("date")
-2026-10-12 09:41:21
+2026-10-12 09:41:22
 > PRINT ENV$("path")
 . /bin
 ```
@@ -107,9 +119,9 @@ Total:  $1,234.50
 A program run from a file gets its arguments:
 
 ```session
-/> echo 'PRINT "args:"; COMMAND$' >/ram/args.bas
-/> echo 'PRINT ARG$(0); " "; ARG$(1)' >>/ram/args.bas
-/> basic /ram/args.bas red blue
+0:/> echo 'PRINT "args:"; COMMAND$' >/ram/args.bas
+0:/> echo 'PRINT ARG$(0); " "; ARG$(1)' >>/ram/args.bas
+0:/> basic /ram/args.bas red blue
 args:red blue
 /ram/args.bas red
 ```
@@ -280,7 +292,7 @@ RUN
 -->
 
 ```session
-/> basic
+0:/> basic
 HyBASIC (QuickBASIC's kind), BYE to end
 > 10 ON TIMER(1) GOSUB 100
 > 20 TIMER ON

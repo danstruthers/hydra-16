@@ -72,7 +72,7 @@ they're history, and not needed to use the system.
 * **Numbers with `$`** are hexadecimal, as the 6502's assemblers write them: `$FF00` is 65280.
 * **References like U7 or J18** are the schematic's: a chip (U, IC), a connector or jumper (J), a resistor (R) or
   capacitor (C).  The [board layout](02-hardware/layout.md) shows where each one is.
-* **Prompts** show where a line is typed: `/>` HyForth (the login shell), `%` rc, `hylang>` hylang, `>` HyBASIC,
+* **Prompts** show where a line is typed: `0:/>` HyForth (the login shell, at the top of the card: `/ram>` with none), `%` rc, `hylang>` hylang, `>` HyBASIC,
   `T1 00>` the monitor, and `$` a shell on the PC.
 
 ## Printing it

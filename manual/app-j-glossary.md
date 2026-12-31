@@ -362,7 +362,7 @@ the one whose real part is above 0. For a logarithm, it's the one whose angle is
 
 **Program.** A list of instructions for a computer (1.1). On the Hydra, a file you can run by typing its name (8.8).
 
-**Prompt.** What a program prints when it's waiting for you to type, like `/>`.
+**Prompt.** What a program prints when it's waiting for you to type, like `0:/>`.
 
 **PSG.** The Vera X's programmable sound generator, with 16 simple voices (17.1).
 

@@ -27,8 +27,8 @@
    second. ✎ Where did each message appear?
 
 ```text
-/> echo Hello, screen! >'#k/cons'
-/> echo Hello, PC! >'#c/cons'
+0:/> echo Hello, screen! >'#k/cons'
+0:/> echo Hello, PC! >'#c/cons'
 ```
 
 <div class="write l3"></div>
@@ -58,8 +58,8 @@
 5. A window's group can have several windows, shown together. In one window, type:
 
 ```text
-/> new-window
-/> echo layout columns >/dev/wctl
+0:/> new-window
+0:/> echo layout columns >/dev/wctl
 ```
 
    ✎ What does the screen look like now? How do you move the keyboard from one to the other? Then try the other
@@ -71,15 +71,15 @@
 6. Give your window a name, and read it back:
 
 ```text
-/> echo my window >/dev/label
-/> cat /dev/label; echo
+0:/> echo my window >/dev/label
+0:/> cat /dev/label; echo
 ```
 
    The Vera X's screen always has its chrome on. The PC's terminal starts with it off, so there's no bar and there are
    no headings (section 12.7). At the PC, turn it on, and look again:
 
 ```text
-/> echo chrome serial on >/dev/wctl
+0:/> echo chrome serial on >/dev/wctl
 ```
 
    ✎ Where on the screen did the name appear? What else does the chrome show?

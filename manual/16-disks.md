@@ -81,7 +81,7 @@ neither does one that you made on a PC with the tools in Chapter 2.
 Put the card in the module, and type:
 
 ```text
-/> mkfs 0 MYCARD
+0:/> mkfs 0 MYCARD
 ```
 
 A card that came from a PC usually has a partition on it. If the card has partitions, `mkfs -p` puts HydraFS in a
@@ -126,16 +126,13 @@ Each disk that has started is a directory in `#d`, which is bound at `/dev/sd`. 
 disk as one long file of bytes, up to its first 4 GB. `ctl` is its control file.
 
 ```session
-/> ls /dev/sd
-0/
-x/
-r/
-s/
-/> cat /dev/sd/0/ctl
+0:/> ls /dev/sd
+0/  r/  s/  x/
+0:/> cat /dev/sd/0/ctl
 sdhc 17 MB 34816 blocks
 hydrafs label=HYDRA-16
 partition at block 2048
-free 12988 KB of 16380 KB
+free 12892 KB of 16380 KB
 ```
 
 A disk is read and written a **block** at a time, and a block is 512 bytes. Reading a disk's `ctl` gives:
@@ -209,7 +206,7 @@ small mistakes. `fsck`, or the `check` command, looks at every directory and eve
 use with the free map:
 
 ```session
-/> fsck s
+0:/> fsck s
 hydrafs label=SRAM
 free 510 KB of 511 KB
 check: lost 0, unmarked 0, twice 0
@@ -236,7 +233,7 @@ There are five ways:
 | `/pc` | With the PC tool running, copy files to and from `/pc` (section 11.9) |
 | `xmodem` | With a terminal program that speaks XMODEM (Chapter 13) |
 | A card image | On the PC, put files into a card image with `hydrafs.js`, and write it to a card with `sdwrite.js` (Chapter 2) |
-| A PC's own card | On the PC, copy files to an SD card, and read them on the Hydra with `fat` (Chapter 13). This way goes only from the PC to the Hydra |
+| A PC's own card | Put a card from the PC in the Hydra, and copy files from it, or to it, with `fat` (Chapter 13) |
 | The emulator | The emulator can use a card image, or a folder on the PC as `/pc` (Chapter 2) |
 
 To move many files at once, put them in one file first, with `tar` (Chapter 13). A PC can open it.
@@ -251,14 +248,14 @@ cp /rom/doc/api.md /ram/api
 -->
 
 ```session
-/> df | grep '^r'
+0:/> df | grep '^r'
 r     ram    255 KB      196 KB      RAM
-/> compress /ram/api
-/> df | grep '^r'
+0:/> compress /ram/api
+0:/> df | grep '^r'
 r     ram    255 KB      212 KB      RAM
-/> ls -l /ram/api
--zrw-rw-rw- fr    56461 2026-10-12 09:41 /ram/api
-/> head -1 /ram/api
+0:/> ls -l /ram/api
+-zrw-rw-rw- fr    56643 2026-10-12 09:41 /ram/api
+0:/> head -1 /ram/api
 ## **The system calls**
 ```
 
@@ -269,6 +266,36 @@ does this 4K at a time, so a program can still jump to the middle of a big file.
 **A whole directory.** `compress /sd/0/notes` compresses everything in the directory `notes`, and marks the directory. From
 then on, each file made in it is compressed, whichever program makes it. `compress -d /sd/0/notes` undoes it all.
 
+**A compressed name.** `bind` and `mount` have an option, `-z`, that does this for a name instead of a directory
+(section 11.7). A file made by that name is compressed, and one made by the directory's own name isn't:
+
+```session
+0:/> mkdir /ram/logs
+0:/> bind -z /ram/logs /mnt
+0:/> echo hello >/mnt/today
+0:/> echo plain >/ram/logs/old
+0:/> ls -l /ram/logs
+--rw-rw-rw- fr        6 2026-10-12 09:41 old
+-zrw-rw-rw- fr        6 2026-10-12 09:41 today
+```
+
+The compressed file can be read by either name. But a plain file can't be read by the compressed name, or added to.
+`cat /mnt/old` says `invalid argument`, so use `/ram/logs/old`.
+
+You can do it to a device too. After `bind -z /dev/ser /dev/zser`, whatever you send to `/dev/zser` is packed on its way
+to the serial port. `compress -d`, or `compress.js` on a PC, unpacks it at the other end.
+
+**In your own programs.** Each language can make one compressed file, with no `bind`:
+
+| Language | To make a compressed file |
+|---|---|
+| HyBASIC | `OPEN "log.txt" FOR OUTPUT COMPRESSED AS #1` |
+| hylang | `(open "log.txt" :write :compressed)` |
+| HyForth | `s" log.txt" w/o compressed create-file` |
+| C | `fopen ("log.txt", "wz")` |
+
+After that, any program reads it as an ordinary file, so there's nothing special to do when you open it again.
+
 Is it worth doing? Here are some things to know:
 
 * **Small files on a card save nothing.** A card's space is given out in clusters of 4K, so a file of 4K or less takes one
@@ -276,8 +303,8 @@ Is it worth doing? Here are some things to know:
   with.
 * **Some files don't shrink**, such as pictures and songs that are packed already.
 * **Changing a few bytes takes longer**, because the whole 4K they're in has to be packed and written again.
-* **Leave a HyBase database as it is** (Chapter 29). HyBase keeps your records safe through a power cut by writing its
-  pages in a careful order, and a compressed file doesn't promise to keep that order.
+* **A HyBase database can be compressed** (Chapter 29), and it's as safe in a power cut as before. It takes about half the
+  room, but changes to it are much slower. Section 29.13 has the times.
 * **An older HydraOS can't read the card.** Once a card has a compressed file on it, it needs a HydraOS that knows about them.
 
 The ROM disk uses compression too. The pages that `man` shows and the documents in `/rom/doc` are kept that way. Only SD

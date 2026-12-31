@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 696 432" font-family="Courier New, monospace" font-size="14">
 <rect width="696" height="432" rx="8" fill="#14181c"/>
 <text x="12.0" y="25" fill="#d9d9d9" xml:space="preserve">HyForth (Forth 2012), bye to end                                                </text>
-<text x="12.0" y="42" fill="#d9d9d9" xml:space="preserve">/&gt; echo I am in window 1                                                        </text>
+<text x="12.0" y="42" fill="#d9d9d9" xml:space="preserve">0:/&gt; echo I am in window 1                                                      </text>
 <text x="12.0" y="59" fill="#d9d9d9" xml:space="preserve">I am in window 1                                                                </text>
-<text x="12.0" y="76" fill="#d9d9d9" xml:space="preserve">/&gt;                                                                              </text>
+<text x="12.0" y="76" fill="#d9d9d9" xml:space="preserve">0:/&gt;                                                                            </text>
 <path d="M159.0 156.5H163.2M159.0 156.5V165" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
 <path d="M163.2 156.5H167.4M167.4 156.5H171.6" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>
 <path d="M230.4 156.5H234.6M234.6 156.5H238.8" stroke="#d9d9d9" stroke-width="1.2" fill="none"/>

@@ -37,10 +37,7 @@ that's changed).  `hybase` and a database's file start it, and open that:
 % hybase /sd/0/school.hdb
 /db/school
 % ls /db/school
-ctl
-ask
-marks/
-students/
+ctl        ask        marks/     students/
 % cat /db/school/students/ada
 name=ada
 surname=Lovelace
@@ -74,6 +71,8 @@ What `hybase` does can be done by hand, with `start hybase`, `mount '#h' /db`, a
 * **`make NAME FILE`** makes the file, a database with no tables, and opens it.  A file that's there already is left alone
   (`already exists`).
 * **`close NAME`** closes it, unless a file in it is still open (`busy`).
+* **The file can be a compressed one**: `compress school.hdb` while it's closed (else `busy`), or `make` it in a compressed folder; `compress -d` makes it plain.
+  It takes about half the room, and [changes are slower](#in-a-compressed-file).
 
 ---
 
@@ -120,9 +119,7 @@ A name with `=` in it is a question, and the folder it names has the records tha
 
 ```
 % ls '/db/school/students/grade=11..'
-ada
-grace
-alan
+ada    grace  alan
 % cat '/db/school/students/grade=11..:name,grade'
 ada	11
 grace	11
@@ -344,8 +341,7 @@ Lovelace
 % cat student.grade=11..,mark=9..:id,student.surname,mark
 7	Lovelace	9.5
 % ls student.grade=11
-7
-8
+7  8
 ```
 
 * **It's a column like the others**, in what's asked for and in a condition, with ranges and `*` too, up to four links along
@@ -411,9 +407,7 @@ A database is files, so what the system does with files it does with them:
 ```
 % bind '/db/school/students/grade=11..' /mnt
 % ls /mnt
-ada
-grace
-alan
+ada    grace  alan
 ```
 
 * **A layer** is one database's table over another's of the same design (one on the ROM disk, say, that can't be changed):
@@ -508,6 +502,20 @@ every fifth one with 500 records in it.  Turn the power off at any moment, on ag
 | [A link](#links-between-tables) | 106 ms | 432 ms |
 
 Read on `ask`, a link takes 15 ms (56), for the search that finds the other record's key.
+
+<a id="in-a-compressed-file"></a>
+**In a compressed file** ([COMPRESS.md](../design/plans/COMPRESS.md), section 8), the same 5,000 records, 512K, take 256K of the card:
+
+| | 2.0A plain | Compressed | 1.8 plain | Compressed |
+| :--- | --: | --: | --: | --: |
+| A value by its name | 15 ms | 57 ms | 49 ms | 178 ms |
+| The whole table read through | 9.5 s | 11.7 s | 27 s | 28 s |
+| A value changed | 56 ms | 335 ms | 217 ms | 1.1 s |
+| A value in a column with an index changed | 94 ms | 537 ms | 388 ms | 1.7 s |
+| An index made | 45 s | 163 s | 184 s | about 500 s |
+
+So it's for a database that's mostly read.  Its saves are as safe from a power cut: the power cut after each block of 395 saves, and with it half written, left
+the database before the save or after it.  But a file's map block with *nonsense* in it loses a compressed database, where a plain one's header has a checksum and a second copy.
 
 By an index, each record is a page of its own to read: 550 of them took 4.8 s (19.6).  So an index is for finding a few among
 many; for a tenth of the table, its order costs about half of reading everything.

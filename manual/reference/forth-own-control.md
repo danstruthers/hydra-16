@@ -36,13 +36,13 @@ An `if` with no `then` is not reported when the definition ends, and the word go
 #### Example
 
 ```session
-/> : sign  dup 0< if ." negative" else 0= if ." zero" else ." positive" then then ;
-/> -5 sign
+0:/> : sign  dup 0< if ." negative" else 0= if ." zero" else ." positive" then then ;
+0:/> -5 sign
 negative
-/> 0 sign
+0:/> 0 sign
 zero
-/> : warn  100 > if ." too big!" then ;
-/> 50 warn 500 warn
+0:/> : warn  100 > if ." too big!" then ;
+0:/> 50 warn 500 warn
 too big!
 ```
 
@@ -73,8 +73,8 @@ after `until` are run. The words in the loop always run at least once.
 #### Example
 
 ```session
-/> : countdown  begin dup . 1- dup 0= until drop ;
-/> 5 countdown
+0:/> : countdown  begin dup . 1- dup 0= until drop ;
+0:/> 5 countdown
 5 4 3 2 1
 ```
 
@@ -104,10 +104,10 @@ Unlike `begin` ... `until`, the work may be done no times at all, when the test 
 #### Example
 
 ```session
-/> : countdown  begin dup while dup . 1- repeat drop ;
-/> 5 countdown
+0:/> : countdown  begin dup while dup . 1- repeat drop ;
+0:/> 5 countdown
 5 4 3 2 1
-/> 0 countdown
+0:/> 0 countdown
 ```
 
 ## do, loop, +loop
@@ -148,14 +148,14 @@ that can happen.
 #### Example
 
 ```session
-/> : count-up  3 0 do i . loop ;
-/> count-up
+0:/> : count-up  3 0 do i . loop ;
+0:/> count-up
 0 1 2
-/> : by-threes  10 0 do i . 3 +loop ;
-/> by-threes
+0:/> : by-threes  10 0 do i . 3 +loop ;
+0:/> by-threes
 0 3 6 9
-/> : down  0 10 do i . -3 +loop ;
-/> down
+0:/> : down  0 10 do i . -3 +loop ;
+0:/> down
 10 7 4 1
 ```
 
@@ -183,10 +183,10 @@ This is the one to use whenever the count comes from the program and might be 0,
 #### Example
 
 ```session
-/> : stars  0 ?do [char] * emit loop ;
-/> 5 stars
+0:/> : stars  0 ?do [char] * emit loop ;
+0:/> 5 stars
 *****
-/> 0 stars
+0:/> 0 stars
 ```
 
 ## i, j
@@ -216,8 +216,8 @@ by its `r>`. Used outside a loop, `i` leaves whatever is on the return stack.
 #### Example
 
 ```session
-/> : grid  2 0 do 3 0 do j . i . space loop cr loop ;
-/> grid
+0:/> : grid  2 0 do 3 0 do j . i . space loop cr loop ;
+0:/> grid
 0 0  0 1  0 2
 1 0  1 1  1 2
 ```
@@ -249,11 +249,11 @@ a loop inside a loop, one `unloop` for each.
 #### Example
 
 ```session
-/> : to-five  10 0 do i 5 = if leave then i . loop ." done" ;
-/> to-five
+0:/> : to-five  10 0 do i 5 = if leave then i . loop ." done" ;
+0:/> to-five
 0 1 2 3 4 done
-/> : find-five  10 0 do i 5 = if unloop exit then i . loop ." not reached" ;
-/> find-five
+0:/> : find-five  10 0 do i 5 = if unloop exit then i . loop ." not reached" ;
+0:/> find-five
 0 1 2 3 4
 ```
 
@@ -285,10 +285,10 @@ Typed at the prompt, where there is no word to return from, `exit` ends HyForth 
 #### Example
 
 ```session
-/> : half  dup 1 and if drop ." odd" exit then 2/ . ;
-/> 10 half
+0:/> : half  dup 1 and if drop ." odd" exit then 2/ . ;
+0:/> 10 half
 5
-/> 7 half
+0:/> 7 half
 odd
 ```
 
@@ -327,8 +327,8 @@ They work only inside a definition.
 #### Example
 
 ```session
-/> : sum-and-keep  >r r@ + r> ;
-/> 10 5 sum-and-keep . .
+0:/> : sum-and-keep  >r r@ + r> ;
+0:/> 10 5 sum-and-keep . .
 5 15
 ```
 
@@ -354,9 +354,9 @@ control characters: 10 moves down a line, 7 rings the bell.
 #### Example
 
 ```session
-/> 72 emit 105 emit
+0:/> 72 emit 105 emit
 Hi
-/> char A emit
+0:/> char A emit
 A
 ```
 
@@ -384,10 +384,10 @@ none.
 #### Example
 
 ```session
-/> 65 emit cr 66 emit
+0:/> 65 emit cr 66 emit
 A
 B
-/> 67 emit 3 spaces 68 emit
+0:/> 67 emit 3 spaces 68 emit
 C   D
 ```
 
@@ -412,7 +412,7 @@ A constant: 32, the code of a space ("blank"). It is what `word` and `fill` are 
 #### Example
 
 ```session
-/> bl .
+0:/> bl .
 32
 ```
 
@@ -440,9 +440,9 @@ so do `count`, `parse` and the file words.
 #### Example
 
 ```session
-/> s" hello" type
+0:/> s" hello" type
 hello
-/> s" hello" drop 4 type
+0:/> s" hello" drop 4 type
 hell
 ```
 
@@ -472,13 +472,13 @@ In a base above ten the digits past 9 are capital letters.
 #### Example
 
 ```session
-/> 5 . -5 .
+0:/> 5 . -5 .
 5 -5
-/> -5 u.
+0:/> -5 u.
 65531
-/> 40000 . 40000 u.
+0:/> 40000 . 40000 u.
 -25536 40000
-/> 255 hex . decimal
+0:/> 255 hex . decimal
 FF
 ```
 
@@ -506,11 +506,11 @@ simply overrun. This is how columns of figures are lined up.
 #### Example
 
 ```session
-/> : row  dup 4 .r dup dup * 6 .r cr ;
-/> 7 row 12 row
+0:/> : row  dup 4 .r dup dup * 6 .r cr ;
+0:/> 7 row 12 row
    7    49
   12   144
-/> 12345 2 .r
+0:/> 12345 2 .r
 12345
 ```
 
@@ -539,8 +539,8 @@ It can't be used at the prompt (`.": compile only`): there, use `.(`, or `s"` an
 #### Example
 
 ```session
-/> : greet  ." Hello, " type ." !" ;
-/> s" Ann" greet
+0:/> : greet  ." Hello, " type ." !" ;
+0:/> s" Ann" greet
 Hello, Ann!
 ```
 
@@ -566,7 +566,7 @@ middle of a definition as the definition is compiled. It is for messages from a 
 #### Example
 
 ```session
-/> .( loading...)
+0:/> .( loading...)
 loading...
 ```
 
@@ -602,12 +602,12 @@ There is no way to put a `"` in the text: for that, and for control characters, 
 #### Example
 
 ```session
-/> s" hello" type
+0:/> s" hello" type
 hello
-/> s" hello" nip .
+0:/> s" hello" nip .
 5
-/> : name  s" Hydra-16" ;
-/> name type
+0:/> : name  s" Hydra-16" ;
+0:/> name type
 Hydra-16
 ```
 
@@ -644,10 +644,10 @@ typed.
 #### Example
 
 ```session
-/> s\" one\ntwo" type
+0:/> s\" one\ntwo" type
 one
 two
-/> s\" a \"quoted\" word" type
+0:/> s\" a \"quoted\" word" type
 a "quoted" word
 ```
 
@@ -677,10 +677,10 @@ Counted strings are the older form, kept for `find` and `word`. New code uses `s
 #### Example
 
 ```session
-/> : label  c" counted" ;
-/> label count type
+0:/> : label  c" counted" ;
+0:/> label count type
 counted
-/> label c@ .
+0:/> label c@ .
 7
 ```
 
@@ -712,14 +712,14 @@ prompt and in a definition alike.
 #### Example
 
 ```session
-/> char A .
+0:/> char A .
 65
-/> char Apple .
+0:/> char Apple .
 65
-/> : star  [char] * emit ;
-/> star
+0:/> : star  [char] * emit ;
+0:/> star
 *
-/> 'A' .
+0:/> 'A' .
 65
 ```
 
@@ -745,8 +745,8 @@ at the prompt and inside a definition, where its usual job is the word's stack p
 #### Example
 
 ```session
-/> : square  ( n -- n*n )  dup * ;
-/> 4 square ( this is skipped ) .
+0:/> : square  ( n -- n*n )  dup * ;
+0:/> 4 square ( this is skipped ) .
 16
 ```
 
@@ -771,7 +771,7 @@ A comment: the rest of the line is skipped. It needs a space after it.
 #### Example
 
 ```session
-/> 1 2 + .  \ adds, and prints
+0:/> 1 2 + .  \ adds, and prints
 3
 ```
 
@@ -803,11 +803,11 @@ a character's code. A `-` goes before the mark: `-$10`.
 #### Example
 
 ```session
-/> 255 hex . decimal
+0:/> 255 hex . decimal
 FF
-/> 2 base ! 101 decimal .
+0:/> 2 base ! 101 decimal .
 5
-/> $FF . %101 . #10 . -$10 .
+0:/> $FF . %101 . #10 . -$10 .
 255 5 10 -16
 ```
 
@@ -833,7 +833,7 @@ would be read.
 #### Example
 
 ```session
-/> hex 10 decimal .
+0:/> hex 10 decimal .
 16
 ```
 
@@ -861,9 +861,9 @@ For a single hex number among decimal ones, the `$` mark is simpler, and doesn't
 #### Example
 
 ```session
-/> hex ff . 10 . decimal
+0:/> hex ff . 10 . decimal
 FF 10
-/> $ff .
+0:/> $ff .
 255
 ```
 
@@ -895,7 +895,7 @@ library's `k-` constants (`k-up`, `k-f1` ...). `ekey`, in the same library, can 
 Here <kbd>A</kbd> was pressed:
 
 ```text
-/> key .
+0:/> key .
 65
 ```
 
@@ -924,8 +924,8 @@ stored. At most *+n1* characters are stored: anything typed beyond that is dropp
 Here `Hydra` was typed:
 
 ```text
-/> : ask  ." name? " pad 20 accept  ." Hello, " pad swap type ;
-/> ask
+0:/> : ask  ." name? " pad 20 accept  ." Hello, " pad swap type ;
+0:/> ask
 name? Hydra
 Hello, Hydra
 ```

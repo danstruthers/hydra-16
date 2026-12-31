@@ -116,7 +116,7 @@ The SD card has some sample programs, with their sources, in `/sd/0/sample/as`. 
 it, and run it:
 
 ```session
-/> cd /ram
+0:/> cd /ram
 /ram> cp /sd/0/sample/as/hi.s .
 /ram> as hi.s
 /ram> ./hi Ann Bob
@@ -733,7 +733,7 @@ of hundreds of digits, fractions, decimals and complex numbers, read and written
 the numbers it's given, and gives the square root too:
 
 ```session
-/> /sd/0/sample/nsum 1/3 0.5 2
+0:/> /sd/0/sample/nsum 1/3 0.5 2
 17/6
 sqrt 1.68325082306
 ```
@@ -986,20 +986,20 @@ registers and the flags after the code has run. `lib hydra` has it. The machine 
 made with `c,` right in the dictionary, a byte at a time, and `disasm` (Chapter 32) shows it:
 
 ```session
-/> lib hydra
-/> hex
-/> create hi  a9 c, 48 c, 20 c, 50 c, f9 c,
-/> a9 c, 69 c, 20 c, 50 c, f9 c, 60 c,
-/> decimal
-/> hi 0 0 0 sys . . . .
+0:/> lib hydra
+0:/> hex
+0:/> create hi  a9 c, 48 c, 20 c, 50 c, f9 c,
+0:/> a9 c, 69 c, 20 c, 50 c, f9 c, 60 c,
+0:/> decimal
+0:/> hi 0 0 0 sys . . . .
 Hi48 0 0 105
-/> lib disasm
-/> hi 5 disasm
- 4B1A  A9 48     lda #$48
- 4B1C  20 50 F9  jsr $F950
- 4B1F  A9 69     lda #$69
- 4B21  20 50 F9  jsr $F950
- 4B24  60        rts
+0:/> lib disasm
+0:/> hi 5 disasm
+ 4E8E  A9 48     lda #$48
+ 4E90  20 50 F9  jsr $F950
+ 4E93  A9 69     lda #$69
+ 4E95  20 50 F9  jsr $F950
+ 4E98  60        rts
 ```
 
 The bytes are `lda #'H'`, `jsr PUTC`, `lda #'i'`, `jsr PUTC` and `rts`. After the code ran, `.` printed the flags
@@ -1028,6 +1028,43 @@ as -b raw.s
 Twice 200 is 400, which is $190. So A is $90 (144), and X is 1. The flags, 49, have C set, from the carry out of the
 top. The routine uses only a relative branch, so it works wherever it's loaded. Code with `jmp`s or `jsr`s to its own
 labels has to be assembled, with `.org`, for the address it will run at.
+
+### Forth words in assembly language
+
+There's a much better way, if you want a word of your own to be fast. `lib asm` lets you write the word itself in assembly language, between
+`code` and `end-code`. The lines are the same as in a file for `as`:
+
+```session
+0:/> lib asm
+0:/> code double ( n -- n*2 )
+        asl $22,x
+        rol $42,x
+        end-code
+0:/> 21 double .
+42
+```
+
+HyForth keeps its stack in page zero, and X says where the top is. The low byte of the top number is at `$22,x`, and its high byte at
+`$42,x`. The number under it is at `$23,x` and `$43,x`. `dex` makes room for one more, and `inx` drops the top one. Your code can
+change A and Y as it likes, but X must be right at the end. You don't need an `rts`, because `end-code` adds one.
+
+Put a Forth word's name in curly brackets to use it. `{count}` is the address of a variable, a constant is its number, and
+`jsr {dup}` calls a word:
+
+<!-- session
+lib asm
+-->
+
+```session
+0:/> variable count
+0:/> code tick ( -- )
+        inc {count}
+        end-code
+0:/> 0 count !  tick tick tick  count @ .
+3
+```
+
+The *Technical Reference* has the rest, under `code`.
 
 hylang has no way to call machine code. But `(peek addr)` and `(poke addr byte)` reach memory, and `(sys name ...)`
 makes any system call (Chapter 24).

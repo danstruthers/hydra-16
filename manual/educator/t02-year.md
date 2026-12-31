@@ -244,14 +244,14 @@ this table always give the same lessons and reading.
 |---|---|---|---|---|---|
 | 1 Meet the Computer | 1 | 1 | Ch 1 | The manual's Figure 1-1 or a real board to look at, and a Hydra or an emulator for the last part |  |
 | 2 A Hydra on Your PC | 1 | 1 | 2.1, 2.2 | A PC with a web browser, and your class's page for the emulator, `hydra-16-hybasic.html` |  |
-| 3 First Steps | 2 | 2 | Ch 8 | A Hydra at its `/>` prompt | 2 |
+| 3 First Steps | 2 | 2 | Ch 8 | A Hydra at its `0:/>` prompt | 2 |
 | 4 From Power to Prompt | 1 | 2 | 9.1-9.3, 9.5 (dip into 9.4 for the messages) | A Hydra at its prompt | 3 |
 | 5 Talking to the Shell | 1 | 2 | 10.2, 10.6, 10.7, 10.9, 10.10 | A Hydra at its prompt | 3 |
-| 6 Scripts | 1 | 2 | 26.3, 11.7 | A Hydra at its `/>` prompt | 5 and 20 |
-| 7 The Tree of Files | 1 | 1 | Ch 11 | A Hydra at its `/>` prompt | 3 |
+| 6 Scripts | 1 | 2 | 26.3, 11.7 | A Hydra at its `0:/>` prompt | 5 and 20 |
+| 7 The Tree of Files | 1 | 1 | Ch 11 | A Hydra at its `0:/>` prompt | 3 |
 | 8 Two Consoles, and Windows | 1 | 1 | 18.2, 12.1-12.4, 12.7, 12.8 | A Hydra with a Vera X, on a terminal at least 80 columns wide | 4 |
 | 9 A Command Hunt | 1 | 1 | Ch 13 | A Hydra, and the manual open at Chapter 13 | 5 |
-| 10 Devices Are Files | 1 | 2 | Ch 14; 15.4, 15.6, 15.7 | A Hydra at its `/>` prompt | 7 and 20 |
+| 10 Devices Are Files | 1 | 2 | Ch 14; 15.4, 15.6, 15.7 | A Hydra at its `0:/>` prompt | 7 and 20 |
 | 11 Disks | 1 | 1 | Ch 16 | A Hydra with an SD card (the emulator has one), and the PC tool with a folder for step 7 (section 6.2) | 7 |
 | 12 Sound | 1 | 2 | 17.1, 17.2, 17.4, 17.6, 17.7 | A Hydra with headphones or a speaker | 3 |
 | 13 Pictures | 1 | 2 | 18.1-18.4 | A Hydra with a Vera X | 3 |

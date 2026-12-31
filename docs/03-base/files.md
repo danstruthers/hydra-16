@@ -33,11 +33,12 @@ A task has **16 fds**: 0 is its standard input, 1 its standard output, 2 its sta
 
 | Call | What it does |
 | :--- | :----------- |
-| `OPEN` | `r0` a path, `.A` a mode (`O_READ`, `O_WRITE`, `O_RDWR`, with `O_TRUNC`, `O_NONBLOCK`): `.A` an fd |
-| `CREATE` | A file made (or emptied) and opened; `.X` = `DM_DIR` makes a directory |
+| `OPEN` | `r0` a path, `.A` a mode (`O_READ`, `O_WRITE`, `O_RDWR`, with `O_TRUNC`, `O_NONBLOCK`, `O_COMPRESS`): `.A` an fd |
+| `CREATE` | A file made (or emptied) and opened; `.X` = `DM_DIR` makes a directory, `DM_COMPRESS` a compressed file |
+| `COMPRESS` | An open fd's bytes a compressed stream from here on, packed as they're written, unpacked as they're read; or no longer |
 | `READ`, `WRITE` | `.A` an fd, `r0` a buffer, `r1` a count: `.A/.X` the count done.  `READ` gives 0 at the end of the file |
 | `READ_NOW` | `READ`, but it doesn't wait, however the file was opened: `E_AGAIN` when there's nothing to read yet |
-| `SEEK` | An fd's offset (`r0/r1`: 32 bits), from the start, the offset, or the end |
+| `SEEK` | An fd's offset (`r0/r1`: 32 bits), from the start, the offset, or the end; not in a compressed stream or a union directory (`E_INVAL`) |
 | `CLOSE`, `DUP`, `DUP2` | As Unix's |
 | `STAT`, `FSTAT` | A file's **stat record**: 64 bytes (`SR_*`): its name, qid, mode, length, time, device |
 | `WSTAT`, `FWSTAT` | Change a file from a stat record: rename it, change its mode or length (fields left all `$FF` stay) |
@@ -49,6 +50,12 @@ A task has **16 fds**: 0 is its standard input, 1 its standard output, 2 its sta
 
 **A directory reads as stat records**, one after another (`SR_SIZE` each): there's no text to take apart.  `ls` reads
 a directory and prints each record.
+
+**Compression** ([the design](../design/plans/COMPRESS.md)) is a bit on an open file.  A **compressed file**, on a HydraFS disk, is
+unpacked and packed by the kernel 4K at a time, so programs use it as any other.  `O_COMPRESS` (or `DM_COMPRESS`) makes one, of
+a file created or emptied; on anything that isn't a disk's file it's a **stream**, packed as it's written.  To write a plain file with
+something in it, `O_COMPRESS` without `O_TRUNC` is `E_INVAL`.  Up to 4K of a compressed file is kept back till the `CLOSE`, or a `WRITE` of 0 bytes, which
+writes it, and says an error of an earlier `WRITE` that's then done with.
 
 `PUTC`, `PUTS` and `GETC` are a byte or a string written to fd 1, and a byte read from fd 0.  A task with no fds (the
 kernel, a driver) gets the bring-up console instead: the serial port, polled.
@@ -182,7 +189,7 @@ every place bound there.
 
 | Call | What it does |
 | :--- | :----------- |
-| `BIND` | `r0` new at `r1` old: `MREPL` in place of what's there, `MBEFORE` or `MAFTER` in its union; `\| MCREATE` to take creates |
+| `BIND` | `r0` new at `r1` old: `MREPL` in place of what's there, `MBEFORE` or `MAFTER` in its union; `\| MCREATE` to take creates; `\| MCOMPRESS`: a name there opened as if with `O_COMPRESS` |
 | `MOUNT` | A device's tree (`.X` its letter, `r0` its spec) at old, with the same flags |
 | `UNMOUNT` | All of old, or its member new |
 | `NSINFO` | One entry of a task's namespace (`/proc/N/ns` reads them as `bind` and `mount` lines) |

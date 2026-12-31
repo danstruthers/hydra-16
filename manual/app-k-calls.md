@@ -156,7 +156,7 @@ except those marked *Not in the languages*:
 
 **`FWSTAT`** ($F8DB). Change an open file, as `WSTAT` does. *In:* A = an fd; r0 = a stat record. *Errors:* E_BADF, E_NOSYS. *It can wait.*
 
-**`REMOVE`** ($F8DE). Remove a file, or an empty directory. *In:* r0 = a path. *Errors:* E_NOENT, E_NODEV, E_NAMETOOLONG, E_NOTEMPTY, E_NOSYS. *It can wait.*
+**`REMOVE`** ($F8DE). Remove a file, or an empty directory. *In:* r0 = a path. *Errors:* E_NOENT, E_NODEV, E_NAMETOOLONG, E_NOTEMPTY, E_ROFS. *It can wait.*
 
 **`DUP`** ($F8E1). Another fd for an open file. *In:* A = an fd. *Out:* A = a new fd (the lowest free), on the same channel (the same offset). *Errors:* E_BADF, E_MFILE.
 
@@ -179,13 +179,13 @@ except those marked *Not in the languages*:
 
 ## K.5 Namespaces
 
-**`BIND`** ($F920). Bind a name to another place in the namespace (section 11.5). *In:* r0 = new (a path); r1 = old (a path: absolute); A = MREPL, MBEFORE or MAFTER, and MCREATE. *Errors:* E_NOENT, E_INVAL, E_NSFULL, E_NODEV, E_NAMETOOLONG. *It can wait.*
+**`BIND`** ($F920). Bind a name to another place in the namespace (section 11.5). *In:* r0 = new (a path); r1 = old (a path: absolute); A = MREPL, MBEFORE or MAFTER, and MCREATE, MCOMPRESS. *Errors:* E_NOENT, E_INVAL, E_NSFULL, E_NODEV, E_NAMETOOLONG. *It can wait.*
 
 **`MOUNT`** ($F923). Mount a device's files in the namespace. *In:* X = a device letter; r0 = its spec (a string, 8 characters at most), or 0; r1 = old; A = BIND's flags. *Errors:* E_NODEV, E_NOENT, E_INVAL, E_NSFULL, E_NAMETOOLONG. *It can wait.*
 
 **`UNMOUNT`** ($F926). Undo a bind or a mount; or, with no old, all of them: an empty namespace of the task's own. *In:* r0 = new, or 0; r1 = old, or 0. *Errors:* E_NOENT, E_INVAL, E_NSFULL, E_NAMETOOLONG. *It can wait.*
 
-**`NSINFO`** ($F929). An entry of a task's namespace: what's bound or mounted where (as `ns` shows). *In:* A = a task ($FF: this one); X = which entry of its namespace (0 on); r0 = a buffer (NI_SIZE bytes). *Out:* the entry in the buffer (NI_\*): its mount point, its device letter and spec, the path in that device, its flags (MCREATE) and its place among the union's members. *Errors:* E_RANGE, E_SRCH.
+**`NSINFO`** ($F929). An entry of a task's namespace: what's bound or mounted where (as `ns` shows). *In:* A = a task ($FF: this one); X = which entry of its namespace (0 on); r0 = a buffer (NI_SIZE bytes). *Out:* the entry in the buffer (NI_\*): its mount point, its device letter and spec, the path in that device, its flags (MCREATE, MCOMPRESS) and its place among the union's members. *Errors:* E_RANGE, E_SRCH.
 
 
 ## K.6 The console

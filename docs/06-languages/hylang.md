@@ -39,7 +39,7 @@ paged ROM, with a bytecode machine and native code.
 | `hylang -l` | hylang as a login shell, over rc ([below](#hylang-as-a-shell)) |
 
 ```
-/> hylang
+0:/> hylang
 hylang (danlang on the Hydra-16)
 Type 'exit' to Exit
 
@@ -203,7 +203,7 @@ hylang> (read-file "/ram/x.txt")
 hylang> ((stat "/ram/x.txt") :length)
 => 10
 hylang> (sh-out "ls /rom/bin | wc -l")
-=> "     53\n"
+=> "     73\n"
 hylang> (run "ls" "/rom")
 README
 bin/
@@ -481,7 +481,7 @@ What isn't a file is built in:
 | :--- | :-------- |
 | **Tasks** | `(ps)` (a hash each: `:task`, `:name`, `:state`, `:parent`, `:cpu`, `:group`, `:args`), `(task-info t)`, `(pid)`, `(yield)`, `(sleep-until tick)`, `(hold body...)` (no task switch meanwhile) |
 | **Notes** | `(note task :interrupt)` (or `:kill`, `:hangup`, `:alarm`, `:brk`, or 16-31), `(note-group g n)`, `(on-note f)`: each note (but a kill) given to `f`, which returns T to go on |
-| **Namespaces** | `(bind new old [:before \| :after] [:create])`, `(mount "#f" old [spec])`, `(unmount old [new])`, `(ns)` (a list of hashes), `(newns)` |
+| **Namespaces** | `(bind new old [:before \| :after] [:create] [:compressed])`, `(mount "#f" old [spec])`, `(unmount old [new])`, `(ns)` (a list of hashes), `(newns)` |
 | **Memory** | `(peek a)`, `(poke a b)`, `(peek-word a)`, `(poke-word a n)`; `(banks)`, `(bank-alloc n)`, `(bank-free bank n)`, `(bank-read bank ofs n)`, `(bank-write bank ofs bytes)`; shared segments: `(seg-create banks)`, `(seg-attach seg)`, `(seg-detach seg)`, `(seg-read seg bank ofs n)`, `(seg-write seg bank ofs bytes)`; `(free)` |
 | **The system** | `(sysinfo)`, `(mods)`, `(errstr :noent)`, `(platform)` (`:hydra`), `(hydra?)` |
 

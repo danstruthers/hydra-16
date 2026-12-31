@@ -2,7 +2,7 @@
 
 > **THIS LAB:** An extra, for anyone who wants a second language. One lesson, and a second for the extra steps, after
 > Lab 3. Manual: Chapter 21, sections 21.1 to 21.6. You need a Hydra. HyForth is a language and a shell, like your
-> HyBASIC. Type `forth -l` to start it. The prompt is `/>` there too. Type `exit` to go back to HyBASIC.
+> HyBASIC. Type `forth -l` to start it. The prompt is `0:/>` there too. Type `exit` to go back to HyBASIC.
 
 <p class="fields">Name <span></span> Team <span class="short"></span> Date <span class="short"></span> My first job <span class="short"></span></p>
 
@@ -46,9 +46,9 @@
 3. Define a word, and use it:
 
 ```text
-/> : square ( n -- n*n ) dup * ;
-/> 9 square .
-/> see square
+0:/> : square ( n -- n*n ) dup * ;
+0:/> 9 square .
+0:/> see square
 ```
 
    ✎ What does `( n -- n*n )` mean? Does HyForth do anything with it?

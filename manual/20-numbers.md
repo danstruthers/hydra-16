@@ -18,9 +18,9 @@ The Hydra has four kinds of number.
 **Integers** are whole numbers: 0, 42, -17. They can have as many digits as you need, up to about 600.
 
 ```session
-/> calc '2^100'
+0:/> calc '2^100'
 1267650600228229401496703205376
-/> calc 'fib 100'
+0:/> calc 'fib 100'
 354224848179261915075
 ```
 
@@ -32,9 +32,9 @@ places after the point, and adding or multiplying them never loses any. So, unli
 that 0.1 and 0.2 make exactly 0.3:
 
 ```session
-/> calc '0.1 + 0.2'
+0:/> calc '0.1 + 0.2'
 0.3
-/> calc '3.14 * 2'
+0:/> calc '3.14 * 2'
 6.28
 ```
 
@@ -42,11 +42,11 @@ that 0.1 and 0.2 make exactly 0.3:
 gives a rational, never a rounded decimal. Rationals are always kept in their lowest terms:
 
 ```session
-/> calc '1/3 + 1/6'
+0:/> calc '1/3 + 1/6'
 1/2
-/> calc '100 / 7'
+0:/> calc '100 / 7'
 100/7
-/> calc '1/3 * 3'
+0:/> calc '1/3 * 3'
 1
 ```
 
@@ -54,11 +54,11 @@ gives a rational, never a rounded decimal. Rationals are always kept in their lo
 a number that mathematicians invented so that every number has a square root:
 
 ```session
-/> calc 'i^2'
+0:/> calc 'i^2'
 -1
-/> calc 'sqrt(-4)'
+0:/> calc 'sqrt(-4)'
 2i
-/> calc '(1+2i) * (3-i)'
+0:/> calc '(1+2i) * (3-i)'
 5+5i
 ```
 
@@ -81,11 +81,11 @@ ever. For these, the functions of the **math library**, such as square roots, po
 a **precision**. That's 12 digits unless you ask for more, and `calc`'s `-d` asks for more:
 
 ```session
-/> calc 'sqrt 2'
+0:/> calc 'sqrt 2'
 1.41421356237
-/> calc -d 40 'sqrt 2'
+0:/> calc -d 40 'sqrt 2'
 1.41421356237309504880168872420969807857
-/> calc -d 50 pi
+0:/> calc -d 50 pi
 3.1415926535897932384626433832795028841971693993751
 ```
 
@@ -97,15 +97,15 @@ answer, they give the **principal value**. For a square root, that's the one who
 that's exact stays exact:
 
 ```session
-/> calc 'sqrt(3+4i)'
+0:/> calc 'sqrt(3+4i)'
 2+1i
-/> calc 'abs(3-4i)'
+0:/> calc 'abs(3-4i)'
 5
-/> calc 'exp(1i)'
+0:/> calc 'exp(1i)'
 0.540302305868+0.841470984808i
-/> calc '1i^1i'
+0:/> calc '1i^1i'
 0.207879576351
-/> calc '(-8)^(1/3)'
+0:/> calc '(-8)^(1/3)'
 1+1.73205080757i
 ```
 
@@ -142,15 +142,15 @@ for hex, `o` for octal, and more that the next section lists. Or it's a number a
 (section 20.5):
 
 ```session
-/> calc -b b 100
+0:/> calc -b b 100
 1100100
-/> calc -b x 100
+0:/> calc -b x 100
 64
-/> calc -b o 100
+0:/> calc -b o 100
 144
-/> calc -b 3r 100
+0:/> calc -b 3r 100
 10201
-/> calc -b 36r 100
+0:/> calc -b 36r 100
 2S
 ```
 
@@ -185,11 +185,11 @@ Base `m` is a joke with a point. Its thirteen digits are the letters of the name
 shows that a base can be negative.
 
 ```session
-/> calc -b t 10
+0:/> calc -b t 10
 101
-/> calc -b o 10
+0:/> calc -b o 10
 12
-/> calc -b z 1000000
+0:/> calc -b z 1000000
 LFLS
 ```
 
@@ -212,11 +212,11 @@ Adding them up, -1 - 3 + 9 = 5. Base `i` is the same, with the letters `U` (minu
 one) as its digits, so 5 is `UUN`.
 
 ```session
-/> calc -b c 5
+0:/> calc -b c 5
 --+
-/> calc -b c 10
+0:/> calc -b c 10
 +0+
-/> calc -b i 5
+0:/> calc -b i 5
 UUN
 ```
 
@@ -242,9 +242,9 @@ the first *n* of these eighty digits:
 So `36r` is the same as `z`, and `80r` uses them all:
 
 ```session
-/> calc -b 16r 255
+0:/> calc -b 16r 255
 FF
-/> calc -b 80r 1000000
+0:/> calc -b 80r 1000000
 1;K0
 ```
 
@@ -253,7 +253,7 @@ stands for zero, the next for one, and so on. Any character can be a digit, exce
 and these: `< > [ ] ( ) . / _ \ ' "`.
 
 ```session
-/> calc -b '[ABCDEFGHIJ]' 123
+0:/> calc -b '[ABCDEFGHIJ]' 123
 BCD
 ```
 
@@ -276,11 +276,11 @@ A base string can start with **modifiers**, which change how the base works:
 They go in that order: `#`, then `<` or `>`, then `=`, then `+` or `-`, then the base.
 
 ```session
-/> calc -b '#x' 255
+0:/> calc -b '#x' 255
 #xFF
-/> calc -b '<x' 4660
+0:/> calc -b '<x' 4660
 4321
-/> calc -b '-d' 10
+0:/> calc -b '-d' 10
 190
 ```
 
@@ -314,9 +314,9 @@ digits.
 | `#<x4321` | 4660, in hex, least digit first |
 
 ```session
-/> calc '#b1010 + #x0F'
+0:/> calc '#b1010 + #x0F'
 25
-/> calc '#[ABCDEFGHIJ]BCD'
+0:/> calc '#[ABCDEFGHIJ]BCD'
 123
 ```
 
@@ -328,9 +328,9 @@ written in all the forms of section 20.1: `-42`, `3.14`, `2/3`, `2i`, `1+2i`.
 A fraction can be written with a point in any base. In binary, `0.1` is a half, and `0.01` a quarter.
 
 ```session
-/> calc -b b 0.75
+0:/> calc -b b 0.75
 0.11
-/> calc '#x0.8'
+0:/> calc '#x0.8'
 1/2
 ```
 
@@ -338,7 +338,7 @@ But just as 1/3 never ends in decimal (0.3333...), some fractions never end in o
 a fraction, with the base's digits:
 
 ```session
-/> calc -b b '1/3'
+0:/> calc -b b '1/3'
 1/11
 ```
 
@@ -360,7 +360,7 @@ follows it:
 In hylang, for example:
 
 ```session
-/> hylang
+0:/> hylang
 hylang (danlang on the Hydra-16)
 Type 'exit' to Exit
 
@@ -401,8 +401,8 @@ endless row of 1s on its left, as in most computers.
 | `a real number is needed` | A complex number where only a real one will do, as in `floor`, `round` and `truncate`, or in comparing which is bigger |
 
 ```session
-/> calc 1/0
+0:/> calc 1/0
 calc: division by zero
-/> calc 'floor(2.5+1i)'
+0:/> calc 'floor(2.5+1i)'
 calc: a real number is needed
 ```

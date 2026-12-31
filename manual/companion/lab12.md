@@ -24,9 +24,9 @@
 1. Play one note, by hand. Each line is a command to the sound driver.
 
 ```text
-/> echo patch 0 0 >/dev/sndctl
-/> echo note 0 60 >/dev/sndctl
-/> echo off 0 >/dev/sndctl
+0:/> echo patch 0 0 >/dev/sndctl
+0:/> echo note 0 60 >/dev/sndctl
+0:/> echo off 0 >/dev/sndctl
 ```
 
    ✎ What did each of the three lines do? What are the two numbers after `note`?
@@ -51,9 +51,9 @@
 4. `play -m` plays music written as text, in MML. Try these:
 
 ```text
-/> play -m 0 'o4 l8 c d e f g a b > c'
-/> play -m 0 'I40 o5 l4 c c g g a a g2'
-/> play -c 0 c e g
+0:/> play -m 0 'o4 l8 c d e f g a b > c'
+0:/> play -m 0 'I40 o5 l4 c c g g a a g2'
+0:/> play -c 0 c e g
 ```
 
    ✎ What does each of these mean in the first line: `o4`, `l8`, `>`? What did the third line play?
@@ -87,8 +87,8 @@ B I40 o3 l2 c g | c g | c g | c g
    four", and then presses <kbd>RETURN</kbd>. In a team with one seat, end the first line with `&`.
 
 ```text
-/> play -m 4 'o4 l4 c d e c c d e c e f g2 e f g2'
-/> play -m 0 'o4 l4 c d e c c d e c e f g2 e f g2'
+0:/> play -m 4 'o4 l4 c d e c c d e c e f g2 e f g2'
+0:/> play -m 0 'o4 l4 c d e c c d e c e f g2 e f g2'
 ```
 
    ✎ Did the two parts stay together? What does the score in step 6 do for you, that you had to do here?

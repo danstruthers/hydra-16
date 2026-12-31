@@ -759,8 +759,8 @@ Functions: change, and list, the task's namespace.
 #### Syntax
 
 ```text
-(bind new old [:before | :after] [:create])
-(mount dev old [spec] [:before | :after] [:create])
+(bind new old [:before | :after] [:create] [:compressed])
+(mount dev old [spec] [:before | :after] [:create] [:compressed])
 (unmount old [new])
 (ns)
 ```
@@ -784,6 +784,9 @@ Functions: change, and list, the task's namespace.
 `:create`
 : In a union, a file created at *old* is made in this member.
 
+`:compressed`
+: What is opened by a name under *old* is opened as if with `open`'s `:compressed`. It is the commands' `-z`.
+
 #### Result
 
 `bind`, `mount` and `unmount` give `NIL`.
@@ -791,8 +794,8 @@ Functions: change, and list, the task's namespace.
 `unmount` undoes what was bound or mounted at *old*: all of it, or with *new*, only that member of a union.
 
 `ns` gives the namespace as a list of hashes, one for each bind and mount, in the kernel's order: `:old`, the
-place; `:new`, what is there, as a device's path such as `"#fx/lib"`; and `:create`, `T`, on a member that
-takes creates.
+place; `:new`, what is there, as a device's path such as `"#fx/lib"`; `:create`, `T`, on a member that
+takes creates; and `:compressed`, `T`, on one bound that way.
 
 #### Description
 
@@ -811,7 +814,7 @@ In a union with no member that takes creates, a new file is made in the director
 | Message | Cause |
 |---|---|
 | *path*`: not found` | *new* isn't there; or `unmount` of a place where nothing is bound |
-| `'bind' expects :before, :after or :create` | Another atom was given |
+| `'bind' expects :before, :after, :create or :compressed` | Another atom was given |
 | *dev*`: no such device` | `mount` of a device that isn't there |
 
 #### See also

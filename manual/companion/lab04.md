@@ -23,7 +23,7 @@
 1. The Hydra keeps a copy of everything it printed as it started. Read it again:
 
 ```text
-/> cat /dev/kmesg
+0:/> cat /dev/kmesg
 ```
 
    ✎ Copy the line that starts `POST`, and the line that says how many RAM modules were found.
@@ -59,8 +59,8 @@
    for it, and stop it. Type:
 
 ```text
-/> sleep 60 &
-/> ps
+0:/> sleep 60 &
+0:/> ps
 ```
 
    Find the line that says `sleep`. If both seats have started one, there are two. Yours is the one whose parent is

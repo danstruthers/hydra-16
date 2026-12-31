@@ -376,13 +376,13 @@ you. Add `-b b` to get the answer in binary, or `-b x` to get it in hex. To type
 it, and for a binary number put `#b`. Put the number inside single quotes:
 
 ```session
-/> calc -b b 200
+0:/> calc -b b 200
 11001000
-/> calc -b x 200
+0:/> calc -b x 200
 C8
-/> calc '#xFF20'
+0:/> calc '#xFF20'
 65312
-/> calc '#b01000001'
+0:/> calc '#b01000001'
 65
 ```
 

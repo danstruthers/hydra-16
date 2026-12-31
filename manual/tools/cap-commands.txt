@@ -2,7 +2,7 @@
 #! --rtc
 ls /rom/bin | more
 !snap cmd-more
-!raw q\r
+!raw q
 top
 !wait 32
 !snap cmd-top

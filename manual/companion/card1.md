@@ -9,7 +9,7 @@
 | <kbd>←</kbd> <kbd>→</kbd> | Move along the line |
 | <kbd>HOME</kbd> or <kbd>CTRL</kbd>-<kbd>A</kbd>, <kbd>END</kbd> or <kbd>CTRL</kbd>-<kbd>E</kbd> | Go to the start of the line, or to its end |
 | <kbd>CTRL</kbd>-<kbd>U</kbd> | Rub out the whole line |
-| <kbd>↑</kbd> <kbd>↓</kbd> | Bring back the lines typed before |
+| <kbd>↑</kbd> <kbd>↓</kbd> | Bring back the lines typed before, about two dozen of them |
 
 ### At any time
 
@@ -32,7 +32,7 @@
 
 | The prompt | Who's listening | To get back |
 |---|---|---|
-| `/>`, `/ram>`, `0:/bob>` | HyBASIC, the shell. This is home | |
+| `0:/>`, `/ram>`, `0:/bob>` | HyBASIC, the shell. This is home | |
 | `>` | HyBASIC, started with `basic` | `SYSTEM` |
 | `?` | An `INPUT` in your program | <kbd>CTRL</kbd>-<kbd>C</kbd> |
 | `--more--` | `more`, or `man` | <kbd>Q</kbd> |

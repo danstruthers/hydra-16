@@ -117,11 +117,13 @@ I'm thinking of a number from 1 to 100.
 Your guess? 50
 Too big.
 Your guess? 25
+Too small.
+Your guess? 40
 Too big.
-Your guess? 12
-Too big.
-Your guess? 6
-Right! You took 4 guesses.
+Your guess? 35
+Too small.
+Your guess? 37
+Right! You took 5 guesses.
 ```
 
 hylang's version is made of **functions**. `ask` prints the question, reads a line, and gives back its value as a
@@ -173,11 +175,11 @@ Your guess? 50
 Too small.
 Your guess? 75
 Too small.
-Your guess? 88
-Too big.
-Your guess? 81
+Your guess? 95
 Too small.
-Your guess? 84
+Your guess? 97
+Too big.
+Your guess? 96
 Right! You took 5 guesses.
 ```
 
@@ -243,27 +245,27 @@ hylang> (fun {timed n} {do =(t0 (clock)) (print (count-up n)) (- (clock) t0)})
 => NIL
 hylang> (timed 10000)
 10000
-=> 0.45
+=> 0.445
 ```
 
 HyForth's `sys-ticks`, from the `hydra` library, counts the Hydra's **ticks**. There are 200 in a second.
 
 ```session
-/> lib hydra
-/> : count-up ( n -- count ) 0 swap 0 do 1+ loop ;
-/> : timed ( -- ) sys-ticks 10000 count-up . sys-ticks swap - . ." ticks" cr ;
-/> timed
-10000 19 ticks
+0:/> lib hydra
+0:/> : count-up ( n -- count ) 0 swap 0 do 1+ loop ;
+0:/> : timed ( -- ) sys-ticks 10000 count-up . sys-ticks swap - . ." ticks" cr ;
+0:/> timed
+10000 12 ticks
 ```
 
-HyForth takes about a tenth of a second. hylang takes more than four times as long, and HyBASIC some seven times as
-long. That's the price of their numbers. (In slow mode, section 9.2, all three take about twice as long.) Each time
+HyForth takes less than a tenth of a second. hylang takes more than seven times as long, and HyBASIC more than eleven times
+as long. That's the price of their numbers. (In slow mode, section 9.2, all three take about twice as long.) Each time
 HyBASIC or hylang adds 1, it's working with a number that could have a hundred digits, or be a fraction, and it has to
 check. HyForth just adds two 16-bit cells, which the 65C02 can do in a few instructions.
 
 Counting is also the race that suits HyForth best, because there's so little to do at each step. HydraOS has twenty
 benchmark programs on the SD card, in `/sd/0/bench`. They do more varied work: sorting, text, arrays and calls. Over
-all of them, hylang takes about twice as long as HyForth, on average, and HyBASIC about four times as long.
+all of them, hylang takes more than three times as long as HyForth, on average, and HyBASIC nearly six times as long.
 
 But don't choose a language by one race. For most programs, all three are fast enough. The time that matters is
 *yours*: how long the program takes to write, and to get right. When a program really does need speed, there's
