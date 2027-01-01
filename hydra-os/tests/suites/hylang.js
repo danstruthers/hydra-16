@@ -207,6 +207,17 @@ const HYBUDGET_LINES = [['(list :t0 (tl 100))', '{:t0 :done}'], ['(list :t1 (tl 
   ['(list :r0 (dotimes {i 1} (sc {(+ 1 2)})))', '{:r0 NIL}'], ['(list :r1 (dotimes {i 201} (sc {(+ 1 2)})))', '{:r1 NIL}']];
 const hyBudget = (what, k0, k1, per, max) => ({ what, from: HYBUDGET_LINES[k1][0], to: '=> ' + HYBUDGET_LINES[k1][1],
   minus: [HYBUDGET_LINES[k0][0], '=> ' + HYBUDGET_LINES[k0][1]], per, max });
+// hylabels': a function of N tests one after another, 3 of the compiler's labels each and 1 more (VC_LABS, vm.inc: 200; 80
+// till January 2027), run for every value, and timed beside one of 26 (79 labels): it's compiled if each of its tests
+// takes no longer.  67 are past the limit (202): right still, but left to the evaluator
+const HYLABELS = [26, 27, 42, 43, 66, 67];
+const hyLabels = () => HYLABELS.map(n => '(fun {f' + n + ' x} {do =(r 0)\n' +
+  Array.from({ length: n }, (_, i) => '  (if (== x ' + i + ') (set! {r} ' + (1000 + 7 * i) + '))').join('\n') + '\n  r})\n').join('') +
+  '(fun {bad f n} {do =(b 0) (dotimes {x (+ n 2)} (if (not (== (f x) (if (< x n) (+ 1000 (* 7 x)) 0))) (set! {b} (+ b 1)))) b})\n' +
+  '(fun {time f k} {do =(from (ticks)) (dotimes {i k} (f i)) (- (ticks) from)})\n' +
+  HYLABELS.map(n => '(print "wrong" ' + n + ' (bad f' + n + ' ' + n + '))\n').join('') +
+  '(def {t26} (time f26 900))\n' +
+  HYLABELS.slice(1, -1).map(n => '(print "as quick" ' + n + ' (< (* 26 (time f' + n + ' 900)) (* ' + n + ' t26 1.5)))\n').join('');
 // The hyread test's card files: big9.txt (CR LF lines, over 8K, its last line with no end), big20.txt (LF lines, over
 // 16K: some empty, some with a CR inside, its last ended by a CR alone), long.txt (a line past a string's 8,184
 // bytes); big.hl, a large source (100 definitions, each with a comment, a long name, a long string: 32K, so the
@@ -644,6 +655,12 @@ module.exports = {
       start(m) { ticksAt(m, HYEVENTS_LINES.filter(l => l[4]).map(l => [l[0], l[4]])); },
       expect: ['54 checks, 0 failed\nstatus\n%',
         ...HYEVENTS_LINES.filter(l => l[2] !== null).map(l => 'hylang> ' + l[0] + '\n' + l[1] + '=> ' + l[2] + '\n'), 'hylang> exit\n=> exit\n'],
+    },
+    {
+      name: 'hylabels', what: 'long functions in hylang: of 26 to 67 tests one after another (79 to 202 of the compiler\'s labels): the right answer for every value, and those of up to 199 labels compiled, as quick a test as the one of 79 (80 was the most)',
+      init: 't_rc', cycles: 600e6,
+      get machine() { return { sd: hylangCard(this.name, { 'labels.hl': hyLabels() }), input: '\u0101cd /sd/0; hylang labels.hl\r\u0101echo end\r' }; },
+      get expect() { return [HYLABELS.map(n => 'wrong ' + n + ' 0\n').join('') + HYLABELS.slice(1, -1).map(n => 'as quick ' + n + ' T\n').join('')]; },
     },
     {
       name: 'hycalls', what: 'compiled hylang calling what it calls itself since the events went native (docs/design/plans/EVENTNATIVE.md), not through the evaluator: built-ins with values of their own already, and those of the second table; as many values as they take, fewer, more, an error among them, in tail position, 200 deep, each compiled and not: what the evaluator\'s calls gave, line for line (hycalls.txt), and the errors\' texts too',

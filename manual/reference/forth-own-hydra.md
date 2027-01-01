@@ -305,7 +305,7 @@ Like `bank!`, it can't be used in a definition compiled into the code banks: see
 
 ## argc, arg
 
-The Hydra; in the `hydra` library (`lib hydra`).
+The Hydra; in the `hydra` library (`lib hydra`), and by themselves in the small `args` library (`lib args`).
 
 #### Stack
 
