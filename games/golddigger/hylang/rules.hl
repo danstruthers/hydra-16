@@ -89,7 +89,7 @@
 (native {marks r} {do (byte {i r})
   =(i 1)
   (while (< i 7) (do
-    (if (if (== r 0) 1 (== (row i) r)) (do
+    (if (or (== r 0) (== (row i) r)) (do
       (buffer-put dirty i 1)
       (if (> (togo i) 0) (if (< (way i) 5) (settle i)))))
     (set! i (+ i 1))))})
@@ -140,7 +140,7 @@
   (if (< act 3)
     (do                                                 ; Left or right
       (if (== y 8)
-        (if (if (== x 8) (== (bit-and (live (if (== act 1) (- o 1) (+ o 1))) 1) 0) 1)
+        (if (if (== x 8) (== (bit-and (live (if (== act 1) (- o 1) (+ o 1))) 1) 0) T)
           (do (set! w act) (set! x (if (== act 1) (bit-and (- x 1) 255) (+ x 1)))))
         (set! y (inward y)))
       (buffer-put face 0 (if (== act 1) 1 0)))
@@ -150,9 +150,9 @@
       (set! y (inward y)))
   (if (== x 8)
     (if (== act 3)
-      (if (if (== y 8) (if (== (bit-and f 2) 0) NIL (== (bit-and (live (- o 32)) 1) 0)) 1)   ; Up a ladder
+      (if (if (== y 8) (if (== (bit-and f 2) 0) NIL (== (bit-and (live (- o 32)) 1) 0)) T)   ; Up a ladder
         (do (set! w 3) (set! y (bit-and (- y 1) 255)) (buffer-put face 0 (bit-or (face 0) 2))))
-      (if (if (== y 8) (== (bit-and (live (+ o 32)) 1) 0) 1)                                 ; Down one, or off a rope: a fall
+      (if (if (== y 8) (== (bit-and (live (+ o 32)) 1) 0) T)                                 ; Down one, or off a rope: a fall
         (do
           (if (== y 8) (if (== (bit-and (bit-or f (live (+ o 32))) 2) 0) (do (set! new 1) (sound 4))))
           (set! w 4) (set! y (+ y 1)) (buffer-put face 0 (bit-or (face 0) 2)))))
@@ -163,7 +163,7 @@
 ; way out
 (native {miner-came act o x y w s new} {do (byte {act x y w s new f})
   (buffer-put state 0 new)
-  (if (if (> x 15) 1 (> y 15))
+  (if (or (> x 15) (> y 15))
     (do
       (set! o (miner-into w o))
       (if (< w 3) (set! x (if (== w 1) 15 0)) (set! y (if (== w 3) 15 0))))
@@ -232,15 +232,15 @@
   (if (< a 3)
     (do                                                 ; Left or right
       (if (== y 8)
-        (if (if (== x 8) (open-to (if (== a 1) (- o 1) (+ o 1))) 1)
+        (if (if (== x 8) (open-to (if (== a 1) (- o 1) (+ o 1))) T)
           (do (set! w a) (set! x (if (== a 1) (bit-and (- x 1) 255) (+ x 1)))))
         (set! y (inward y)))
       (buffer-put face i (if (== a 1) 1 0)))
   (if (== x 8)
     (if (== a 3)
-      (if (if (== y 8) (if (== (bit-and f 2) 0) NIL (open-to (- o 32))) 1)
+      (if (if (== y 8) (if (== (bit-and f 2) 0) NIL (open-to (- o 32))) T)
         (do (set! w 3) (set! y (bit-and (- y 1) 255)) (buffer-put face i (bit-or (face i) 2))))
-      (if (if (== y 8) (open-to (+ o 32)) 1)
+      (if (if (== y 8) (open-to (+ o 32)) T)
         (do
           (if (== y 8) (if (== (bit-and (bit-or f (live (+ o 32))) 2) 0) (set! s 1)))
           (set! w 4) (set! y (+ y 1)) (buffer-put face i (bit-or (face i) 2)))))
@@ -250,7 +250,7 @@
 ; What a gloomer's step came to, as the miner's: its new tile (a search wanted there, the miner caught), its gold at a tile's middle
 (native {gloomer-came i o x y w s} {do (byte {i x y w s})
   (buffer-put state i s)
-  (if (if (> x 15) 1 (> y 15))
+  (if (or (> x 15) (> y 15))
     (do
       (set! o (gloomer-into i w o))
       (if (< w 3) (set! x (if (== w 1) 15 0)) (set! y (if (== w 3) 15 0))))
@@ -299,14 +299,14 @@
   (if (== g 0) (if (> (bit-and (live o) 32) 0) (do (take-gold o) (buffer-put gold i (+ 20 (random-n 40)))))
   (if (> g 100) (buffer-put gold i (if (== g 101) 0 (- g 1)))
   (if (> g 1) (buffer-put gold i (- g 1))
-    (if (> (bit-and (live o) 128) 0) (if (if (> (bit-and (live o) 16) 0) 1 (> (here (+ o 32)) 0))
+    (if (> (bit-and (live o) 128) 0) (if (or (> (bit-and (live o) 16) 0) (> (here (+ o 32)) 0))
       (do (put-gold o) (buffer-put gold i 120)))))))})
 
 ; ---- The tick: the miner on its pace, its action act (7: the level given up), the gloomers on theirs, the holes; or, when it isn't
 ; play, the time of what it is counted.  T if the next level's to be read and begun (levels.hl's tick does)
 (native {step act} {do (byte {act})
   (if (> (mode 0) 0)
-    (if (if (< (mode 0) 3) 1 (== (mode 0) 5))
+    (if (or (< (mode 0) 3) (== (mode 0) 5))
       (if (== (timer 0) 1) (mode-over) (do (buffer-put timer 0 (- (timer 0) 1)) NIL))
       NIL)
     (do (if (== act 7) (caught) (play act)) NIL))})

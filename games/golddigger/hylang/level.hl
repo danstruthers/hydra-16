@@ -112,14 +112,14 @@
   =(i 1) =(best 999) =(when (now 0)) =(d 0)
   (buffer-put wake-next 0 255)
   (while (< i 7) (do
-    (if (if (== (state i) 3) 1 (== (state i) 5)) (do
+    (if (or (== (state i) 3) (== (state i) 5)) (do
       (set! d (- (wake i) when))
       (if (< d 1) (set! d (+ d 240)))
       (if (< d best) (do (set! best d) (buffer-put wake-next 0 (wake i))))))
     (set! i (+ i 1))))})
-(native {waken when} {do (byte {when i j}) (dotimes {j 6} (do =(i (+ j 1)) (if (if (== (state i) 3) 1 (== (state i) 5)) (if (== (wake i) when)
+(native {waken when} {do (byte {when i j}) (dotimes {j 6} (do =(i (+ j 1)) (if (or (== (state i) 3) (== (state i) 5)) (if (== (wake i) when)
     (buffer-put beat (+ (* i 16) (bit-and when 15)) 1)))))})
-(native {wake-up i} {do (byte {i s}) (if (if (== (state i) 3) (do (buffer-put state i 4) 1) (back-at-top i))
+(native {wake-up i} {do (byte {i s}) (if (if (== (state i) 3) (do (buffer-put state i 4) T) (back-at-top i))
     (do
       =(s (bit-and (- (sum i) (* (pace 1) (bit-and (now 0) 15))) 15))
       (buffer-put sum i s)
@@ -140,7 +140,7 @@
 (native {climb-out i o x y} {do (byte {i x y}) (if (if (== (col i) (hcol i)) (== (row i) (hrow i)) NIL)
     (do                                                 ; (In the hole yet: to its middle, and up)
       (set! x (inward x))
-      (if (if (== y 8) (open-to (- o 32)) 1) (gloomer-came i o x (bit-and (- y 1) 255) 3 4) (gloomer-came i o x y 0 4)))
+      (if (if (== y 8) (open-to (- o 32)) T) (gloomer-came i o x (bit-and (- y 1) 255) 3 4) (gloomer-came i o x y 0 4)))
   (if (== y 8)
     (if (== (col i) (hcol i))
       (climb-off i o x (if (< (col 0) (col i)) 1 2))
@@ -148,7 +148,7 @@
     (gloomer-came i o x (bit-and (- y 1) 255) 3 4)))})
 (native {climb-off i o x d} {do (byte {i x d})
   (if (open-to (if (== d 1) (- o 1) (+ o 1))) NIL (set! d (- 3 d)))
-  (if (if (== x 8) (open-to (if (== d 1) (- o 1) (+ o 1))) 1)
+  (if (if (== x 8) (open-to (if (== d 1) (- o 1) (+ o 1))) T)
     (sideways i o x d)
     (do (buffer-put face i (if (== d 1) 1 0)) (gloomer-came i o x 8 0 4)))})
 (native {sideways i o x d} {do (byte {i x d})

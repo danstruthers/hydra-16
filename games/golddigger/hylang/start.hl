@@ -13,7 +13,7 @@
   (buffer-fill out 0)
   =(o 33)
   (while (< o 541) (do
-    (if (walk? o) (if (if (walk? (- o 1)) 1 (walk? (+ o 1))) (buffer-put out o 1)))
+    (if (walk? o) (if (or (walk? (- o 1)) (walk? (+ o 1))) (buffer-put out o 1)))
     (set! o (+ o 1))))})
 (native {tables-column c} {do (byte {c r floor next under f})
   =(r 16) =(o (+ c 512)) =(floor 16) =(next 16) =(under 1) =(f 0)
