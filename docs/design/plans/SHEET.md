@@ -1,7 +1,8 @@
 ## **sheet: a spreadsheet**
 
-*A plan* (30 December 2026).  Nothing is built, and it waits for the user's yes.  Sizes and times are estimates unless they're
-marked as measured.
+*Being built* (the plan is of 30 December 2026).  Steps 1 and 2 are done (31 December): the cells and their formulas, and the
+screen, so a sheet can be typed, changed and saved.  The rest of the menu is next: copy, fill, rows and columns, undo.  Times and
+sizes marked as measured are from the emulator.
 
 **In short:**
 
@@ -36,16 +37,27 @@ marked as measured.
 
 | Key | What it does |
 | :-- | :-- |
-| Arrows, Page Up, Page Down, Home | Move about |
+| Arrows, Page Up, Page Down | Move about |
+| Home | The row's first cell; again, A1 |
+| End | The last column used; again, the last row |
 | Any character | Fill the cell in: Enter keeps it and goes down, Tab goes right, Esc leaves it as it was |
 | F2, or Enter | Change what's there |
 | Delete | Empty it |
 | `/` | The menu, below |
+| `?` | The keys and the formulas, on one screen |
+| Ctrl-O | Save under another name |
+| Ctrl-X | Leave, as Quit does |
+
+**Enter after Tabs** goes to the next row, at the column the Tabs began in, so a table is typed a row at a time.
+
+**A formula that can't be read** stays the chosen cell, and the last line says why: Enter changes it.
 
 **The menu**, a letter each: Save, Open, Copy a block, Fill down or right, Insert and Delete a row or column, column Width, how
-numbers are shown (Format), Go to a cell, CSV, Undo, Quit.
+numbers are shown (Format), Go to a cell, CSV, Undo, Quit.  Save, Go to and Quit are there now.  The others come with steps 3 and 4.
 
-**From the prompt:** `sheet budget.sht` opens it.  `sheet -p budget.sht` prints what the cells come to, for a script or a pipe.
+**From the prompt:** `sheet budget.sht` opens it.  `sheet -p budget.sht` prints what the cells come to, for a script or a pipe: a
+row a line, a tab between two cells.  Changes can follow, to ask "what if": `sheet -p budget.sht B2=0.30` prints it with that
+price, and leaves the file alone.  (Some 500 characters of them at most.)
 
 ---
 
@@ -64,7 +76,26 @@ numbers are shown (Format), Go to a cell, CSV, Undo, Quit.
 * **Blocks**: `sum(B2:B9)`, and `average`, `min`, `max`, `count`.
 * **Sums**: `+ - * / % ^`, and `calc`'s functions: `sqrt`, `sin`, `log`, `round`, `abs` and the rest.
 * **Choices**: `if(B2 > 10, "many", "few")`, with `= <> < > <= >=`, `and`, `or`, `not`.
-* **What's wrong is said in the cell**: `#div0`, `#circle`, `#name`, `#text`, `#big`.
+* **What's wrong is said in the cell**:
+
+| It says | Because |
+| :-- | :-- |
+| `#div0` | It divides by 0, or it's the average of no numbers |
+| `#circle` | It needs itself, or something that does |
+| `#name` | It names a function there isn't: `=foo(1)` |
+| `#text` | It does a sum with text |
+| `#big` | A number is longer than a cell can hold |
+| `#num` | The function can't do it: the log of 0, `5.5 % 2` |
+| `#formula` | It can't be read: `=2*(3` |
+
+**The finer rules:**
+
+* **An empty cell is 0 in a sum, and `""` where it's compared with text.**
+* **`sum`, `average`, `min`, `max` and `count` pass over text and empty cells.**  All but `count` come to what's wrong, if a cell
+  they're of is wrong.
+* **Comparing gives 1 or 0.**  Text is compared in capitals or small letters alike, and any number is below any text.
+* **`if` works out both answers and shows one**, so what's wrong with the other doesn't matter.  A circle always does.
+* **Capitals or small letters**: `=SUM(b2:B9)` is the same as `=sum(B2:B9)`.
 
 ---
 
@@ -72,26 +103,36 @@ numbers are shown (Format), Go to a cell, CSV, Undo, Quit.
 
 * **Nothing is lost.**  A PC's spreadsheet keeps some 15 digits; this keeps them all.  That's worth showing in a lesson.
 * **They can grow.**  Interest of 1.05 for 100 years has 200 decimals.  A number stops at 255 bytes, some 600 digits, and the cell
-  then says `#big`.  Money is rounded each year anyway: `round(B2*1.05, 2)`.  `calc`'s `round` takes only one number today, so
-  it gets the second.
+  then says `#big`.  Money is rounded each year anyway: `round(B2*1.05, 2)`.  `calc`'s `round` takes the second number too now.
 * **Shown is not kept.**  A column shows as many decimals as you choose.  A third is shown as `0.33`, and stays a third.
 
 ---
 
 ### **5. How big, how fast**
 
-| | |
-| :-- | :-- |
-| The grid | 52 columns (A to AZ) by 999 rows |
-| Cells filled | Some 3,000 on a Hydra with 384K of RAM, at 60 bytes or so each, in RAM banks |
-| A sum of two numbers | 3 ms with its reading, on a 2.0A (measured with `calc`) |
-| A formula of three sums | Some 15 ms |
-| 200 of them | Some 3 s |
+Measured, in the emulator, on a 2.0A:
+
+| | Planned | Measured |
+| :-- | :-- | :-- |
+| The grid | 52 columns (A to AZ) by 999 rows | The same |
+| Cells filled, with 384K of RAM | Some 3,000 | 7,867, half of them formulas |
+| The chosen cell moved | | 34 ms, and some 100 characters sent |
+| A cell typed in a small sheet | | 0.1 s, and some 330 characters sent |
+| A formula of three sums | Some 15 ms | 6.7 ms, with its reading and printing |
+| 200 of them | Some 3 s | 1.3 s |
+| A sum of 900 cells | | 0.6 s |
+| A chain of 999 formulas | | 2.9 s |
+| Opening 1,000 cells, and printing them | | 2.5 s |
 
 * **Only what depends on the changed cell is worked out again**, so most changes take well under a second.  Keys typed meanwhile
   aren't lost.
+* **What it's made of** is in the comments of `cells.c` and `eval.c`: a cell is found by its column and row in some 150 cycles; a
+  formula is looked at once for each change, after those it needs, and a chain of any length takes no stack.
 * **A formula is kept as it was typed and in a short form**, so its text isn't read again each time.
 * **A 1.8 board takes twice as long.**
+* **The screen is drawn a row at a time**, and only the rows a change reached.  Blanks at a line's end aren't sent, and the terminal
+  scrolls the grid itself.  So it can be used over a slow line.
+* **What takes over half a second says so**: `Working it out ...`.
 
 ---
 
@@ -116,9 +157,9 @@ D2 =B2*C2
 
 ### **7. The program**
 
-C, some 24K: a screen like `edit`'s (20K, measured), the expressions of `calc` (7K, measured), and the number libraries in the ROM.
-A program has some 30K for its code, its variables and its stack, so **this is the tight part**.  If it doesn't fit, what's used
-least (files, CSV, the menu's rarer entries) goes into bank programs, loaded when wanted, as the C kit already does.
+C, 24K with the screen (measured), and the number libraries in the ROM.  A program has some 30K for its code, its variables and its
+stack, and 2.5K of that is left, so **this is the tight part**.  What steps 3 and 4 add (copying, rows and columns, CSV) goes into
+bank programs, loaded when wanted, as the C kit already does.
 
 ---
 
@@ -127,7 +168,7 @@ least (files, CSV, the menu's rarer entries) goes into bank programs, loaded whe
 | Step | What | Tested by |
 | :-- | :-- | :-- |
 | 1 | Cells, formulas, working out: `sheet -p FILE`, with no screen | A few hundred sheets made at random, each checked against a second working out on the PC; circles; what's wrong |
-| 2 | The screen: moving, typing, saving | Keys typed on a serial terminal and on the screen in each size |
+| 2 | The screen: moving, typing, saving, Go to | Keys typed on a serial terminal and on the screen in each size |
 | 3 | The menu: copy, fill, rows and columns, widths, formats, undo | Cells in formulas after each; undone, the same file as before |
 | 4 | CSV, and a full sheet | Files from a PC's spreadsheet; 3,000 cells; a power cut at a save |
 | 5 | On the board | A real budget, on your screen |
@@ -145,8 +186,10 @@ before the screen.
 
 ---
 
-### **10. To decide**
+### **10. What was decided**
 
-1. **Exact numbers, as everywhere on the Hydra (proposed)**, or cut to 15 digits or so, as on a PC, so that nothing ever says `#big`?
-2. **Is 52 by 999 enough?**
-3. **Which first: `fm` or `sheet`?**  Proposed: `fm`.  It's smaller, and useful every day.
+The user said to build it as proposed (31 December):
+
+1. **Numbers are exact**, as everywhere on the Hydra.
+2. **The grid is 52 by 999.**
+3. **`fm` came first.**

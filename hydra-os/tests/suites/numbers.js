@@ -23,6 +23,7 @@ const CNUM_LINES = [
     "calc: zz: not a base",
   ].join('\n')],
   ["echo 1/3+1/6 >/ram/e; echo x >>/ram/e; echo '0.1 + 0.2' >>/ram/e; calc </ram/e; echo $status","1/2\ncalc: x: unknown\n0.3\nx: unknown"],
+  ["calc 'round(2.345, 2)'; calc 'round(-1250, -2)'; calc 'round(2/3,0)'; calc 'round(2.5)^2'; calc round 7/2; calc 'round(1, 1/2)'","2.35\n-1300\n1\n9\n7/2\ncalc: a whole number is needed"],
   ["calc 'fib 2000' | wc -c; calc -b b '2^1000' | wc -c","    419\n   1002"],
   ["/sd/0/sample/nsum 1/3 0.5 2; /sd/0/sample/nsum 1 x; echo $status","17/6\nsqrt 1.68325082306\nnot a number"],
 ];

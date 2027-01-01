@@ -38,6 +38,7 @@ const SUITES = [
   'suites/fatwrite.js',
   'suites/setup.js',
   'suites/fm.js',
+  'suites/sheet.js',
   'suites/limits.js',
   'suites/options.js',
   'suites/clib.js',

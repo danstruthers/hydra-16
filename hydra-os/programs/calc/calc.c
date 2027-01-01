@@ -14,7 +14,8 @@
 ** unary - and +, parentheses.  Functions, a word with its argument after it (sqrt 2, sqrt(2); sqrt 2^2 is sqrt 4,
 ** sqrt(4)^2 is 4): sqrt exp log sin cos tan atan (the math library's, to -d's digits: 12 without it), abs floor
 ** round truncate fib numerator denominator re im rational random; with two arguments in parentheses, gcd(a, b)
-** pow(a, b) complex(a, b) fixed(a, places).  Constants: pi, e, i.  rc's own characters need quotes: calc '2^10',
+** pow(a, b) complex(a, b) fixed(a, places) round(a, places) (to the nearest, a half away from 0: round(2.345, 2) is
+** 2.35, round(1234, -2) 1200).  Constants: pi, e, i.  rc's own characters need quotes: calc '2^10',
 ** calc '(1+2)*3' ('#' starts a comment).  Its status: none; or the last error's text ("division by zero"), "usage".
 */
 
@@ -171,6 +172,25 @@ static num_t* two (void)
     return a;
 }
 
+/* a to the nearest of second places (below 0: tens, hundreds ...) */
+static num_t* rounded (num_t* a)
+{
+    int way = num_sign (second);
+    unsigned places;
+    num_t* s;
+
+    if (way < 0) {
+        second = keep (num_neg (TOP, second));
+    }
+    places = whole (second);
+    s = read ("10", NULL);
+    s = keep (num_pow (TOP, s, second));
+    a = keep (way < 0 ? num_div (TOP, a, s) : num_mul (TOP, a, s));
+    a = keep (num_round (TOP, a));
+    a = keep (way < 0 ? num_mul (TOP, a, s) : num_div (TOP, a, s));
+    return way > 0 ? keep (num_to_fixed (TOP, a, places)) : a;
+}
+
 /* A name's value: a constant, or a function of what's after it */
 static const char* const funcs[] = {
     "sqrt", "exp", "log", "sin", "cos", "tan", "atan", "abs", "floor", "round", "truncate", "fib",
@@ -222,6 +242,13 @@ static num_t* call (const char* name)
     if (*p == '(') {
         ++p;
         a = expr ();
+        space ();
+        if (f == F_ROUND && *p == ',') {
+            ++p;
+            second = expr ();
+            expect (')');
+            return rounded (a);
+        }
         expect (')');
     } else {
         a = factor ();

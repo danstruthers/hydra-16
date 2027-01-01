@@ -1,0 +1,286 @@
+// The tests of sheet (programs/sheet, docs/design/plans/SHEET.md): what the cells of a file come to (sheet -p), after changes
+// too, against the PC's own working out (../ref/sheetref.js), for sheets made at random; long chains; what's wrong.  And its
+// screen: keys typed at a terminal and at the Vera X's, what it drew, and the files it saved
+'use strict';
+const fs = require('fs'), path = require('path');
+const hydrafs = require('../../../base/tools/hydrafs.js');
+const { VT } = require('../../../base/sim/lib/vt.js');
+const { imageCard, shellCard } = require('../lib/common.js');
+const { Sheet, random } = require('../ref/sheetref.js');
+
+const L = l => '\u0101' + l + '\r', P = '\u0100';
+const K = (keys, n = 1) => keys + P.repeat(n);              // Keys, and 2M cycles n times for what they do
+const UP = '\x1b[A', DOWN = '\x1b[B', RIGHT = '\x1b[C', LEFT = '\x1b[D', HOME = '\x1b[H', END = '\x1b[F', PGUP = '\x1b[5~', PGDN = '\x1b[6~', DEL = '\x1b[3~', F2 = '\x1bOQ', ESC = '\x1b';
+const E = l => P + '\r' + L(l);                             // (A line after the screen's left: a prompt that came already isn't waited for)
+const START = 5;                                            // (The program loaded, and its first screen drawn)
+
+// The card, /sd/0: rc its shell, sheet in its bin, and files ({ name: text })
+function home(name, files, blocks = 16384) {
+  const f = shellCard('/bin/rc -l', name)[0].file, v = new hydrafs.Volume(f);
+  v.mkdir('bin');
+  v.put('bin/sheet', fs.readFileSync(path.join(__dirname, '..', '..', 'obj', 'programs', 'sheet.hyx')));
+  for (const [n, t] of Object.entries(files)) v.put(n, Buffer.from(t, 'latin1'));
+  v.close();
+  return imageCard(0, f, blocks);
+}
+// Several sheets, one after another: { file: { text, changes: [[cell, text] ...] } } as files, and a script that prints each
+// after its name; and what each should print
+const quote = t => /[^A-Za-z0-9.:]/.test(t) ? "'" + t.replace(/'/g, "''") + "'" : t;
+function several(sheets) {
+  const files = {}, want = {};
+  let run = '';
+  for (const [n, { text, changes = [] }] of Object.entries(sheets)) {
+    const s = new Sheet(text);
+    files[n] = text;
+    s.work();
+    for (const [c, t] of changes) { s.put(c, t); s.work(); }
+    want[n] = s.print();
+    run += 'echo ==' + n + '\nsheet -p ' + n + changes.map(([c, t]) => ' ' + quote(c + '=' + t)).join('') + '\n';
+  }
+  files.run = run + 'echo ==\n';
+  return { files, want };
+}
+// What was printed for each, against what should have been: the cells that differ
+function printed(out, want) {
+  const all = [];
+  for (const [n, w] of Object.entries(want)) {
+    const at = out.indexOf('\n==' + n + '\n'), end = out.indexOf('\n==', at + 1);
+    if (at < 0 || end < 0) { all.push(n + ': not printed'); continue; }
+    const a = out.slice(at + n.length + 4, end + 1).split('\n').map(l => l.split('\t')), b = w.split('\n').map(l => l.split('\t'));
+    for (let r = 0; r < Math.max(a.length, b.length); r++) for (let c = 0; c < Math.max((a[r] || []).length, (b[r] || []).length); c++) {
+      const x = (a[r] || [])[c], y = (b[r] || [])[c];
+      if (x !== y) all.push(n + ' ' + String.fromCharCode(65 + c) + (r + 1) + ': ' + JSON.stringify(x) + ', not ' + JSON.stringify(y));
+    }
+  }
+  return all.slice(0, 12);
+}
+const plain = m => m.out.replace(/\r\n/g, '\n');
+
+// What the screen showed: a terminal's rows (their ends cut) each time its first line or its last had been written, the last
+// things drawn for a key; the chosen cell's (and the letters') reversed characters are in [ ]
+function screens(out, cols = 80, rows = 24) {
+  const vt = new VT({ cols, rows, onlcr: false }), all = [], end = new RegExp('\\x1b\\[(?:' + rows + ';1H [^\\x1b]*\\x1b\\[K|1;(?!1H)\\d+H[^\\x1b]*)', 'g');
+  let at = 0, m;
+  while ((m = end.exec(out)) !== null) {
+    vt.write(out.slice(at, end.lastIndex));
+    at = end.lastIndex;
+    all.push(vt.screen.map(r => r.map((c, i) => (c.f & 16 && !(i && r[i - 1].f & 16) ? '[' : '') + String.fromCharCode(c.c) + (c.f & 16 && !(r[i + 1] && r[i + 1].f & 16) ? ']' : '')).join('').trimEnd()));
+  }
+  return all;
+}
+// The screens that should be seen, in their order: each a text, a pattern, or a list of them that one screen has
+function seen(all, want) {
+  let at = 0;
+  const has = (t, w) => Array.isArray(w) ? w.every(x => has(t, x)) : w instanceof RegExp ? w.test(t) : t.includes(w);
+  if (process.env.SHEET_SHOW) all.forEach((s, i) => console.log('--- ' + i + '\n' + s.join('\n')));
+  for (const w of want) {
+    let k = at;
+    while (k < all.length && !has(all[k].join('\n'), w)) k++;
+    if (k === all.length) return ['not shown (after screen ' + at + ' of ' + all.length + '): ' + String(w) + '\n' + (all[at] || []).map(r => '      |' + r).join('\n')];
+    at = k;
+  }
+  return [];
+}
+// The card's files afterwards, against what they should have been (null: it isn't there)
+function files(card, want) {
+  card.save();
+  const v = new hydrafs.Volume(card.file, { readOnly: true }), all = [];
+  for (const [n, t] of Object.entries(want)) {
+    let e = null, has = null;
+    try { e = v.walk(n); } catch { /* (It isn't there) */ }
+    if (e) has = v.read(e).toString('latin1');
+    if (has !== t) all.push(n + ': ' + JSON.stringify(has) + '\n      not ' + JSON.stringify(t));
+  }
+  v.close();
+  return all;
+}
+
+const BUDGET = `# sheet 1
+width A 14
+format D 2
+A1 Item
+B1 Price
+C1 Number
+D1 Cost
+A2 Pencils
+B2 0.25
+C2 30
+D2 =B2*C2
+A3 Paper
+B3 4.99
+C3 2
+D3 =b3*$C$3
+A4 Card
+B4 1.20
+C4 12
+D4 = B4 * C4
+A5 Total
+C5 =sum(C2:C4)
+D5 =SUM(D2:D4)
+`;
+// Each function and operator, each thing that goes wrong, and a circle and what needs one
+const KINDS = ['12', '-3', '2/3', '4.990', '.5', '-0', "'2026", 'Pencils', '1,000', '-', '2026-12-31', '', '=1/3', '=2/3*3', '=0.1+0.2', '=2^10', '=2^-1', '=-2^2', '=2^3^2', '=17%5', '=(1+2)*3', '=1/0', '=A8+1', '=foo(1)', '=2*(3', '=A25', '=B1+1',
+  '=A27+1', '=if(A1>10,"many","few")', '=if(A1>10,1,A25)', '=if(0,1/0,"ok")', '=A8="PENCILS"', '=A1<>12', '=and(A1>1,A2<0)', '=or(0,0)', '=not(0)', '=not A1', '=sqrt 2^2', '=sqrt(16)^2', '=sqrt 2', '=round(2.345,2)', '=round(-2.5)', '=round(1234,-2)',
+  '=fixed(2/3,3)', '=pi', '=sin(1)', '=exp(1)-e', '=log(0)', '=sum(A1:A6)', '=average(A1:A7,3)', '=min(A1:A6)', '=max(A1:A6)', '=count(A1:A24)', '=average(A7:A8)', '=sum(A20:A22)', '=gcd(12,18)', '=10^300', '=10^700', '=1/10^20', '=99999999999999*3', '=1/7*10^9',
+  '=sqrt(-4)', '=abs(-2/3)', '=A12', '=A12=""', '="say ""hi"""', '=1<2', '="a"<"B"', '=2>"a"', '=(1+(2+(3+(4+(5+(6+(7+(8+(9+(10))))))))))', '=1e5', '=1.2.3', '=A1000', '=BA1', '=A1:A2', '=sum()', '=numerator(6/4)', '=floor(-1.5)', '=truncate(-1.5)', '=99.99999999999999'];
+const kinds = 'format B 0\nformat C 3\n' + KINDS.map((t, k) => t && 'A' + (k + 1) + ' ' + t + '\nB' + (k + 1) + ' =A' + (k + 1) + '\nC' + (k + 1) + ' =if(1,A' + (k + 1) + ',0)\n').join('');
+const lines = (n, f) => Array.from({ length: n }, (_, k) => f(k)).join('\n') + '\n';
+
+module.exports = {
+  home,
+  tests: [
+    {
+      name: 'sheetkinds', what: 'sheet -p: a budget; each function and operator, each kind of number, text and mistake, shown whole and in 0 and 3 decimals; a changed price, a cell emptied, a circle made and broken; 500 characters of changes',
+      init: 'init', cycles: 1200e6,
+      get machine() {
+        const { files, want } = several({
+          budget: { text: BUDGET }, dearer: { text: BUDGET, changes: [['B2', '0.30'], ['A6', 'With tax'], ['D6', '=round(D5*1.05, 2)'], ['C3', '']] }, kinds: { text: kinds },
+          many: { text: BUDGET, changes: Array.from({ length: 24 }, (_, k) => ['F' + (k + 1), '=D2*' + k + '+sum(B2:B4)']) },
+          round: { text: 'A1 1\nB1 =A1+1\nC1 =B1+1\nD1 =C1\nE1 5\nF1 =sum(E1:E3)\n', changes: [['A1', '=C1'], ['E3', '=D1']] },
+          and: { text: 'A1 =C1\nB1 =A1+1\nC1 =B1+1\nD1 =if(1,2,C1)\nE1 =sum(A1:C1)\nA2 =A2\nA3 =sum(A1:A5)\n', changes: [['A1', '7'], ['A3', ''], ['A2', '=A1']] },
+        });
+        this.want = want;
+        return { sd: [home('sheetkinds', files)], input: L('cd /sd/0; rc run') + L('echo all done') };
+      },
+      expect: ['all done\n'],
+      check(m) {
+        const all = printed(plain(m), this.want);
+        // (The reference itself looked at: what a person would write)
+        const b = this.want.budget.split('\n').slice(1, 5), want = ['Pencils\t0.25\t30\t7.50', 'Paper\t4.99\t2\t9.98', 'Card\t1.2\t12\t14.40', 'Total\t\t44\t31.88'];
+        if (b.join() !== want.join()) all.push('the reference: ' + b.join(' / '));
+        if (!this.want.round.startsWith('#circle\t#circle\t#circle\t#circle\t5\t#circle\n') || !this.want.and.startsWith('7\t8\t9\t2\t24\n7\n')) all.push('the reference: ' + this.want.round + this.want.and);
+        return all;
+      },
+    },
+    {
+      name: 'sheetrandom', what: '40 sheets made at random, their numbers, formulas and mistakes, with 8 changes to each: what every cell comes to, against the PC\'s own working out',
+      init: 'init', cycles: 1500e6,
+      get machine() {
+        const { files, want } = several(Object.fromEntries(Array.from({ length: 40 }, (_, k) => ['s' + k, random(9000 + k, { rows: k % 8 ? 8 : 40, cols: k % 8 ? 5 : 2, changes: 8 })])));
+        this.want = want;
+        return { sd: [home('sheetrandom', files)], input: L('cd /sd/0; rc run') + L('echo all done') };
+      },
+      expect: ['all done\n'],
+      check(m) { return printed(plain(m), this.want); },
+    },
+    {
+      name: 'sheetlong', what: 'a chain of 999 formulas, each needing the next, and the other way; its end changed; a circle of 999; the last cell there is; a sum of 900, and 60 that overlap',
+      init: 'init', cycles: 1500e6,
+      get machine() {
+        const { files, want } = several({
+          down: { text: 'A1 1\n' + lines(998, k => `A${k + 2} =A${k + 1}+1`) }, up: { text: lines(998, k => `A${k + 1} =A${k + 2}+1`) + 'A999 5\n', changes: [['A999', '1/2']] },
+          whole: { text: lines(998, k => `A${k + 1} =A${k + 2}+1`) + 'A999 =A1\n' }, corner: { text: 'AZ999 7\nA1 =AZ999*2\nZ1 =sum(AY1:AZ999)\nAA1 =count(A1:AZ999)\n' },
+          sums: { text: lines(900, k => `A${k + 1} ${k % 50}.25`) + lines(60, k => `B${k + 1} =sum(A${k + 1}:A${k * 3 + 1})`) + 'C1 =sum(A1:A900)\n', changes: [['A900', '-1000'], ['A30', '']] },
+        });
+        this.want = want;
+        return { sd: [home('sheetlong', files)], input: L('cd /sd/0; rc run') + L('echo all done') };
+      },
+      expect: ['all done\n'],
+      check(m) { return printed(plain(m), this.want); },
+    },
+    {
+      name: 'sheetwrong', what: 'a file that isn\'t there, or isn\'t a sheet, its line said; one from a PC (CR LF, no end to its last line); a cell and a line too long; no room (16 banks); the command line\'s own',
+      init: 'init', cycles: 1200e6,
+      get machine() {
+        const { files, want } = several({ pc: { text: 'A1 2\nB1 =A1*A1' } });
+        files.pc = 'A1 2\r\n\r\nB1 =A1*A1'; this.want = want;
+        Object.assign(files, { bad: '# sheet 1\nA1 1\nHello there\nA2 2\n', far: 'A1000 1\n', wide: 'width A 0\n', shut: 'format BB 2\n', long: 'A1 ' + 'x'.repeat(200) + '\nA2 ' + 'x'.repeat(201) + '\n', line: 'A1 1\n' + '#'.repeat(300) + '\n',
+          big: lines(9990, k => String.fromCharCode(65 + k % 10) + ((k / 10 | 0) + 1) + ' some text that takes room') });
+        return { modules: 1, sd: [home('sheetwrong', files)], input: L('cd /sd/0; rc run') + ['none', 'bad', 'far', 'wide', 'shut', 'long', 'line', 'big'].map(n => L('sheet -p ' + n + '; echo $status')).join('') +
+          L('sheet -p pc B2; sheet -p pc A1000=1; sheet -p pc; sheet -p; echo $status; sheet a b; sheet -x; sheet bad') + L('echo all done') };
+      },
+      expect: ['all done\n'],
+      check(m) {
+        const out = plain(m), all = printed(out, this.want);
+        for (const w of ['sheet: none: not found\nnone: not found\n', 'sheet: bad: line 3: not a cell\nbad: line 3: not a cell\n', 'sheet: far: line 1: not a cell\n', 'sheet: wide: line 1: not a cell\n', 'sheet: shut: line 1: not a cell\n', 'sheet: long: line 2: not a cell\n',
+          'sheet: line: line 2: not a cell\n', ': no room for any more\n', 'sheet: B2: not a cell and its text\n', 'sheet: A1000=1: not a cell and its text\n', '\n2\t4\n', 'usage: sheet [file]\n       sheet -p file [cell=text ...]\nusage\n']) if (!out.includes(w)) all.push('not said: ' + w);
+        return all;
+      },
+    },
+    {
+      name: 'sheetkeys', what: 'the screen at a terminal: a budget, a price changed and what comes of it; a cell changed with F2, left with Esc, emptied; Ctrl-C passed over; text longer than its column; a formula that can\'t be read, put right; the keys that move, and Go to',
+      init: 'init', cycles: 1500e6,
+      get machine() {
+        this.card = home('sheetkeys', { 'b.sht': BUDGET });
+        return { sd: [this.card], input: L('cd /sd/0; sheet b.sht') + K('', START) + K(RIGHT) + K(DOWN) + K('0.30\r') + K('\x03') + K(F2) + K(HOME + '\x03x' + ESC) + K(F2) + K('\x7f\x7f5\r') + K(DEL) + K('=b2*2\t') + K('3' + UP) +
+          K('\x01') + K('/') + K('g') + K('a7\r') + K('A long text, over three columns\t') + K(RIGHT + RIGHT + RIGHT) + K('=foo(1)\r') + K('\r') + K(HOME + RIGHT + DEL + DEL + DEL + 'sqrt\r') + K('=2*(3\r') + K('\r') + K(')\r') + K('/') + K('g') + K('b0\r') + K('/') + K('q') + K('n') + E('echo all done') };
+      },
+      shows: [[/^ A1   Item +b.sht$/m, /^\[ {11}A {11}B {9}C {9}D {9}E {9}F {9}G {5}\]$/m, /^  1 \[Item +\]Price +Number +Cost$/m, /^  2 Pencils +0.25 +30 +7.50$/m, /^  5 Total +44 +31.88$/m, /^ 21$/m, 'Type to fill it in'], / B1   Price/, [/^ B2   0.25/m, /^  2 Pencils +\[ +0.25 \] +30 +7.50$/m],
+        [/^ B3   4.99 +b.sht, changed$/m, /^  2 Pencils +0.3 +30 +9.00$/m, /^  3 Paper +\[ +4.99 \]/m, /^  5 Total +44 +33.38$/m], /^ B3   x4.99$/m,
+        [/^ B4   1.20/m, /^  3 Paper +4.5 +2 +9.00$/m, /32.40$/m], [/^ B4 +b.sht/m, /^  4 Card +\[ +\] +12 +0.00$/m, /18.00$/m], [/^ C4   12/m, /^  4 Card +0.6 +\[ +12 \] +7.20$/m], [/^ C3   2 /m, /^  4 Card +0.6 +3 +1.80$/m],
+        'Save   Go to   Quit', 'Go to:', [/^ A7 /m, '  7 [              ]'], [/^ B7 /m, /^  7 A long text, o\[ver three \]columns$/m], [/^ C7 /m, / three \[columns +\]$/m], / E7 /, [/^ E7   =foo\(1\)/m, /\[#name +\]$/m, 'No such function: Enter to change it'], [/^ E8 /m, /columns +1$/m],
+        [/^ E8   =2\*\(3 /m, /\[#formula +\]$/m, "That can't be read: Enter to change it"], [/^ E9 /m, /^  8 +6$/m], 'Go to:', "That isn't a cell: A1 to AZ999", 'Save it first? (y, n)'],
+      expect: ['all done\n'],
+      check(m) { return [...seen(screens(m.out), this.shows), ...files(this.card, { 'b.sht': BUDGET, 'b.sht.new': null })]; },
+    },
+    {
+      name: 'sheetmove', what: 'the screen gone through: down past its end and up again a row at a time, a page at a time, right to the last column, its corners; each row and column as it should be, a wide column, and the letters',
+      init: 'init', cycles: 1500e6,
+      get machine() {
+        this.card = home('sheetmove', { m: 'width C 30\nwidth E 90\n' + lines(120, k => 'A' + (k + 1) + ' r' + (k + 1)) + lines(52, k => (k > 25 ? 'A' : '') + String.fromCharCode(65 + k % 26) + '50 c' + (k + 1)) });
+        return { sd: [this.card], input: L('cd /sd/0; sheet m') + K('', START) + K(DOWN.repeat(22), 3) + K(UP.repeat(3)) + K(UP.repeat(19), 3) + K(PGDN) + K(PGDN) + K(PGUP) + K(END) + K(END) + K(HOME) + K('/gA50\r') + K(RIGHT.repeat(3)) + K(RIGHT) + K(RIGHT) + K(LEFT.repeat(4)) +
+          K('/gaz999\r') + K(RIGHT + DOWN) + K(PGDN) + K(PGUP) + K(HOME) + K(HOME) + K('/q') + E('echo all done') };
+      },
+      check(m) {
+        const all = screens(m.out), wrong = [];
+        // Every screen whose first line says where it is: its rows are the sheet's (but while it's being drawn)
+        let n = 0;
+        for (const s of all) {
+          const rows = s.slice(2, 23), first = parseInt(rows[0], 10);
+          if (/^ [A-Z]+\d+ .* m$/.test(s[0]) && rows.every((r, k) => parseInt(r, 10) === first + k || first + k > 999 && r === '')) n++;
+          for (const r of rows) { const x = /^ *(\d+) +\[?r(\d+) /.exec(r + ' '); if (x && x[1] !== x[2]) wrong.push('row ' + r); }
+        }
+        if (n < 60) wrong.push('only ' + n + ' screens of ' + all.length + ' whole');
+        return [...wrong.slice(0, 5), ...seen(all, this.shows)];
+      },
+      shows: [[/^  1 \[r1 +\]$/m, /^ 21 r21$/m], [/^ A23 /m, /^  3 r3$/m, /^ 23 \[r23 +\]$/m], [/^ A20 /m, /^  3 r3$/m], [/^ A1 /m, /^  1 \[r1/m, /^ 21 r21$/m], [/^ A22 /m, /^ 22 \[r22/m, /^ 42 r42$/m], [/^ A43 /m, /^ 43 \[/m], [/^ A22 /m, /^ 22 \[/m], [/^ AZ22 /m, /AY +AZ/], [/^ AZ120 /m, /^120 +\[ +\]$/m], [/^ A120 /m, /^120 \[r120/m, /^100 r100$/m],
+        [/^ A50 /m, /^ 50 \[c1 +\]c2 +c3 +c4$/m], [/^ D50 /m, /^\[ +A {5} +B +C +D +\]$/m, /c3 +\[c4 +\]$/m], [/^ E50 /m, /^\[ +E +\]$/m, /^ 50 \[c5 +\]$/m], [/^ F50 /m, /^\[ +F +G +/m], [/^ B50 /m, /^\[ +B +C +D +\]$/m, /^ 50 \[c2 /m],
+        [/^ AZ999 /m, /^999 +\[ +\]$/m, /^979$/m], [/^ A978 /m, /^978 \[ +\]$/m], [/^ A1 /m, /^  1 \[r1/m]],
+      expect: ['all done\n'],
+    },
+    {
+      name: 'sheetsave', what: 'saved: a new sheet, its name asked; another name; one that\'s there already, left and then replaced; a folder that isn\'t there; saved as it\'s left; a card with no room, the old file whole; the files themselves',
+      init: 'init', cycles: 2000e6,
+      get machine() {
+        this.card = home('sheetsave', { old: 'an old file\n', 'b.sht': BUDGET, pad: '' });
+        const tight = shellCard('/bin/rc -l', 'sheettight')[0].file, w = new hydrafs.Volume(tight);
+        w.put('t', Buffer.from(this.t = lines(60, k => 'B' + (k + 1) + ' ' + 'y'.repeat(150))));
+        w.put('fill', Buffer.alloc((w.freeCount - 1) * w.cluster));
+        w.close();
+        this.tight = imageCard(1, tight, 16384);
+        return { sd: [this.card, this.tight], input: L('cd /sd/0; sheet') + K('', START) + K('Name\t') + K("'2026\r") + K('2/3\t') + K('\t') + K('=A2*3\r') + K('/') + K('s') + K('new one.sht\r', 3) + K('7\r') + K('\x0f') + K('\x15old\r') + K('n') + K('\x0f') + K('\x15old\r') + K('y', 3) + K('8\r') + K('\x0f') + K('\x15none/x\r', 2) +
+          K('\x18') + K('n') + E("sheet -p old; sheet -p 'new one.sht'; sheet b.sht") + K('', START) + K('Things\r') + K('/') + K('q') + K('x') + K('\x18') + K('y', 3) + E('sheet /sd/1/t') + K('', START) + K('/gb61\r') + K('z\r') + K('/') + K('s', 6) + K('/q') + K('n') + E('ls /sd/1') + L('echo all done') };
+      },
+      shows: [[/ no name$/m], [/^ A2 +no name, changed$/m, /^  1 Name {6}2026$/m], [/^ B2 +no name, changed$/m, /^  2  ?0.666666+7 \[ +\]$/m], [/^ A3 +no name, changed$/m, /^  2 +0.66666+7 +2$/m], 'Save it as:', [/ new one.sht$/m, 'Saved'], [/^ A4 +new one.sht, changed$/m, /^  3 +7$/m], 'Save it as:', "It's there already: replace it? (y, n)", / new one.sht, changed$/m, [/ old$/m, 'Saved'], 'sheet: not saved: not found', 'Save it first? (y, n)', [/^ B62 .* \/sd\/1\/t, changed$/m, /^ 61 +z$/m], /^ sheet: not saved: .*(full|room|space)/m, 'Save it first? (y, n)'],
+      expect: ['all done\n'],
+      check(m) {
+        return [...seen(screens(m.out), this.shows), ...files(this.card, { 'b.sht': BUDGET.replace('A1 Item', 'A1 Things'), 'new one.sht': "# sheet 1\nA1 Name\nB1 '2026\nA2 2/3\nC2 =A2*3\n", 'new one.sht.new': null, 'old.new': null }), ...files(this.tight, { t: this.t, 't.new': null })];
+      },
+    },
+    {
+      name: 'sheettyped', what: 'two sheets made at random changed on the screen, 30 cells each, and saved: what each comes to, against the PC\'s own working out',
+      init: 'init', cycles: 2400e6,
+      get machine() {
+        const { files, want } = several({ t1: { ...random(7101, { rows: 12, cols: 6, changes: 30 }) }, t2: { ...random(7102, { rows: 30, cols: 3, changes: 30 }) } });
+        this.want = want;
+        files.after = 'echo ==t1\nsheet -p t1\necho ==t2\nsheet -p t2\necho ==\n';
+        const type = n => E('sheet ' + n) + K('', START) + random(n === 't1' ? 7101 : 7102, n === 't1' ? { rows: 12, cols: 6, changes: 30 } : { rows: 30, cols: 3, changes: 30 }).changes.map(([c, t]) => K('/g' + c + '\r') + (t === '' ? K(DEL, 2) : K('\r\x15' + t + '\r', 2) + K('\x1b'))).join('') + K('/s', 3) + K('/q');
+        return { sd: [home('sheettyped', files)], input: L('cd /sd/0') + type('t1') + type('t2') + E('rc after') + L('echo all done') };
+      },
+      expect: ['all done\n'],
+      check(m) { return printed(plain(m), this.want); },
+    },
+    {
+      name: 'sheetscreen', what: 'at the Vera X\'s screen by its keyboard, in each size, the size changed under it: how many columns and rows there are, the chosen cell in sight, a cell typed',
+      init: 'init', cycles: 2400e6,
+      get machine() {
+        const T = (t, n = 2) => '\u0102' + t + '\u0103' + P.repeat(n), see = '\r' + L("cat '#k/text'") + P.repeat(6);
+        this.card = home('sheetscreen', { 'b.sht': BUDGET });
+        return { vera: true, smc: true, sd: [this.card], input: P.repeat(12) + '\r' + P + T('sheet /sd/0/b.sht\r', 6) + T('/gg40\r') + see + E('echo mode 80x30 >/dev/vid/ctl') + K('', 3) + see + E('echo mode 40x30 >/dev/vid/ctl') + K('', 3) + see +
+          T('=6*7\r', 3) + see + T('?', 3) + see + T(' ', 3) + T('/gb2\r', 3) + T('0.30\r', 3) + see + T('/s', 4) + T('/q', 3) + '\r' + L('echo all done') };
+      },
+      expect: [' G40 ', ' 54', ' 40', '#big      a number t', ' B3   4.99', 'all done\n'],
+      check() { return files(this.card, { 'b.sht': BUDGET.replace('0.25', '0.30') + 'G40 =6*7\n' }); },
+    },
+  ],
+};
