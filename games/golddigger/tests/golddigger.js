@@ -8,6 +8,7 @@
 //   gdreplay   three key logs replayed with no screen (gd-replay) to the states they reached when made
 //   gdrules    the rules' scenes, tick by tick (gd-ticks): digging, refilling, a trap, climbing out, gold dropped,
 //              a pursuer lost in a hole and back at the top, the way out, the next level, death and lives
+//   gdmodel    the PC's model of the rules (tools/model.js) against the game, the whole state after every tick
 //   gdtime     the rules' tick timed with six pursuers on the busiest level (8): the game task's own cycles
 //              between the markers m-tick and m-end (the emulator's profile), mean, 99th percentile and worst
 //   gdshow     a replay shown on a Vera X (gd-show): the screen's tiles and the sprites as the rules left them
@@ -22,6 +23,8 @@ const hydrafs = require('../../../base/tools/hydrafs.js');
 const { CARD_DIR, imageCard } = require('../../../hydra-os/tests/lib/common.js');
 const { pack } = require('../pack.js');
 const { makeLog } = require('./mklog.js');
+const model = require('../tools/model.js');
+const prove = require('../tools/prove.js');
 
 // The key logs, (count, action) pairs: LOG1 steered through level 1 (all its gold, the escape ladder, the top: the
 // next level begun), LOG3 through level 3 (digging into and out of its rock pockets; a pursuer took the last gold),
@@ -55,7 +58,7 @@ const START_LINES = STARTS.flatMap(s => ['0 safe ! s" /sd/0/gds' + s.l + '.log" 
   '0 safe ! ' + s.l + ' new-game 77 seed ! ' + (60 + STILL) + ' 0 gd-ticks .gd']);
 
 const GD = path.join(__dirname, '..');
-function gdCard(name) {   // (a card and a folder each: the tests run side by side)
+function gdCard(name, extra = {}) {   // (a card and a folder each: the tests run side by side; extra: more files, by path)
   fs.mkdirSync(CARD_DIR, { recursive: true });
   const dir = path.join(CARD_DIR, name);
   pack(dir);
@@ -69,6 +72,7 @@ function gdCard(name) {   // (a card and a folder each: the tests run side by si
   v.put('gd1.log', Buffer.from(LOG1)); v.put('gd3.log', Buffer.from(LOG3)); v.put('gd7.log', LOG7);
   v.put('gd1s.log', Buffer.from(LOG1.slice(0, 18)));   // (its first 871 ticks: gdshow's)
   for (const s of STARTS) v.put('gds' + s.l + '.log', Buffer.from(s.log));
+  for (const [n, d] of Object.entries(extra)) v.put(n, Buffer.from(d, 'latin1'));
   v.close();
   return [imageCard(0, f, 16384)];
 }
@@ -138,6 +142,25 @@ const SCENES = [
   ['90 0 gd-ticks .gd', 'T=800 L=5 M=0,224,0 P=415,224,0 G=1 S=0 V=4 X=0'],
 ];
 
+// ---- gdmodel: the PC's model of the rules (tools/model.js) against the game, tick by tick (tools/prove.js): the two
+// steered logs, a made-up run on every level, and the rules' scenes, each as a run (a scene's ticks a log; one whose
+// miner stops being safe on the way goes on as another)
+const LEVELS = model.parse(fs.readFileSync(path.join(GD, 'levels.txt'), 'latin1'));
+const SCENE_LEVELS = model.parse(fs.readFileSync(path.join(GD, 'tests', 'rules.txt'), 'latin1'));
+const MODEL_RUNS = [{ level: 1, seed: 77, safe: true, log: LOG1 }, { level: 3, seed: 77, safe: true, log: LOG3 },
+  ...LEVELS.map(L => ({ level: L.n, seed: 300 + L.n, safe: L.n % 3 === 0, log: [...makeLog(40 + L.n, 500)] }))];
+const SCENE_RUNS = (() => {
+  const runs = []; let safe = false, at = null, n = [];
+  for (const w of SCENES.flatMap(s => s[0].split(' '))) {
+    if (/^\d+$/.test(w)) n.push(+w);
+    else if (w === 'new-game') { runs.push(at = { level: n.pop(), seed: 77, safe, log: [], levels: SCENE_LEVELS }); n = []; }
+    else if (w === 'gd-ticks') { const act = n.pop(); for (let t = n.pop(); t; t -= Math.min(t, 255)) at.log.push(Math.min(t, 255), act); }
+    else if (w === 'safe') { safe = n.pop() === 1; if (at) runs.push(at = { level: at.level, seed: 77, safe, log: [], levels: SCENE_LEVELS, on: true }); }
+    else if (w === 'seed') at.seed = n.pop();
+  }
+  return runs.filter(r => r.log.length);
+})();
+
 // ---- gdtime: the markers' code (stub, code address, bank) found; the ticks counted in the game task's own cycles
 const BUDGET = { mean: 12000, p99: 20000, max: 20000 };
 const timing = { m: null, seen: 0, at: null, T: -1, own: 0, o0: 0, ticks: [] };
@@ -155,6 +178,7 @@ function timeStep(task, page, pc, cyc) {
   if (pc === s.at[0] && m.taskRam[task][0] === s.at[1]) { s.T = task; s.o0 = s.own; }
   else if (pc === s.at[2] && m.taskRam[task][0] === s.at[3] && task === s.T) s.ticks.push(s.own - s.o0);
 }
+let prover = null;
 const stats = a => { const s = a.slice().sort((x, y) => x - y); return { n: a.length, mean: Math.round(a.reduce((x, y) => x + y, 0) / (a.length || 1)), p99: s[Math.floor(0.99 * (s.length - 1))], max: s[s.length - 1] }; };
 
 // (The selector, base/sim/select.js, reads the entries from module.exports's tests list, as it is written here)
@@ -191,6 +215,20 @@ module.exports = {
         if (at(710).x !== 1) f.push('the gloomer\'s touch: the miner not caught');
         return f;
       },
+    },
+    {
+      name: 'gdmodel', what: 'the PC\'s model of Gold Digger\'s rules (games/golddigger/tools/model.js, the level checker\'s) the same as the game: after every tick the actors, the tiles, the holes and the variables in the game\'s memory compared with the model\'s, over level 1\'s and level 3\'s steered logs, a made-up run of 500 ticks on every level, and the rules\' scenes',
+      init: 't_rc', cycles: 600e6,
+      get machine() {
+        const runs = [...MODEL_RUNS, ...SCENE_RUNS], name = i => 'r' + i + '.log', n = MODEL_RUNS.length;
+        prover = new prove.Prover(LEVELS, runs);
+        return { sd: gdCard('gdmodel', Object.fromEntries(runs.map((r, i) => [name(i), r.log]))), profile: 0, profileStep: prover.step,
+          input: typed([...LOAD, ...prove.lines(MODEL_RUNS, MODEL_RUNS.map((r, i) => name(i))), 's" rules.txt" gd-levels',
+            ...SCENE_RUNS.map((r, i) => prove.play(r, name(n + i))), 'bye']) };
+      },
+      start(m) { prover.m = m; },
+      expect: ['bye\n'],
+      check() { return prover.end(); },
     },
     {
       name: 'gdtime', what: 'Gold Digger\'s rules\' tick timed on level 8 with six pursuers, 3000 ticks of a made-up run (gd-wander) with the miner safe (so all six stay near it): the game task\'s own cycles between the markers m-tick and m-end, each play tick; mean at most ' + BUDGET.mean + ', 99th percentile ' + BUDGET.p99 + ', worst ' + BUDGET.max + ' (the brief\'s budget: about 20,000 a tick, a 1.8D frame 59,659)',
@@ -266,5 +304,5 @@ module.exports = {
       expect: ['% /sd/0/games/golddigger\nGold Digger: loading .....\n/sd/0/games/golddigger:11: not found\n% echo back\nback\n'],   // (gd-play's claim: no /dev/vid)
     },
   ],
-  states, gdCard, timing, STARTS,
+  states, gdCard, timing, STARTS, LOAD, typed,
 };
