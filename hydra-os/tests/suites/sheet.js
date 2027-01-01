@@ -1,24 +1,28 @@
 // The tests of sheet (programs/sheet, docs/design/plans/SHEET.md): what the cells of a file come to (sheet -p), after changes
 // too, against the PC's own working out (../ref/sheetref.js), for sheets made at random; long chains; what's wrong.  And its
-// screen: keys typed at a terminal and at the Vera X's, what it drew, and the files it saved
+// screen: keys typed at a terminal and at the Vera X's, what it drew, and the files it saved; the menu's changes, undone and
+// done again, for sheets made at random and one that's nearly full
 'use strict';
 const fs = require('fs'), path = require('path');
 const hydrafs = require('../../../base/tools/hydrafs.js');
 const { VT } = require('../../../base/sim/lib/vt.js');
 const { imageCard, shellCard } = require('../lib/common.js');
-const { Sheet, random } = require('../ref/sheetref.js');
+const { Sheet, random, changed } = require('../ref/sheetref.js');
 
 const L = l => '\u0101' + l + '\r', P = '\u0100';
 const K = (keys, n = 1) => keys + P.repeat(n);              // Keys, and 2M cycles n times for what they do
 const UP = '\x1b[A', DOWN = '\x1b[B', RIGHT = '\x1b[C', LEFT = '\x1b[D', HOME = '\x1b[H', END = '\x1b[F', PGUP = '\x1b[5~', PGDN = '\x1b[6~', DEL = '\x1b[3~', F2 = '\x1bOQ', ESC = '\x1b';
 const E = l => P + '\r' + L(l);                             // (A line after the screen's left: a prompt that came already isn't waited for)
-const START = 5;                                            // (The program loaded, and its first screen drawn)
+const CZ = '\x1a';                                          // (Undo)
+const START = 7;                                            // (The program loaded, and its first screen drawn: on a 1.8 board, before its others are loaded)
 
-// The card, /sd/0: rc its shell, sheet in its bin, and files ({ name: text })
+// The card, /sd/0: rc its shell, sheet in its bin, its bank programs in its lib, and files ({ name: text })
+const built = f => fs.readFileSync(path.join(__dirname, '..', '..', 'obj', f));
 function home(name, files, blocks = 16384) {
   const f = shellCard('/bin/rc -l', name)[0].file, v = new hydrafs.Volume(f);
-  v.mkdir('bin');
-  v.put('bin/sheet', fs.readFileSync(path.join(__dirname, '..', '..', 'obj', 'programs', 'sheet.hyx')));
+  for (const d of ['bin', 'lib/sheet']) v.mkdir(d);
+  v.put('bin/sheet', built('programs/sheet.hyx'));
+  for (const b of ['bank/sheet.exp', 'bank/sheetscr.bp', 'bank/sheetops.bp', 'bank/sheetio.bp']) v.put('lib/sheet/' + path.basename(b), built(b));
   for (const [n, t] of Object.entries(files)) v.put(n, Buffer.from(t, 'latin1'));
   v.close();
   return imageCard(0, f, blocks);
@@ -179,21 +183,24 @@ module.exports = {
       check(m) { return printed(plain(m), this.want); },
     },
     {
-      name: 'sheetwrong', what: 'a file that isn\'t there, or isn\'t a sheet, its line said; one from a PC (CR LF, no end to its last line); a cell and a line too long; no room (16 banks); the command line\'s own',
+      name: 'sheetwrong', what: 'a file that isn\'t there, or isn\'t a sheet, its line said; one from a PC (CR LF, no end to its last line); a cell and a line too long; no room (16 banks); the command line\'s own; its lib/sheet another sheet\'s, gone, and without one that\'s loaded after the screen is drawn',
       init: 'init', cycles: 1200e6,
       get machine() {
         const { files, want } = several({ pc: { text: 'A1 2\nB1 =A1*A1' } });
         files.pc = 'A1 2\r\n\r\nB1 =A1*A1'; this.want = want;
         Object.assign(files, { bad: '# sheet 1\nA1 1\nHello there\nA2 2\n', far: 'A1000 1\n', wide: 'width A 0\n', shut: 'format BB 2\n', long: 'A1 ' + 'x'.repeat(200) + '\nA2 ' + 'x'.repeat(201) + '\n', line: 'A1 1\n' + '#'.repeat(300) + '\n',
+          // (Its exports, one of them moved: another build's)
+          stale: (() => { const b = Buffer.from(built('bank/sheet.exp')), k = b.indexOf('\x04_act'); b[k + 5]++; return b.toString('latin1'); })(),
           big: lines(9990, k => String.fromCharCode(65 + k % 10) + ((k / 10 | 0) + 1) + ' some text that takes room') });
         return { modules: 1, sd: [home('sheetwrong', files)], input: L('cd /sd/0; rc run') + ['none', 'bad', 'far', 'wide', 'shut', 'long', 'line', 'big'].map(n => L('sheet -p ' + n + '; echo $status')).join('') +
-          L('sheet -p pc B2; sheet -p pc A1000=1; sheet -p pc; sheet -p; echo $status; sheet a b; sheet -x; sheet bad') + L('echo all done') };
+          L('sheet -p pc B2; sheet -p pc A1000=1; sheet -p pc; sheet -p; echo $status; sheet a b; sheet -x; sheet bad') + L('rm lib/sheet/sheetio.bp; sheet pc; echo $status') + L('cp stale lib/sheet/sheet.exp; sheet pc; echo $status; rm -r lib/sheet; sheet; sheet -p pc') + L('echo all done') };
       },
       expect: ['all done\n'],
       check(m) {
         const out = plain(m), all = printed(out, this.want);
         for (const w of ['sheet: none: not found\nnone: not found\n', 'sheet: bad: line 3: not a cell\nbad: line 3: not a cell\n', 'sheet: far: line 1: not a cell\n', 'sheet: wide: line 1: not a cell\n', 'sheet: shut: line 1: not a cell\n', 'sheet: long: line 2: not a cell\n',
-          'sheet: line: line 2: not a cell\n', ': no room for any more\n', 'sheet: B2: not a cell and its text\n', 'sheet: A1000=1: not a cell and its text\n', '\n2\t4\n', 'usage: sheet [file]\n       sheet -p file [cell=text ...]\nusage\n']) if (!out.includes(w)) all.push('not said: ' + w);
+          'sheet: line: line 2: not a cell\n', ': no room for any more\n', 'sheet: B2: not a cell and its text\n', 'sheet: A1000=1: not a cell and its text\n', '\n2\t4\n', 'usage: sheet [file]\n       sheet -p file [cell=text ...]\nusage\n',
+          "sheet: its lib/sheet isn't there\nits lib/sheet isn't there\n", "Opening pc ...\nsheet: lib/sheet is another sheet's\nlib/sheet is another sheet's\nsheet: its lib/sheet isn't there\n2\t4\n"]) if (!out.includes(w)) all.push('not said: ' + w);
         return all;
       },
     },
@@ -208,7 +215,7 @@ module.exports = {
       shows: [[/^ A1   Item +b.sht$/m, /^\[ {11}A {11}B {9}C {9}D {9}E {9}F {9}G {5}\]$/m, /^  1 \[Item +\]Price +Number +Cost$/m, /^  2 Pencils +0.25 +30 +7.50$/m, /^  5 Total +44 +31.88$/m, /^ 21$/m, 'Type to fill it in'], / B1   Price/, [/^ B2   0.25/m, /^  2 Pencils +\[ +0.25 \] +30 +7.50$/m],
         [/^ B3   4.99 +b.sht, changed$/m, /^  2 Pencils +0.3 +30 +9.00$/m, /^  3 Paper +\[ +4.99 \]/m, /^  5 Total +44 +33.38$/m], /^ B3   x4.99$/m,
         [/^ B4   1.20/m, /^  3 Paper +4.5 +2 +9.00$/m, /32.40$/m], [/^ B4 +b.sht/m, /^  4 Card +\[ +\] +12 +0.00$/m, /18.00$/m], [/^ C4   12/m, /^  4 Card +0.6 +\[ +12 \] +7.20$/m], [/^ C3   2 /m, /^  4 Card +0.6 +3 +1.80$/m],
-        'Save   Go to   Quit', 'Go to:', [/^ A7 /m, '  7 [              ]'], [/^ B7 /m, /^  7 A long text, o\[ver three \]columns$/m], [/^ C7 /m, / three \[columns +\]$/m], / E7 /, [/^ E7   =foo\(1\)/m, /\[#name +\]$/m, 'No such function: Enter to change it'], [/^ E8 /m, /columns +1$/m],
+        ['Save  Copy  Fill  Insert  Delete  Undo', 'Width  Places  Go to  Redo  Quit'], 'Go to:', [/^ A7 /m, '  7 [              ]'], [/^ B7 /m, /^  7 A long text, o\[ver three \]columns$/m], [/^ C7 /m, / three \[columns +\]$/m], / E7 /, [/^ E7   =foo\(1\)/m, /\[#name +\]$/m, 'No such function: Enter to change it'], [/^ E8 /m, /columns +1$/m],
         [/^ E8   =2\*\(3 /m, /\[#formula +\]$/m, "That can't be read: Enter to change it"], [/^ E9 /m, /^  8 +6$/m], 'Go to:', "That isn't a cell: A1 to AZ999", 'Save it first? (y, n)'],
       expect: ['all done\n'],
       check(m) { return [...seen(screens(m.out), this.shows), ...files(this.card, { 'b.sht': BUDGET, 'b.sht.new': null })]; },
@@ -258,6 +265,72 @@ module.exports = {
       },
     },
     {
+      name: 'sheetmenu', what: 'the menu: a block marked and copied, its formulas\' cells moving but for a $; filled down and right; rows and columns put in and taken out, a formula\'s cell gone; a width, decimals; a block emptied; undone and done again; what\'s refused; Esc at each question',
+      init: 'init', cycles: 2400e6,
+      get machine() {
+        const D = n => DOWN.repeat(n), R = n => RIGHT.repeat(n), as = n => K('\x0f') + K('\x15' + n + '\r', 3);
+        const text = 'A1 2\nB1 =A1*3\nC1 =$A$1+a1+A$1\nD1 =sum(A1:B2)\nA2 5\nA4 =B1\n', long = 'A1 1\nB1 =' + Array.from({ length: 65 }, () => 'A9').join('+') + '\n';
+        this.card = home('sheetmenu', { m: text, long });
+        return { sd: [this.card], input: L('cd /sd/0; sheet m') + K('', START) + K('/c') + K(R(3)) + K('\r') + K(D(5) + RIGHT) + K('\r') + as('copied') + K('/gb1\r') + K('/f' + D(2) + '\r') + as('down') + K('/f' + R(1) + D(2) + '\r') + K('r') + as('right') +
+          K('\x1a') + K('\x1a') + K('\x1a') + K('\x1a') + K('/r') + K('\x19') + K('/u') + K('/u') + K('/ga2\r/ir') + K('\x152\r') + as('rows') + K('/gb1\r/dc\r') + as('column') + K('/gc1\r/w\x15x\r') + K('/w\x1515\r') + K('/p\x151\r') + K('/ic\r') + as('wide') + K('/pall\r') + K('/db' + R(1) + D(1) + '\r') + K('\x1a'.repeat(7), 2) + as('back') +
+          K('/gaz2\rlast\r') + K('/gb2\r/ic\r') + K('/c' + R(1) + '\r' + END + '\r') + K('/c' + ESC + '/cX' + ESC + '/c\r' + ESC + '/f' + ESC + '/i' + ESC + '/ir' + ESC + '/d' + ESC + '/w' + ESC, 2) + as('edge') + K('/q') + E('sheet long') + K('', START) + K('/ga1\r/ir\r', 2) + K('/s', 2) + K('/ga30\rdeep\r') + K('/ga1\r') + K(CZ) + K(DOWN + CZ) + K('/c\r' + D(3) + '\r') + K('/q') + E('sheet -p wide') + L('echo all done') };
+      },
+      shows: [[/^ A1:A1 /m, 'Copy from here to: arrows, then Enter'], [/^ A1:D1 /m, /^  1 \[ +2 +6 +6 +13 \]$/m], [/^ B6 /m, 'Copy it to: arrows, then Enter'], [/^ B6   2 +m, changed$/m, /^  6 +\[ +2 \] +6 +10 +8$/m], 'Fill: Down  Right', 'From 3 to 99', "Nothing to undo", [/^ A2   5 .* back$/m, "Saved"], [/^ B2 /m, "It'd go past the sheet's edge"], [/^ AZ2 /m, 'Copy it to'], "It'd go past the sheet's edge", 'A formula would be too long', [/^ A31 .* long, changed$/m, /^ 30 deep$/m], [/^ A1   1 /m, /^  1 \[ +1 \]/m], [/^ A30 .* long$/m, /^ 10\n 11\n/m, /^ 30 \[ +\]$/m, /^ 30.*\n.*\? help$/m], [/^ A31 .* long$/m, /^ 31 \[ +\]$/m, 'Nothing to undo']],
+      expect: ['all done\n'],
+      check(m) {
+        const t = '# sheet 1\nA1 2\nB1 =A1*3\nC1 =$A$1+a1+A$1\nD1 =sum(A1:B2)\nA2 5\nA4 =B1\n', long = '# sheet 1\nA1 1\nB1 =' + Array.from({ length: 65 }, () => 'A9').join('+') + '\n', row6 = 'B6 2\nC6 =B6*3\nD6 =$A$1+B6+B$1\nE6 =sum(B6:C7)\n';
+        const all = [...seen(screens(m.out), this.shows), ...files(this.card, { m: t.slice(10), long,
+          copied: t + row6,
+          down: t.replace('A2 5\n', 'A2 5\nB2 =A2*3\nB3 =A3*3\n') + row6,
+          right: t.replace('C1 =$A$1+a1+A$1', 'C1 =B1*3').replace('A2 5\n', 'A2 5\nB2 =A2*3\nC2 =B2*3\nB3 =A3*3\nC3 =B3*3\n') + row6,
+          rows: '# sheet 1\nA1 2\nB1 =A1*3\nC1 =$A$1+a1+A$1\nD1 =sum(A1:B4)\nA4 5\nA6 =B1\n',
+          column: '# sheet 1\nA1 2\nB1 =$A$1+a1+A$1\nC1 =sum(A1:A4)\nA4 5\nA6 =#ref\n',
+          wide: '# sheet 1\nwidth D 15\nformat D 1\nA1 2\nB1 =$A$1+a1+A$1\nD1 =sum(A1:A4)\nA4 5\nA6 =#ref\n',
+          back: t, edge: t.replace('A4', 'AZ2 last\nA4') })];
+        if (!plain(m).includes('\n2\t6\t\t7.0\n\n\n5\n\n#ref\n')) all.push('wide not printed as it should be');
+        return all;
+      },
+    },
+    {
+      name: 'sheetchanged', what: 'six sheets made at random, and 20 things done to each at the screen by the menu and the keys, undo and redo among them: the file after each, then all undone, and all done again, against the PC\'s own changes',
+      init: 'init', cycles: 4000e6,
+      get machine() {
+        this.want = {};
+        const files = {}, as = n => K('\x0f\x15' + n + '\r', 3);
+        let input = L('cd /sd/0; mkdir o');
+        for (let k = 0; k < 6; k++) {
+          const w = changed(5100 + k, 20, k % 3 ? {} : { rows: 40, cols: 3 }), put = (n, t) => { this.want['o/' + k + n] = t; return as('o/' + k + n); };
+          files['c' + k] = w.text;
+          input += E('sheet c' + k) + K('', START) + w.steps.map((s, i) => K(s.keys, 2) + put('s' + i, s.file)).join('') + K('\x1a'.repeat(w.undone), 2 + (w.undone >> 1)) + put('undone', w.first) + K('\x19'.repeat(w.undone), 2 + (w.undone >> 1)) + put('redone', w.steps[19].file) + K('/q') + K('n');
+        }
+        this.card = home('sheetchanged', files, 65536);
+        return { sd: [this.card], input: input + E('echo all done') };
+      },
+      expect: ['all done\n'],
+      check() { return files(this.card, this.want).slice(0, 2); },
+    },
+    {
+      name: 'sheetfull', what: 'a sheet that nearly fills 16 banks: a copy and a row that there\'s no room for, and the sheet as it was before them; changes that fit, undone and done again; rows taken out, and back',
+      init: 'init', cycles: 6000e6,
+      get machine() {
+        const text = lines(1640, k => 'ABCDEF'[k % 6] + ((k / 6 | 0) + 1) + (k % 6 === 5 ? ' =E' + ((k / 6 | 0) + 1) : k % 6 === 4 ? ' ' + k : ' some text that takes room ' + k)), s = new Sheet(text), D = n => DOWN.repeat(n);
+        const as = n => K('\x0f\x15' + n + '\r', 14), full = s.file(), step = f => { f(); return s.file(); };
+        this.want = { copied: full, row: full };
+        this.want.typed = step(() => s.put('H1', 'some new text here'));
+        this.want.emptied = step(() => s.empty([0, 0, 4, 30]));
+        Object.assign(this.want, { undone: this.want.typed, more: full, again: this.want.typed });
+        const t = new Sheet(this.want.typed);
+        t.lines(true, true, 1, 4);
+        Object.assign(this.want, { out: t.file(), back: this.want.typed });
+        this.card = home('sheetfull', { f: text }, 65536);
+        return { modules: 1, sd: [this.card], input: L('cd /sd/0; sheet f') + K('', 40) + K('/c' + D(40) + RIGHT.repeat(5) + '\r' + RIGHT.repeat(7) + '\r', 20) + as('copied') + K('/ga3\r/ir\r', 30) + as('row') + K('/gh1\rsome new text here\r', 6) + as('typed') +
+          K('/ga1\r/db' + D(30) + RIGHT.repeat(4) + '\r', 12) + as('emptied') + K('\x1a', 12) + as('undone') + K('\x1a', 6) + as('more') + K('\x19', 6) + as('again') + K('/gb2\r/dr\x154\r', 40) + as('out') + K('\x1a', 50) + as('back') + K('/q', 2) + E('echo all done') };
+      },
+      shows: ['No room for any more', 'No room for any more'],
+      expect: ['all done\n'],
+      check(m) { return [...seen(screens(m.out), this.shows), ...files(this.card, this.want).map(l => l.slice(0, 300))]; },
+    },
+    {
       name: 'sheettyped', what: 'two sheets made at random changed on the screen, 30 cells each, and saved: what each comes to, against the PC\'s own working out',
       init: 'init', cycles: 2400e6,
       get machine() {
@@ -277,9 +350,9 @@ module.exports = {
         const T = (t, n = 2) => '\u0102' + t + '\u0103' + P.repeat(n), see = '\r' + L("cat '#k/text'") + P.repeat(6);
         this.card = home('sheetscreen', { 'b.sht': BUDGET });
         return { vera: true, smc: true, sd: [this.card], input: P.repeat(12) + '\r' + P + T('sheet /sd/0/b.sht\r', 6) + T('/gg40\r') + see + E('echo mode 80x30 >/dev/vid/ctl') + K('', 3) + see + E('echo mode 40x30 >/dev/vid/ctl') + K('', 3) + see +
-          T('=6*7\r', 3) + see + T('?', 3) + see + T(' ', 3) + T('/gb2\r', 3) + T('0.30\r', 3) + see + T('/s', 4) + T('/q', 3) + '\r' + L('echo all done') };
+          T('=6*7\r', 3) + see + T('/', 3) + see + T('\x1b', 3) + T('?', 3) + see + T(' ', 3) + T('/gb2\r', 3) + T('0.30\r', 3) + see + T('/s', 4) + T('/q', 3) + '\r' + L('echo all done') };
       },
-      expect: [' G40 ', ' 54', ' 40', '#big      a number t', ' B3   4.99', 'all done\n'],
+      expect: [' G40 ', ' 54', ' 40', ' Save  Copy  Fill  Insert  Delete  Undo', ' Width  Places  Go to  Redo  Quit', '#big      a number t', ' B3   4.99', 'all done\n'],
       check() { return files(this.card, { 'b.sht': BUDGET.replace('0.25', '0.30') + 'G40 =6*7\n' }); },
     },
   ],

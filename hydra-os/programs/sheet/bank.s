@@ -1,16 +1,25 @@
 ; ****************************************************************************
 ; bank.s - sheet's quick parts: a cell found by its column and row, its value, a sum with a number in another bank, and
-; ordinary numbers read and written.
+; ordinary numbers read and written; and what sheet's bank programs (../../bank/sheetscr ...) call in it.
 ; Where things are in a bank is sheet.h's.
 
             .export     _setbank, _at, _look, _value, _farop
             .export     _plain, _quick, _nointr
             .export     _banks, _lcol, _lblk, _lchg, _vt, _vl, _vb, _vp, _acc
             .importzp   ptr1, ptr2, ptr3, tmp1, tmp2, tmp3, tmp4
-            .import     _over, _clen, _dot
+            .import     _typed, _altered, _shown, _fetch, _store, _take, _give, _sweep, _block, _move, _put, _work
+            .import     _code, _clen, _dot
             .import     __num_xcall, __num_entry
-            .import     __BSS_RUN__, __BSS_SIZE__, __RAMTOP__, __STACKMIN__
-            .export     _scr
+
+            ; What a bank program calls as b_NAME: NAME, its own bank back at $8000 after it
+            .macro      lend        name
+            .export     .ident (.concat ("_b_", name))
+.ident (.concat ("_b_", name)):
+            ldy         BANKREG
+            phy
+            jsr         .ident (.concat ("_", name))
+            bra         lent
+            .endmacro
 
             .include    "hydra.inc"
             .include    "numbers.inc"
@@ -29,12 +38,6 @@ V_NUM       = 1
 V_TEXT      = 2
 SHORT       = 8                 ; A formula's value of up to this is in the cell
 STAMPS      = $0D00             ; The first bank: a ref for each 32 rows of each column, and from here when each changed
-
-; The screen's own texts (screen.c's scr): past the BSS, so the header doesn't count them, and the kernel can put a long list
-; of arguments there: only sheet -p takes one, and it has no screen
-_scr        := __BSS_RUN__ + __BSS_SIZE__
-SCR_SIZE    = 2 * 201 + 128 + 64 + 1                       ; (At most: TEXT_MAX, HY_PATH_MAX, a struct stat)
-            .assert     _scr + SCR_SIZE + __STACKMIN__ <= __RAMTOP__, lderror, "sheet: no room for the screen's texts"
 
             .bss
 _banks:     .res        64
@@ -63,6 +66,24 @@ _nointr:
             rts
 :
             sec
+            rts
+
+            lend        "look"
+            lend        "typed"
+            lend        "altered"
+            lend        "shown"
+            lend        "fetch"
+            lend        "store"
+            lend        "take"
+            lend        "give"
+            lend        "sweep"
+            lend        "block"
+            lend        "move"
+            lend        "put"
+            lend        "work"
+lent:
+            ply
+            sty         BANKREG
             rts
 
 ; void __fastcall__ setbank (unsigned char b)
@@ -337,10 +358,10 @@ _plain:
             lda         digs
             beq         @no
             clc
-            lda         #<_over
+            lda         #<_code
             adc         _clen
             sta         CODE
-            lda         #>_over
+            lda         #>_code
             adc         _clen + 1
             sta         CODE + 1
             ldy         #0

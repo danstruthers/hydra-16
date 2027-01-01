@@ -20,6 +20,9 @@
 ** can call only the caller's main RAM's code (not its overlays, nor its swapped parts); its code, data and BSS fit one
 ** bank (7.5K, less its exports' table).  It works on the caller's RAM: its arguments and its results are the caller's
 ** pointers, read as soon as it returns.
+**   What it can have a function of the caller's do for it, in main RAM: call another child (bank_call there puts the first
+** one's bank back; get both handles first, while there are banks, so the first isn't given up for the second), or use
+** another bank (the function puts $00 back as it was).  HydraOS's sheet does both (programs/sheet/sheet.h).
 **
 **   bank_setup ("/lib/me.exp", 0x70, 16);       (once: the caller's exports, and its children's zero page)
 **   h = bank_fn ("/lib/gen.bp", "make");        (the child's _make: NULL if it can't be loaded, bank_err why)

@@ -255,7 +255,8 @@ given up, and loaded again as it's next called.
 
 What a child can't do: it has the $8000 window while it runs, so it can't map another bank there, nor call another
 child; it can call only its caller's main RAM's code (not its overlays nor its swapped parts); its code, data and BSS
-fit one bank.  `bankrun [-n N] CHILD [ARG ...]` runs one from the shell (its `run (int argc, char** argv)`), lending
+fit one bank.  A function of its caller's, in main RAM, can do both for it, if it puts the child's bank back
+(`bank_call` does): `programs/sheet` has its screen and its changes in two children that way.  `bankrun [-n N] CHILD [ARG ...]` runs one from the shell (its `run (int argc, char** argv)`), lending
 it cc65's whole runtime and the C library's usual functions: `bankrun /rom/lib/bank/hello.bp one two`.
 
 ## Running it

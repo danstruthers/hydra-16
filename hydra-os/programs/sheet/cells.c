@@ -2,8 +2,9 @@
 ** cells.c - sheet's cells, and working out what changed.
 **   They're kept in the task's RAM banks, in pieces of whole 8s of bytes (sheet.h), each named by a ref.  The first bank
 ** has a ref for each 32 rows of each column (a K_INDEX, made when one of them is filled), and when each of those last
-** changed, and the help's text; the second is where sums are worked out; the rest are the pieces'.  A piece given up is kept by its size, and
-** taken again; when there's no room left, those side by side are joined.
+** changed; the second is where sums are worked out; the rest are the pieces'.  A piece given up is kept by its size, and
+** taken again; when there's no room left, those side by side are joined.  A formula given up stays in their list till the
+** next sweep of it, so that changing a thousand doesn't look for each.
 **   A change has a number (gen).  Every formula is looked at once for each: the cells it needs first, then, if one of
 ** them changed at this change (or it's new itself), it's worked out, and has changed if it comes to something else.  The
 ** cells waiting for others are a list through the cells themselves (parent), so a chain of any length needs no stack.  A
@@ -24,6 +25,7 @@
 #define S_CIRCLE    0x02        /* It needs itself */
 
 unsigned gen;
+unsigned char code[CODE_MAX];
 unsigned clen;
 unsigned char sbank;
 unsigned ncells;
@@ -35,7 +37,11 @@ static unsigned top;                    /*   and what's used of the last, in 8s 
 static unsigned char full;              /* <> 0: there are no more banks */
 static unsigned char most;              /* None given up is larger than this */
 static ref frees[LARGEST + 1];          /* The pieces given up, by size */
-static ref forms;                       /* The formulas */
+ref forms;                              /* The formulas */
+static unsigned char dead;              /* <> 0: some of them are given up, and still in the list */
+static int spare = -1;                  /* A bank kept for putting a change back */
+unsigned char urgent;
+unsigned char worth;
 unsigned char tmp[256];
 
 /* ---- Pieces */
@@ -46,15 +52,24 @@ static int newbank (void)
 
     if (nb == 64 || full || (b = hy_banks_alloc (1)) < 0) {
         full = 1;
-        return -1;
+        if (!urgent || spare < 0) {
+            return -1;
+        }
+        b = spare;
+        spare = -1;
     }
     banks[nb] = b;
     ++nb;
     return b;
 }
 
-/* A piece of n 8s given up */
-static void __fastcall__ give (ref r)
+void keepspare (void)
+{
+    spare = hy_banks_alloc (1);
+}
+
+/* A piece given up */
+void __fastcall__ give (ref r)
 {
     register unsigned char* p = at (r);
     unsigned char n = p[1];
@@ -111,8 +126,36 @@ static void join (void)
     }
 }
 
+/* The formulas that are given up out of their list */
+void sweep (void)
+{
+    static ref last, r, next, v;
+    register struct cell* c;
+
+    dead = 0;
+    last = 0;
+    for (r = forms; r; r = next) {
+        c = (struct cell*) at (r);
+        next = c->next;
+        if (c->kind != K_DEAD) {
+            last = r;
+            continue;
+        }
+        v = c->vlen > 8 ? *(ref*) c->val : 0;
+        if (last) {
+            ((struct cell*) at (last))->next = next;
+        } else {
+            forms = next;
+        }
+        give (r);
+        if (v) {
+            give (v);
+        }
+    }
+}
+
 /* A piece for n bytes, its size written in it: its ref; 0: no room */
-static ref __fastcall__ take (unsigned n)
+ref __fastcall__ take (unsigned n)
 {
     unsigned char k, size = (n + 7) >> 3, again = 0;
     ref r;
@@ -139,6 +182,9 @@ static ref __fastcall__ take (unsigned n)
                     return 0;
                 }
                 again = 1;
+                if (dead) {
+                    sweep ();
+                }
                 join ();
                 continue;
             }
@@ -162,7 +208,6 @@ int cells_init (void)
     sbank = banks[1];
     setbank (banks[0]);
     memset (HY_BANK_WINDOW, 0, 0x2000);
-    memcpy (HY_BANK_WINDOW + HELP, &over, sizeof over);
     top = UNITS;
     return 0;
 }
@@ -176,41 +221,76 @@ static void __fastcall__ stamp (unsigned row)
     *(unsigned*) (HY_BANK_WINDOW + STAMPS + ((unsigned) lcol << 6 | (row >> 4 & 0x3E))) = gen;
 }
 
-/* The cell at lcol and row given up, if there's one.  (Its place in the 32 rows is kept: its caller's) */
-static void __fastcall__ drop (ref r)
-{
-    struct cell* c = (struct cell*) at (r);
-    ref v = 0, next, k;
+static const unsigned char bits[8] = { 1, 2, 4, 8, 16, 32, 64, 128 };
 
-    if (c->kind == K_FORM) {
-        if (c->vlen > 8) {
-            v = *(ref*) c->val;
-        }
-        next = c->next;
-        if (forms == r) {
-            forms = next;
-        } else {
-            for (k = forms; (c = (struct cell*) at (k))->next != r; k = c->next) {
-            }
-            c->next = next;
-        }
-        if (v) {
-            give (v);
-        }
+/* The index of the 32 rows that lcol and row are in, made if there's none; 0: no room for it */
+ref __fastcall__ block (unsigned row)
+{
+    register unsigned char* p;
+    static ref b;
+
+    look (row);
+    if ((b = lblk) == 0 && (b = take (70)) != 0) {
+        p = at (b);
+        p[0] = K_INDEX;
+        memset (p + 2, 0, 68);
+        setbank (banks[0]);
+        *(ref*) (HY_BANK_WINDOW + ((unsigned) lcol << 6 | (row >> 4 & 0x3E))) = b;
     }
-    give (r);
+    return b;
 }
 
-static const unsigned char bits[8] = { 1, 2, 4, 8, 16, 32, 64, 128 };
+/* row's place in index b (lcol's): cell r (0: none), a formula or not; and it's changed */
+static void __fastcall__ enter (ref b, unsigned row, ref r, unsigned char form)
+{
+    register unsigned char* p = at (b);
+    unsigned char k = row & 31;
+    unsigned char bit = bits[k & 7];
+
+    *(ref*) (p + 6 + ((unsigned) k << 1)) = r;
+    k >>= 3;
+    if (form) {
+        p[2 + k] |= bit;
+    } else {
+        p[2 + k] &= ~bit;
+    }
+    stamp (row);
+    if (r) {
+        if (lcol >= ncols) {
+            ncols = lcol + 1;
+        }
+        if (row >= nrows) {
+            nrows = row + 1;
+        }
+    }
+}
+
+void __fastcall__ move (unsigned row, unsigned char col, unsigned to)
+{
+    static ref r;
+    static unsigned char form;
+    register struct cell* c;
+
+    if ((r = look (row)) == 0) {
+        return;
+    }
+    enter (lblk, row, 0, 0);
+    c = (struct cell*) at (r);
+    c->col = col;
+    c->row = to;
+    form = c->kind == K_FORM;
+    lcol = col;
+    enter (block (to), to, r, form);
+}
 
 int __fastcall__ put (unsigned row, const char* text)
 {
-    static unsigned char kind, skip, tlen, k;
+    static unsigned char kind, skip, tlen;
     static ref r, old, b;
     static unsigned n;
     static struct cell* c;
+    static struct cell was;
     register unsigned char* p;
-    unsigned char dir;
     unsigned char col = lcol;
 
     old = look (row);
@@ -240,15 +320,8 @@ int __fastcall__ put (unsigned row, const char* text)
         }
     }
 
-    if (tlen && b == 0) {                                   /* The first of its 32 rows */
-        if ((b = take (70)) == 0) {
-            return -1;
-        }
-        p = at (b);
-        p[0] = K_INDEX;
-        memset (p + 2, 0, 68);
-        setbank (banks[0]);
-        *(ref*) (HY_BANK_WINDOW + ((unsigned) lcol << 6 | (row >> 4 & 0x3E))) = b;
+    if (tlen && b == 0 && (b = block (row)) == 0) {         /* (The first of its 32 rows) */
+        return -1;
     }
     r = 0;
     if (tlen) {
@@ -276,30 +349,29 @@ int __fastcall__ put (unsigned row, const char* text)
             memcpy (p + tlen, code, clen);
         }
         ++ncells;
-        if (lcol >= ncols) {
-            ncols = lcol + 1;
-        }
-        if (row >= nrows) {
-            nrows = row + 1;
-        }
     }
     if (old) {
-        drop (old);
+        c = (struct cell*) at (old);
+        if (c->kind == K_FORM) {
+            c->kind = K_DEAD;                               /* (Given up by the next sweep) */
+            dead = 1;
+            if (worth) {
+                memcpy (&was, c, sizeof was);
+                c->vlen = 0;                                /* (A long value's piece goes with it) */
+                c = (struct cell*) at (r);
+                c->chg = was.chg;
+                c->vtype = was.vtype;
+                c->vlen = was.vlen;
+                memcpy (c->val, was.val, sizeof was.val);
+            }
+        } else {
+            give (old);
+        }
         --ncells;
     }
     if (b) {
-        p = at (b);
-        k = row & 31;
-        dir = bits[k & 7];
-        *(ref*) (p + 6 + ((unsigned) k << 1)) = r;
-        k >>= 3;
-        if (kind == K_FORM && tlen) {
-            p[2 + k] |= dir;
-        } else {
-            p[2 + k] &= ~dir;
-        }
+        enter (b, row, r, r && kind == K_FORM);
     }
-    stamp (row);
     return 0;
 }
 
@@ -501,6 +573,9 @@ void work (void)
     static ref f, next;
     register struct cell* c;
 
+    if (dead) {
+        sweep ();
+    }
     for (f = forms; f; f = next) {
         c = (struct cell*) at (f);
         next = c->next;

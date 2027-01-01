@@ -89,6 +89,7 @@ const rules = [
   ['hydra-os/romfs/songs/', ['sound', 'layout']],
   ['hydra-os/romfs/README', ['none']],
   ['hydra-os/romfs/', ['*']],                                   // (romfs.txt, lib/: the profile, the namespace ...)
+  [/^hydra-os\/bank\/sheet/, ['word:sheet', 'sdcard']],        // (sheet's bank programs, on the SD card)
   // The SDKs: the assembly one's includes every module's; the C one's library the C programs'
   ['base/sdk/c/', ['c', 'cbase', 'tinyos']],                    // (Its core: the base's)
   ['hydra-os/sdk/c/', ['c']],
@@ -210,6 +211,7 @@ const CASES = [
   ['hydra-os/pc/hybase.js', { has: ['hybase-pc', 'hybase-check', 'hybase'], not: ['boot', 'pc'] }],
   ['hydra-os/tests/numtest.js', { has: ['numbers'], not: ['boot'] }],
   ['hydra-os/programs/edit/edit.s', { has: ['edit', 'rom', 'init'], not: ['basic'] }],
+  ['hydra-os/bank/sheetops/sheetops.c', { has: ['sheetmenu', 'sheetchanged', 'sheetfull'], not: ['boot', 'basic'] }],
   ['hydra-os/sdk/idml/text.idml', { has: ['textsurf-tour', 'textsurf-tour-code', 'surf-gallery'], not: ['boot', 'surf'] }],
   ['hydra-os/sdk/c/lib/dice.c', { has: ['race', 'c'], not: ['boot', 'forth', 'cbase'] }],
   ['base/sdk/c/lib/fileio.s', { has: ['race', 'c', 'cbase', 'tinyos'], not: ['boot', 'forth'] }],

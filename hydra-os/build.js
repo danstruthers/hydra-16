@@ -232,18 +232,21 @@ function gamesMade(say, bios, defines) {
   }
   return games;
 }
-// The bank programs (children: bankprog.h), their callers built: the tests' (hello, the ROM disk's, one of them), then the add-on's; with ready, only those
+// The bank programs (children: bankprog.h), their callers built: HydraOS's own (bank/), the tests' (hello, the ROM disk's, one of them), then the add-on's; with ready, only those
 // whose callers (its parents file) are built already, the rest left for a call after (a clean tree's build: the ROM
 // disk's bankrun's hello.bp before the games, whose themes themec compiles in the emulator, its ROM disk read whole:
-// romfs/romfs.txt).  OUT: { NAME: its file }
+// romfs/romfs.txt).  What HydraOS's own use of each caller is in obj/bank/CALLER.exp, for the SD card (short: each
+// one's loading reads it).  OUT: { NAME: its file }
 function childrenMade(ready = false) {
-  const children = {};
-  for (const [src, od] of [[at('tests', 'bank'), at('obj', 'tests')], ...(addon.banks || []).map(d => [d, at('obj', 'bank')])])
+  const children = {}, callers = {};
+  for (const [src, od] of [[at('bank'), at('obj', 'bank')], [at('tests', 'bank'), at('obj', 'tests')], ...(addon.banks || []).map(d => [d, at('obj', 'bank')])])
     for (const d of inside(src)) {
       const parents = path.join(d, 'parents');
       if (ready && fs.existsSync(parents) && fs.readFileSync(parents, 'latin1').split(/\s+/).some(p => p && !exportsOf.has(p))) continue;
-      children[path.basename(d)] = buildChild(d, od);
+      const child = children[path.basename(d)] = buildChild(d, od);
+      if (src === at('bank')) for (const p of fs.readFileSync(parents, 'latin1').split(/\s+/).filter(Boolean)) (callers[p] = callers[p] || []).push(child);
     }
+  for (const p in callers) C.usedExports(at('obj', 'programs', p + '.exp'), callers[p], at('obj', 'bank', p + '.exp'));
   return children;
 }
 // The games' room said (the add-on's own table), and the bank programs'; a task below its floor fails the build
@@ -491,4 +494,4 @@ if (require.main === module) {
   failed(null);
 }
 
-module.exports = { build, buildBoth, buildGames, buildModule, readManifest, hwtest, prog, clib, clibRom: C.rom, cprog, CC65: C.CC65, cc65Home: C.cc65Home, lastBuildFailed };
+module.exports = { build, buildBoth, buildGames, buildModule, childrenMade, readManifest, hwtest, prog, clib, clibRom: C.rom, cprog, CC65: C.CC65, cc65Home: C.cc65Home, lastBuildFailed };

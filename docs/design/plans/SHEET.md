@@ -1,8 +1,8 @@
 ## **sheet: a spreadsheet**
 
-*Being built* (the plan is of 30 December 2026).  Steps 1 and 2 are done (31 December): the cells and their formulas, and the
-screen, so a sheet can be typed, changed and saved.  The rest of the menu is next: copy, fill, rows and columns, undo.  Times and
-sizes marked as measured are from the emulator.
+*Being built* (the plan is of 30 December 2026).  Steps 1 to 3 are done (31 December): the cells and their formulas, the screen,
+and the menu: copy, fill, rows and columns, widths, decimals and undo.  Files for a PC's spreadsheet (CSV) are next.  Times and sizes
+marked as measured are from the emulator.
 
 **In short:**
 
@@ -45,6 +45,8 @@ sizes marked as measured are from the emulator.
 | Delete | Empty it |
 | `/` | The menu, below |
 | `?` | The keys and the formulas, on one screen |
+| Ctrl-Z | Undo the last change; again, the one before it |
+| Ctrl-Y | Redo: make it again |
 | Ctrl-O | Save under another name |
 | Ctrl-X | Leave, as Quit does |
 
@@ -52,12 +54,33 @@ sizes marked as measured are from the emulator.
 
 **A formula that can't be read** stays the chosen cell, and the last line says why: Enter changes it.
 
-**The menu**, a letter each: Save, Open, Copy a block, Fill down or right, Insert and Delete a row or column, column Width, how
-numbers are shown (Format), Go to a cell, CSV, Undo, Quit.  Save, Go to and Quit are there now.  The others come with steps 3 and 4.
+**The menu**, a letter each:
+
+| | |
+| :-- | :-- |
+| **Save** | The file is written |
+| **Copy** | Move to the block's last cell, and Enter; then to where it goes, and Enter |
+| **Fill** | Mark a block the same way: its first row is copied down it.  (Its first column, if it's one row high; it asks, if it's both) |
+| **Insert** | Row or Column, and how many: they go in before the chosen cell |
+| **Delete** | Row or Column, and how many, from the chosen cell on.  Or Block: mark one, and its cells are emptied |
+| **Width** | The chosen column's, 3 to 99 characters |
+| **Places** | How many decimals the column shows, 0 to 9, or all |
+| **Undo**, **Redo** | As Ctrl-Z and Ctrl-Y |
+| **Go to** | A cell, by its name |
+| **Quit** | Leave, as Ctrl-X does |
+
+Open and CSV come with step 4.
+
+* **A copied formula's cells move with it**: `=B2*C2` copied a row down is `=B3*C3`.  `$B$2` stays.
+* **When a row or column goes in or out, every formula still names the cells it did.**  `sum(B2:B9)` with a row put in at 5 is
+  `sum(B2:B10)`.  A cell that's been taken out is `#ref` in the formulas that named it.
+* **Undo goes back to the sheet's opening**, as long as there's room to keep what was there.  Then the file's name no longer says
+  `changed`.  When the sheet fills the memory, the oldest changes are forgotten first.
+* **A change that there's no room for isn't made by halves**: it's put back, and the last line says so.
 
 **From the prompt:** `sheet budget.sht` opens it.  `sheet -p budget.sht` prints what the cells come to, for a script or a pipe: a
 row a line, a tab between two cells.  Changes can follow, to ask "what if": `sheet -p budget.sht B2=0.30` prints it with that
-price, and leaves the file alone.  (Some 500 characters of them at most.)
+price, and leaves the file alone.  (Some 1,600 characters of them at most.)
 
 ---
 
@@ -87,6 +110,7 @@ price, and leaves the file alone.  (Some 500 characters of them at most.)
 | `#big` | A number is longer than a cell can hold |
 | `#num` | The function can't do it: the log of 0, `5.5 % 2` |
 | `#formula` | It can't be read: `=2*(3` |
+| `#ref` | A cell it names was taken out, or a copy would name one off the sheet |
 
 **The finer rules:**
 
@@ -123,6 +147,9 @@ Measured, in the emulator, on a 2.0A:
 | A sum of 900 cells | | 0.6 s |
 | A chain of 999 formulas | | 2.9 s |
 | Opening 1,000 cells, and printing them | | 2.5 s |
+| Starting it, with a small sheet | | 1.1 s, and 3.4 s on a 1.8 board |
+| A formula filled down 500 rows | | 2.6 s, and 1.1 s to undo |
+| A row put in above 900 formulas | | 6.5 s, and 7.8 s to undo |
 
 * **Only what depends on the changed cell is worked out again**, so most changes take well under a second.  Keys typed meanwhile
   aren't lost.
@@ -157,9 +184,20 @@ D2 =B2*C2
 
 ### **7. The program**
 
-C, 24K with the screen (measured), and the number libraries in the ROM.  A program has some 30K for its code, its variables and its
-stack, and 2.5K of that is left, so **this is the tight part**.  What steps 3 and 4 add (copying, rows and columns, CSV) goes into
-bank programs, loaded when wanted, as the C kit already does.
+C, and the number libraries in the ROM.  A program has some 30K for its code, its variables and its stack, and step 2 left 2.5K of
+it.  So with step 3 the screen moved out, into bank programs, as the C kit has them: each has 7.5K of a RAM bank to itself.
+
+| | What | Size |
+| :-- | :-- | :-- |
+| `bin/sheet` | The cells, the formulas, `sheet -p` | 20K, with 5K left |
+| `lib/sheet/sheetscr.bp` | The screen, its keys and its menu | 7.3K |
+| `lib/sheet/sheetops.bp` | The changes, and undoing them | 7.4K |
+| `lib/sheet/sheetio.bp` | Saving, and the help | 1.4K, so step 4 has room |
+
+* **They're on the SD card beside it**, in `/sd/0/lib/sheet`.  A copy of `sheet` on another card needs that folder too, and says so
+  if it isn't there.  `sheet -p` needs none of them.
+* **The sheet is drawn before the last two are loaded**, which takes another half a second.  Keys typed meanwhile aren't lost.
+* **Undo is a list in the sheet's own memory** of what each changed cell had.  Redo is the same, the other way.
 
 ---
 
@@ -169,7 +207,7 @@ bank programs, loaded when wanted, as the C kit already does.
 | :-- | :-- | :-- |
 | 1 | Cells, formulas, working out: `sheet -p FILE`, with no screen | A few hundred sheets made at random, each checked against a second working out on the PC; circles; what's wrong |
 | 2 | The screen: moving, typing, saving, Go to | Keys typed on a serial terminal and on the screen in each size |
-| 3 | The menu: copy, fill, rows and columns, widths, formats, undo | Cells in formulas after each; undone, the same file as before |
+| 3 | The menu: copy, fill, rows and columns, widths, decimals, undo | 6 sheets made at random, 20 changes to each, the file after every one checked against the PC's own; all undone, and all redone; a sheet that fills the memory |
 | 4 | CSV, and a full sheet | Files from a PC's spreadsheet; 3,000 cells; a power cut at a save |
 | 5 | On the board | A real budget, on your screen |
 

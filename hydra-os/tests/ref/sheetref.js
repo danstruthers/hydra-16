@@ -5,8 +5,12 @@
 // nothing left to wait for first; what's left over goes round in a circle).
 //
 // Usage: node sheetref.js FILE [CELL=TEXT ...]     as sheet -p FILE CELL=TEXT ...
-// From Node: { Sheet, random } = require('./sheetref.js')
-//   s = new Sheet(text); s.put('B2', '=A1*2'); s.work(); s.print(); s.show('B2', width)
+// From Node: { Sheet, random, changed } = require('./sheetref.js')
+//   s = new Sheet(text); s.put('B2', '=A1*2'); s.work(); s.print(); s.show('B2', width); s.file()
+//   s.copy(from, to) s.fill(block, down) s.empty(block) s.lines(rows, out, at, n) s.width(c, n) s.places(c, n)   the menu's: false:
+//                      refused, and the sheet as it was.  A block: [c, r, c2, r2], a cell: [c, r] (from 0)
+//   changed(seed, n)   a sheet made at random, and n things done to it at the screen: { text, steps: [{ keys, file }] }, the keys
+//                      for each, and the file it should save after it
 //   random(seed)       a file's text, made at random, and changes to it: { text, changes: [[cell, text] ...] }
 'use strict';
 const N = require('./numref.js');
@@ -30,6 +34,21 @@ const CELL = /^\$?([A-Za-z]{1,2})\$?([0-9]{1,3})(?![A-Za-z0-9_(])/;
 function cellAt(s) {
   const m = CELL.exec(s);
   return m && col(m[1]) < COLS && +m[2] > 0 ? { c: col(m[1]), r: +m[2] - 1, n: m[0].length } : null;
+}
+
+// A formula with each of its cells and blocks as f has it: f([[c, r, $c, $r] ...], one or two of them) gives them, or null (#ref)
+const PLACE = /"[^"]*"?|(?<![A-Za-z0-9_.#])(\$?[A-Za-z]{1,2}\$?[0-9]{1,3})(?![A-Za-z0-9_(])(?: *: *(\$?[A-Za-z]{1,2}\$?[0-9]{1,3})(?![A-Za-z0-9_(]))?/g;
+function placed(typed, f) {
+  const at = s => { const a = s && cellAt(s); return a ? [a.c, a.r, s[0] === '$', s.indexOf('$', 1) > 0] : null; };
+  const name = ([c, r, $c, $r]) => ($c ? '$' : '') + colName(c) + ($r ? '$' : '') + (r + 1);
+  return typed.replace(PLACE, (all, one, two) => {
+    if (!one) return all;
+    const a = at(one), b = at(two);
+    if (!a) return b ? all.slice(0, all.length - two.length) + placed('' + two, f) : all;
+    if (two && !b) return placed(one, f) + all.slice(one.length);
+    const was = b ? [a, b] : [a], is = f(was.map(x => [...x]));
+    return is === null ? '#ref' : is.every((x, k) => x[0] === was[k][0] && x[1] === was[k][1]) ? all : is.map(name).join(':');
+  });
 }
 
 // ---- Formulas: read into a tree
@@ -91,6 +110,7 @@ function read(src) {
       return { v: text(m[1].replace(/""/g, '"')) };
     }
     const at = cellAt(src.slice(p));
+    if (/^#ref/i.test(src.slice(p))) bad('ref');
     if (at) { p += at.n; if (next() === ':') bad(); return { cell: key(at.c, at.r) }; }
     const w = /^[A-Za-z][A-Za-z0-9_]*/.exec(src.slice(p));
     if (!w) bad();
@@ -256,6 +276,68 @@ class Sheet {
     if (t === null) return x.f === 'average' ? err('div0') : num(0n);
     return x.f === 'average' ? sum(() => N.div(t.v, BigInt(ns.length))) : t;
   }
+  // ---- What the menu does
+  typed(c, r) { const x = this.cells.get(key(c, r)); return x ? x.typed : ''; }
+  set(c, r, t) { if (t !== this.typed(c, r)) this.put(colName(c) + (r + 1), t); }
+  moved(t, dc, dr) {
+    return t[0] !== '=' ? t : placed(t, ps => {
+      for (const p of ps) { if (!p[2]) p[0] += dc; if (!p[3]) p[1] += dr; if (p[0] < 0 || p[0] >= COLS || p[1] < 0 || p[1] >= ROWS) return null; }
+      return ps;
+    });
+  }
+  // [[c, r, text] ...] put, if none is too long
+  puts(l) { if (l.some(x => x[2].length > 200)) return false; for (const x of l) this.set(...x); return true; }
+  copy([c, r, c2, r2], [tc, tr]) {
+    const l = [];
+    if (tc + c2 - c >= COLS || tr + r2 - r >= ROWS) return false;
+    for (let y = r; y <= r2; y++) for (let x = c; x <= c2; x++) l.push([x + tc - c, y + tr - r, this.moved(this.typed(x, y), tc - c, tr - r)]);
+    return this.puts(l);
+  }
+  fill([c, r, c2, r2], down) {
+    const l = [];
+    for (let y = r; y <= r2; y++) for (let x = c; x <= c2; x++) l.push([x, y, down ? this.moved(this.typed(x, r), 0, y - r) : this.moved(this.typed(c, y), x - c, 0)]);
+    return this.puts(l);
+  }
+  empty([c, r, c2, r2]) { for (let y = r; y <= r2; y++) for (let x = c; x <= c2; x++) this.set(x, y, ''); return true; }
+  lines(rows, out, at, n) {
+    const i = rows ? 1 : 0, edge = rows ? ROWS : COLS, cells = new Map();
+    n = Math.min(n, edge - at);
+    if (!out && [...this.cells.values()].some(x => (rows ? x.r : x.c) >= edge - n)) return false;
+    // (Where each line is after it, or null; a block ends at its last one that's left, or at the edge)
+    const to = k => k < at ? k : out ? k < at + n ? null : k - n : k + n < edge ? k + n : null;
+    const block = ps => {
+      let [lo, hi] = ps.map(p => p[i]).sort((a, b) => a - b), turned = ps.length > 1 && ps[0][i] > ps[1][i];
+      if (hi === undefined) hi = lo;
+      const left = [];
+      if (out) { for (let k = lo; k <= hi; k++) if (to(k) !== null) left.push(to(k)); } else if (to(lo) !== null) left.push(to(lo), to(hi) === null ? edge - 1 : to(hi));
+      if (!left.length) return null;
+      const ends = [Math.min(...left), Math.max(...left)];
+      if (turned) ends.reverse();
+      ps.forEach((p, k) => { p[i] = ends[k]; });
+      return ps;
+    };
+    const texts = [];
+    for (const x of this.cells.values()) {
+      const c = rows ? x.c : to(x.c), r = rows ? to(x.r) : x.r;
+      if (c !== null && r !== null) texts.push([c, r, x.typed[0] === '=' ? placed(x.typed, block) : x.typed]);
+    }
+    if (texts.some(x => x[2].length > 200)) return false;
+    this.cells = cells;
+    for (const [c, r, t] of texts) this.put(colName(c) + (r + 1), t);
+    if (!rows) for (const [a, usual] of [[this.widths, 10], [this.decimals, null]]) {
+      const more = Array(n).fill(usual);
+      if (out) { a.splice(at, n); a.push(...more); } else { a.splice(at, 0, ...more); a.length = COLS; }
+    }
+    return true;
+  }
+  width(c, n) { this.widths[c] = n; return true; }
+  places(c, n) { this.decimals[c] = n; return true; }
+  file() {
+    const l = ['# sheet 1'];
+    for (let c = 0; c < COLS; c++) { if (this.widths[c] !== 10) l.push('width ' + colName(c) + ' ' + this.widths[c]); if (this.decimals[c] !== null) l.push('format ' + colName(c) + ' ' + this.decimals[c]); }
+    for (const x of [...this.cells.values()].sort((a, b) => a.r - b.r || a.c - b.c)) l.push(colName(x.c) + (x.r + 1) + ' ' + x.typed);
+    return l.join('\n') + '\n';
+  }
   // A cell as it's shown, in width characters (0: as many as it takes)
   show(name, width = 0) { const { c, r } = cellAt(name); return this.shown(this.at(key(c, r)), this.decimals[c], width); }
   shown(v, d, width) {
@@ -325,6 +407,36 @@ function random(seed, { rows = 9, cols = 6, changes = 6 } = {}) {
   return { text: out, changes: Array.from({ length: changes }, () => [cell(), rnd(6) ? typed() : '']) };
 }
 
+// A sheet made at random, and what's done to it at the screen, by its keys: the menu's changes, cells typed, undo and redo
+function changed(seed, n, { rows = 10, cols = 6 } = {}) {
+  let x = (seed * 2246822519 >>> 0) || 1;
+  const rnd = n => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x % n; };
+  const made = random(seed, { rows, cols, changes: n });
+  const s = new Sheet(made.text), steps = [], undo = [], redo = [];
+  let now = s.file();
+  const text = now, arrows = (dc, dr) => (dc < 0 ? '\x1b[D' : '\x1b[C').repeat(Math.abs(dc)) + (dr < 0 ? '\x1b[A' : '\x1b[B').repeat(Math.abs(dr));
+  const back = (from, to) => { if (from.length) { to.push(now); now = from.pop(); } };
+  for (let k = 0; k < n; k++) {
+    const t = new Sheet(now), far = !rnd(12), c = far ? 47 + rnd(5) : rnd(cols), r = far ? 990 + rnd(9) : rnd(rows + 2), c2 = Math.max(0, Math.min(51, c + rnd(5) - 1)), r2 = Math.max(0, Math.min(998, r + rnd(6) - 1));
+    const go = '/g' + colName(c) + (r + 1) + '\r', mark = arrows(c2 - c, r2 - r) + '\r', block = [Math.min(c, c2), Math.min(r, r2), Math.max(c, c2), Math.max(r, r2)], many = 1 + rnd(rnd(4) ? 3 : 30);
+    const to = [rnd(8) ? rnd(cols + 1) : 51, rnd(8) ? rnd(rows + 3) : 998], w = 3 + rnd(40), d = rnd(6);
+    const [keys, what] = [
+      () => [go + '/c' + mark + arrows(Math.sign(to[0] - c) * Math.min(20, Math.abs(to[0] - c)), Math.sign(to[1] - r) * Math.min(20, Math.abs(to[1] - r))) + '\r', () => t.copy(block, [c + Math.sign(to[0] - c) * Math.min(20, Math.abs(to[0] - c)), r + Math.sign(to[1] - r) * Math.min(20, Math.abs(to[1] - r))])],
+      () => { const way = c === c2 ? 'd' : r === r2 ? 'r' : rnd(2) ? 'd' : 'r'; return [go + '/f' + mark + (c !== c2 && r !== r2 ? way : ''), () => t.fill(block, way === 'd')]; },
+      () => [go + '/ir\x15' + many + '\r', () => t.lines(true, false, r, many)], () => [go + '/ic\x15' + Math.min(52, many) + '\r', () => t.lines(false, false, c, Math.min(52, many))],
+      () => [go + '/dr\x15' + Math.min(many, 4) + '\r', () => t.lines(true, true, r, Math.min(many, 4))], () => [go + '/dc\x15' + Math.min(many, 2) + '\r', () => t.lines(false, true, c, Math.min(many, 2))],
+      () => [go + '/db' + mark, () => t.empty(block)], () => [go + '/w\x15' + w + '\r', () => t.width(c, w)], () => [go + '/p\x15' + (d < 5 ? d : 'all') + '\r', () => t.places(c, d < 5 ? d : null)],
+      () => { const [n, v] = made.changes[k]; return ['/g' + n + '\r' + (v === '' ? '\x1b[3~' : '\r\x15' + v + '\r\x1b'), () => { const a = cellAt(n); t.set(a.c, a.r, v); return true; }]; },
+      () => [rnd(2) ? '\x1a' : '/u', null], () => [rnd(2) ? '\x19' : '/r', null],
+    ][[0, 0, 1, 1, 2, 2, 3, 4, 4, 5, 6, 7, 8, 9, 9, 10, 10, 10, 11][rnd(19)]]();
+    if (!what) {
+      if (/^(\x1a|\/u)$/.test(keys)) back(undo, redo); else back(redo, undo);
+    } else if (what() && t.file() !== now) { undo.push(now); redo.length = 0; now = t.file(); }
+    steps.push({ keys, file: now });
+  }
+  return { text, steps, undone: undo.length, first: undo.length ? undo[0] : now };
+}
+
 if (require.main === module) {
   const [f, ...more] = process.argv.slice(2);
   if (!f) { console.error('usage: node sheetref.js FILE [CELL=TEXT ...]'); process.exit(2); }
@@ -332,4 +444,4 @@ if (require.main === module) {
   for (const m of more) s.put(m.slice(0, m.indexOf('=')), m.slice(m.indexOf('=') + 1));
   process.stdout.write(s.work().print());
 }
-module.exports = { Sheet, random };
+module.exports = { Sheet, random, changed };
