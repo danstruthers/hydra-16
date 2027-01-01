@@ -13,13 +13,19 @@
 //   gdshow     a replay shown on a Vera X (gd-show): the screen's tiles and the sprites as the rules left them
 //   gdstart    each level's start fair: its opening played with the miner not safe, starting 3/4 s after GO, gets
 //              the miner up its nearest ladder alive; and standing still, the miner isn't caught in the first 2 s
+//   gdmusic    a replay shown with the music on and with it off: the same state; notes on the music's channels only when
+//              it's on; every channel off after
+//   gdpause    a game played at the keyboard: paused (silent, no ticks, none owed after), the music turned off; its
+//              recording replayed to the same state; then a score's initials typed into the table
+//   gdscores   the ten best: a damaged file read, scores put in order, the file written and read again, one left half
+//              way through its writing, one that can't be written, a levels' file's own; the score's top
 //   gdcard     the one-word start from the SD card's image as built (bin/sdcard.img), with no Vera X: every file
 //              loaded, then the claim refused and the shell back
 'use strict';
 const fs = require('fs');
 const path = require('path');
 const hydrafs = require('../../../base/tools/hydrafs.js');
-const { CARD_DIR, imageCard } = require('../../../hydra-os/tests/lib/common.js');
+const { CARD_DIR, imageCard, clockOf } = require('../../../hydra-os/tests/lib/common.js');
 const { pack } = require('../pack.js');
 const { makeLog } = require('./mklog.js');
 
@@ -55,7 +61,7 @@ const START_LINES = STARTS.flatMap(s => ['0 safe ! s" /sd/0/gds' + s.l + '.log" 
   '0 safe ! ' + s.l + ' new-game 77 seed ! ' + (60 + STILL) + ' 0 gd-ticks .gd']);
 
 const GD = path.join(__dirname, '..');
-function gdCard(name) {   // (a card and a folder each: the tests run side by side)
+function gdCard(name, extra = {}) {   // (a card and a folder each: the tests run side by side)
   fs.mkdirSync(CARD_DIR, { recursive: true });
   const dir = path.join(CARD_DIR, name);
   pack(dir);
@@ -69,6 +75,7 @@ function gdCard(name) {   // (a card and a folder each: the tests run side by si
   v.put('gd1.log', Buffer.from(LOG1)); v.put('gd3.log', Buffer.from(LOG3)); v.put('gd7.log', LOG7);
   v.put('gd1s.log', Buffer.from(LOG1.slice(0, 18)));   // (its first 871 ticks: gdshow's)
   for (const s of STARTS) v.put('gds' + s.l + '.log', Buffer.from(s.log));
+  for (const [n, d] of Object.entries(extra)) v.put(n, Buffer.from(d));
   v.close();
   return [imageCard(0, f, 16384)];
 }
@@ -156,6 +163,41 @@ function timeStep(task, page, pc, cyc) {
   else if (pc === s.at[2] && m.taskRam[task][0] === s.at[3] && task === s.T) s.ticks.push(s.own - s.o0);
 }
 const stats = a => { const s = a.slice().sort((x, y) => x - y); return { n: a.length, mean: Math.round(a.reduce((x, y) => x + y, 0) / (a.length || 1)), p99: s[Math.floor(0.99 * (s.length - 1))], max: s[s.length - 1] }; };
+
+// ---- gdmusic, gdpause: the YM2151's key ons and offs, by channel, as they're written; and the keyboard
+const sound = { on: new Map(), runs: [], last: [], gaps: [] };
+function listen(m) {   // (runs: each shown replay's key ons, the music's (0-3) and the effects' (4-7), a state printed between)
+  const w = m.ym.write; Object.assign(sound, { on: new Map(), runs: [], last: [] });
+  m.ym.write = (v, t) => {
+    if (m.ym.reg === 8) {
+      const ch = v & 7, n = (m.out.match(/ X=\d/g) || []).length, run = sound.runs[n] = sound.runs[n] || [0, 0];
+      if (v & 0x78) { run[ch >> 2]++; sound.on.set(ch, t); } else sound.on.delete(ch);
+      sound.last.push([t, v]);
+    }
+    return w(v, t);
+  };
+}
+const MAP = { P: 26, M: 52, D: 33, A: 31, N: 51, SPACE: 61, ENTER: 43, BACK: 15, RIGHT: 89, ESC: 110 };   // (keynum.js's numbers)
+// (Each held 5 frames: the keyboard is looked at 20 times a second once it's been quiet 2 s, kdev's input.inc, and /dev/vid/keys
+// tells the keys held then, so a tap shorter than 50 ms can go by unseen; \u03ac: the left shift let go, which changes nothing)
+const press = (...k) => '\u0102' + k.map(n => String.fromCharCode(0x300 + MAP[n]) + '\u03ac' + String.fromCharCode(0x380 + MAP[n])).join('') + '\u0103';
+const W = n => '\u0100'.repeat(n);   // (2 million cycles each: 34 frames; twice that on a 2.0A, the same time)
+const SHOW = '1 safe ! s" /sd/0/gd1s.log" 1 77 gd-show .gd';
+
+// ---- gdscores: a damaged table (two scores out of order, one in small letters, one with no number, one too big, a
+// line of bytes, a score of 0), and what's read of it
+const BAD_HI = '; notes\nabc 500 2 1\n\nXYZ 12340 8 3\nNO SCORE HERE\nBIG 99999999 1 1\n\u0001\u0002\u00ff\u00fe\u0003\u0004\u0005\u0006\nA;! 70 500 0\nZIP 0 1 1\nQQQ 655350 20 1';
+const GDH = '/sd/0/games/lib/golddigger/';
+const HS = [[': .hs hn @ . hn @ 0 ?do i hr dup 3 type space dup 6 + @ u. dup 3 + c@ . 4 + c@ . loop ;', ''],
+  [': put-hs drop hini 3 move hput . ;', ''], [': at-home dup gd-home c! gd-home 1+ swap move ;', ''],
+  ['hs-read .hs', '4 QQQ 65535 20 1 XYZ 1234 8 3 ABC 50 2 1 A-- 7 99 1 '],
+  ['1 4 50 s" TIE" put-hs 2 9 2000 s" NEW" put-hs .hs', '3 1 6 QQQ 65535 20 1 NEW 2000 9 2 XYZ 1234 8 3 ABC 50 2 1 TIE 50 4 1 A-- 7 99 1 '],
+  ['hs-write hbad ? 0 hn ! hs-read .hs', '0 6 QQQ 65535 20 1 NEW 2000 9 2 XYZ 1234 8 3 ABC 50 2 1 TIE 50 4 1 A-- 7 99 1 '],
+  ['mv ' + GDH + 'levels.hi ' + GDH + 'levels.hn', null], ['hs-read hn ? hs-write hbad ?', '6 0 '],
+  [': fill-hs 10 0 do 1 1 100 i + s" ZED" put-hs loop ;', ''], ['fill-hs hn ? 7 hplace .', '3 3 3 3 3 3 3 3 3 3 10 10 '],
+  ['s" /rom/" at-home hs-write hbad ? hn ?', '-1 10 '], ['hs-read hn ?', '0 '],
+  ['s" mine.txt" gd-levels char i hfile type', 'mine.hi'], ['65530 score ! 10 points score @ u.', '65535 '],
+  ['ls ' + GDH + 'levels.h*', GDH + 'levels.hi'], ['cat ' + GDH + 'levels.hi', '; Gold Digger: initials, score, level reached, level begun at\nQQQ 655350 20 1\nNEW 20000 9 2\nXYZ 12340 8 3\nABC 500 2 1\nTIE 500 4 1\nA-- 70 99 1\n']];
 
 // (The selector, base/sim/select.js, reads the entries from module.exports's tests list, as it is written here)
 module.exports = {
@@ -260,10 +302,66 @@ module.exports = {
       },
     },
     {
-      name: 'gdcard', what: 'Gold Digger\'s one-word start from the SD card\'s image as the build made it (/sd/0/games/golddigger, the packed files in games/lib/golddigger), on a board with no Vera X: its five files loaded (a dot each), then the Vera X\'s claim refused, the game\'s ending run (the sound closed, nothing left claimed) and the shell back',
+      name: 'gdmusic', what: 'Gold Digger\'s music and the rules: the first 871 ticks of level 1\'s log shown on a Vera X with the music on, then off: the same state (and the one gdshow reaches); key ons on the YM2151\'s channels 0-3 with it on, none with it off, the effects\' (4-7) the same both times; every channel off at the end, a THROW in the middle of the title\'s tune too',
+      init: 't_rc', cycles: 600e6,
+      get machine() { return { vera: true, sd: gdCard('gdmusic'), input: typed([...LOAD, SHOW, 'false music-on ! ' + SHOW,
+        ': boom gd-start true music-on ! 1 mus-play 90 0 do wait1 loop -99 throw ;', '\' boom catch gd-end .', 'bye']) }; },
+      start(m) { listen(m); },
+      expect: [SHOW + '\nT=871 L=1 ', 'gd-end .\n-99 ', 'bye\n'],
+      check(m, out) {
+        const f = [], s = states(out), [a, b, c] = sound.runs;
+        if (s.length !== 2) return ['2 states wanted, ' + s.length + ' printed'];
+        if (s[0].line !== s[1].line) f.push('with the music on, the replay came out otherwise: ' + s[0].line + ', not ' + s[1].line);
+        if (!a || a[0] < 30) f.push('the music on: only ' + (a || [0])[0] + ' notes');
+        if (!b || b[0] !== 0) f.push('the music off: ' + (b || ['?'])[0] + ' notes of it');
+        if (!c || !c[0]) f.push('the title\'s tune before the THROW: no notes');
+        if (a && b && (a[1] !== b[1] || !a[1])) f.push('the effects\' notes: ' + a[1] + ' with the music, ' + b[1] + ' without');
+        if (sound.on.size) f.push('channels still on at the end: ' + [...sound.on.keys()].join(' '));
+        return f;
+      },
+    },
+    {
+      name: 'gdpause', what: 'Gold Digger played at the Vera X\'s keyboard (level 1, recorded): right, then P: nothing sounded and no tick run for some 4 s, none owed when P is pressed again; M: no music after; Esc; the recording replayed with no screen to the same state; then a score among the ten best: its initials typed (one taken back), the table written and shown',
+      init: 't_rc', cycles: 500e6,
+      // (A Return after the game's last key: the prompt the next line waits for may have come as the key was still held)
+      get machine() { return { vera: true, smc: true, sd: gdCard('gdpause'), input: W(12) + '\r' + typed([...LOAD,
+        ': play1 gd-start 1 new-game 77 seed ! 0 rpos ! true recording ! playing false recording ! gd-end .gd ;',
+        ': again rpos @ rlen ! 0 rpos ! 0 rleft ! 1 new-game 77 seed ! begin log-act dup 0< 0= while tick1 repeat drop .gd ;',
+        ': enter1 gd-start hs-read 0 safe ! 1 begun ! 777 score ! hs-enter gd-end ;',
+        '1 safe ! play1']) + W(6) + press('RIGHT', 'P') + W(9) + press('P') + W(2) + press('M') + W(2) + press('ESC') + W(1) + '\r' +
+        typed(['music-on ? again', 'enter1']) + W(12) + press('D', 'N', 'BACK', 'A', 'N', 'ENTER') + W(2) + press('SPACE') + W(1) + '\r' +
+        typed(['hn ? hs 3 type hbad ?', 'cat ' + GDH + 'levels.hi', 'bye']) }; },
+      start(m) { listen(m); },
+      expect: ['music-on ? again\n0 T=', 'hn ? hs 3 type hbad ?\n1 DAN0 ', 'begun at\nDAN 7770 1 1\n', 'bye\n'],
+      check(m, out) {
+        const f = [], s = states(out), k = sound.last;
+        if (s.length !== 2) return ['2 states wanted, ' + s.length + ' printed'];
+        if (s[0].line !== s[1].line) f.push('the recording replayed came out otherwise: ' + s[1].line + ', not ' + s[0].line);
+        // The pause: the longest time with nothing keyed on or off; the ticks, no more than the frames before and after it
+        // (from the first note, a tick or two after the level's start, to Esc's eight channels keyed off)
+        const first = k.findIndex(([, v]) => v & 0x78), F = 59659 * clockOf(m);
+        let gap = 0, at = 0;
+        for (let i = first + 1; i < k.length; i++) if (k[i][0] - k[i - 1][0] > gap) { gap = k[i][0] - k[i - 1][0]; at = i; }
+        const end = k.findIndex((_, i) => i > at && i + 8 <= k.length && k.slice(i, i + 8).every(([, v]) => v < 8));
+        const frames = end < 0 ? 0 : Math.round((k[end][0] - k[first][0] - gap) / F);
+        if (s[0].t > frames + 20 || s[0].t < 120) f.push(s[0].t + ' ticks in ' + frames + ' frames outside the pause');
+        gap /= clockOf(m);
+        if (gap < 14e6) f.push('no silence of 4 s in the pause: the longest ' + gap + ' cycles');
+        if (sound.on.size) f.push('channels still on at the end: ' + [...sound.on.keys()].join(' '));
+        return f;
+      },
+    },
+    {
+      name: 'gdscores', what: 'Gold Digger\'s ten best with no screen: a damaged, hand-edited levels.hi read (what can\'t be read passed over, the rest in order), scores put in (a tie after the one before it), the file written and read back, read from levels.hn when a power cut left only that, ten and no more; a folder that can\'t be written (the table kept, hbad set); another levels\' file\'s own table; the score stopping at its most',
+      init: 't_rc', cycles: 300e6,
+      get machine() { return { sd: gdCard('gdscores', { 'games/lib/golddigger/levels.hi': Buffer.from(BAD_HI, 'latin1') }), input: typed([...LOAD, ...HS.map(h => h[0]), 'bye']) }; },
+      expect: [...HS.filter(h => h[1]).map(h => h[0] + '\n' + h[1]), 'bye\n'],
+    },
+    {
+      name: 'gdcard', what: 'Gold Digger\'s one-word start from the SD card\'s image as the build made it (/sd/0/games/golddigger, the packed files in games/lib/golddigger), on a board with no Vera X: its seven files loaded (a dot each), then the Vera X\'s claim refused, the game\'s ending run (the sound closed, nothing left claimed) and the shell back',
       init: 't_rc', cycles: 200e6, sdcard: true,
       machine: { input: typed(['/sd/0/games/golddigger', 'echo back']) },
-      expect: ['% /sd/0/games/golddigger\nGold Digger: loading .....\n/sd/0/games/golddigger:11: not found\n% echo back\nback\n'],   // (gd-play's claim: no /dev/vid)
+      expect: ['% /sd/0/games/golddigger\nGold Digger: loading .......\n/sd/0/games/golddigger:11: not found\n% echo back\nback\n'],   // (gd-play's claim: no /dev/vid)
     },
   ],
   states, gdCard, timing, STARTS,
