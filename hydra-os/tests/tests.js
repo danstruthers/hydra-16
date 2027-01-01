@@ -46,6 +46,7 @@ const SUITES = [
   'suites/forth.js',
   'suites/basic.js',
   'suites/hylang.js',
+  'suites/native.js',
   'suites/numbers.js',
   'suites/sound.js',
   'suites/pc.js',

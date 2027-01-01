@@ -29,6 +29,7 @@ const rules = [
   ['games/sdcard.txt', ['sdcard']],
   // Gold Digger (in HyForth, on the SD card): its tests (gd...); its design note, none
   ['games/golddigger/GD-DESIGN.md', ['none']],
+  ['games/golddigger/hylang/', ['golddigger', 'native']],        // (Its rules in hylang: gdnative; suites/native.js spoils a file of them now and then)
   ['games/golddigger/', ['golddigger']],
   [/^games\/.*\.md$/, ['none']],                                // (DUNGEON.md, HOUSE.md ...: the design's)
   // The programs, tasks, data, bank programs, their library in the paged ROM, the parser's tables; the tools no build

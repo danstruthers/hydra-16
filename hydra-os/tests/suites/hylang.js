@@ -135,8 +135,6 @@ const HYLANG_LINES = [
   ['(fun {inf} {inf})', 'NIL'],
   ['(filter (fn {x} {> x 1}) {1 2 3})', '{2 3}'], ['(foldr - 0 {1 2 3})', '2'], ['((foldl +) 0 {1 2})', '3'],
   ['(list (any? neg? {1 -1}) (all? pos? {}) (find neg? {1 -2}) (count neg? {-1 2 -3}) (sum {1 2 3}) (product {2 3}))', '{T T -2 2 6 6}'],
-  ['(fun {lt n} {try (do (each {x (let {{a n} {b 2}} (list a b))} (write x)) (dotimes {i (let {{a n}} a)} (write i)) (error "e")) (str &err "!")})', 'NIL'],
-  ['(output-of (write (lt 3)))', '"32012e!"'],   // (A block in a loop\'s list or count, or in what\'s tried: the loop\'s names, and &err, are still its own)
   ['(map 5 {1})', 'Error: S-Expression starts with incorrect type. Got Number, Expected Function.'],
   ['(sort {T {2} :c 1 {1 2} {1} x "s"})', '{1 "s" :c x {1} {1 2} {2} T}'], ['(sort (range 12) >)', '{11 10 9 8 7 6 5 4 3 2 1 0}'],
   ['(sort {{1 :a} {0 :x} {1 :b}} (fn {x y} {< (fst x) (fst y)}))', '{{0 :x} {1 :a} {1 :b}}'], ['(sort {1 2} (fn {x y} {error "cmp"}))', 'Error: cmp'],
@@ -539,6 +537,24 @@ const HYTEXT_LINES = [
   ['(map square {1 2 3})', '{1 4 9}'], ['(fun {hy-tail n} {if (zero? n) :done (hy-tail (- n 1))})', 'NIL'], ['(hy-tail 50000)', ':done'],
 ];
 
+// The hyblocks test's: what's named in a loop or a handler, in a function, when the part that comes first (its list, its count, what's
+// tried) has a block of its own: [a line, its value, what it writes]
+const HYBLOCKS_LINES = [
+  ['(fun {ea n} {each {x (let {{k n} {j 9}} (list k j))} (write x ",")})', 'NIL'], ['(ea 2)', 'NIL', '2,9,'],
+  ['(fun {dt n} {dotimes {i (let {{k n}} (+ k 1))} (write i ",")})', 'NIL'], ['(dt 2)', 'NIL', '0,1,2,'],
+  ['(fun {h1} {try (do (each {x {1 2}} (write x)) (error "one")) (+ "got " &err)})', 'NIL'], ['(h1)', '"got one"', '12'],
+  ['(fun {h2} {try (do (each {x (let {{k 3}} (list k k))} (write x)) (error "two")) (+ "got " &err)})', 'NIL'], ['(h2)', '"got two"', '33'],
+  ['(fun {h3} {try (do (dotimes {i (let {{k 2}} k)} (write i)) (error "three" :mine)) (list &err &code)})', 'NIL'], ['(h3)', '{"three" :mine}', '01'],
+  // (One in another; a line's 127 characters at most)
+  ['(fun {in x n} {try (do (each {y (let {{q n}} (list q x))} (write y)) (error "in")) (write &err x n ";")})', 'NIL'],
+  ['(fun {mid x b} {dotimes {i (let {{k (- x 1)}} (- k 1))} (do (in x i) (write b))})', 'NIL'],
+  ['(fun {out n} {let {{a n} {b 7}} (do (each {x (let {{c 5}} (list a c))} (mid x b)) (list a b))})', 'NIL'],
+  ['(out 3)', '{3 7}', '03in30;705in50;715in51;725in52;7'],
+  ['(fun {tt n} {try (each {x (let {{k n}} (list k))} (dotimes {i (let {} 2)} (if (> i 0) (error x) (write i)))) (+ "out " &err)})', 'NIL'],
+  ['(tt "a")', '"out a"', '0'],
+  ['(fun {ma n} {map (fn {z} {do (each {x (let {{k z}} (list k n))} (write x)) (+ z n)}) (let {{m 1}} (list m 2))})', 'NIL'], ['(ma 8)', '{9 10}', '1828'],
+];
+
 module.exports = {
   tests: [
     {
@@ -717,6 +733,12 @@ module.exports = {
         return { sd: hylangCard(this.name), input: '\u0101cd /sd/0; hylang hywire.hl; echo status $status\r' };
       },
       expect: ['hywire.hl; echo status $status\n161 checks, 0 failed\nstatus\n%'],
+    },
+    {
+      name: 'hyblocks', what: 'in a function of hylang\'s, a loop\'s name and a handler\'s &err and &code when the loop\'s list or count, or what\'s tried, has a let or a loop in it: each, dotimes, try, one in another, round a function in a function (the names were lost: Unbound Symbol)',
+      init: 't_rc', cycles: 200e6,
+      machine: { input: '\u0101hylang\r' + HYBLOCKS_LINES.map(l => '\u0101' + l[0] + '\r').join('') + '\u0101exit\r' },
+      expect: [HYBLOCKS_LINES.map(l => 'hylang> ' + l[0] + '\n' + (l[2] || '') + '=> ' + l[1] + '\n').join('') + 'hylang> exit\n=> exit\n'],
     },
     {
       name: 'hywireg', what: 'hylang\'s values as text and back with a collection before every allocation (hylang -g): data, a function and its variables, one that calls itself, errors part-way',

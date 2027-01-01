@@ -83,6 +83,7 @@ const REFUSED = [
   ['f: 64 variables at most', F(`do ${rep(64, i => `=(v${i} x)`)} x`)],
   ['(byte {name ...}) is wanted', F('do (byte x) x')],
   ['f: too few things in (set! ...)', F('set! x')],
+  ['f: (set! name number) is wanted', F('set! 5 x')],
   ['f: s is set outside this loop, and =( makes another in it: use (set! s ...)', F('do =(s 0) (dotimes {i 3} =(s i)) s')],
   ['f: there\'s no variable z here to set!: =(z ...) makes one', F('set! z 1')],
   ['f: i is the loop\'s, so it can\'t be set in it', F('dotimes {i 3} (set! i 5)')],

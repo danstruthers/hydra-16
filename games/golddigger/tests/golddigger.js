@@ -43,6 +43,7 @@ const { pack } = require('../pack.js');
 const { makeLog } = require('./mklog.js');
 const model = require('../tools/model.js');
 const prove = require('../tools/prove.js');
+const hyprove = require('../hylang/prove.js');
 
 // The key logs, (count, action) pairs: LOG1 steered through level 1 (all its gold, the escape ladder, the top: the
 // next level begun), LOG3 through level 3 (digging into and out of its rock pockets; a pursuer took the last gold),
@@ -305,6 +306,19 @@ const START_LINE = fs.readFileSync(path.join(GD, 'golddigger'), 'latin1').split(
 const QUICK = '% ' + GOLD + '\nGold Digger: loading \nnot found\n';
 const PARTS = (fs.readFileSync(path.join(GD, 'gd.fs'), 'latin1').match(/" gd-part/g) || []).length - 1;   // (gd.fs's, but the editor's: a dot each)
 const SLOW = '% ' + GOLD + '\nGold Digger: loading ' + '.'.repeat(PARTS) + '\n' + GOLD + ':' + START_LINE + ': not found\n';
+
+// A test of the rules in hylang (../hylang), runs of them beside the model's: prove.js's, mode how they're made (native.hl's), most the
+// cycles 99 ticks of 100 may take
+const hyRules = (name, runs, mode, most, what) => ({
+  name, what, init: 't_rc', cycles: 1800e6, area: 'native',
+  get machine() { this.said = []; this.player = hyprove.player(runs.flatMap(hyprove.runOf), mode, 0, s => this.said.push(s)); return this.player.opt; },
+  start(m) { this.player.watch(m); },
+  expect: ['\n%%END%%\n'],
+  check() {
+    const bad = this.player.faults(), last = /99th (\d+)/.exec(this.said[this.said.length - 1]);
+    return [...(bad ? this.said.filter(s => !/the same/.test(s)) : []), ...(!bad && +last[1] > most ? [this.said[this.said.length - 1] + ': more than ' + most] : [])];
+  },
+});
 
 // (The selector, base/sim/select.js, reads the entries from module.exports's tests list, as it is written here)
 module.exports = {
@@ -583,6 +597,8 @@ module.exports = {
           ...(k[5].startsWith(QUICK + '% echo back\nback\n') ? [] : ['the first script\'s image isn\'t taken after: ' + k[5].slice(0, 200)])];
       },
     },
+    hyRules('gdnative', ['scenes', 'm8:45:300'], 'fast', 12500, 'Gold Digger\'s rules in hylang\'s native functions (hylang/rules.hl ...), compiled on the Hydra: the small scenes and 300 ticks of made-up keys on level 8, the whole state the model\'s after each tick, and a tick\'s cycles'),
+    hyRules('gdchecked', ['m6:50:400', 'm13:57:300'], 'check', 22000, 'the same compiled the checking way, every index, byte and number looked at: levels 6 and 13, with no mistake, the model\'s'),
   ],
   states, gdCard, timing, timeStep, stats, BUDGET, MARKS, STARTS, LOAD, typed, wins,
 };
