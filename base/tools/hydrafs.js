@@ -475,14 +475,17 @@ class Volume {
     this.touch(e);
     this.writeEntry(e);
   }
-  // A file or directory renamed, in its directory (its stamp kept; the directory's is new)
-  rename(dir, e, name) {
+  // A file or directory renamed, in its directory (its stamp kept; the directory's is new).  replace: a file that has the
+  // name already goes, once this one (a file) has it, as the Hydra's does (base/modules/storage/hfs/onto.s)
+  rename(dir, e, name, replace = false) {
     if (name.length > NAME_MAX) throw fail('the name is longer than ' + NAME_MAX + ' characters: "' + name + '"', 'ENAMETOOLONG');
     if (!name.length || name.includes('/')) throw fail('bad name: "' + name + '"', 'EINVAL');
-    const there = this.lookup(dir, name);
-    if (there && (there.loc.block !== e.loc.block || there.loc.off !== e.loc.off)) throw fail('there\'s a ' + name + ' already', 'EEXIST');
+    const there = this.lookup(dir, name), other = there && (there.loc.block !== e.loc.block || there.loc.off !== e.loc.off);
+    if (other && !replace) throw fail('there\'s a ' + name + ' already', 'EEXIST');
+    if (other && (there.isDir || e.isDir)) throw fail((there.isDir ? name : e.name) + ' is a directory', 'EISDIR');
     e.name = name;
     this.writeEntry(e);
+    if (other) this.drop(there);
     this.touch(dir); this.writeEntry(dir);
   }
   // A file read-only, or not
@@ -537,10 +540,14 @@ class Volume {
     const e = this.lookup(dir, ps[ps.length - 1]);
     if (!e) throw fail('not found: ' + p, 'ENOENT');
     if (e.isDir && this.entries(e).some(x => !x.free)) throw fail(p + ' isn\'t empty', 'ENOTEMPTY');
+    this.drop(e);
+    this.touch(dir); this.writeEntry(dir);
+  }
+  // An entry freed, its clusters too
+  drop(e) {
     this.truncate(e);
     e.buf.fill(0);
     this.writeEntry(e);
-    this.touch(dir); this.writeEntry(dir);
   }
   mkdir(p) {
     let e = this.root;

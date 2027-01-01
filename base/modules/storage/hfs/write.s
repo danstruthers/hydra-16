@@ -2130,7 +2130,7 @@ HFS_REMOVE_AT:
             rts
 
 ; R_WSTAT: a stat record (the client's: RQ_BUF) changes the file: its name (SR_NAME: in its directory, where the
-; new name mustn't be yet; a 0 first byte keeps it), and its mode (SR_MODE: no w bits, read-only; DM_APPEND,
+; new name mustn't be yet, unless SR_QTYPE is WSTAT_REPLACE: onto.s; a 0 first byte keeps it), and its mode (SR_MODE: no w bits, read-only; DM_APPEND,
 ; append-only; a directory stays one, and gets DM_COMPRESS or loses it, but a file keeps what it is; $FFFF keeps it), and its
 ; length (SR_LENGTH: a file's; $FFFFFFFF keeps it).
 ; The record's other fields are left alone.
@@ -2242,7 +2242,31 @@ HFS_WSTAT:
             jsr         HFS_DIR_SCAN
             bcc         @exists
             cmp         #E_NOENT
-            bne         @fail
+            beq         HFS_NAMED
+
+@fail:
+            sec
+
+@done:
+            rts
+
+@exists:                                                    ; (Refused, or replaced: onto.s)
+            FAR1        HFS_ONTO
+            rts
+
+@bad_name:
+            lda         #E_INVAL
+            sec
+            rts
+
+@root:
+            lda         #E_PERM
+            bra         @fail
+
+; The file of the request gets its new name (HFS_STAT's: nothing in its directory has it, or HFS_ONTO takes that away after), and
+; what else the record changes.  IN: HFS_FP = its directory's entry, HFS_IXS = that one's index, HFS_NLOC = the file's place, HFS_IXO =
+; its old name's hash.  OUT: C = 0; or C = 1, .A = error
+HFS_NAMED:
             lda         HFS_IXO                             ; (Its entry's number, HFS_IXI: in the index)
             sta         HFS_IXH
             lda         HFS_IXO + 1
@@ -2276,22 +2300,6 @@ HFS_WSTAT:
             lda         #0
             sta         (HFS_FP),Y
             bra         @pad
-
-@exists:
-            lda         #E_EXIST
-            sec
-            rts
-
-@bad_name:
-            lda         #E_INVAL
-            sec
-            rts
-
-@root:
-            lda         #E_PERM
-
-@fail:
-            sec
 
 @done:
             rts
