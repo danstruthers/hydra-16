@@ -380,8 +380,8 @@ BI_N        .set 256        ; (The second table: ordinary built-ins in a bank, B
             BI          "seal", 2, 2, B8, bi_seal               ; (Text sealed with a key: seal.inc)
             BI          "unseal", 2, 2, B8, bi_unseal
             BI          "new-key", 0, 0, B8, bi_newkey
-            BI          "native-call", 2, ANY, B7, bi_native_call   ; (Fast functions': vm.inc, freeze.inc)
-            BI          "native-part", 1, 3, B5, bi_native_part
+            BI          "native-call", 2, ANY, B7, bi_native_call   ; (Native functions': natives.inc)
+            BI          "native-part", 1, 4, B5, bi_native_part
 
 BI_COUNT        = BI_N
 .repeat 256, I                                              ; (The first table's unused entries: none)

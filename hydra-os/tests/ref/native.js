@@ -25,7 +25,10 @@ class Refuse extends Error {}
 const ABI = { zp: 0x62, intr: 0x6EF7, nsp: 0x78F8, frames: 0x7908, frend: 0x7EF8 };
 const FORM = 1;                                             // (The file's form, and a bank's head)
 const BANK = 0x8000, BEND = 0xA000, BUF0 = 0x8008;          // A bank; a whole bank's buffer begins 8 on
-const NBANKS = 8, MAXFN = 255, MAXARG = 12, MAXVAR = 64, MAXTMP = 24;
+const NBANKS = 8, MAXFN = 255, MAXBUF = 128, MAXCONST = 128, MAXARG = 12, MAXVAR = 64, MAXTMP = 24, MAXNAME = 63;
+// The most a function can have: nodes in its tree, forms one in another, bytes of code before its branches are settled, labels, branches
+// and labels together, messages of its checks'
+const MAX = { nodes: 400, deep: 40, code: 4000, labels: 255, fixes: 512, said: 64 }, LONG = 'it\'s too long: make two of it';
 const TABLE = 0x800C, HEADCODE = 0x8014;                    // The banks' numbers; the code every bank has
 
 // ---- The reader: a text's tokens
@@ -34,7 +37,7 @@ const CLOSE = { '(': ')', '{': '}', '[': ']' }, PREFIX = { '?': 'if', '=': 'set'
 function tokens(text, file, out) {
   const open = [], isEnd = c => c === undefined || /[\s()[\]{};"]/.test(c);
   let i = 0, line = 1;
-  const no = (what, at) => { throw new Refuse(file + ':' + (at || line) + ': ' + what); };
+  const no = (what, at) => { throw new Refuse((file ? file + ':' + (at || line) + ': ' : '') + what); };
   for (;;) {
     const c = text[i];
     if (c === undefined) break;
@@ -58,6 +61,7 @@ function tokens(text, file, out) {
     let w = '';
     while (!isEnd(text[i])) w += text[i++];
     if (CLOSE[text[i]] && /[#@.~]$/.test(w) && w.length === 1) no(w + text[i] + ' isn\'t for a native function');
+    if (w.length > MAXNAME) no('a name is ' + MAXNAME + ' letters at most');
     w = w.toLowerCase();
     const n = number(w);
     if (n === null || /^1[-+]$/.test(w)) out.push({ t: 'name', v: w, line, file });
@@ -93,12 +97,12 @@ function node(op, v, kids, at) { return { op, v, kids: kids || [], line: at.line
 
 // The words: what each is made of ([op, its fewest and most arguments], or a function of the parser's)
 const WORDS = {
-  '+': ['add', 1, 99], '*': ['mul', 1, 99], 'bit-and': ['and', 1, 99], 'bit-or': ['or', 1, 99], 'bit-xor': ['xor', 1, 99], min: ['min', 1, 99], max: ['max', 1, 99],
-  '-': ['sub', 1, 99], quot: ['quot', 2, 2], rem: ['rem', 2, 2], shl: ['shl', 2, 2], shr: ['shr', 2, 2],
+  '+': ['add', 1, 32], '*': ['mul', 1, 32], 'bit-and': ['and', 1, 32], 'bit-or': ['or', 1, 32], 'bit-xor': ['xor', 1, 32], min: ['min', 1, 32], max: ['max', 1, 32],
+  '-': ['sub', 1, 32], quot: ['quot', 2, 2], rem: ['rem', 2, 2], shl: ['shl', 2, 2], shr: ['shr', 2, 2],
   '1+': ['inc', 1, 1], '1-': ['dec', 1, 1], lo: ['lo', 1, 1], hi: ['hi', 1, 1],
   '<': ['lt', 2, 2], '>': ['gt', 2, 2], '<=': ['le', 2, 2], '>=': ['ge', 2, 2], '==': ['eq', 2, 2], eq: ['eq', 2, 2], neq: ['ne', 2, 2], '!=': ['ne', 2, 2], '<>': ['ne', 2, 2],
   'zero?': ['zero', 1, 1], 'one?': ['one', 1, 1], 'pos?': ['pos', 1, 1], 'neg?': ['neg', 1, 1],
-  not: ['not', 1, 1], and: ['land', 1, 99], or: ['lor', 1, 99], if: ['if', 2, 3], do: ['do', 1, 99], while: ['while', 2, 99],
+  not: ['not', 1, 1], and: ['land', 1, 255], or: ['lor', 1, 255], if: ['if', 2, 3], do: ['do', 1, 255], while: ['while', 2, 255],
   dotimes: ['dotimes'], set: ['set'], 'set!': ['setb'], byte: ['byte'],
   peek: ['peek', 1, 1], poke: ['poke', 2, 2], len: ['len'],
   'buffer-get': ['get'], 'buffer-put': ['put'], 'buffer-fill': ['fill'], 'buffer-copy': ['copy'],
@@ -184,10 +188,16 @@ class Unit {
     this.names.set(n.v, s);
     return was;
   }
-  constant(n, v) { const was = this.names.get(n.v); if (was && was.is === 'const') { was.v = v; return; } this.define(n, { is: 'const', v, name: n.v }); this.consts.push(this.names.get(n.v)); }
+  constant(n, v) {
+    const was = this.names.get(n.v);
+    if (was && was.is === 'const' && this.inc) { was.v = v; return; }
+    this.define(n, { is: 'const', v, name: n.v });
+    if (this.consts.length === MAXCONST) this.no(n, 'there are ' + MAXCONST + ' numbers\' names already, the most there can be');
+    this.consts.push(this.names.get(n.v));
+  }
   // A number known now: a whole expression of numbers and names of them
   konst(say) {
-    this.f = null;
+    this.f = null; this.nn = this.deep = 0;
     const t = this.T[this.p], e = this.expr();
     if (e.op !== 'num') this.no(t, say);
     return e.v;
@@ -196,6 +206,7 @@ class Unit {
   buffer(o) {
     const say = '(native-buffer {name} size [fill]) is wanted, the fill a number from 0 to 255 or a list of them', [n, more] = this.nameList(say, 1);
     if (more) this.no(more, say);
+    if (this.bufs.length === MAXBUF) this.no(o, 'there are ' + MAXBUF + ' buffers already, the most there can be');
     const size = this.konst(say);
     if (size < 1 || size > 8000) this.no(o, n.v + ': a buffer is 1 to 8000 bytes');
     if (!this.room(size + 5)) {
@@ -256,7 +267,7 @@ class Unit {
     const say = s => { text += s + '\n'; if (text.length > 1000) flush(); };
     if (opts.plain) say('(native.nils {' + this.fns.filter(f => f.fresh && f.ret.kt === 'none').map(f => f.name).join(' ') + '})');
     else {
-      say('(native.begin ' + this.banks.length + ')');
+      say('(native.' + (this.gone ? 'more' : 'begin') + ' ' + this.banks.length + ')');
       for (const p of this.pieces) {
         const at = p.b + ' ' + (p.at - BUF0) + ' ' + p.n;
         if (p.v > 0) say('(native.fill ' + at + ' ' + p.v + ')');
@@ -290,7 +301,7 @@ class Unit {
   }
   // A unit gone on with, at the prompt: what's in its banks isn't known here (it's in hylang's), nor wanted
   static from(st, opts = {}) {
-    const u = new Unit({ ...opts, inc: true }); let p = 2;
+    const u = new Unit({ ...opts, inc: true }); let p = 2; u.gone = true;
     const b = () => st[p++], w = () => { p += 2; return st[p - 2] | st[p - 1] << 8; }, sw = () => { const v = w(); return v > 32767 ? v - 65536 : v; }, name = () => { const n = b(); p += n; return st.toString('latin1', p - n, p); };
     u.frame = w(); const nb = b(); u.cur = b(); const nf = b(), RTS = Object.keys(HEADS.RT);
     while (u.banks.length < nb) u.newBank();
@@ -314,17 +325,17 @@ class Unit {
   loops(g) { return 'it calls ' + g.name + ', which calls it: a native function can\'t call itself, through another either'; }
 }
 class Full extends Error {}
-// ---- A file of it (rules.nat), to load without compiling again while its sources are as they were: a head (its mark, the form, the compiler's
-// number, the CRC-16 of what's after byte 8, its length, whether it has the checks), the sources (time, length, name), and the stream
+// ---- A file of it (rules.nat), to load without compiling again while its sources are as they were: a head of 12 bytes (its mark, "NVF", and the
+// form; the compiler's number; the length of what's after the head, and its CRC-16), whether it has the checks, the sources (how many; each one's
+// time, length, name), and the stream
 function crc16(b) { let c = 0xFFFF; for (const x of b) { c ^= x << 8; for (let i = 0; i < 8; i++) c = (c & 0x8000 ? c << 1 ^ 0x1021 : c << 1) & 0xFFFF; } return c; }
 function file(u, sources, id) {
   const d = n => { const b = Buffer.alloc(4); b.writeUInt32LE(n); return b; };
-  const body = Buffer.concat([Buffer.alloc(4), Buffer.from([u.check ? 1 : 0, sources.length]), ...sources.flatMap(s => [d(s.time), d(s.length), Buffer.from(s.name + '\0', 'latin1')]), u.stream()]);
-  body.writeUInt32LE(body.length, 0);
+  const body = Buffer.concat([Buffer.from([u.check ? 1 : 0, sources.length]), ...sources.flatMap(s => [d(s.time), d(s.length), Buffer.from(s.name + '\0', 'latin1')]), u.stream()]);
   const c = crc16(body);
-  return Buffer.concat([Buffer.from([0x4E, 0x56, 0x46, FORM, id & 255, id >> 8, c & 255, c >> 8]), body]);
+  return Buffer.concat([Buffer.from([0x4E, 0x56, 0x46, FORM, id & 255, id >> 8]), d(body.length), Buffer.from([c & 255, c >> 8]), body]);
 }
-module.exports = { file, crc16, Refuse, Full, Unit, ABI, FORM, BANK, BEND, BUF0, NBANKS, MAXARG, MAXVAR, MAXTMP, TABLE, HEADCODE, WM, WV, RM, RV, WORDS, CLOSE, clash, node, tokens, number };
+module.exports = { file, crc16, Refuse, Full, Unit, ABI, FORM, BANK, BEND, BUF0, NBANKS, MAXARG, MAXVAR, MAXTMP, MAX, LONG, TABLE, HEADCODE, WM, WV, RM, RV, WORDS, CLOSE, clash, node, tokens, number };
 const HEADS = require('./nativegen.js');
 
 if (require.main === module) {

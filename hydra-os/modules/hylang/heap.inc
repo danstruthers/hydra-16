@@ -1455,6 +1455,8 @@ gc_scan:
             ldx         mk
             cpx         #PK_SYMBOL
             beq         @chain
+            cpx         #PK_BUFFER
+            beq         @part
 @spine:
             lda         ms                                  ; (The spine: a cell, marked now, scanned in its turn)
             lsr
@@ -1484,6 +1486,21 @@ gc_scan:
             rts
 @chain:
             jsr         gc_skip                             ; (A symbol's spine: past the atoms in its chain)
+            bra         @spine
+@part:
+            ldy         #3                                  ; (A buffer's: if its bank is a whole buffer's, that, which it may
+            lda         (hp),y                              ;   be a part of (natives.inc): the bank's first blob's owner)
+            lsr
+            lsr
+            lsr
+            lsr
+            tax
+            lda         blob_bank,x
+            sta         $00
+            lda         $8007
+            cmp         #$1F                                ; (8,184 bytes: buffers.inc's BUF_MAX)
+            bcc         @spine
+            MOVW        ms, $8004
             bra         @spine
 @half:
             ldy         msp                                 ; (The mark stack half full, but not nearly full: its last

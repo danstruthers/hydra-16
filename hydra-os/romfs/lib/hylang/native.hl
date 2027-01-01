@@ -1,0 +1,112 @@
+; native.hl - native functions: written in hylang, compiled to the processor's own code: (use "native").
+; They know whole numbers from -32768 to 32767, T and NIL, and the bytes of native buffers, and are some ten times as
+; quick.  The compiler is the command native: this gives it what's typed, or files, and loads what it makes.
+;   (native {f x ...} {body})     a function          (byte {x ...})         in it: those are 0 to 255, which is quicker
+;   (native-buffer {b} n [fill])  n bytes, each fill (0), or a list's: (b i) is one
+;   (native-load {files} [saved]) the functions in files, compiled together, and kept in saved (rules.nat, if the first is
+;                                 rules.hl): loaded from there while the files are as they were
+;   (native-bank)                 in them: what follows is in the next bank of 8K (8 at most)
+;   (native-export {f ...})       in them: only those are called from ordinary hylang (else all are)
+;   (native-mode :check)          what's compiled from now on looks at every index, byte and number, and stops with an
+;                                 error; (native-mode :plain): it's made ordinary hylang; (native-mode :fast): as at first
+;   (fd-read fd b [at n]) (fd-write fd b [at n]) (fd-seek fd n)   an open file's bytes, a buffer's: how many, or -1
+
+(def {native.as native.all native.banks native.know native.none native.fd native.in} :fast NIL {} {} {} NIL NIL)
+
+(fun {native-mode} {if (not &_) native.as
+  (if (in? (fst &_) {:fast :check :plain}) (do (def {native.as} (fst &_)) native.as)
+    (error "'native-mode' expects :fast, :check or :plain" :inval))})
+
+(fun {native head body} {do
+  (if native.in NIL (native.form (format "(native {} {})" head body)))
+  (if (== native.as :plain) (native.plain head body) NIL)})
+(fun {native-buffer name n} {do
+  =(fill (if &_ (fst &_) 0))
+  (if native.in NIL (native.form (format "(native-buffer {} {} {})" name n fill)))
+  (if (== native.as :plain) (native.def! name (if (int? fill) (buffer n fill) (native.filled n fill))) NIL)})
+(fun {native-bank} {if native.in NIL (native.form "(native-bank)")})
+(fun {native-export names} {NIL})
+(fun {byte names} {NIL})
+
+; Functions in files, all at once.  NIL
+(fun {native-load files} {do
+  =(f (if (string? files) (list files) files))
+  =(saved (if &_ (fst &_) (+ (native.stem (fst f)) ".nat")))
+  (native.run (join {"native" "-p"} (native.how) (list "-o" saved) f) {})
+  (if (== native.as :plain)
+    (do (def {native.in} T) (try (each {x f} (load x)) (do (def {native.in} NIL) (error &err &code))) (def {native.in} NIL))
+    NIL)
+  NIL})
+(fun {native.stem s} {do =(i (last-index-of s ".")) (if (and i (> i (or (last-index-of s "/") -1))) (substring s 0 i) s)})
+(fun {native.how} {if (== native.as :fast) {} (if (== native.as :check) {"-c"} {"-n"})})
+
+; One thing compiled by itself, its text given, after those before it: what's known of them first, and the whole numbers its names are here
+(fun {native.form text} {do
+  =(was (base))
+  (base "d")
+  (try (native.run (join {"native" "-i"} (native.how))
+         (join native.know (list "\0" (str-join (map native.def (filter native.int? (distinct (native.names text)))) "") text)))
+    (do (base was) (error &err &code)))
+  (base was)
+  NIL})
+(fun {native.names text} {filter symbol? (read (foldl (fn {s c} {str-replace s c " "}) text {"(" ")" "{" "}"}))})
+(fun {native.int? native.x} {and (defined? (list native.x)) (int? (eval native.x))})
+(fun {native.def native.x} {format "(def {} {}) " (list native.x) (eval native.x)})
+
+; The compiler run: args its words, in the strings for it to read; what it writes done (native.take)
+(fun {native.run args in} {do
+  =(i (sys-pipe)) =(o (sys-pipe))
+  =(task (try (sys-spawn "/bin/native" args 4 (list (fst i) (snd o) 2)) (do (each {x (join i o)} (sys-close x)) (error &err &code))))
+  (sys-close (fst i)) (sys-close (snd o))
+  (try (do (each {s in} (native.put (snd i) s)) (sys-close (snd i)) =(i {}) (native.take (fst o)))
+    (do (if i (sys-close (snd i)) NIL) (sys-close (fst o)) (try (kill task) NIL) (try (sys-wait task) NIL) (error &err &code)))
+  (sys-close (fst o))
+  (sys-wait task)
+  NIL})
+(fun {native.put fd s} {while (> (len s) 0) (set {s} (substring s (sys-write fd s)))})
+
+; What it writes: texts of hylang, each after its length (two bytes), to evaluate in turn, and after one, the bytes it reads; to a length of 0
+(fun {native.take fd} {do
+  (def {native.fd} fd)
+  =(more T)
+  (while more
+    =(s (native.get 2))
+    =(n (+ (char-code (char-at s 0)) (* 256 (char-code (char-at s 1)))))
+    (if (zero? n) (set! more NIL) (each {x (read (native.get n))} (eval x))))})
+(fun {native.get n} {do
+  =(s "")
+  (while (< (len s) n)
+    =(p (sys-read native.fd (- n (len s))))
+    (if (zero? (len p)) (error "the compiler, native, stopped before its end") NIL)
+    =(s (+ s p)))
+  s})
+
+; A program of k banks begun, or (native.more) gone on with.  Each of its functions keeps them all: native.all, in its code
+(fun {native.begin k} {do (def {native.all native.banks} (hash-create) {}) (native.more k)})
+(fun {native.more k} {do
+  (while (< (len native.banks) k) (def {native.banks} (join native.banks (list (buffer 8184)))))
+  (hash-put native.all (list :banks native.banks))
+  (def {native.know} {})})
+(fun {native.piece b at n} {if (== (native-part (nth b native.banks) native.fd at n) n) NIL (error "the compiler, native, stopped before its end")})
+(fun {native.fill b at n v} {buffer-fill (nth b native.banks) v at n})
+(fun {native.end} {do                                    ; (Their numbers, in each)
+  =(all (map native-part native.banks))
+  (each {b native.banks} (dotimes {i (len all)} (buffer-put b (+ i 4) (nth i all))))})
+(fun {native.buf name b at n} {native.def! name (native-part (nth b native.banks) at n)})
+(fun {native.fun head b at} {fun head (join {native-call} (list (list (nth b native.banks) native.all) at) (tail head))})
+(fun {native.def! name v} {eval (join {def} (list name) (list v))})
+(fun {native.state n} {def {native.know} (join native.know (list (native.get n)))})
+(fun {native.nils names} {def {native.know native.none} {} names})
+(fun {native.old f} {print (format "{}: the functions compiled before this still call the one it was" (fst f))})
+
+; The same as ordinary hylang: a function that gives nothing gives NIL
+(fun {native.plain head body} {do
+  =(t (to-str body))
+  (fun head (if (in? (fst head) native.none) (fst (read (format "{{do ({}) NIL}}" (substring t 1 (- (len t) 2))))) body))})
+(fun {native.filled n l} {do =(b (buffer n)) (dotimes {i (len l)} (buffer-put b i (nth i l))) b})
+
+(fun {fd-read fd b} {native.io (fn {at n} {do
+  =(s (sys-read fd n)) (dotimes {i (len s)} (buffer-put b (+ at i) (char-at s i))) (len s)}) b &_})
+(fun {fd-write fd b} {native.io (fn {at n} {sys-write fd (from-bytes (map (fn {i} {b (+ at i)}) (range n)))}) b &_})
+(fun {fd-seek fd n} {try (do (sys-seek fd n) 0) -1})
+(fun {native.io f b more} {try (if more (f (fst more) (snd more)) (f 0 (len b))) -1})

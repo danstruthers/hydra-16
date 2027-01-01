@@ -58,6 +58,7 @@ HL_DATA4        = 1             ; (The RAM code in DATA4: hylang.cfg)
 .include "runs.inc"
 .include "vm.inc"
 .include "vmx.inc"
+.include "natives.inc"
 
 IBUF_SIZE       = 128           ; stdin read this much at a time
 
