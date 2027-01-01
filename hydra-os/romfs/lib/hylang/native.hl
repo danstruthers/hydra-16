@@ -11,7 +11,10 @@
 ;                                 error; (native-mode :plain): it's made ordinary hylang; (native-mode :fast): as at first
 ;   (fd-read fd b [at n]) (fd-write fd b [at n]) (fd-seek fd n)   an open file's bytes, a buffer's: how many, or -1
 
-(def {native.as native.all native.banks native.know native.new native.none native.fd native.in} :fast NIL {} {} {} {} NIL NIL)
+;   (use "natload")             for a program that comes with its code saved: only what loads that (and this, if it's needed)
+; natload.hl has what takes in the functions that are made, and its names: native.as, native.all ...
+(use "natload")
+(def {native.in} NIL)
 
 (fun {native-mode} {if (not &_) native.as
   (if (in? (fst &_) {:fast :check :plain}) (do (def {native.as} (fst &_)) native.as)
@@ -37,7 +40,6 @@
     (do (def {native.in} T) (try (each {x f} (load x)) (do (def {native.in} NIL) (native.fail &err &code))) (def {native.in} NIL))
     NIL)
   NIL})
-(fun {native.stem s} {do =(i (last-index-of s ".")) (if (and i (> i (or (last-index-of s "/") -1))) (substring s 0 i) s)})
 (fun {native.how} {if (== native.as :fast) {} (if (== native.as :check) {"-c"} {"-n"})})
 
 ; One thing compiled by itself, its text given, after those before it: what's known of them first, and the whole numbers its names are here
@@ -66,36 +68,6 @@
 (fun {native.shut l} {each {x l} (try (sys-close x) NIL)})
 (fun {native.put fd s} {if (> (len s) 0) (native.put fd (substring s (sys-write fd s))) NIL})
 
-(fun {native.fail e c} {if c (error e c) (error e)})
-
-; What it writes: texts of hylang, each after its length (two bytes), to evaluate in turn, and after one, the bytes it reads; to a length of 0
-(fun {native.take fd} {do (def {native.fd} fd) (native.texts (native.get 2))})
-(fun {native.texts s} {native.text (+ (char-code (char-at s 0)) (* 256 (char-code (char-at s 1))))})
-(fun {native.text n} {if (zero? n) NIL (do (native.eval (read (native.get n))) (native.texts (native.get 2)))})
-(fun {native.eval l} {each {x l} (eval x)})
-(fun {native.get n} {native.got (sys-read native.fd n) n})   ; (All of it, as a rule)
-(fun {native.got s n} {if (< (len s) n) (native.got (+ s (native.some (sys-read native.fd (- n (len s))))) n) s})
-(fun {native.some s} {if (zero? (len s)) (error "the compiler, native, stopped before its end") s})
-
-; A program of k banks begun, or (native.more) gone on with.  Each of its functions keeps them all: native.all, in its code.  What's known of
-; it is native.know's only once it's all here (native.run): stopped half way, what comes next is a program of its own, and these are as they were
-(fun {native.begin k} {do (def {native.all native.banks} (hash-create) {}) (native.more k)})
-(fun {native.more k} {do
-  (def {native.know native.new} {} {})
-  (while (< (len native.banks) k) (native.bank (buffer 8184)))
-  (hash-put native.all (list :banks native.banks))})
-(fun {native.bank b} {def {native.banks} (join native.banks (list b))})   ; (An error given to it isn't put there, as def would)
-(fun {native.piece b at n} {if (== (native-part (nth b native.banks) native.fd at n) n) NIL (error "the compiler, native, stopped before its end")})
-(fun {native.fill b at n v} {buffer-fill (nth b native.banks) v at n})
-(fun {native.end} {native.each (map native-part native.banks)})   ; (Their numbers, in each)
-(fun {native.each all} {each {b native.banks} (dotimes {i (len all)} (buffer-put b (+ i 4) (nth i all)))})
-(fun {native.buf name b at n} {native.def! name (native-part (nth b native.banks) at n)})
-(fun {native.fun head b at} {fun head (join {native-call} (list (nth b native.banks) native.all at) (tail head))})
-(fun {native.def! name v} {eval (join {def} (list name) (list v))})
-(fun {native.state n} {native.news (native.get n)})
-(fun {native.news s} {def {native.new} (join native.new (list s))})
-(fun {native.nils names} {def {native.new native.none} {} names})
-(fun {native.nil names} {def {native.none} (join native.none names)})
 (fun {native.old f} {print (format "{}: the functions compiled before this still call the one it was" (fst f))})
 
 ; The same as ordinary hylang: a function that gives nothing gives NIL.  (=(x 1) is written (set x 1), and isn't read back from that)

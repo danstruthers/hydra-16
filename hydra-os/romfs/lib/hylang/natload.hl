@@ -1,0 +1,66 @@
+; natload.hl - native functions that are compiled already, loaded without their compiler: (use "natload"), for a program that comes with its
+; code.  What native.hl saves, or the PC's build, it reads straight from the file; /lib/hylang/native.hl has the rest, and uses this.
+;   (native-load {files} [saved [words]]) the functions in files, from saved (rules.nat, if the first is rules.hl) while that's theirs: made from these
+;                                 files as they are (their names, times and lengths), by this system's compiler.  If it isn't, or can't be
+;                                 read, native.hl is loaded, and compiles them (and keeps them in saved, if it can), with words
+;                                 printed first, if they're given
+; The code in saved is taken as it is: its CRC isn't worked out (half as long again).  (use "native")'s native-load does that.
+
+; The way they're compiled; their program's banks, all, and in a list; what's known of them, and is being learnt; those that give nothing; the open file
+(def {native.as native.all native.banks native.know native.new native.none native.fd} :fast NIL {} {} {} {} NIL)
+; The compiler's number (tools/nativeid.js puts it here)
+(def {native.id} 0)
+
+; (Stopped by Ctrl-C, or with no room for the functions' banks, it's no use compiling them)
+(fun {native-load files} {do
+  =(f (if (string? files) (list files) files))
+  =(saved (if &_ (fst &_) (+ (native.stem (fst f)) ".nat")))
+  (if (try (native.quick (sys-open saved 0) f) (if (or (eq &code :intr) (== &err "out of memory")) (native.fail &err &code) NIL)) NIL
+    (do (if (> (len &_) 1) (print (snd &_))) (use "native") (native-load f saved)))})
+(fun {native.stem s} {do =(i (last-index-of s ".")) (if (and i (> i (or (last-index-of s "/") -1))) (substring s 0 i) s)})
+; T if they were in the file open as fd: its first bytes are its mark and form, the compiler's number, its length and CRC; then what it's of
+(fun {native.quick fd f} {
+  try (do
+    =(of (str-join (cons (from-bytes (list 0 (len f))) (map native.source f)) ""))
+    =(head (sys-read fd (+ 12 (len of))))
+    =(good (and (== (substring head 0 4) "NVF\x01") (== (native.word head 4) native.id) (== (substring head 12) of)))
+    (if good (do (native.take fd) (def {native.know} native.new)))
+    (sys-close fd)
+    good)
+  (do (sys-close fd) (native.fail &err &code))})
+(fun {native.fail e c} {if c (error e c) (error e)})
+(fun {native.source name} {do =(s (stat name)) (+ (native.long (s :mtime)) (native.long (s :length)) name "\0")})
+(fun {native.long n} {from-bytes (list (rem n 256) (rem (quot n 256) 256) (rem (quot n 65536) 256) (quot n 16777216))})
+(fun {native.word s at} {+ (char-code (char-at s at)) (* 256 (char-code (char-at s (+ at 1))))})
+
+; What the compiler writes: texts of hylang, each after its length (two bytes), to evaluate in turn, and after one, the bytes it reads; to a length of 0
+(fun {native.take fd} {do (def {native.fd} fd) (native.text (native.word (native.get 2) 0))})
+(fun {native.text n} {if (zero? n) NIL (do (native.eval (read (native.get n))) (native.text (native.word (native.get 2) 0)))})
+(fun {native.eval l} {each {x l} (eval x)})
+; n bytes of the file.  (One sys-read has them all, as a rule)
+(fun {native.get n} {native.got (sys-read native.fd n) n})
+(fun {native.got s n} {if (< (len s) n) (native.got (+ s (native.some (sys-read native.fd (- n (len s))))) n) s})
+(fun {native.some s} {if (zero? (len s)) (native.cut) s})
+(fun {native.cut} {error "the compiler, native, stopped before its end"})
+
+; A program of k banks begun, or (native.more) gone on with.  Each of its functions keeps them all: native.all, in its code.  What's known of
+; it is native.know's only once it's all here (native.run): stopped half way, what comes next is a program of its own, and these are as they were
+(fun {native.begin k} {do (def {native.all native.banks} (hash-create) {}) (native.more k)})
+(fun {native.more k} {do
+  (def {native.know native.new} {} {})
+  (while (< (len native.banks) k) (native.bank (buffer 8184)))
+  (hash-put native.all (list :banks native.banks))})
+; A bank more.  (A function of its own, so that an error, for want of room, isn't put in the list: def would)
+(fun {native.bank b} {def {native.banks} (join native.banks (list b))})
+(fun {native.piece b at n} {if (== (native-part (nth b native.banks) native.fd at n) n) NIL (native.cut)})
+(fun {native.fill b at n v} {buffer-fill (nth b native.banks) v at n})
+; The banks' numbers, in each of them, for the calls from one to another
+(fun {native.end} {native.each (buffer (from-bytes (map native-part native.banks)))})
+(fun {native.each all} {each {b native.banks} (buffer-copy b 4 all)})
+(fun {native.buf name b at n} {native.def! name (native-part (nth b native.banks) at n)})
+(fun {native.fun head b at} {fun head (join {native-call} (list (nth b native.banks) native.all at) (tail head))})
+(fun {native.def! name v} {eval (join {def} (list name) (list v))})
+(fun {native.state n} {native.news (native.get n)})
+(fun {native.news s} {def {native.new} (join native.new (list s))})
+(fun {native.nils names} {def {native.new native.none} {} names})
+(fun {native.nil names} {def {native.none} (join native.none names)})

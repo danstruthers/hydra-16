@@ -195,6 +195,26 @@ const ACROSS = [
   ['hylang spoil.hl; hylang use.hl; hylang use.hl', null],
   ['rm lib.nat; hylang use.hl', COMPILING('lib.hl') + 'it gives 3'],
 ];
+// The same with the loader alone, natload.hl, by a program that says if it was enough, or native.hl was wanted too.  spoil.hl N: the saved file's byte N made
+// another one (4, the compiler's number, as in one that another compiler made; 47, the first letter of its first text); cut.hl N: its last N bytes gone
+const LOADED = {
+  'lib.hl': lib('+ x 1'), 'lib2.hl': lib('+ x 2'), 'more.hl': '(native-buffer {b} 300 7)\n(native {g x} {+ (f x) (b 299)})\n',
+  'use.hl': '(use "natload")\n(native-load {"lib.hl" "more.hl"})\n(print (if (defined? {native.how}) "compiled:" "only loaded:") (f 1) (g 1) (len b))\n',
+  'then.hl': '(load "use.hl")\n(use "native")\n(native {h x} {g (* x 9)})\n(print (h 1))\n',
+  'spoil.hl': '(def {s} (read-file "lib.nat"))\n(def {n} (val (snd args)))\n(write-file "lib.nat" (+ (substring s 0 n) (code-char (bit-xor 1 (char-code (char-at s n)))) (substring s (+ n 1))))\n',
+  'cut.hl': '(def {s} (read-file "lib.nat"))\n(write-file "lib.nat" (substring s 0 (- (len s) (val (snd args)))))\n',
+};
+const USE = 'hylang use.hl', MADE = (n, kept = '') => COMPILING('lib.hl more.hl') + kept + `compiled: ${n} ${n + 7} 300`, READ = n => `only loaded: ${n} ${n + 7} 300`;
+const UNSAVED = 'lib.nat isn\'t saved: medium error\n';
+const LOADS = [
+  [USE, MADE(2)], [USE, READ(2)],
+  ['cp lib2.hl lib.hl; ' + USE, MADE(3)], [USE, READ(3)],                    // (Another source, as long as the one before)
+  ['hylang then.hl', READ(3) + '\n18'],                                      // (More functions, compiled after those)
+  ...['spoil.hl 4', 'spoil.hl 47', 'cut.hl 2', 'cut.hl 150'].flatMap(w => [[`hylang ${w}; ${USE}`, MADE(3)], [USE, READ(3)]]),
+  ['rm more.hl; ' + USE, null],
+  ['cd /sd/1; ' + USE, MADE(2)], ['echo card locked; ' + USE, 'card locked\n' + READ(2)],
+  ['echo card open; cp lib2.hl lib.hl; echo card locked; ' + USE, 'card open\ncard locked\n' + MADE(3, UNSAVED)], [USE, MADE(3, UNSAVED)],
+];
 // A second card, with no more room than BYTES
 function fullCard(name, files) {
   const f = path.join(CARD_DIR, name + '.img');
@@ -301,6 +321,20 @@ module.exports = {
       },
       expect: [...ACROSS.filter(l => l[1]).map(l => '% ' + l[0] + '\n' + l[1] + '\n%'), 'hylang use.hl; hylang use.hl\nspoilt ', COMPILING('lib.hl') + 'it gives 3\nit gives 3\n%', '% echo end\nend\n%'],
       check(m, out) { return []; },
+    },
+    {
+      name: 'hynatload', what: 'the loader of native functions that are compiled already, (use "natload"): a good file is loaded without the compiler, and more functions compiled after it; native.hl is loaded and compiles them again when there\'s no file, a source has changed, another compiler made it, or it\'s damaged or cut short; a source gone is said; on a card that can\'t be written, a good one is loaded and a stale one compiled each time',
+      init: 't_rc', area: 'native', cycles: 1500e6,
+      get machine() {
+        const locked = { ...hylangCard(this.name + '1', LOADED)[0], dev: 1, fault: op => op === 'w' && this.locked ? 'refuse' : 0 };
+        return { rtc: Date.UTC(2026, 9, 5, 12, 0, 0) / 1000, sd: [...hylangCard(this.name, LOADED), locked], input: '\u0101cd /sd/0\r' + LOADS.map(l => '\u0101' + l[0] + '\r').join('') + '\u0101echo end\r' };
+      },
+      start(m) {                                            // (The second card's lock, as the lines say)
+        const run = m.run;
+        this.locked = false;
+        m.run = end => { while (m.cpu.cyc < end && !m.cpu.halted) { run.call(m, Math.min(end, m.cpu.cyc + 2000)); this.locked = m.out.lastIndexOf('\ncard locked') > m.out.lastIndexOf('\ncard open'); } };
+      },
+      expect: [...LOADS.filter(l => l[1]).map(l => '% ' + l[0] + '\n' + l[1] + '\n%'), '% echo end\nend\n%'],
     },
     {
       name: 'hynativetwo', what: 'two hylangs at once, each with native functions of its own in banks of its own, compiled at the same time and then called again and again, some calls long: each has only its own answers',
