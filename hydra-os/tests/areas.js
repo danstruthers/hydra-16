@@ -52,6 +52,7 @@ const rules = [
   [/^hydra-os\/tests\/ref\/(numref|numfmt)\.js$/, ['numbers', 'basic', 'forth', 'hylang', 'c']],
   ['hydra-os/tests/ref/fnumxcheck.js', ['word:FNUMQ']],
   ['hydra-os/tests/ref/fnatcheck.js', ['word:FNAT']],
+  ['hydra-os/tests/ref/sheetref.js', ['word:sheet']],
   [/^hydra-os\/tests\/ref\/(callxcheck|danlang|hyxcheck|numxcheck)\.js$/, ['none']],   // (Run by hand)
   ['hydra-os/tests/', ['*']],
   // HydraOS's ROM: the modules every boot runs (init, the shell, the drivers' tasks) every test's; the languages and

@@ -1,7 +1,7 @@
 ## **sheet: a spreadsheet**
 
-*A plan* (30 December 2026).  Nothing is built, and it waits for the user's yes.  Sizes and times are estimates unless they're
-marked as measured.
+*Being built* (the plan is of 30 December 2026).  Step 1, the cells and their formulas, is done (31 December): `sheet -p` prints
+what a sheet comes to.  The screen is next.  Times and sizes marked as measured are step 1's, in the emulator.
 
 **In short:**
 
@@ -45,7 +45,9 @@ marked as measured.
 **The menu**, a letter each: Save, Open, Copy a block, Fill down or right, Insert and Delete a row or column, column Width, how
 numbers are shown (Format), Go to a cell, CSV, Undo, Quit.
 
-**From the prompt:** `sheet budget.sht` opens it.  `sheet -p budget.sht` prints what the cells come to, for a script or a pipe.
+**From the prompt:** `sheet budget.sht` opens it.  `sheet -p budget.sht` prints what the cells come to, for a script or a pipe: a
+row a line, a tab between two cells.  Changes can follow, to ask "what if": `sheet -p budget.sht B2=0.30` prints it with that
+price, and leaves the file alone.
 
 ---
 
@@ -64,7 +66,26 @@ numbers are shown (Format), Go to a cell, CSV, Undo, Quit.
 * **Blocks**: `sum(B2:B9)`, and `average`, `min`, `max`, `count`.
 * **Sums**: `+ - * / % ^`, and `calc`'s functions: `sqrt`, `sin`, `log`, `round`, `abs` and the rest.
 * **Choices**: `if(B2 > 10, "many", "few")`, with `= <> < > <= >=`, `and`, `or`, `not`.
-* **What's wrong is said in the cell**: `#div0`, `#circle`, `#name`, `#text`, `#big`.
+* **What's wrong is said in the cell**:
+
+| It says | Because |
+| :-- | :-- |
+| `#div0` | It divides by 0, or it's the average of no numbers |
+| `#circle` | It needs itself, or something that does |
+| `#name` | It names a function there isn't: `=foo(1)` |
+| `#text` | It does a sum with text |
+| `#big` | A number is longer than a cell can hold |
+| `#num` | The function can't do it: the log of 0, `5.5 % 2` |
+| `#formula` | It can't be read: `=2*(3` |
+
+**The finer rules:**
+
+* **An empty cell is 0 in a sum, and `""` where it's compared with text.**
+* **`sum`, `average`, `min`, `max` and `count` pass over text and empty cells.**  All but `count` come to what's wrong, if a cell
+  they're of is wrong.
+* **Comparing gives 1 or 0.**  Text is compared in capitals or small letters alike, and any number is below any text.
+* **`if` works out both answers and shows one**, so what's wrong with the other doesn't matter.  A circle always does.
+* **Capitals or small letters**: `=SUM(b2:B9)` is the same as `=sum(B2:B9)`.
 
 ---
 
@@ -72,24 +93,29 @@ numbers are shown (Format), Go to a cell, CSV, Undo, Quit.
 
 * **Nothing is lost.**  A PC's spreadsheet keeps some 15 digits; this keeps them all.  That's worth showing in a lesson.
 * **They can grow.**  Interest of 1.05 for 100 years has 200 decimals.  A number stops at 255 bytes, some 600 digits, and the cell
-  then says `#big`.  Money is rounded each year anyway: `round(B2*1.05, 2)`.  `calc`'s `round` takes only one number today, so
-  it gets the second.
+  then says `#big`.  Money is rounded each year anyway: `round(B2*1.05, 2)`.  `calc`'s `round` takes the second number too now.
 * **Shown is not kept.**  A column shows as many decimals as you choose.  A third is shown as `0.33`, and stays a third.
 
 ---
 
 ### **5. How big, how fast**
 
-| | |
-| :-- | :-- |
-| The grid | 52 columns (A to AZ) by 999 rows |
-| Cells filled | Some 3,000 on a Hydra with 384K of RAM, at 60 bytes or so each, in RAM banks |
-| A sum of two numbers | 3 ms with its reading, on a 2.0A (measured with `calc`) |
-| A formula of three sums | Some 15 ms |
-| 200 of them | Some 3 s |
+Measured, in the emulator, on a 2.0A:
+
+| | Planned | Measured |
+| :-- | :-- | :-- |
+| The grid | 52 columns (A to AZ) by 999 rows | The same |
+| Cells filled, with 384K of RAM | Some 3,000 | 7,867, half of them formulas |
+| A formula of three sums | Some 15 ms | 6.7 ms, with its reading and printing |
+| 200 of them | Some 3 s | 1.3 s |
+| A sum of 900 cells | | 0.6 s |
+| A chain of 999 formulas | | 2.9 s |
+| Opening 1,000 cells, and printing them | | 2.5 s |
 
 * **Only what depends on the changed cell is worked out again**, so most changes take well under a second.  Keys typed meanwhile
   aren't lost.
+* **What it's made of** is in the comments of `cells.c` and `eval.c`: a cell is found by its column and row in some 150 cycles; a
+  formula is looked at once for each change, after those it needs, and a chain of any length takes no stack.
 * **A formula is kept as it was typed and in a short form**, so its text isn't read again each time.
 * **A 1.8 board takes twice as long.**
 
@@ -145,8 +171,10 @@ before the screen.
 
 ---
 
-### **10. To decide**
+### **10. What was decided**
 
-1. **Exact numbers, as everywhere on the Hydra (proposed)**, or cut to 15 digits or so, as on a PC, so that nothing ever says `#big`?
-2. **Is 52 by 999 enough?**
-3. **Which first: `fm` or `sheet`?**  Proposed: `fm`.  It's smaller, and useful every day.
+The user said to build it as proposed (31 December):
+
+1. **Numbers are exact**, as everywhere on the Hydra.
+2. **The grid is 52 by 999.**
+3. **`fm` came first.**
