@@ -13,6 +13,7 @@
 
 **2.**
 
+<!-- if hybasic -->
 ```session
 0:/> cat /dev/serctl
 b9600
@@ -31,10 +32,34 @@ terminal serial
 sdhc 17 MB 34816 blocks
 hydrafs label=HYDRA-16
 partition at block 2048
-free 14324 KB of 16380 KB
+free 14308 KB of 16380 KB
 0:/> cat /dev/time
 2026-10-12 09:41:23
 ```
+<!-- if hylang -->
+```session
+0:/> cat /dev/serctl
+b9600
+x1
+pc 0 req, 0 cut short, 0 unanswered, 0 damaged, 0 nak, 0 gone
+line 0 overruns, 0 framing errors, 0 dropped
+0:/> cat /dev/consctl
+rawoff
+keys hydra
+scroll smooth
+group 1
+window 0
+size 80 24
+terminal serial
+0:/> cat /dev/sd/0/ctl
+sdhc 17 MB 34816 blocks
+hydrafs label=HYDRA-16
+partition at block 2048
+free 14308 KB of 16380 KB
+0:/> cat /dev/time
+2026-10-12 09:41:27
+```
+<!-- end if -->
 
 **3.** `echo` said it, because it was `echo` whose write failed. But the *reason*, `invalid argument`, came back
 from the driver, which didn't know the command `fly`. Students often guess that nothing will happen, or that the
@@ -71,6 +96,7 @@ normal. Without it, everything printed afterwards stays blue, including the prom
 
 **7.** Here's one, for an 80 by 24 screen, whose middle is near row 12, column 34:
 
+<!-- if hybasic -->
 ```text
 ' banner.bas - my name, in yellow on blue
 E$ = CHR$(27)
@@ -79,6 +105,15 @@ PRINT E$; "[1;33;44m  Sam  "; E$; "[0m"
 ```
 
 HyBASIC has statements that send the same sequences: `CLS`, `LOCATE` and `COLOR`. Lab 22 uses them.
+<!-- if hylang -->
+```text
+; banner.hl - my name, in yellow on blue
+(write "\e[2J\e[12;34H")
+(print "\e[1;33;44m  Sam  \e[0m")
+```
+
+hylang's library `screen` has functions that send the same sequences: `cls`, `at` and `color`. Lab 22 uses them.
+<!-- end if -->
 
 **Questions.**
 
@@ -97,6 +132,7 @@ HyBASIC has statements that send the same sequences: `CLS`, `LOCATE` and `COLOR`
 line-drawing characters and `ESC (B` switches back. In between, `l` `q` `k` draw the top (┌─┐), `x` draws the sides
 (│), and `m` `q` `j` draw the bottom (└─┘):
 
+<!-- if hybasic -->
 ```text
 E$ = CHR$(27)
 BAR$ = STRING$(7, "q")
@@ -105,6 +141,15 @@ PRINT E$; "[11;32H"; "l"; BAR$; "k";
 PRINT E$; "[12;32H"; "x"; E$; "(B"; E$; "[5;1;33;44m  Sam  "; E$; "[0m"; E$; "(0"; "x";
 PRINT E$; "[13;32H"; "m"; BAR$; "j"; E$; "(B"
 ```
+<!-- if hylang -->
+```text
+(def {bar} (str-repeat "q" 7))
+(write "\e[2J\e(0")
+(write (+ "\e[11;32Hl" bar "k"))
+(write "\e[12;32Hx\e(B\e[5;1;33;44m  Sam  \e[0m\e(0x")
+(print (+ "\e[13;32Hm" bar "j\e(B"))
+```
+<!-- end if -->
 
 ## Lab 11. Disks
 
@@ -117,12 +162,12 @@ PRINT E$; "[13;32H"; "m"; BAR$; "j"; E$; "(B"
 sdhc 17 MB 34816 blocks
 hydrafs label=HYDRA-16
 partition at block 2048
-free 14324 KB of 16380 KB
+free 14308 KB of 16380 KB
 0:/> cat /dev/sd/x/ctl
 rom 4 MB 8192 blocks
 hydrafs label=ROM
-partition at block 1344
-free 12 KB of 591 KB
+partition at block 1408
+free 6 KB of 591 KB
 0:/> cat /dev/sd/r/ctl
 ram 256 KB 512 blocks
 hydrafs label=RAM
@@ -156,8 +201,8 @@ file takes one, and a file of 4,097 bytes takes two.
 ```session
 0:/> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14324 KB    HYDRA-16
-x     rom    591 KB      12 KB       ROM
+0     sdhc   16380 KB    14308 KB    HYDRA-16
+x     rom    591 KB      6 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 0:/> echo x >/sd/0/tiny
@@ -165,8 +210,8 @@ s     sram   511 KB      510 KB      SRAM
 --rw-rw-rw- f0        2 2026-10-12 09:41 /sd/0/tiny
 0:/> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14320 KB    HYDRA-16
-x     rom    591 KB      12 KB       ROM
+0     sdhc   16380 KB    14304 KB    HYDRA-16
+x     rom    591 KB      6 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -191,8 +236,8 @@ segment 15
 16      /sd/0/sample/events
 8       /sd/0/sample/hybase
 46      /sd/0/sample/hylang/lib
-46      /sd/0/sample/hylang
-388     /sd/0/sample
+53      /sd/0/sample/hylang
+395     /sd/0/sample
 0:/> du /rom/bin
 236     /rom/bin
 ```
@@ -227,8 +272,8 @@ shared  1024 KB, 0 KB in segments (0), 1024 KB free
 0:/> echo start 16 >/dev/sd/s/ctl
 0:/> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14324 KB    HYDRA-16
-x     rom    591 KB      12 KB       ROM
+0     sdhc   16380 KB    14308 KB    HYDRA-16
+x     rom    591 KB      6 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   127 KB      127 KB      SRAM
 0:/> free
@@ -341,7 +386,7 @@ pen 11
 disc 190 145 10
 ```
 
-**6.** Each `PRINT #1` writes one line of text to `draw`, exactly as the `echo`s did when they were typed one at a time.
+**6.** Each `{{hybasic: PRINT #1 ~ hylang: print-to}}` writes one line of text to `draw`, exactly as the `echo`s did when they were typed one at a time.
 The driver can't tell the difference. The file is opened once and stays open, so it's quicker than nine `echo`s too.
 
 **Questions.**
@@ -354,6 +399,7 @@ The driver can't tell the difference. The file is opened once and stays open, so
 5. A drawing that's text can be kept in a file, changed with the editor, made by a script or by a program in
    any language, and sent from somewhere else. None of that needs a drawing program to exist.
 
+<!-- if hybasic -->
 **Challenge.** Here is one way. `STR$` puts a space in front of each number, which is just what the commands need.
 
 ```text
@@ -367,6 +413,22 @@ FOR I = 1 TO 10
 NEXT I
 CLOSE #1
 ```
+<!-- if hylang -->
+**Challenge.** Here is one way. `print-to` puts a space between the things it prints, which is just what the commands
+need. `dotimes` counts from 0, so the sizes start from `(+ i 1)`.
+
+```text
+; rings.hl - ten circles, each bigger than the last
+(sh "echo bitmap 320 8 >/dev/vid/ctl")
+(def {d} (open "/dev/vid/draw" :write))
+(print-to d "clear 0")
+(dotimes {i 10}
+  (do
+    (print-to d "pen" (+ i 1))
+    (print-to d "circle 160 120" (* 10 (+ i 1)))))
+(close d)
+```
+<!-- end if -->
 
 ## Lab 14. Pins, and the System's Own Files
 
@@ -401,20 +463,37 @@ shorter leg, and goes to pin 5 (PA2).
 pin, so the pin has to be low. It's wired this way round because a VIA pin can take in much more current than it
 can give out.
 
+<!-- if hybasic -->
 **5.** <kbd>CTRL</kbd>-<kbd>C</kbd> stops it. A smaller number after each `SLEEP` makes it faster. It can be less than
 1, such as `SLEEP 0.2`.
+<!-- if hylang -->
+**5.** <kbd>CTRL</kbd>-<kbd>C</kbd> stops it. A smaller number in `(sleep 1)` makes it faster. It can be less than 1, such as
+`(sleep 0.2)`, or a fraction, such as `(sleep 1/5)`.
+<!-- end if -->
 
 **6.** On the manual's Hydra:
 
+<!-- if hybasic -->
 ```session
 0:/> cat /proc/1/status
-basic wait - 29 1
+basic wait - 26 1
 0:/> cat /proc/1/fd
 /sd/0
 0 rw #c 102 #c/cons
 1 rw #c 102 #c/cons
 2 rw #c 102 #c/cons
 ```
+<!-- if hylang -->
+```session
+0:/> cat /proc/1/status
+hylang wait - 832 1
+0:/> cat /proc/1/fd
+/sd/0
+0 rw #c 118 #c/cons
+1 rw #c 118 #c/cons
+2 rw #c 118 #c/cons
+```
+<!-- end if -->
 
 `status` gives the task's name, its state, its parent, the processor time it's had in ticks, and its note group.
 `fd` starts with the task's current directory, and then lists its open files. For a shell, files 0, 1 and 2 are
@@ -460,6 +539,7 @@ running
 
 **Challenge.** Here is one way:
 
+<!-- if hybasic -->
 ```text
 SHELL "echo out 2 >/dev/gpio/ctl; echo in 3 >/dev/gpio/ctl"
 DO
@@ -476,17 +556,48 @@ message is thrown away:
 
 ```session
 0:/> FOR T = 0 TO 15 : SHELL "head -1 /proc/" + LTRIM$(STR$(T)) + "/status >[2]/dev/null" : NEXT T
-kernel ready - 3708 0
-basic wait - 34 1
-basic event - 24 2
+kernel ready - 3725 0
+basic wait - 31 1
+basic event - 27 2
 rc call 1 3 1
-cons sleep - 72 10
-cons event - 68 11
-vid idle - 45 12
-snd idle - 3 13
-kdev ready - 51 14
-storage idle - 325 15
+cons sleep - 70 10
+cons event - 63 11
+vid idle - 44 12
+snd idle - 2 13
+kdev ready - 40 14
+storage idle - 309 15
 ```
+<!-- if hylang -->
+```text
+(sh "echo out 2 >/dev/gpio/ctl; echo in 3 >/dev/gpio/ctl")
+(while T
+  (do
+    =(level (str-trim (read-file "/dev/gpio/3")))
+    (write-file "/dev/gpio/2" level "\n")))
+```
+
+The button's pin reads 0 while it's held down, and the LED lights on a 0. So the program only has to copy one pin to the
+other. A student who starts a command each time, with `sh` and `sh-out`, has a right answer too, but it takes a moment to
+notice the button. The library `gpio`, which Project 6 uses, does the same with `(gpio! 2 (gpio 3))`.
+
+Without a real Hydra, do the task names instead. A task number that isn't in use has no directory, so its error
+message is thrown away:
+
+```session
+0:/> (dotimes {n 16} (sh (+ "head -1 /proc/" n "/status >[2]/dev/null")))
+kernel ready - 2816 0
+hylang wait - 830 1
+hylang event - 829 2
+rc call 1 3 1
+cons sleep - 70 10
+cons event - 53 11
+vid idle - 44 12
+snd idle - 3 13
+kdev ready - 46 14
+storage idle - 397 15
+=> NIL
+```
+<!-- end if -->
 
 ## Lab 15. Numbers and Bases
 

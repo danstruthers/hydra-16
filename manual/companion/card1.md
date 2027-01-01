@@ -32,12 +32,22 @@
 
 | The prompt | Who's listening | To get back |
 |---|---|---|
+<!-- if hybasic -->
 | `0:/>`, `/ram>`, `0:/bob>` | HyBASIC, the shell. This is home | |
 | `>` | HyBASIC, started with `basic` | `SYSTEM` |
 | `?` | An `INPUT` in your program | <kbd>CTRL</kbd>-<kbd>C</kbd> |
+<!-- if hylang -->
+| `0:/>`, `/ram>`, `0:/bob>` | hylang, the shell. This is home | |
+| Spaces, and then `)`, `}` or `"` | hylang, waiting for what isn't closed yet | Type what the prompt shows |
+<!-- end if -->
 | `--more--` | `more`, or `man` | <kbd>Q</kbd> |
 | `%` | rc | `exit` |
+<!-- if hybasic -->
 | `hylang>` | hylang | `(exit)` |
+<!-- if hylang -->
+| `hylang>` | A second hylang, started with `hylang` | `(exit)` |
+| `>` | HyBASIC | `SYSTEM` |
+<!-- end if -->
 | `*` | `ed` | `q` |
 | `db>` | The debugger | `q` |
 

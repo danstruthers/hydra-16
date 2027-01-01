@@ -1,0 +1,8 @@
+; double.hl - how many doublings to a million?
+(def {n} 1)
+(def {count} 0)
+(while (< n 1000000)
+  (do
+    (set! {n} (* n 2))
+    (set! {count} (+ count 1))))
+(print count "doublings make" n)

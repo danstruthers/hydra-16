@@ -117,6 +117,11 @@
 
 > **CHALLENGE:** ★ Which letter do the most programs in `/rom/bin` start with? Work it out with the Hydra, not
 > by counting on your fingers. Patterns from Lab 5 will help: `ls /rom/bin/s* | wc -l`. If you've done Lab 6, make a
+<!-- if hybasic -->
 > `FOR` loop try every letter for you, with `SHELL$`. `CHR$(97)` is `a`, and `CHR$(122)` is `z`.
+<!-- if hylang -->
+> loop try every letter for you, with `each` and `sh-out`. `(range 97 123)` gives the codes of the letters, and
+> `(code-char 97)` is the letter `a`.
+<!-- end if -->
 
 </div>

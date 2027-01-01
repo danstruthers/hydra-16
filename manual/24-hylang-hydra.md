@@ -818,7 +818,39 @@ chance. Write it to a file, because without it you can't open what you've sealed
 
 ## 24.16 hylang as your shell
 
-`hylang -l` makes hylang a login shell (section 10.16). Any line that doesn't start with `(`, `{`, `[` or a prefix is
-a command for rc. The prompt shows where you are, like HyForth's. To make hylang your shell, type
+`hylang -l` makes hylang a login shell (section 10.16). Its prompt shows where you are, like HyForth's, and not `hylang>`.
+It decides who gets a line by how the line starts:
+
+* A line that starts with `(`, `{`, `[` or a prefix, such as the `=` of `=(x 3)`, is hylang's.
+* Any other line is a command, and goes to rc.
+
+<!-- session --class hylang
+-->
+
+```session
+0:/> (def {pets} 3)
+=> NIL
+0:/> (+ pets 1)
+=> 4
+0:/> echo pets
+pets
+0:/> pets
+rc: pets: not found
+0:/> (print pets)
+3
+=> NIL
+```
+
+So a name on its own, such as `pets`, is a command, and rc finds no program of that name. To see what it stands for, `print`
+it. A name that you make is hylang's, and a command knows nothing about it. To give one to a command, build the command as a
+string, and run it with `sh` (section 24.3), as in `(sh (+ "echo " pets))`.
+
+Each command line gets an rc of its own, which ends with the line. A variable that you set in rc, such as `x=3`, goes with it. `cd`
+is the exception. hylang does that one itself, so it lasts.
+
+If you leave out a `)`, the next prompt is spaces, and then the bracket that's missing. Type it, and the expression is
+finished. <kbd>CTRL</kbd>-<kbd>C</kbd> doesn't get you out of that prompt.
+
+To make hylang your shell, type
 `setup shell hylang`, which writes `/sd/0/lib/shell`, and put your own settings in `/sd/0/lib/hylang/profile.hl`. (`mkdir -p /sd/0/lib/hylang` makes both
 directories, if the card hasn't got them.)

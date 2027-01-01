@@ -104,6 +104,6 @@ you think fits.
 |---|---|---|---|
 | 4 &nbsp; 3 &nbsp; 2 &nbsp; 1 | 4 &nbsp; 3 &nbsp; 2 &nbsp; 1 | 4 &nbsp; 3 &nbsp; 2 &nbsp; 1 | 4 &nbsp; 3 &nbsp; 2 &nbsp; 1 |
 
-> **CHALLENGE:** ★ Turn your score into a song file with `play -o`. Then write a HyBASIC program that
-> plays it in the background, and prints the words a line at a time, in step with the music. Chapter 26 or 24 has
+> **CHALLENGE:** ★ Turn your score into a song file with `play -o`. Then write a {{language}} program that
+> plays it in the background, and prints the words a line at a time, in step with the music. Chapter {{hybasic: 26 ~ hylang: 24}} has
 > what you need. The sample program `jukebox` on the SD card does something like it, in C.

@@ -32,8 +32,8 @@ Four more books go with this one:
   every command, every system call, every word and function of HyForth and hylang, and everything a page of the grid
   can have.
 
-The Student Companion and the Course Guide teach with one language, which is also the shell of the class's Hydras. These
-editions are for HyBASIC.
+The Student Companion and the Course Guide teach with one language, which is also the shell of the class's Hydras. Each comes
+in two editions, one for HyBASIC and one for hylang.
 
 You don't need any of them to use this book. It's complete on its own.
 

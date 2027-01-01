@@ -37,7 +37,7 @@ five shapes go in Topic 17's **blank markbook**, whose columns you name yourself
 ## Shape A: a week (emulator only)
 
 This shape is for a holiday camp or an activity week: five days, with four 75-minute sessions a day. There's no
-soldering and no hardware, and it suits ages 12 and up. The week has one language, HyBASIC, one project for each
+soldering and no hardware, and it suits ages 12 and up. The week has one language, {{language}}, one project for each
 student, and a showcase at the end.
 
 **A session.** A lab session starts with 15 minutes of its reading, done in the room with the manual open. Read
@@ -75,7 +75,7 @@ Each step is the lab's own, and the class answers its questions aloud:
 
 * start the emulator, and keep their work safe on its SD card;
 * manage files, and join commands with pipes;
-* write and run a HyBASIC program with a variable, a loop, a decision and input, and one that runs commands;
+* write and run a {{language}} program with a {{hybasic: variable ~ hylang: function}}, a loop, a decision and input, and one that runs commands;
 * play a tune and draw a picture by writing to a device;
 * show a project of their own, and say how it works.
 
@@ -93,7 +93,7 @@ questions and 34 marks. The three from Set 7 ask the teams to read what the Hydr
 
 **Materials, for 24 students:**
 
-* 24 computers with a browser and `hydra-16-hybasic.html` (Topic 3), one each, tried with the students' logins first;
+* 24 computers with a browser and `hydra-16-{{hybasic: hybasic ~ hylang: hylang}}.html` (Topic 3), one each, tried with the students' logins first;
 * 24 pairs of headphones, for Lab 12 and Project 3;
 * a projector, with the terminal emulator ready for Lab 4;
 * squared paper, for Lab 13;
@@ -116,27 +116,27 @@ US quarter. For a UK half-term, see "Fitting your timetable".
 | 2 | Lab 3, lesson 1 | Lab 3, lesson 2 | Ch 8 |
 | 3 | Lab 4 | Lab 7 | 9.1-9.3, 9.5; Ch 11 |
 | 4 | Lab 5 | Lab 9 | 10.2, 10.6, 10.7, 10.9, 10.10; Ch 13 |
-| 5 | Lab 20 | Lab 6 | 25.1-25.8; 26.3, 11.7 |
+| 5 | Lab 20 | Lab 6 | {{hybasic: 25.1-25.8; 26.3 ~ hylang: 23.1-23.5, 23.8; 24.3}}, 11.7 |
 | 6 | Lab 6 extras | Lab 10 | Ch 14; 15.4, 15.6, 15.7 |
-| 7 | Lab 15 | Lab 21 | 20.1-20.4, 20.7; 25.8-25.14 |
-| 8 | Project 4, lesson 1 | Project 4, lesson 2 | 11.7, 16.2, 26.1, 26.3 |
+| 7 | Lab 15 | Lab 21 | 20.1-20.4, 20.7; {{hybasic: 25.8-25.14 ~ hylang: 23.6-23.12}} |
+| 8 | Project 4, lesson 1 | Project 4, lesson 2 | 11.7, 16.2, {{hybasic: 26.1, 26.3 ~ hylang: 24.2, 24.3}} |
 | 9 | The practical; catch-up | The showcase | |
 
 The plan has no lesson spare. If one is lost, the practical can go, and the Passport and the project still give a
 mark.
 
 **Project 1 instead of Project 4** needs two more lessons. One is its third lesson. The other is for two extra steps
-that it builds on: the block `IF` of Lab 20's step 7, and the strings of Lab 21's step 4. Take the two lessons from
+that it builds on: {{hybasic: the block `IF` of Lab 20's step 7 ~ hylang: the functions of Lab 20's step 6}}, and the strings of Lab 21's step 4. Take the two lessons from
 Lab 9 and Lab 6's extras, or run the unit over ten weeks. Project 4 is the better fit, because it uses what weeks 5
 and 6 taught.
 
 **By the end, students can:**
 
 * use a command line with confidence: files, paths, pipes and redirection;
-* write a script in HyBASIC with a loop and a decision, and make it a command;
+* write a script in {{language}} with a loop and a decision, and make it a command;
 * explain what a task is, and how one processor runs many;
 * read and write a device's files, and count in binary and hex;
-* write a short HyBASIC program with a loop and a decision.
+* write a short {{language}} program with a loop and a decision.
 
 **Passport:** Using 1 to 6 and 8 to 11; Devices 1 and 6; Programming 1 to 3, 5, 6, 8 and 9; Understanding
 1 to 5.
@@ -155,10 +155,11 @@ and 6 taught.
 2. A command that counts the lines, such as `grep -c SLEEP /sd/0/sample/as/tick.s`, or `grep` piped into `wc -l`
    (1), and the answer, 3 (1).
 3. The task number, found with `ps` (1); `kill` with that number, and `ps` to show it's gone (1).
-4. A script that starts `#!/bin/basic` and runs (1), and prints the date and then 64, the programs in `/rom/bin` (1).
+4. A script that starts `#!/bin/{{hybasic: basic ~ hylang: hylang}}` and runs (1), and prints the date and then 64, the programs in `/rom/bin` (1).
    On a Hydra that differs from the manual's, the count may differ: run it on yours first.
 5. A loop (1) that prints the table correctly (1). For example:
 
+<!-- if hybasic -->
 ```session
 0:/> FOR I = 1 TO 12 : PRINT I; "x 9 ="; I * 9 : NEXT
  1 x 9 = 9
@@ -174,6 +175,24 @@ and 6 taught.
  11 x 9 = 99
  12 x 9 = 108
 ```
+<!-- if hylang -->
+```session
+0:/> (each {i (range 1 13)} (print i "x 9 =" (* i 9)))
+1 x 9 = 9
+2 x 9 = 18
+3 x 9 = 27
+4 x 9 = 36
+5 x 9 = 45
+6 x 9 = 54
+7 x 9 = 63
+8 x 9 = 72
+9 x 9 = 81
+10 x 9 = 90
+11 x 9 = 99
+12 x 9 = 108
+=> NIL
+```
+<!-- end if -->
 
 **The quiz paper:** 1.1 to 1.5; 2.1 to 2.3, 2.5, 2.8 and 2.10; 3.1 and 3.2; 4.1, 4.2, 4.7 and 4.8; 7.2, 7.4, 7.5
 and 7.9. That's 21 questions and 46 marks.
@@ -192,7 +211,7 @@ and 7.9. That's 21 questions and 46 marks.
 ## Shape C: a semester, "From Chips to Programs"
 
 This shape runs for eighteen weeks, with two or three lessons a week, for ages 14 to 18. Everyone has an emulator,
-and the class has one or more real Hydras. Everything is in one language, HyBASIC, which is the shell as
+and the class has one or more real Hydras. Everything is in one language, {{language}}, which is the shell as
 well.
 
 At two lessons a week, the plan is the middle column. It has all the cores the shape uses, and three projects, with
@@ -227,7 +246,7 @@ Labs 6 and 10 need it.
 The others take two, and one more for the challenge.
 
 **A second language** can take the third lessons of weeks 5 to 9, in place of extras. Labs 16 and 17 teach HyForth, and
-Labs 18 and 19 hylang. Lab 23 then compares all three.
+Labs 18 and 19 {{hybasic: hylang ~ hylang: HyBASIC}}. Lab 23 then compares all three.
 
 **The start-of-course check**, in week 1, is Topic 16's questions 1.1, 1.2, 1.4, 2.1 and 4.2, before anything is
 taught. It has 9 marks. Ask the same five again in week 18.
@@ -239,8 +258,8 @@ take six lessons. Students on an emulator do Part A's steps 1 and 2, and then Pa
 **By the end, students can:**
 
 * use HydraOS fluently, and explain how it starts, shares the processor and names everything in one tree;
-* write and debug HyBASIC programs of 20 to 50 lines, which use the Hydra's files, commands and devices;
-* say why machine code is faster than HyBASIC, with their own measurements, and what it costs;
+* write and debug {{language}} programs of 20 to 50 lines, which use the Hydra's files, commands and devices;
+* say why machine code is faster than {{language}}, with their own measurements, and what it costs;
 * follow, write, assemble and single-step a small machine-code program.
 
 **Passport:** Using 1 to 11; Devices 1 to 4 and 6, and 5 with a real Hydra; Programming 1 to 9; Machine
@@ -482,7 +501,7 @@ On alternating A and B days, count each class's blocks the same way.
 
 Shapes A, B and D suit them. The year course doesn't: it's for ages 14 to 18.
 
-* **HyBASIC**, and only HyBASIC. It reads like English, and its error messages are words.
+{{hybasic: * **HyBASIC**, and only HyBASIC. It reads like English, and its error messages are words. ~ hylang: * **hylang**, and only hylang. Spend longer at the prompt, on short expressions, before the first program in a file. The edition of these books that has HyBASIC as its language is a gentler choice at this age, because its lines read like English.}}
 * **Less at the keyboard in each lesson.** Do a lab's core, and leave its extra steps for those who finish early.
   If the core runs over, start the next lesson with its questions.
 * **The emulator**, with the Vera X on: sound and pictures (Labs 12 and 13) are the hooks at this age.

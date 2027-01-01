@@ -128,7 +128,7 @@
 | ☐ | close a window | 7 |
 
 > **CHALLENGE:** ★ Set up a "workbench", with `edit` in one window and a shell in another, side by side. Write a
-> three-line HyBASIC program in the first, save it without leaving the editor, and run it in the second. Change it,
+> three-line {{language}} program in the first, save it without leaving the editor, and run it in the second. Change it,
 > save it, run it again. How many keys does one round trip take?
 
 </div>

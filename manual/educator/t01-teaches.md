@@ -36,7 +36,7 @@ By the end of the whole course, students can do all of this. Few courses do it a
   and find and fix a fault methodically.
 * **Operate**: use a command line fluently, manage files, run several programs at once, and automate a job with a
   script.
-* **Program**: write, test and debug HyBASIC programs of 20 to 50 lines, built from procedures, which use files,
+* **Program**: write, test and debug {{language}} programs of 20 to 50 lines, built from procedures, which use files,
   commands and events.
 * **Explain**: how a processor runs a program, how memory is addressed and how one processor runs many tasks, and
   what an operating system, a driver, a file system and a shell are for.
@@ -50,7 +50,7 @@ For mapping to a curriculum, here's what the Hydra covers under the headings mos
 |---|---|---|
 | **Computing systems**: hardware, and how hardware and software work together | Its strongest suit: every component named and handled, from memory, the bus and the processor to drivers and fault finding | Chapters 1, 3 to 9, 14 to 19, 30 |
 | **Data and its representation** | Binary and hex, character codes, exact and inexact numbers, and files as bytes | Sections 1.6, 30.2; Chapter 20; Appendix E; Lab 9's hex dump |
-| **Algorithms and programming** | Sequence, selection, iteration, variables, procedures, recursion, events, decomposition, testing and debugging, in HyBASIC and in machine code. Two contrasting languages are there as extras | Chapters 25, 26 and 30 to 33; 21 to 24 for the extras |
+| **Algorithms and programming** | Sequence, selection, iteration, variables, procedures, recursion, events, decomposition, testing and debugging, in {{language}} and in machine code. Two contrasting languages are there as extras | Chapters {{hybasic: 25, 26 ~ hylang: 23, 24}} and 30 to 33; {{hybasic: 21 to 24 ~ hylang: 21, 22, 25 and 26}} for the extras |
 | **Operating systems**, which are often missing below university | Tasks and scheduling, memory protection, file systems, namespaces, devices as files, and shared resources and locks | Chapters 9, 11, 12, 14, 16, 19; the `race`, `chorus` and `philo` samples |
 | **Networks and the Internet** | A little. The Hydra has no network of its own, but its PC can fetch for it. The grid has hosts, addresses, pages and links. One computer can use another's files, with 9P. There's also serial communication, baud rates and a protocol, XMODEM. No lab uses the grid yet | Chapter 28; sections 6.1, 6.2, 11.10, 15.6, 16.7 |
 | **Impacts and history of computing** | The 1980s home computer, and why its design still matters. Open designs, and making versus buying | Chapters 1, 21, 23, 25, 30 (their openings) |
@@ -65,8 +65,8 @@ code you don't trust, and on seals. The Hydra complements a mainstream course. I
 
 | Students | What works |
 |---|---|
-| **Ages 14 to 18** | Everything. The year in Topic 2 is for them: teams of four, a build, HyBASIC as the main language, and a taste of the others. |
-| **Ages 12 and 13** | A shorter course on the emulator, with HyBASIC. Topic 18 has the plans, and some advice. |
+| **Ages 14 to 18** | Everything. The year in Topic 2 is for them: teams of four, a build, {{language}} as the main language, and a taste of the others. |
+| **Ages 12 and 13** | A shorter course on the emulator, with {{language}}. Topic 18 has the plans, and some advice. |
 | **University, first or second year** | A lab companion to a course in computer organisation or operating systems. It uses Chapters 9, 11, 14, 19 and 30 to 33, with the system's source code as the further reading. Topic 18 has a plan, and Topic 19 its tasks. |
 | **Adults and hobbyists** | The manual on its own. The Team Build Log is worth having, even for a team of one. |
 

@@ -16,22 +16,21 @@
 // on a box that isn't in that form, on an EXTRA STEPS box that's missing, unasked for, or in the wrong place, and on
 // an END OF LESSON ONE box in a sheet whose box doesn't say "Two lessons", or missing from one that does.
 //
-// Usage: node manual/tools/labtable.js [--check]     (--check: change nothing; exit 1 if a file would change)
+// Usage: node manual/tools/labtable.js [--check] [GUIDE]   (--check: change nothing; exit 1 if a file would change)
+//   GUIDE: educator, or an edition of it (educator-hylang); none: each of them.  An edition's table and lines come from
+//   the sheets as its class has them (book.js), and go in its part of a file that editions share.
 'use strict';
 const fs = require('fs');
 const path = require('path');
 
-const BOOK = path.join(__dirname, '..');
-const SHEETS = path.join(BOOK, 'companion');
-const T02 = path.join(BOOK, 'educator', 't02-year.md');
-const T05 = path.join(BOOK, 'educator', 't05-lessons.md');
+const books = require('./book.js');
 const TAG = 'tools/labtable.js';
 
 // A sheet: { num, title, core, extra, after, reads, needs, steps, coreEnd, firstEnd }
 //   core: the lessons its core takes (1, or 2 where the sheet says so); extra: the lab has extra steps, for a second
 //   lesson; steps: its last step; coreEnd: its last core step; firstEnd: a two-lesson core's last step in lesson one
-function sheet(file) {
-  const text = fs.readFileSync(file, 'utf8').replace(/\r\n?/g, '\n');
+function sheet(file, E) {
+  const text = books.read(file, E || 'hybasic').replace(/\r\n?/g, '\n');
   const fail = why => { throw new Error(path.basename(file) + ': ' + why); };
   const h = /^# Lab (\d+)\. (.+)$/m.exec(text) || fail('no "# Lab N. Title" heading');
   const box = /^> \*\*THIS LAB:\*\*([\s\S]*?)\n(?!>)/m.exec(text) || fail('no THIS LAB box');
@@ -93,8 +92,11 @@ function compact(r) {
     .replace(/(, | or )Ch (\d+)/g, '$1$2');
 }
 
-function sheets() {
-  return fs.readdirSync(SHEETS).filter(f => /^lab\d+\.md$/.test(f)).sort().map(f => sheet(path.join(SHEETS, f)));
+// The sheets of a book, by their names' pattern: [{ name, path }]
+const named = (b, re) => b.files.flat().filter(f => re.test(f.name));
+function sheets(b) {
+  b = b || books.book('companion');
+  return named(b, /^lab\d+\.md$/).map(f => sheet(f.path, b.class));
 }
 
 const and = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
@@ -135,27 +137,33 @@ function write(file, text, check) {
   return true;
 }
 
-function update(check) {
-  const labs = sheets();
-  let changed = [];
+// GUIDE's tables made again (none: every edition's).  Gives the files that changed (or would)
+function update(check, guide) {
+  if (guide === undefined) return [].concat(...books.books().filter(b => (b.base || b.dir) === 'educator').map(b => update(check, b.dir)));
+  const g = books.book(guide), c = books.book(books.pair(guide, 'companion')), E = g.class, labs = sheets(c);
+  const T02 = g.find('t02-year.md'), T05 = g.find('t05-lessons.md'), changed = [];
+  // (Each file's lines as they are, and as this edition has them, one for one)
+  const lines = file => [fs.readFileSync(file, 'utf8'), books.read(file, E, { keep: true })].map(s => s.replace(/\r\n/g, '\n').split('\n'));
   // Topic 2: between the markers
-  let t = fs.readFileSync(T02, 'utf8').replace(/\r\n/g, '\n');
-  const a = '<!-- generated: ' + TAG + ' -->\n\n', b = '\n<!-- end generated: ' + TAG + ' -->';
-  const p = t.indexOf(a), q = t.indexOf(b, p);
-  if (p < 0 || q < 0) throw new Error('t02-year.md: no markers for ' + TAG);
-  t = t.slice(0, p + a.length) + table(labs) + t.slice(q);
-  if (write(T02, t, check)) changed.push('t02-year.md');
-  // Topic 5: a "**Lessons:**" paragraph after each lab's heading
-  let u = fs.readFileSync(T05, 'utf8').replace(/\r\n/g, '\n');
-  for (const l of labs) {
-    const re = new RegExp('^### Lab ' + l.num + '\\. (.*)\\n\\n(\\*\\*Lessons:\\*\\* .*\\n\\n)?', 'm');
-    const m = re.exec(u);
-    if (!m) throw new Error('t05-lessons.md: no "### Lab ' + l.num + '." heading');
-    if (m[1].trim() !== l.title) throw new Error('t05-lessons.md: Lab ' + l.num + ' is "' + m[1].trim() + '", and its sheet says "' + l.title + '"');
-    u = u.slice(0, m.index) + '### Lab ' + l.num + '. ' + m[1] + '\n\n' + lessons(l) + u.slice(m.index + m[0].length);
+  let [raw, mine] = lines(T02);
+  const p = mine.indexOf('<!-- generated: ' + TAG + ' -->'), q = mine.indexOf('<!-- end generated: ' + TAG + ' -->');
+  if (p < 0 || q < p) throw new Error('t02-year.md: no markers for ' + TAG + ' in the edition ' + E);
+  raw.splice(p + 1, q - p - 1, '', ...table(labs).split('\n').slice(0, -1), '');
+  if (write(T02, raw.join('\n'), check)) changed.push(g.dir + '/t02-year.md');
+  // Topic 5: a "**Lessons:**" paragraph after each lab's heading, the last lab first, so that the lines before stay put
+  [raw, mine] = lines(T05);
+  for (const l of [...labs].reverse()) {
+    const at = mine.findIndex(s => s.startsWith('### Lab ' + l.num + '. '));
+    if (at < 0) throw new Error('t05-lessons.md: no "### Lab ' + l.num + '." heading');
+    const title = mine[at].replace(/^### Lab \d+\. /, '').trim();
+    if (title !== l.title) throw new Error('t05-lessons.md: Lab ' + l.num + ' is "' + title + '", and its sheet says "' + l.title + '"');
+    let k = at + 1;
+    while (k < mine.length && !mine[k].trim() ) k++;
+    const has = k < mine.length && mine[k].startsWith('**Lessons:**');
+    if (has) raw[k] = lessons(l).trim(); else raw.splice(at + 1, 0, '', lessons(l).trim());
   }
-  if (write(T05, u, check)) changed.push('t05-lessons.md');
-  checkProjects(t);
+  if (write(T05, raw.join('\n'), check)) changed.push(g.dir + '/t05-lessons.md');
+  checkProjects(books.read(T02, E).replace(/\r\n/g, '\n'), c);
   return changed;
 }
 
@@ -164,13 +172,13 @@ function update(check) {
 // ("> **THIS PROJECT:** Three lessons, after Labs 20 and 21, and one more for the challenge. Manual: ..."), and so
 // must the total under the table.  A disagreement is an error.
 const NUM = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6 };
-function checkProjects(t02) {
-  const files = fs.readdirSync(SHEETS).filter(f => /^proj\d+\.md$/.test(f));
+function checkProjects(t02, c) {
+  const files = named(c, /^proj\d+\.md$/).filter(f => f.name !== 'proj0-how.md');
   const fail = why => { throw new Error(why); };
   const nums = s => (s.match(/\d+/g) || []).map(Number).sort((a, b) => a - b).join(',');
   let base = 0, all = 0;
-  for (const f of files) {
-    const text = fs.readFileSync(path.join(SHEETS, f), 'utf8').replace(/\r\n?/g, '\n');
+  for (const { name: f, path: file } of files) {
+    const text = books.read(file, c.class).replace(/\r\n?/g, '\n');
     const h = /^# Project (\d+)\. (.+)$/m.exec(text) || fail(f + ': no "# Project N. Title" heading');
     const box = /^> \*\*THIS PROJECT:\*\*([\s\S]*?)\n(?!>)/m.exec(text) || fail(f + ': no THIS PROJECT box');
     const facts = box[1].replace(/\n> ?/g, ' ').replace(/\s+/g, ' ').trim();
@@ -192,7 +200,7 @@ function checkProjects(t02) {
 if (require.main === module) {
   const check = process.argv.includes('--check');
   let changed;
-  try { changed = update(check); } catch (e) { console.log('labtable: ' + e.message); process.exit(1); }
+  try { changed = update(check, process.argv.slice(2).find(a => !a.startsWith('--'))); } catch (e) { console.log('labtable: ' + e.message); process.exit(1); }
   if (check && changed.length) { console.log('labtable: out of date: ' + changed.join(', ') + ' (run node manual/tools/labtable.js)'); process.exit(1); }
   console.log('labtable: ' + (changed.length ? (check ? '' : 'wrote ') + changed.join(', ') : 'the guide matches the lab sheets'));
 }

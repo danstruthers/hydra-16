@@ -1,0 +1,5 @@
+# The Hydra-16 Educator's Course Guide, hylang edition (node manual/build.js educator-hylang): educator/'s files, in its
+# order, with this folder's in place of those of the same name.  tools/book.js says how an edition is made
+# class: hylang
+#! edition-of: educator
+#! out: hydra-16-course-guide-hylang

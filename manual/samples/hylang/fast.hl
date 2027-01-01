@@ -1,0 +1,20 @@
+; fast.hl - the same job in hylang and in machine code: count to 10,000, ten times
+(def {laps} 10)
+(fun {seconds from} {to-fixed (- (clock) from) 2})
+
+; Run a program. It's given a list of bytes, and gives a list of bytes back
+(fun {call program bytes} {do
+  =(text (sh-out program (str-join (map code-char bytes) "")))
+  (map char-code (str-chars text))})
+
+(fun {count-to n} {do =(c 0) (while (< c n) (set! {c} (+ c 1))) c})
+
+(def {from} (clock))
+(def {c} 0)
+(dotimes {k laps} (set! {c} (count-to 10000)))
+(print "hylang counted to" c "in" (seconds from) "seconds")
+
+(def {from} (clock))
+(def {xy} (call "./fast" {}))
+(def {c} (+ (* (snd xy) 256) (fst xy)))
+(print "Machine code counted to" c "in" (seconds from) "seconds")

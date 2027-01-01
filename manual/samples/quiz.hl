@@ -1,0 +1,24 @@
+; quiz.hl - a quiz: each question and its answer are a list, in the list of them all
+(def {questions} {
+  {"What chip is the Hydra's processor?" "65C02"}
+  {"How many tasks can a Hydra run at once?" "16"}
+  {"CTRL and which key stops a program?" "C"}
+  {"What is your Hydra's shell called?" "hylang"}})
+(def {score} 0)
+
+; Ask one question, and check the answer
+(fun {ask number question answer} {do
+  (print number question)
+  (write "   Your answer: ")
+  =(reply (read-line))
+  (if (== (str-upper reply) (str-upper answer))
+    (do
+      (print "   Right!")
+      (set! {score} (+ score 1)))
+    (print (+ "   No: it's " answer ".")))})
+
+(dotimes {i (len questions)}
+  (do
+    =(q (nth i questions))
+    (ask (+ i 1) (fst q) (snd q))))
+(print "\nYou scored" score "out of" (len questions))

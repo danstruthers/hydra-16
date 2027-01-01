@@ -1,7 +1,12 @@
 # Card 5. hylang
 
+<!-- if hybasic -->
 Chapter 23 teaches it, and Appendix B lists every function. Start it with `hylang`, and leave with `(exit)`. Run a
 file with `hylang file.hl`.
+<!-- if hylang -->
+Chapter 23 teaches it, and Appendix B lists every function. It's your Hydra's shell, so type it at the `0:/>` prompt. A
+line of it starts with `(`, `{` or `[`, or with a short form such as `:(`. Run a file with `hylang file.hl`.
+<!-- end if -->
 
 ### The shapes of things
 

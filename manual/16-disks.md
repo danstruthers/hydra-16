@@ -132,7 +132,7 @@ disk as one long file of bytes, up to its first 4 GB. `ctl` is its control file.
 sdhc 17 MB 34816 blocks
 hydrafs label=HYDRA-16
 partition at block 2048
-free 12668 KB of 16380 KB
+free 12652 KB of 16380 KB
 ```
 
 A disk is read and written a **block** at a time, and a block is 512 bytes. Reading a disk's `ctl` gives:
@@ -254,7 +254,7 @@ r     ram    255 KB      196 KB      RAM
 0:/> df | grep '^r'
 r     ram    255 KB      212 KB      RAM
 0:/> ls -l /ram/api
--zrw-rw-rw- fr    56643 2026-10-12 09:41 /ram/api
+-zrw-rw-rw- fr    56879 2026-10-12 09:41 /ram/api
 0:/> head -1 /ram/api
 ## **The system calls**
 ```

@@ -1,0 +1,167 @@
+# Project 10. A Game for Two: Who's Quickest?
+
+> **THIS PROJECT:** Two lessons, after Labs 21 and 22, and one more for the challenge. Manual: sections 24.9 and 24.11.
+> You need a Hydra, and two players. Any terminal will do, and you don't need a Vera X. In hylang, you'll use
+> **events**, so that dots go on being printed while the program watches for a key.
+
+<p class="fields">Name <span></span> Team <span class="short"></span> Started <span class="short"></span> Finished <span class="short"></span></p>
+
+### Your plan
+
+| Lesson | By the end of it | ☐ |
+|---|---|---|
+| 1 | `quick.hl` is typed in and plays. You've answered "Understand it first" | ☐ |
+| 2 | Four of your changes work, and two other people have played it without your help | ☐ |
+
+### Who does what
+
+It needs two players and two testers. While two of you play, the other two watch the clock and write down what goes
+wrong. Swap after each game. Between games, each of you writes one part.
+
+| The part | Owner | Tester | Works on |
+|---|---|---|---|
+| The players: their names, and a third player | | | |
+| The signals: `STOP!`, the sounds and the colours | | | |
+| The times: the quickest of the game, and the best ever | | | |
+| The wrong keys, and other silly things | | | |
+
+### The starting point
+
+Two players share the keyboard. One has the <kbd>A</kbd>, and the other has the <kbd>L</kbd>. The Hydra prints dots,
+and nobody knows for how long. Then it prints `GO!`, and whoever presses first gets a point. If you press before
+`GO!`, the point goes to the other player. Three points win. In your own directory, type this into `quick.hl`
+with `edit`, and play it with `hylang quick.hl`.
+
+<!-- listing samples/quick.hl -->
+
+```text
+; quick.hl - who's quickest? A against L, at one keyboard: three points win
+(use "events")
+
+(def {points} #({{"A" 0} {"L" 0}}))
+(def {goal} 3)
+
+(fun {player key} {cond                 ; Whose key is it?  NIL: neither player's
+  {(elem? key {\a \A}) "A"}
+  {(elem? key {\l \L}) "L"}
+  {T NIL}})
+(fun {other who} {if (eq who "A") "L" "A"})
+
+(fun {first-key secs} {do               ; Who presses first?  NIL: nobody, in that time
+  =(event (await-any {{:keys :press}} secs))
+  (if event (player (thd event)))})
+
+(fun {score who} {do                    ; A point for that player
+  (hash-put points [who (+ 1 (points who))])
+  (print "  A:" (points "A") "  L:" (points "L"))})
+
+(fun {round n} {do
+  (while (key?) (key))                  ; (Keys pressed too late don't count)
+  (write "Round " n ": wait for it ")
+  =(dots (every 0.5 (fn {} {write "."})))
+  =(early (first-key (+ 1 (random 4))))
+  (cancel dots)
+  (if early
+    (do (print " Too soon," early) (score (other early)))
+    (do
+      (print " GO!")
+      =(from (clock))
+      =(who (first-key 3))
+      =(secs (to-fixed (- (clock) from) 2))
+      (if who
+        (do (print who "in" secs "seconds") (score who))
+        (print "Is anybody there?"))))})
+
+(fun {game} {do
+  (print "When you see GO!, press your key: A or L.")
+  =(n 1)
+  (while (and (< (points "A") goal) (< (points "L") goal))
+    (do (nap 2) (round n) (set! {n} (+ n 1))))
+  (print (if (== (points "A") goal) "A" "L") "wins!")})
+
+(start {game})
+(run-events)
+```
+
+Part of a game looks like this:
+
+```text
+When you see GO!, press your key: A or L.
+Round 1: wait for it ...... GO!
+L in 0.31 seconds
+  A: 0   L: 1
+Round 2: wait for it .. Too soon, L
+  A: 1   L: 1
+```
+
+### Understand it first
+
+1. ✎ While `round` waits to see who presses first, the dots go on being printed. Which line asks for the dots? What
+   would go wrong if `first-key` used `(sleep secs)`, and then `(key)`?
+
+<div class="write l3"></div>
+
+2. ✎ `first-key` gives `NIL` when nobody has pressed in time. `round` calls it twice. What does `NIL` mean the first
+   time? What does it mean the second time?
+
+<div class="write l2"></div>
+
+3. ✎ Put a `;` in front of the line `(while (key?) (key))`. Then play a round where you both press at almost the
+   same moment. What goes wrong in the next round? Why?
+
+<div class="write l3"></div>
+
+4. ✎ How does the program know how many seconds the winner took?
+
+<div class="write l2"></div>
+
+5. ✎ What does `(cancel dots)` do? What happens if you take it out? Try it.
+
+<div class="write l3"></div>
+
+### Make it yours
+
+Between you, make at least four of these, and at least one each. One should be your own idea. Tick each one when it
+works, and write its owner's initials beside it.
+
+| ☐ | Change |
+|---|---|
+| ☐ | Ask for the players' names when the game begins, and use them instead of `A` and `L`. Use `read-line`, before the line `(start {game})` |
+| ☐ | Remember the quickest time of the game, and say at the end whose it was |
+| ☐ | Now and then, print `STOP!` instead of `GO!`. Whoever presses then loses a point |
+| ☐ | Make a sound at `GO!`, and a different one for "too soon". Section 24.6 shows how |
+| ☐ | Use colours for the two players, and clear the screen between rounds, with `color` and `cls` from section 24.5 |
+| ☐ | Add a third player, with a key in the middle of the keyboard |
+| ☐ | Keep the best time ever in a file, and say when it's been beaten. Section 24.2 shows how |
+| ☐ | The program takes any other key for nobody's, and stops waiting. Make any other key print "Wrong key!", without stopping the dots |
+| ☐ | My own idea: |
+
+<div class="pagebreak"></div>
+
+### Show it
+
+| ☐ | Before you call it finished |
+|---|---|
+| ☐ | Two other people have played it, without your help |
+| ☐ | Pressing the wrong keys doesn't spoil it |
+| ☐ | Every function has a comment that says what it's for |
+| ☐ | The team's copy is in `/sd/0/team`, and each part is in its owner's directory |
+
+✎ What was the hardest bug, and how did you find it?
+
+<div class="write l4"></div>
+
+<p class="fields">Seen running by <span></span> Date <span class="short"></span></p>
+
+### How it's marked
+
+"How Projects Work", at the start of the projects, has the four rows in full. In each column, circle the number that
+you think fits.
+
+| It works (the team) | Your own part | It can be read | You can explain it |
+|---|---|---|---|
+| 4 &nbsp; 3 &nbsp; 2 &nbsp; 1 | 4 &nbsp; 3 &nbsp; 2 &nbsp; 1 | 4 &nbsp; 3 &nbsp; 2 &nbsp; 1 | 4 &nbsp; 3 &nbsp; 2 &nbsp; 1 |
+
+> **CHALLENGE:** ★ Let a match be stopped, and finished tomorrow. When <kbd>Q</kbd> is pressed, write the round and both
+> players' points to a file. When the game starts, look for that file, and ask whether to go on with the old match. What
+> should happen to the file when somebody wins?

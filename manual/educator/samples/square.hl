@@ -1,0 +1,7 @@
+; square.hl - a square sprite, 16 dots each way: (make-square 2 100 80 7) puts sprite 2
+; at 100 across and 80 down, in colour 7.  (sprite-at 2 x y) moves it, and (sprite-off 2) takes it away
+(use "video")
+(fun {make-square n x y colour} {do
+  =(place (+ #x13000 (* 256 n)))          ; Its picture: 256 dots, past the bitmap's
+  (vram! place (repeat 256 colour))
+  (sprite! n [(lo (shr place 5)) (+ 128 (shr place 13)) (lo x) (hi x) (lo y) (hi y) 12 80])})

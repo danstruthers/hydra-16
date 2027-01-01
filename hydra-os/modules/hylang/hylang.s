@@ -837,6 +837,8 @@ sh_rule:
 sh_prompt:
             lda         #$80                                ; (A Ctrl-C noted: dropped first, as at a line)
             trb         intr
+            lda         #1 << NOTE_INTERRUPT                ; (And one left for on-note's function: a sleep or a
+            trb         nt_pend                             ;   wait it broke has had it)
             LDHQ        s_shprompt, S_SHPROMPT_N
             lda         #PK_SYMBOL
             jsr         intern

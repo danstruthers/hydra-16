@@ -381,8 +381,8 @@ The `ps` command lists the tasks. It's friendlier than init's table, and shows t
 ```session
 0:/> ps
 task  state   parent     cpu group  name
-   0  ready   -         17.8     0  kernel
-   1  ready   -          0.1     1  forth
+   0  ready   -         17.9     0  kernel
+   1  ready   -          0.2     1  forth
    2  event   -          0.2     2  forth
   10  sleep   -          0.3    10  cons
   11  event   -          0.1    11  cons
@@ -398,8 +398,8 @@ to type there. `ps` itself isn't there, because it didn't need a task of its own
 the shell's own task. That's why task 1's `forth` is `ready`: it was running `ps`. Type `ps` on the Vera X's screen,
 and it's task 2 that's `ready`.
 
-> **NOTE:** On a Hydra whose shell is HyBASIC (section 10.16), the two shells are called `basic`. HyBASIC gives each
-> command a task of its own. So `ps` is in its own list, usually as task 3, and the shell that's waiting for it is in
+> **NOTE:** On a Hydra whose shell is HyBASIC or hylang (section 10.16), the two shells are called `basic` or `hylang`. Each of
+> those gives every command a task of its own. So `ps` is in its own list, usually as task 3, and the shell that's waiting for it is in
 > the state `wait`.
 
 Most of the commands work that way. Each one stays loaded in the shell's memory, so it starts at once the next time
