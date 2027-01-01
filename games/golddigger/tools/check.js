@@ -42,15 +42,10 @@ function form(L) {
   if (count('M') !== 1) f.push(count('M') ? count('M') + ' miners' : 'no miner');
   if (count('G') > 6) f.push(count('G') + ' gloomers: 6 at most');
   if (!count('$')) f.push('no gold');
-  // the way out: an escape ladder in the top row, and down from it (ladder on ladder) to where a miner can step on to it
+  // the way out: a ladder (an escape ladder, or one that's always there) up into the top row, which isn't walled there
   const at = (x, y) => (L.rows[y] || '')[x] || '.';
-  let out = false;
-  for (let x = 0; x < 28; x++) {
-    if (at(x, 0) !== '^' && at(x, 0) !== 'H') continue;
-    let y = 0; while (y < 15 && /[\^H]/.test(at(x, y + 1))) y++;
-    if (y === 15 || /[#=]/.test(at(x, y + 1)) || y > 1) out = true;
-  }
-  if (!out) f.push('no escape ladder to the top row');
+  const out = Array.from({ length: 28 }, (_, x) => x).some(x => /[\^H]/.test(at(x, 1)) && !/[#=]/.test(at(x, 0)));
+  if (!out) f.push('no way out: no ladder up into the top row');
   return f;
 }
 

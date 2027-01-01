@@ -14,6 +14,13 @@
 //   gdshow     a replay shown on a Vera X (gd-show): the screen's tiles and the sprites as the rules left them
 //   gdstart    each level's start fair: its opening played with the miner not safe, starting 3/4 s after GO, gets
 //              the miner up its nearest ladder alive; and standing still, the miner isn't caught in the first 2 s
+//   gdwin1-5   each level's whole winning log (tests/wins.txt, found by tools/check.js) replayed, the miner not safe, to the
+//              next level's start: the state it ends in as the PC's model said
+//   gdedit     the level editor (gdedit.fs) on a Vera X: a level typed in, undone, named, its pace set, tried, saved
+//   gdmine     that level's file read again by the editor and copied, then played by the game to its end, and given to the
+//              game by name (golddigger FILE LEVEL)
+//   gdrefuse   files that aren't the player's levels refused, by the editor and the game, and left as they were
+//   gdfull     the editor's save on a card with no room: said, the work still there, the file as it was
 //   gdcard     the one-word start from the SD card's image as built (bin/sdcard.img), with no Vera X: every file
 //              loaded, then the claim refused and the shell back
 'use strict';
@@ -54,11 +61,13 @@ const STARTS = [
   [7, [42, 2, 64, 3], [64, 192]],                // right to the ladder at column 4, up
   [8, [21, 2, 128, 3, 64, 2], [224, 144]],       // right to the ladder at column 11, up to the middle floor, right
 ].map(([l, moves, at]) => ({ l, at, log: [60 + REACT, 0, ...moves] }));
-const START_LINES = STARTS.flatMap(s => ['0 safe ! s" /sd/0/gds' + s.l + '.log" ' + s.l + ' 77 gd-replay',
-  '0 safe ! ' + s.l + ' new-game 77 seed ! ' + (60 + STILL) + ' 0 gd-ticks .gd']);
+// (Levels 9 on: the first OPEN ticks of their winning logs, which start as late; where the miner is then, the model's to say)
+const OPEN = 300;
+const still = l => '0 safe ! ' + l + ' new-game 77 seed ! ' + (60 + STILL) + ' 0 gd-ticks .gd';
+const START_LINES = STARTS.flatMap(s => ['0 safe ! s" /sd/0/gds' + s.l + '.log" ' + s.l + ' 77 gd-replay', still(s.l)]);
 
 const GD = path.join(__dirname, '..');
-function gdCard(name, extra = {}) {   // (a card and a folder each: the tests run side by side; extra: more files, by path)
+function gdCard(name, extra = {}, room = 0) {   // (a card and a folder each: the tests run side by side; extra: more files, by path; room: only so many bytes left free)
   fs.mkdirSync(CARD_DIR, { recursive: true });
   const dir = path.join(CARD_DIR, name);
   pack(dir);
@@ -67,12 +76,13 @@ function gdCard(name, extra = {}) {   // (a card and a folder each: the tests ru
   hydrafs.mkfs(f, 8, 'GD', undefined, true);
   const v = new hydrafs.Volume(f);
   v.mkdir('games'); v.mkdir('games/lib'); v.mkdir('games/lib/golddigger');
-  for (const n of fs.readdirSync(dir)) v.put(n === 'golddigger' ? 'games/golddigger' : 'games/lib/golddigger/' + n, fs.readFileSync(path.join(dir, n)));
+  for (const n of fs.readdirSync(dir)) v.put(n === 'golddigger' || n === 'gdedit' ? 'games/' + n : 'games/lib/golddigger/' + n, fs.readFileSync(path.join(dir, n)));
   v.put('games/lib/golddigger/rules.txt', fs.readFileSync(path.join(GD, 'tests', 'rules.txt')));
   v.put('gd1.log', Buffer.from(LOG1)); v.put('gd3.log', Buffer.from(LOG3)); v.put('gd7.log', LOG7);
   v.put('gd1s.log', Buffer.from(LOG1.slice(0, 18)));   // (its first 871 ticks: gdshow's)
   for (const s of STARTS) v.put('gds' + s.l + '.log', Buffer.from(s.log));
   for (const [n, d] of Object.entries(extra)) v.put(n, Buffer.from(d, 'latin1'));
+  if (room) v.put('fill', Buffer.alloc(v.freeCount * v.cluster - room));
   v.close();
   return [imageCard(0, f, 16384)];
 }
@@ -172,6 +182,41 @@ const SCENE_RUNS = (() => {
   }
   return runs.filter(r => r.log.length);
 })();
+
+// ---- gdwin1 to gdwin5: the winning logs replayed, four levels each
+const WINS = wins();
+const WIN_TESTS = [1, 2, 3, 4, 5].map(k => {
+  const ls = LEVELS.map(L => L.n).filter(n => (n - 1) % 5 === k - 1), line = n => '0 safe ! s" /sd/0/w' + n + '.log" ' + n + ' ' + WINS[n].seed + ' gd-replay';
+  return {
+    name: 'gdwin' + k, what: 'Gold Digger\'s levels ' + ls.join(', ') + ' won, the miner not safe: each one\'s winning key log (tests/wins.txt: found by the level checker on the PC\'s model, its first key 3/4 s after GO) replayed with no screen from its start to the next level\'s (20: to the game won), no life lost, ending as the model said',
+    init: 't_rc', cycles: 450e6,
+    get machine() { return { sd: gdCard('gdwin' + k, Object.fromEntries(ls.map(n => ['w' + n + '.log', WINS[n].log]))), input: typed([...LOAD, ...ls.map(line), 'bye']) }; },
+    expect: [...ls.map(n => line(n) + '\n' + WINS[n].line), 'bye\n'],
+    check(m, out) {
+      const f = [], s = states(out);
+      ls.forEach((n, i) => { const e = s[i] || {}, won = n === LEVELS.length ? e.x === 4 : e.l === n + 1 && e.x === 5;
+        if (!won || e.v < 5) f.push('level ' + n + ' not won: ' + e.line); });
+      return f;
+    },
+  };
+});
+
+// ---- The editor: keys as a terminal sends them, a level typed as its rows are in the file, and the file it makes
+const WAIT = n => '\u0104'.repeat(n), ESC = '\x1b', UP_ED = 48;   // (UP_ED: the editor loaded and its screen up: 2M cycles each)
+const row = s => s.padEnd(28, '.');
+const MINE = [...Array(11).fill('^'), '^.....$', '###H####', '...H', '...H', 'M..H.$..............G'].map(row);
+const MINE_LOG = [105, 0, 98, 2, 40, 1, 78, 3, 59, 2, 119, 1, 216, 3, 120, 0];   // (its winning log: tools/check.js's, seed 77)
+const level = (n, name) => 'level ' + n + ' ' + name + '\npace 13 5\n' + MINE.join('\n') + '\n\n';
+const MY_HEAD = '; Gold Digger\'s levels, made with gdedit; golddigger FILE plays them\n\n';
+const MY = 'games/lib/golddigger/mylevels.txt';
+// The lettering on the screen, row y of 40
+const lettering = (m, y) => Array.from({ length: 40 }, (_, x) => { const a = (y * 64 + x) * 2, c = m.vera.vram[a], p = m.vera.vram[a + 1] >> 4; return p > 3 && p < 6 && c > 31 && c < 96 ? String.fromCharCode(c) : ' '; }).join('').trim();
+// The screen's rows taken whenever the typing at the keyboard comes to an \u0400 (snaps: a list of 30 rows each)
+const snapper = t => m => { const type = m.smc.type, snaps = t.snaps = []; m.smc.type = c => c === '\u0400' ? snaps.push(Array.from({ length: 30 }, (_, y) => lettering(m, y))) : type(c); };
+const SNAP = '\u0102\u0400\u0103', ESC_KEY = '\u0102\u036E' + '\u0100'.repeat(3) + '\u03EE\u0103';   // (the Esc key held a while)
+const snapped = (t, want) => { const s = t.snaps || [], f = s.length === want.length ? [] : [want.length + ' looks at the screen wanted, ' + s.length + ' taken'];
+  want.forEach((w, i) => { for (const [y, text] of Object.entries(w)) if (s[i] && !s[i][y].includes(text)) f.push('look ' + (i + 1) + ', row ' + y + ': ' + JSON.stringify(s[i][y]) + ', not ' + JSON.stringify(text)); });
+  return f; };
 
 // ---- gdtime: the markers' code (stub, code address, bank) found; the ticks counted in the game task's own cycles
 const BUDGET = { mean: 12000, p99: 20000, max: 20000 };
@@ -294,19 +339,98 @@ module.exports = {
       },
     },
     {
-      name: 'gdstart', what: 'Gold Digger\'s level starts fair, the miner not safe: on each level 1-8, its opening (a key log) started ' + REACT + ' ticks (3/4 s) after GO takes the miner up its nearest ladder (level 8: on to the middle floor\'s gold) alive, lives unchanged; and a miner standing still isn\'t caught in the first ' + STILL + ' ticks (2 s)',
-      init: 't_rc', cycles: 300e6,
-      get machine() { return { sd: gdCard('gdstart'), input: typed([...LOAD, ...START_LINES, 'bye']) }; },
+      name: 'gdstart', what: 'Gold Digger\'s level starts fair, the miner not safe: on each level, its opening (a key log) started ' + REACT + ' ticks (3/4 s) after GO takes the miner up its nearest ladder (level 8: on to the middle floor\'s gold) alive, lives unchanged; and a miner standing still isn\'t caught in the first ' + STILL + ' ticks (2 s)',
+      init: 't_rc', cycles: 600e6,
+      get machine() {
+        const later = LEVELS.filter(L => L.n > STARTS.length).map(L => L.n), open = n => { const r = [], w = WINS[n].log; for (let i = 0, t = OPEN; t > 0; i += 2) { const k = Math.min(t, w[i]); r.push(k, w[i + 1]); t -= k; } return r; };
+        return { sd: gdCard('gdstart', Object.fromEntries(later.map(n => ['gds' + n + '.log', open(n)]))), input: typed([...LOAD, ...START_LINES,
+          ...later.flatMap(n => ['0 safe ! s" /sd/0/gds' + n + '.log" ' + n + ' ' + WINS[n].seed + ' gd-replay', still(n)]), 'bye']) };
+      },
       expect: ['bye\n'],
       check(m, out) {
         const f = [], s = states(out);
-        if (s.length !== 2 * STARTS.length) return [2 * STARTS.length + ' states wanted, ' + s.length + ' printed'];
+        if (s.length !== 2 * LEVELS.length) return [2 * LEVELS.length + ' states wanted, ' + s.length + ' printed'];
         STARTS.forEach((g, i) => {
           const r = s[2 * i], w = s[2 * i + 1];
           if (r.l !== g.l || r.x !== 0 || r.v !== 5) f.push('level ' + g.l + '\'s start: the miner caught on the way out: ' + r.line);
           else if (r.m[0] !== g.at[0] || r.m[1] !== g.at[1]) f.push('level ' + g.l + '\'s start: the miner not at ' + g.at + ': ' + r.line);
           if (w.l !== g.l || w.x !== 0 || w.v !== 5) f.push('level ' + g.l + ': the miner standing still caught within ' + STILL + ' ticks: ' + w.line);
         });
+        LEVELS.slice(STARTS.length).forEach((L, i) => {
+          const [r, w] = s.slice(2 * (STARTS.length + i));
+          if (r.l !== L.n || r.x !== 0 || r.v !== 5 || r.t !== OPEN) f.push('level ' + L.n + '\'s start: the miner caught on the way: ' + r.line);
+          if (w.l !== L.n || w.x !== 0 || w.v !== 5) f.push('level ' + L.n + ': the miner standing still caught within ' + STILL + ' ticks: ' + w.line);
+        });
+        return f;
+      },
+    },
+    ...WIN_TESTS,
+    {
+      name: 'gdedit', what: 'Gold Digger\'s level editor on a Vera X (/sd/0/games/gdedit, its file not there yet): a level typed in by its tiles\' letters, two put and undone, the miner moved and put back, the name and the pace set, what\'s missing said till it\'s there, tried and come back from, saved; mylevels.txt then just as it was typed, nothing else left beside it',
+      init: 't_rc', cycles: 420e6,
+      start(m) { snapper(this)(m); },
+      get machine() {
+        return { vera: true, smc: true, sd: gdCard('gdedit'), input: typed(['/sd/0/games/gdedit']) + WAIT(UP_ED) + SNAP +
+          MINE.slice(0, 15).map(r => r.replace(/\.+$/, '') + '\r').join('') + WAIT(4) + SNAP + MINE[15].replace(/H/g, 'h').replace(/\.+$/, '') + '##uumu' + WAIT(4) +
+          'nFirst Try\rp' + ESC + '[C' + ESC + '[B\r' + WAIT(6) + SNAP + 't' + WAIT(8) + SNAP + ESC + WAIT(8) + 's' + WAIT(8) + SNAP + ESC +
+          typed(['cat /sd/0/' + MY, 'ls /sd/0/games/lib/golddigger']) + typed(['echo do^ne']) };
+      },
+      expect: ['mylevels.txt: 1 level\n', 'cat /sd/0/' + MY + '\n' + MY_HEAD + level(1, 'First Try'), '\ndone\n'],
+      check(m, out) {
+        const f = snapped(this, [{ 1: 'MYLEVELS.TXT', 2: 'LEVEL 01 (NEW)', 22: 'MY LEVEL', 24: 'NO MINER. NO GOLD. NO WAY OUT.' }, { 2: 'CHANGED', 23: 'GOLD 001', 24: 'NO MINER.' },
+          { 22: 'FIRST TRY', 23: 'GOLD 002  GLOOMERS 01  PACE 13 05' }, { 23: 'SCORE 000000  LIVES 05  LEVEL 01' }, { 2: 'LEVEL 01 OF 01', 3: 'SAVED' }]);
+        if (this.snaps && this.snaps[2] && this.snaps[2][24]) f.push('something still said to be missing: ' + this.snaps[2][24]);
+        if (/mylevels\.txt\.new/.test(out)) f.push('mylevels.txt.new left on the card');
+        return f;
+      },
+    },
+    {
+      name: 'gdmine', what: 'a level made with the editor (gdedit\'s file) read again by it (gdedit FILE LEVEL) and copied as a new level: both the same in the file; then played by the game\'s rules to its end, the miner not safe (its winning log: the next level begun), and the file given to the game by name (golddigger FILE LEVEL: its name on the title, that level to start at)',
+      init: 't_rc', cycles: 600e6,
+      start(m) { snapper(this)(m); },
+      get machine() {
+        return { vera: true, smc: true, sd: gdCard('gdmine', { [MY]: MY_HEAD + level(1, 'First Try'), 'mine.log': MINE_LOG }),
+          input: typed(['/sd/0/games/gdedit mylevels.txt 1']) + WAIT(UP_ED) + 'c' + WAIT(3) + 's' + WAIT(8) + SNAP + ESC +
+            typed(['cat /sd/0/' + MY, ...LOAD, 's" mylevels.txt" gd-levels 0 safe ! s" /sd/0/mine.log" 1 77 gd-replay', 'bye', '/sd/0/games/golddigger mylevels.txt 2']) +
+            WAIT(40) + SNAP + ESC_KEY + WAIT(10) + 'echo do^ne\r' };   // (the prompt's there before the key's let go)
+      },
+      get expect() {
+        const g = new model.Model(model.parse(MY_HEAD + level(1, 'First Try') + level(2, 'First Try')));
+        g.newGame(1, 77); for (let i = 0; i < MINE_LOG.length; i += 2) g.run(MINE_LOG[i], MINE_LOG[i + 1]);
+        return ['cat /sd/0/' + MY + '\n' + MY_HEAD + level(1, 'First Try') + level(2, 'First Try'), 'gd-replay\n' + g.line(), '\ndone\n'];
+      },
+      check(m, out) {
+        const s = states(out), f = snapped(this, [{ 2: 'LEVEL 02 OF 02', 3: 'SAVED' }, { 20: 'MYLEVELS.TXT', 22: 'START AT LEVEL 02' }]);
+        if (!s[0] || s[0].l !== 2 || s[0].v !== 6) f.push('the level made not won: ' + (s[0] || {}).line);
+        return f;
+      },
+    },
+    {
+      name: 'gdrefuse', what: 'files Gold Digger\'s editor won\'t touch, said plainly: the game\'s own levels.txt, a level with 15 rows, one with 17, text that\'s no levels; a good one taken, and one whose save was cut short (FILE.new alone); and the game given a file with no levels in it, or that isn\'t there; on a board with no Vera X, the editor says it needs one',
+      init: 't_rc', cycles: 500e6,
+      get machine() {
+        const rows = n => '..\n'.repeat(n);
+        return { sd: gdCard('gdrefuse', { 'short.txt': 'level 1 A\n' + rows(16) + '\nlevel 2 B\n' + rows(15), 'long.txt': 'level 1 A\n' + rows(17), 'junk.txt': 'a list of things\n', 'good.txt': '; mine\nlevel 1 A\n' + rows(16), 'cut.txt.new': '; cut\nlevel 1 A\n' + rows(16) }),
+          input: typed(['/sd/0/games/gdedit levels.txt', 'forth -l', ': gd-editor ;', LOAD[1],
+            ...['short', 'long', 'junk', 'good', 'none', 'cut'].map(n => 's" /sd/0/' + n + '.txt" gd-levels mine? .'), 'bye',
+            '/sd/0/games/golddigger /sd/0/junk.txt', '/sd/0/games/gdedit /sd/0/good.txt', 'cat /sd/0/junk.txt', 'cat /sd/0/cut.txt', 'echo do^ne']) };
+      },
+      expect: ['\nlevels.txt: the game\'s own levels; yours go in another file (mylevels.txt)\n', '\n/sd/0/short.txt: its level 2 hasn\'t 16 rows\n0 ', '\n/sd/0/long.txt: its level 1 hasn\'t 16 rows\n0 ',
+        '\n/sd/0/junk.txt: not a file of levels\n0 ', 'good.txt" gd-levels mine? .\n-1 ', 'none.txt" gd-levels mine? .\n-1 ', 'cut.txt" gd-levels mine? .\n-1 ', 'cat /sd/0/cut.txt\n; cut\nlevel 1 A\n',
+        '\n/sd/0/junk.txt: no levels to play in it\n', '\ngdedit: it needs the Vera X\'s screen\n', '\na list of things\n', '\ndone\n'],
+    },
+    {
+      name: 'gdfull', what: 'Gold Digger\'s editor saving on a card with no room for it: NOT SAVED said, the work still on the screen and still changed, the file on the card as it was and nothing left beside it',
+      init: 't_rc', cycles: 400e6,
+      start(m) { snapper(this)(m); },
+      get machine() {
+        return { vera: true, smc: true, sd: gdCard('gdfull', { [MY]: MY_HEAD + level(1, 'First Try') }, 2048), input: typed(['/sd/0/games/gdedit']) + WAIT(UP_ED) +
+          'a' + WAIT(2) + 'mg$' + WAIT(2) + 's' + WAIT(8) + SNAP + ESC + WAIT(2) + 'd' + typed(['cat /sd/0/' + MY, 'ls /sd/0/games/lib/golddigger', 'echo do^ne']) };
+      },
+      expect: ['cat /sd/0/' + MY + '\n' + MY_HEAD + level(1, 'First Try'), '\ndone\n'],
+      check(m, out) {
+        const f = snapped(this, [{ 2: 'CHANGED', 3: 'NOT SAVED: THE CARD\'S FULL OR READ-ONLY', 23: 'GOLD 001  GLOOMERS 01' }]);
+        if (/mylevels\.txt\.new/.test(out)) f.push('mylevels.txt.new left on the card');
         return f;
       },
     },

@@ -82,6 +82,8 @@ games/lib/golddigger/gdsearch.fs ../hydra-os/obj/games/golddigger/gdsearch.fs ; 
 games/lib/golddigger/gdlevel.fs ../hydra-os/obj/games/golddigger/gdlevel.fs ;   less time), its art and its levels (both
 games/lib/golddigger/gdscreen.fs ../hydra-os/obj/games/golddigger/gdscreen.fs ;   text, as they are)
 games/lib/golddigger/gdplay.fs ../hydra-os/obj/games/golddigger/gdplay.fs
+games/lib/golddigger/gdedit.fs ../hydra-os/obj/games/golddigger/gdedit.fs
+games/gdedit        ../hydra-os/obj/games/golddigger/gdedit ; gdedit, its level editor: run /sd/0/games/gdedit [FILE] [LEVEL] (mylevels.txt)
 games/lib/golddigger/art.txt ../hydra-os/obj/games/golddigger/art.txt
 games/lib/golddigger/levels.txt ../hydra-os/obj/games/golddigger/levels.txt
 sample/c/harn       ../hydra-os/obj/samples/c/harn.hyx ; A HarnMaster character and dice (harn.h, dice.h): lib/c/samples/harn

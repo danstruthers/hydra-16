@@ -8,8 +8,8 @@
 const fs = require('fs');
 const path = require('path');
 
-const FILES = ['gd.fs', 'gdrules.fs', 'gdsearch.fs', 'gdlevel.fs', 'gdscreen.fs', 'gdplay.fs'];
-const COPY = ['art.txt', 'levels.txt', 'golddigger'];
+const FILES = ['gd.fs', 'gdrules.fs', 'gdsearch.fs', 'gdlevel.fs', 'gdscreen.fs', 'gdplay.fs', 'gdedit.fs'];
+const COPY = ['art.txt', 'levels.txt', 'golddigger', 'gdedit'];
 const WIDE = 120;
 
 // A Forth line without its comment: a "\" after a space (not in a string) ends it; a stack comment "( ... -- ... )"
