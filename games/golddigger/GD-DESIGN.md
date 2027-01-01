@@ -50,16 +50,19 @@ bank taken. `art.txt` and `levels.txt` aren't in it: the game reads them as it s
 
 Seconds from Enter to the title, and till the keys are read (the emulator, from /sd/0, the card as built):
 
-| board | from the source, before | the quick start |
-|---|---|---|
-| 1.8D (3.58 MHz) | 16.7, 16.7 | 6.0, 7.5 |
-| 2.0A (7.16 MHz) | 7.3, 7.3 | 2.5, 3.0 |
+| board | phase 1, from the source | phase 1, the quick start | phase 2, the quick start | the editor, its screen up |
+|---|---|---|---|---|
+| 1.8D (3.58 MHz) | 16.7, 16.7 | 6.0, 7.5 | 7.6, 10.5 | 10.0 |
+| 2.0A (7.16 MHz) | 7.3, 7.3 | 2.5, 3.0 | 3.1, 4.1 | 4.0 |
 
-On the 1.8D: 1.0 s till forth has its start's libraries and opens the script; 0.55 the script, gdstart.fs (0.3 of a second,
+(Phase 2 from the source, with its music and scores, was about 20 on the 1.8D. Its image is 36K, 105K unpacked; the editor's
+41K. After the title it reads the rest of the art, music.dat, levels.txt and the scores.)
+
+Phase 1's on the 1.8D: 1.0 s till forth has its start's libraries and opens the script; 0.55 the script, gdstart.fs (0.3 of a second,
 the price of sharing it) and lib loadimage; 0.4 the image opened and its 8 files looked up; 3.3 the image read (73K, from 24K of the card: half is the card's 222 cycles a
 byte, half unpacking); 0.1 put in place; 0.65 the Vera X, the art's first part and the lettering. The title is drawn as
 soon as it can be (`art.txt`'s first part, to its "-", is all it wants), and the rest of the art, the sound and the
-levels' count come while it's looked at: "START AT LEVEL" appears when the keys are read.
+levels' count come while it's looked at: START AT LEVEL and SPACE TO START appear when the keys are read.
 
 ## The look
 
@@ -567,9 +570,8 @@ ticks higher (a pursuer trapped or gone): up to 28,066 on level 8 and 32,516 on 
 - **Polish**:
   - Joystick or SNES pad support through lib input.
   - The 2.0A board's speed for a "fast" mode.
-- **Faster loading**: about 17 s now, mostly lib native compiling. The compiled code banks could be saved once (a
-  code cache: their bytes written to a file and loaded back, with the dictionary) to cut loading to a few seconds.
-  This needs a way to read a code bank (hydra.fl or a new word).
+- **Faster loading**: done, the quick start ("Starting it"). Left: the three seconds from the title to its keys on a 1.8D
+  (art.txt's sprites as bytes rather than hex digits would save about one).
 - **Recording from play**: `gd-record` exists. A recorded log of a real player's game could replace the steered
   logs in the replay test.
 - **Smarter gloomers**: the search looks one ladder or drop ahead, so a gloomer can walk into a dead end, and
