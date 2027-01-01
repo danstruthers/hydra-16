@@ -663,6 +663,21 @@ print_buffer:
             tax
             pla
             jsr         blob_data
+            lda         pn + 1                              ; (A bank of native functions' code, natives.inc's: only said)
+            cmp         #$1F
+            bne         :+
+            lda         (hp)
+            cmp         #'N'
+            bne         :+
+            ldy         #1
+            lda         (hp),y
+            cmp         #'V'
+            bne         :+
+            LDAX        s_bufnative
+            jsr         out_text
+            stz         pn
+            stz         pn + 1
+:
             ldx         #0                                  ; (A space before each but the first)
 @byte:
             lda         pn
@@ -797,6 +812,7 @@ s_snone:    .byte       "()", 0
 s_stream:   .byte       "<stream>", 0
 s_buffer:   .byte       "<buffer>{", 0
 s_bufsave:  .byte       "(buffer {", 0
+s_bufnative: .byte     "native code", 0
 s_scope:    .byte       "<scope>", 0
 s_error:    .byte       "Error: ", 0
 s_deep:     .byte       "...", 0

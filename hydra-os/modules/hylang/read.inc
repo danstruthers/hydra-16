@@ -36,9 +36,11 @@ rd:         .res        1                                   ;   the level it's a
 rc:         .res        1                                   ;   and a byte (an item's first)
 text:       .res        TEXT_SIZE + 1                       ; The text (and a 0 after it)
 t_len:      .res        2
+.segment "PINNED"                                           ; (At the same place in every hylang: hylang.cfg)
 scratch:    .res        SCRATCH_SIZE
 closers:    .res        256                                 ; The closers wanted (RD_MORE's, an error's): innermost last
                                                             ;   (after scratch: a string too long runs into it, no further)
+.bss
 sc_len:     .res        1                                   ; (A message's length, in scratch: 255 at most)
 lv_close:   .res        LEVELS + 1                          ; Each level open: its closer (the text's own: 0) ...
 lv_head_lo: .res        LEVELS + 1                          ;   its list so far ...

@@ -1,0 +1,196 @@
+; level.hl - Gold Digger's rules in hylang, the part seldom run: gold, holes, trapping and what comes of it, the way out shown, the
+; next life.  In a bank of its own.  Loaded after start.hl.
+(native-bank)
+
+; ---- The random numbers: the game's own, s = s * 31421 + 6927 in 16 bits, worked by bytes (no number past 16,383).  0 to n - 1
+(native {random-n n} {do (byte {n l h k})
+  =(l (seed 0)) =(h (seed 1))
+  =(p (+ (* (bit-and l 15) 189) 15))
+  =(q (+ (* (shr l 4) 189) (shr p 4)))
+  (buffer-put seed 0 (+ (* (bit-and q 15) 16) (bit-and p 15)))
+  =(u (- (+ (shr q 4) 27) (* (if (> h 127) (- h 256) h) 67)))
+  =(k (bit-and (+ (bit-and u 255) (bit-and (* (if (> l 127) (- l 256) l) 122) 255)) 255))
+  (buffer-put seed 1 k)
+  (rem k n)})
+
+(native {found} {do
+  (if (> (gold-left 0) 0) (buffer-put gold-left 0 (- (gold-left 0) 1)))
+  (if (== (gold-left 0) 0) (reveal))})
+
+; ---- The gold all found: the escape ladders shown.  hidden: their tiles, two bytes each, hidden-n bytes of them
+(native-buffer {hidden} 900) (native-buffer {hidden-n} 2)
+(native {hidden-len} {+ (* (hidden-n 1) 128) (hidden-n 0)})
+(native {hidden-at j} {+ (* (hidden (+ j 1)) 256) (hidden j)})
+(native {ladder o} {do (buffer-put kind o 3) (buffer-put live o 18) (holds (- o 32))})
+(native {reveal} {do
+  (sound 32)
+  =(j 0) =(n (hidden-len))
+  (while (< j n) (do
+    =(o (hidden-at j))
+    (if (== (kind o) 6) (do (ladder o) (changed o)))
+    (set! j (+ j 2))))
+  (holes-off 7) (tables) (holes-off -7)                 ; (The tables are of the mine with no holes)
+  (settle 0)
+  (marks 0)})
+
+; ---- The holes: 8 bytes of tables each: its tile, its stage (0 none, 1 and 2 open, 3 to 5 filling in), the tick of its next
+(native-buffer {hole-row} 16) (native-buffer {hole-col} 16) (native-buffer {hole-stage} 16) (native-buffer {hole-due} 16)
+(native-buffer {hole-count} 1)
+(native {no-holes} {do (buffer-fill hole-stage 0) (buffer-put hole-count 0 0)})
+(native {hole-free} {do (byte {h})
+  =(h 0)
+  (while (if (< h 16) (> (hole-stage h) 0) NIL) (set! h (+ h 1)))
+  h})
+(native {later when n} {do (set! when (+ when n)) (if (> when 239) (- when 240) when)})    ; The tick n on from t
+; Every hole's tile as if it weren't dug (d 7), and back (-7)
+(native {holes-off d} {do (byte {h})
+  (dotimes {h 16} (if (> (hole-stage h) 0) (do
+    =(o (+ (* (hole-row h) 32) (hole-col h)))
+    (buffer-put live o (- (live o) d)) (holds (- o 32)))))})
+; hole-next worked out: this tick, if one's due now (the miner's digging ends before the tick's holes are seen to)
+(native {hole-soonest} {do (byte {left h when})
+  =(left (hole-count 0)) =(h 0) =(best 999) =(when (now 0)) =(d 0)
+  (buffer-put hole-next 0 255)
+  (while (> left 0) (do
+    (if (> (hole-stage h) 0) (do
+      (set! left (- left 1))
+      (set! d (- (hole-due h) when))
+      (if (< d 0) (set! d (+ d 240)))
+      (if (< d best) (do (set! best d) (buffer-put hole-next 0 (hole-due h))))))
+    (set! h (+ h 1))))})
+; The miner digs, act 5 to its left, 6 to its right, from tile o: 2 (digging) if it can: an open tile beside it with nobody there,
+; earth under that, and nobody in the hole if there's one already.  Else 0
+(native {dig act o} {do (byte {act})
+  (buffer-put face 0 (if (== act 5) 1 0))
+  =(b (if (== act 5) (- o 1) (+ o 1)))
+  (if (if (== (bit-and (live b) 128) 0) NIL (== (here b) 0))
+    (if (if (== (bit-and (live (+ b 32)) 72) 64) (== (here (+ b 32)) 0) NIL)
+      (if (< (hole-free) 16) (do (buffer-put digs 0 0) (sound 1) (changed (+ b 32)) 2) 0) 0) 0)})
+; A move of its digging (under: the tile below the miner): stopped if a gloomer comes; the 16th, the hole's made, for 420 ticks
+(native {digging under} {do (byte {n h})
+  =(o (if (== (bit-and (face 0) 1) 1) (- under 1) (+ under 1))) =(n (+ (digs 0) 1))
+  (buffer-put digs 0 n)
+  (if (> (+ (here o) (here (- o 32))) 0) (do (changed o) (buffer-put state 0 0))
+  (if (< n 16) (if (== (bit-and n 3) 0) (changed o))
+  (do
+    =(h (hole-free))
+    (buffer-put live o (+ (live o) 7)) (holds (- o 32))
+    (buffer-put hole-row h (+ (row 0) 1)) (buffer-put hole-col h (if (== (bit-and (face 0) 1) 1) (- (col 0) 1) (+ (col 0) 1)))
+    (buffer-put hole-stage h 1) (buffer-put hole-due h (later (now 0) 210))
+    (buffer-put hole-count 0 (+ (hole-count 0) 1))
+    (hole-soonest)
+    (changed o) (buffer-put state 0 0))))})
+; The holes whose time it is: open half its time, then filling in, 12 ticks a stage; filled, the miner in it is caught and a
+; gloomer's gone
+(native {holes when} {do (byte {when h s})
+  =(h 0) =(s 0) =(o 0)
+  (while (< h 16) (do
+    (set! s (hole-stage h))
+    (if (> s 0) (if (== (hole-due h) when) (do
+      (set! o (+ (* (hole-row h) 32) (hole-col h)))
+      (if (> s 1) (changed o))
+      (if (< s 5)
+        (do (buffer-put hole-stage h (+ s 1)) (buffer-put hole-due h (later when (if (== s 1) 210 12))))
+        (do
+          (buffer-put live o (- (live o) 7)) (holds (- o 32))
+          (buffer-put hole-stage h 0) (buffer-put hole-count 0 (- (hole-count 0) 1))
+          (if (== (row 0) (hole-row h)) (if (== (col 0) (hole-col h)) (caught)))
+          (bury o when))))))
+    (set! h (+ h 1))))
+  (hole-soonest)})
+
+; ---- A gloomer waiting, trapped or gone, doesn't step: its beat's cleared, till the tick it goes on (waken, as that tick
+; begins).  sum keeps what its pace's sum was at its last step, and it goes on from there
+(native-buffer {pace} 2 12)                              ; The miner's pace, the gloomers' (sixteenths of a pixel a tick)
+(native {sum-now i p} {do (byte {i p}) (bit-and (+ (sum i) (* p (bit-and (now 0) 15))) 15)})
+(native {stand-by i s n} {do (byte {i s n})
+  (buffer-put togo i 0) (buffer-put sum i s)
+  (no-beats i)
+  (buffer-put wake i (later (now 0) n))
+  (wake-soonest)})
+(native {wake-soonest} {do (byte {i when})
+  =(i 1) =(best 999) =(when (now 0)) =(d 0)
+  (buffer-put wake-next 0 255)
+  (while (< i 7) (do
+    (if (or (== (state i) 3) (== (state i) 5)) (do
+      (set! d (- (wake i) when))
+      (if (< d 1) (set! d (+ d 240)))
+      (if (< d best) (do (set! best d) (buffer-put wake-next 0 (wake i))))))
+    (set! i (+ i 1))))})
+(native {waken when} {do (byte {when i j}) (dotimes {j 6} (do =(i (+ j 1)) (if (or (== (state i) 3) (== (state i) 5)) (if (== (wake i) when)
+    (buffer-put beat (+ (* i 16) (bit-and when 15)) 1)))))})
+(native {wake-up i} {do (byte {i s}) (if (if (== (state i) 3) (do (buffer-put state i 4) T) (back-at-top i))
+    (do
+      =(s (bit-and (- (sum i) (* (pace 1) (bit-and (now 0) 15))) 15))
+      (buffer-put sum i s)
+      (beats-from i s)
+      (wake-soonest))
+    (stand-by i (sum i) 61))})
+
+; ---- A gloomer trapped in tile o: the gold it carried left above the hole if that's open, else lost (it counts as found)
+(native {trapped i o} {do (byte {i g})
+  =(g (gold i))
+  (buffer-put state i 3) (buffer-put dx i 8) (buffer-put dy i 8)
+  (buffer-put hrow i (row i)) (buffer-put hcol i (col i))
+  (points 5) (sound 16)
+  (buffer-put gold i 0)
+  (if (> g 0) (if (< g 101) (if (> (bit-and (live (- o 32)) 128) 0) (put-gold (- o 32)) (found))))
+  (stand-by i (sum-now i (pace 1)) 151)})
+; Its way out of the hole: up, not past a gloomer above, then off to the side, the miner's if that's open
+(native {climb-out i o x y} {do (byte {i x y}) (if (if (== (col i) (hcol i)) (== (row i) (hrow i)) NIL)
+    (do                                                 ; (In the hole yet: to its middle, and up)
+      (set! x (inward x))
+      (if (if (== y 8) (open-to (- o 32)) T) (gloomer-came i o x (bit-and (- y 1) 255) 3 4) (gloomer-came i o x y 0 4)))
+  (if (== y 8)
+    (if (== (col i) (hcol i))
+      (climb-off i o x (if (< (col 0) (col i)) 1 2))
+      (if (== x 8) (gloomer-came i o x y 0 0) (sideways i o x (if (== (bit-and (face i) 1) 1) 1 2))))
+    (gloomer-came i o x (bit-and (- y 1) 255) 3 4)))})
+(native {climb-off i o x d} {do (byte {i x d})
+  (if (open-to (if (== d 1) (- o 1) (+ o 1))) NIL (set! d (- 3 d)))
+  (if (if (== x 8) (open-to (if (== d 1) (- o 1) (+ o 1))) T)
+    (sideways i o x d)
+    (do (buffer-put face i (if (== d 1) 1 0)) (gloomer-came i o x 8 0 4)))})
+(native {sideways i o x d} {do (byte {i x d})
+  (buffer-put face i (if (== d 1) 1 0))
+  (gloomer-came i o (if (== d 1) (bit-and (- x 1) 255) (+ x 1)) 8 d 4)})
+; A gloomer out of tile from, when two have been in one: the last of the others there is the one it has now
+(native {vacate i from} {do (byte {i k j})
+  (buffer-put here from 0)
+  (dotimes {k 6} (do =(j (+ k 1))
+    (if (== j i) NIL (if (< (state j) 5) (if (== (+ (* (row j) 32) (col j)) from) (buffer-put here from j))))))})
+; A hole's filled, at tile o: a gloomer in it is gone, for 120 ticks
+(native {bury o when} {do (byte {when k i s}) (dotimes {k 6} (do =(i (+ k 1))
+    (if (< (state i) 5) (if (== (+ (* (row i) 32) (col i)) o) (do
+      =(s (if (== (state i) 3) (sum i) (rem (sum-now i (pace 1)) (pace 1))))
+      (buffer-put state i 5)
+      (vacate i o)
+      (buffer-put row i 0) (buffer-put col i 0)
+      (points 10) (sound 16)
+      (stand-by i s 121))))))})
+; Back at the top: in the first open tile of the four top rows, from a random column; T, or NIL if there's none
+(native {back-at-top i} {do (byte {i c r k done})
+  =(c (random-n 28)) =(r 1) =(k 0) =(done 0) =(o 0)
+  (while (if (== done 1) NIL (< r 5)) (do
+    (set! o (+ (+ (* r 32) 1) (rem (+ c k) 28)))
+    (if (> (bit-and (live o) 128) 0) (if (== (here o) 0) (if (== (+ (* (row 0) 32) (col 0)) o) NIL (do
+      (set! done 1)
+      (buffer-put row i r) (buffer-put col i (- o (* r 32))) (buffer-put dx i 8) (buffer-put dy i 8)
+      (buffer-put state i 1) (buffer-put gold i 0) (buffer-put dirty i 1) (buffer-put here o i)))))
+    (set! k (+ k 1))
+    (if (== k 28) (do (set! k 0) (set! r (+ r 1))))))
+  (== done 1)})
+
+; What comes when a mode's time is up: play, the next life or the next level: T if that level's to be read and begun (levels.hl's tick)
+(native {mode-over} {
+  if (== (mode 0) 5) (do (buffer-put mode 0 0) NIL)
+  (if (== (mode 0) 1)
+    (do
+      (buffer-put lives 0 (- (lives 0) 1))
+      (if (== (lives 0) 0) (buffer-put mode 0 3) (begin-level))
+      NIL)
+    (do
+      (if (< (lives 0) 255) (buffer-put lives 0 (+ (lives 0) 1)))
+      (if (== (level 0) (levels 0)) (do (buffer-put mode 0 4) NIL) (do (buffer-put level 0 (+ (level 0) 1)) T))))})
+
+(native-export {step begin-level})

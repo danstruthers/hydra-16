@@ -150,7 +150,7 @@ MD_HYWIRE       = * - md_names
             .byte       "hywire", 0
 MD_SHA          = * - md_names
             .byte       "sha", 0
-s_wrnone:   .byte       "freeze, thaw and seal need the ROM's module hywire, made with this hylang", 0
+s_wrnone:   .byte       "no module hywire made with this hylang", 0
 
             HYX2_LIBRARY "hywire", "HEADER9", "ROM9"
 

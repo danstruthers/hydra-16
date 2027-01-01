@@ -2095,8 +2095,14 @@ n_intval:
 ; These are worked as a system call's registers are set (hysys.inc's sy_put) and read: the call registers r0-r15 kept
 ; across the library's calls (nl_rsave, nl_rrest)
 
-; hv = the integer of the four bytes at n_w32 (least first; unsigned).  OUT: C = 1 if there's no room
+; hv = the integer of the four bytes at n_w32 (least first; unsigned; n_s32: signed).  OUT: C = 1 if there's no room
+n_s32:
+            ldy         #1
+            bra         :+
 n_u32:
+            ldy         #0
+:
+            sty         n_sgn
             lda         n_w32 + 3                           ; (0-16383: a fixnum, here)
             ora         n_w32 + 2
             bne         @lib
@@ -2120,7 +2126,7 @@ n_u32:
             LDR         r2, NL_R
             LDR         r3, NL_ROOM
             LDR         r15, NUM_FROM_INT
-            ldy         #0
+            ldy         n_sgn
             jsr         nl_call
             pha
             LDR         nd, NL_R

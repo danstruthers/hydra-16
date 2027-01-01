@@ -35,6 +35,10 @@ sample/as/lib/asmlib.inc    ../sdk/asm/asmlib.inc
 sample/hylang/lib/events.hl ../romfs/lib/hylang/events.hl    ; hylang's larger libraries, whole: the ROM's (/lib/hylang) have no comments
 sample/hylang/lib/page.hl   ../romfs/lib/hylang/page.hl
 sample/hylang/lib/talk.hl   ../romfs/lib/hylang/talk.hl
+sample/hylang/sieve.hl      sample/hylang/sieve.hl           ; Native functions, compiled (use "native"): primes, a sort, and letters
+sample/hylang/sort.hl       sample/hylang/sort.hl            ;   counted in a file by functions in a file of their own (count.hl)
+sample/hylang/letters.hl    sample/hylang/letters.hl
+sample/hylang/count.hl      sample/hylang/count.hl
 sample/c/hello      ../obj/samples/c/hello.hyx  ; The C SDK's samples, built (sdk/c/samples/)
 sample/c/upper      ../obj/samples/c/upper.hyx
 sample/c/code       ../obj/samples/c/code.hyx
