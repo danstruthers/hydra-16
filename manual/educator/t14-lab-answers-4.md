@@ -47,7 +47,7 @@ step 5 shows the Hydra working out the same answer.
 **5.** It works out 4 × 5, by adding 5 four times. For 7 × 6, use `ldx #$06` and `adc #$07`, or the other way
 round.
 
-The Hydra will check both, and the challenge's sum too. {{hybasic: HyBASIC can hold the routines, and ~ hylang: Type `basic`, for the HyBASIC prompt. It can hold the routines, and}} show A afterwards:
+The Hydra will check both, and the challenge's sum too. {{hybasic: HyBASIC can hold the routines, and ~ hylang: Type `basic`, for the HyBASIC prompt. It can hold the routines, and ~ hyforth: Type `basic`, for the HyBASIC prompt. It can hold the routines, and}} show A afterwards:
 
 ```session
 > 10 T = 0

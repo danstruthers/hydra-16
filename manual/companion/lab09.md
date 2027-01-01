@@ -122,6 +122,10 @@
 <!-- if hylang -->
 > loop try every letter for you, with `each` and `sh-out`. `(range 97 123)` gives the codes of the letters, and
 > `(code-char 97)` is the letter `a`.
+<!-- if hyforth -->
+> `do` loop try every letter for you. `97 pad c!` puts the letter `a` in memory, and `pad 1` is then a string with one
+> letter in it. `s" x" pad 1 setenv` gives it to the command line as `$x`, as in Lab 6, so that `sh` can run
+> `ls /rom/bin/$x^* | wc -l`.
 <!-- end if -->
 
 </div>

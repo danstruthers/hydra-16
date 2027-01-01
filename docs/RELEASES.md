@@ -7,8 +7,9 @@ What each release of HydraOS brought, the newest first.  A release is a tag in G
 
 * **`cd` in a longer line** (`mkdir new; cd new`, `cd /ram && ls`) moves the login shell, HyForth's, hylang's or HyBASIC's.
   Before, the shell stayed where it was.
-* **A class's card and page for hylang**: `sdcard-hylang.img` and `hydra-16-hylang.html`, the same as HyBASIC's with hylang for the
-  shell.  The Student Companion and the Course Guide have an edition for it.
+* **A class's card and page for hylang and for HyForth**: `sdcard-hylang.img` and `hydra-16-hylang.html`, and `sdcard-hyforth.img` and
+  `hydra-16-hyforth.html`, the same as HyBASIC's with that language for the shell.  The Student Companion and the Course Guide have an
+  edition for each.
 * **Ctrl-C in hylang as the shell** stops the line that's running, and only that.  Before, the next line could say `interrupted` too.
 * **`rm -r` keeps to its own tree**: it says and keeps a disk's root and anything mounted or bound, named or met on the
   way.  Before, `rm -r *` in `/` emptied the SD card and the RAM disks.

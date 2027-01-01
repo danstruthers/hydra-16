@@ -68,9 +68,9 @@ SD card, is built once, the same for all (`--acia wdc` leaves `obj/` the WDC bui
 for each chip, as before, and names any image that differs).  cc65's, ca65's and od65's runs are kept in
 `obj/cache` (../base/tools/objcache.js), each by a hash of everything it read, and a run whose inputs are all as
 they were isn't run again; those that are run, side by side (`HYDRA_BUILD_JOBS`, the cores).  The ROM images in `bin/` (`bios_rockwell.bin`,
-`bios_wdc.bin`, `prom0.bin` ...) and the SD cards' (`sdcard.img`, and the classes', `sdcard-hybasic.img` and `sdcard-hylang.img`) are in Git, for programming the chips without a
+`bios_wdc.bin`, `prom0.bin` ...) and the SD cards' (`sdcard.img`, and the classes', `sdcard-hybasic.img`, `sdcard-hylang.img` and `sdcard-hyforth.img`) are in Git, for programming the chips without a
 toolchain: rebuild and commit them with a change to what's in them (and a merge's conflict in one: rebuild).  The web
-pages made from them (`hydra-16.html`, and the classes', `hydra-16-hybasic.html` and `hydra-16-hylang.html`) are in Git too, but committed for a release only, as the books' PDFs are: a build
+pages made from them (`hydra-16.html`, and the classes', `hydra-16-hybasic.html`, `hydra-16-hylang.html` and `hydra-16-hyforth.html`) are in Git too, but committed for a release only, as the books' PDFs are: a build
 makes them again, so leave them out of other commits (`git restore bin/hydra-16*.html`).  The
 rest of `bin/`, and `obj/`, are the build's (`bin/sdk/asm` and `bin/sdk/c` are the SDKs, whole, to take away).
 

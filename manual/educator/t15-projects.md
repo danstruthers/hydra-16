@@ -24,13 +24,13 @@ show. These are the places where a team most often goes wrong:
 | Project | Watch for |
 |---|---|
 | 1 A Quiz | Four sets of questions, and nobody on the scoring. Questions are a good start, but not a whole part |
-| 2 Turtle Pictures | {{hybasic: A `SUB` ~ hylang: A function}} that leaves the turtle somewhere else. It moves the next person's drawing. Each one should end where it began |
+| 2 Turtle Pictures | {{hybasic: A `SUB` ~ hylang: A function ~ hyforth: A word}} that leaves the turtle somewhere else. It moves the next person's drawing. Each one should end where it began |
 | 3 A Round for Two Voices | Voices in different tempos or keys. Agree on both before anybody writes a note |
-| 4 Your Own Command | {{hybasic: Two parts that both open the notebook as `#1`, with one of them never closing it. Each `SUB` should close what it opens ~ hylang: Two parts that both use the name `words`, and mean different things by it. Each function should be given what it needs}} |
-| 5 A Program in the Background | A program that somebody left running. Have the team type `ps` at the end of each lesson. And `slay {{hybasic: basic ~ hylang: hylang}}`, which stops everybody's shell |
+| 4 Your Own Command | {{hybasic: Two parts that both open the notebook as `#1`, with one of them never closing it. Each `SUB` should close what it opens ~ hylang: Two parts that both use the name `words`, and mean different things by it. Each function should be given what it needs ~ hyforth: Two parts that leave something on the stack for each other. Each word should keep the promise of its stack diagram}} |
+| 5 A Program in the Background | A program that somebody left running. Have the team type `ps` at the end of each lesson. And `slay {{hybasic: basic ~ hylang: hylang ~ hyforth: forth}}`, which stops everybody's shell |
 | 6 A Traffic Light | The pair at the program never touching a wire. They must swap at lesson 2 |
 | 7 Faster, with Machine Code | A crash at the Hydra that stops all four. New routines are tried on the emulator first |
-| 8 A Game: Catch the Stars | Four changes to one loop. Give each its own {{hybasic: `SUB` ~ hylang: function}}, and one line in the loop that calls it |
+| 8 A Game: Catch the Stars | Four changes to one loop. Give each its own {{hybasic: `SUB` ~ hylang: function ~ hyforth: word}}, and one line in the loop that calls it |
 | 9 Secret Codes | The breakers seeing the makers' key. Keep it off the SD card |
 | 10 Who's Quickest? | Only two of the four playing. Swap after each game |
 | 11 Your Own | One keen student with the whole program in their head. The contract on the sheet gives each student a part before anybody types |
@@ -58,14 +58,21 @@ lower figure.
 3. It's 0. `=(score (+ score 1))` makes a new name, `ask`'s own, and gives it 1. The whole program's `score` is a different
    one, and nothing has changed it. `set!` changes the name that's there already.
 
+<!-- if hyforth -->
+1. The question, which is its address and its length, and then the answer, which is two numbers more. The length of the answer is
+   on top. Nothing else has to change when a question is added. `ask` counts the questions in `asked` as it goes, and the last line uses that.
+2. So that capitals don't matter. `65c02` and `65C02` both count. Before that, `same?` compares the lengths. If they're different the
+   strings can't be the same, and the loop would run past the end of the shorter one.
+3. Good pairs are two that are the same, two with one letter different, two of different lengths, and an empty one. `s" cat" s" CAT" same? .`
+   prints -1, and `s" cat" s" cow" same? .` prints 0.
 <!-- end if -->
 
 **Against the rubric.**
 
-* *It works:* it copes with a blank answer, and with spaces round an answer ({{hybasic: `LTRIM$` and `RTRIM$` ~ hylang: `str-trim`}}).
+* *It works:* it copes with a blank answer, and with spaces round an answer ({{hybasic: `LTRIM$` and `RTRIM$` ~ hylang: `str-trim` ~ hyforth: `-trailing`, for the spaces at the end}}).
 * *The student's own part:* the questions are about something the student cares about, and the messages have a
   voice.
-* *It can be read:* the {{hybasic: `DATA` lines are ~ hylang: list of questions is}} laid out so that a question can be added without reading the program.
+* *It can be read:* the {{hybasic: `DATA` lines are ~ hylang: list of questions is ~ hyforth: lines of `quiz` are}} laid out so that a question can be added without reading the program.
 <!-- if hybasic -->
 * *It can be explained:* ask what the first `DATA` line is for, and what happens if it's wrong.
 
@@ -101,10 +108,32 @@ question at a time, and running it each time, finds both.
 In the program, that's one changed line:
 `(if (contains? (str-upper reply) (str-upper answer))`.
 
+<!-- if hyforth -->
+* *It can be explained:* ask for a drawing of the stack just before `same?`.
+
+**Expect** `s"` with no space after it, and a question with `"` inside it, which ends the string there. Expect, too, a word that leaves
+something on the stack. The score is right, but `.s` shows numbers that grow with each question. Adding one question at a time, and
+running it each time, finds them.
+
+**A worked change** makes an answer right if it's anywhere in the reply. `search` looks for one string in another:
+
+```session
+0:/> lib string
+0:/> s" IT IS THE 65C02" s" 65C02" search nip nip .
+-1
+```
+
+In the program, a new word turns the reply into capitals, and one line changes. The answers in `quiz` have to be in capitals:
+
+```text
+: capitals ( addr n -- ) over + swap ?do  i c@ upper i c!  loop ;
+
+  2dup capitals  2over search nip nip if
+```
 <!-- end if -->
 
 **The challenge** puts the questions in a file. Each line holds a question, a `|` and its answer. The program
-takes the file's name as its argument, {{hybasic: `ARG$(1)` (section 26.3) ~ hylang: `(snd args)` (section 24.2)}}.
+takes the file's name as its argument, {{hybasic: `ARG$(1)` (section 26.3) ~ hylang: `(snd args)` (section 24.2) ~ hyforth: `1 arg` (section 22.9)}}.
 
 <!-- if hybasic -->
 <!-- listing samples/quizf.bas -->
@@ -203,6 +232,67 @@ You scored 1 out of 2
 The test `(== (len parts) 2)` skips a blank line or a line with no answer, so a stray empty line at the end of the file does
 no harm. `read-lines` gives the whole file as a list, so the program needs no count of its own to know when to stop.
 
+<!-- if hyforth -->
+<!-- listing samples/quizf.fs -->
+
+```text
+\ quizf.fs - a quiz from a file: each line a question, a | and its answer
+\ forth quizf.fs questions.txt
+lib args  lib string
+variable score   0 score !
+variable asked   0 asked !
+variable file
+create line 120 allot
+
+: upper ( c -- C ) dup [char] a [char] z 1+ within if 32 - then ;
+: same? ( addr1 n1 addr2 n2 -- flag )
+  rot over <> if 2drop drop false exit then
+  0 ?do  over i + c@ upper  over i + c@ upper
+    <> if 2drop false unloop exit then
+  loop 2drop true ;
+
+: ask ( question n answer n -- )
+  1 asked +!  asked @ .  2swap type cr
+  ."    Your answer: " pad pad 40 accept
+  2over same? if ."    Right!" 1 score +!  2drop
+  else ."    No: it's " type ." ." then cr ;
+
+: split ( addr n -- question n answer n )       \ At the |
+  2dup s" |" search drop  dup >r  2swap r> -  2swap 1 /string ;
+
+: quiz ( -- )
+  1 arg r/o open-file throw file !
+  begin line 120 file @ read-line throw while
+    line swap  2dup s" |" search nip nip
+    if split ask else 2drop then        \ (No |: not a question)
+  repeat drop
+  file @ close-file throw
+  cr ." You scored " score @ . ." out of " asked @ . cr ;
+
+quiz
+```
+
+<!-- session
+cd /ram
+!file samples/quizf.fs
+echo 'What is 6 times 7?|42' >questions.txt
+echo 'Which planet is nearest the Sun?|Mercury' >>questions.txt
+-->
+
+```session ___Your_answer:_
+/ram> forth quizf.fs questions.txt
+1 What is 6 times 7?
+   Your answer: 42
+   Right!
+2 Which planet is nearest the Sun?
+   Your answer: venus
+   No: it's Mercury.
+
+You scored 1 out of 2
+```
+
+`quiz` looks for a `|` before it asks, so a blank line or a line with no answer does no harm. `split` makes two strings of the line, and neither
+is copied. They're two addresses in the same place in memory, each with its own length.
 <!-- end if -->
 
 ## Project 2. Turtle Pictures
@@ -210,8 +300,8 @@ no harm. `read-lines` gives the whole file as a list, so the program needs no co
 **Understand it first.**
 
 1. 120 degrees for a triangle, and 60 for a hexagon. On its way round any closed shape, the turtle turns through a
-   full circle, 360 degrees. So each corner is 360 divided by the number of sides. In {{hybasic: `POLYGON` ~ hylang: `polygon`}}, that's
-   {{hybasic: `RT 360 / SIDES` ~ hylang: `(rt (/ 360 sides))`}}.
+   full circle, 360 degrees. So each corner is 360 divided by the number of sides. In {{hybasic: `POLYGON` ~ hylang: `polygon` ~ hyforth: `polygon`}}, that's
+   {{hybasic: `RT 360 / SIDES` ~ hylang: `(rt (/ 360 sides))` ~ hyforth: `360 over /`, which `dup rt` uses each time round}}.
 <!-- if hybasic -->
 2. `SIZE` is 60, and `SIDES` is 4. The turtle turns 90 degrees each time round the loop, so `HEADING` is 90, 180, 270
    and then 0. It ends where it began, and facing the way it began.
@@ -225,11 +315,17 @@ no harm. `read-lines` gives the whole file as a list, so the program needs no co
    start with colour 0, which is black, so the first square wouldn't show. And from 16 on, the colours would be the
    palette's other ones, which begin with a run of greys.
 
+<!-- if hyforth -->
+2. `60 90` when the loop starts: how far, and the turn. The 4 has gone to `do`. `over fd` uses a copy of the 60, and `dup rt` a copy of the 90, so the stack
+   is the same after each. The turtle faces right, down, left and then up. It ends where it began, and facing the way it began. `2drop` clears the stack.
+3. They go from 1 to 15, and start again at 1, twice over. Those are 15 colours that can be seen. `i pen` would
+   start with colour 0, which is black, so the first square wouldn't show. And from 16 on, the colours would be the
+   palette's other ones, which begin with a run of greys.
 <!-- end if -->
 
 **Against the rubric.**
 
-* *It works:* each {{hybasic: `SUB` ~ hylang: function}} leaves the turtle facing the way it found it, so a picture can be drawn twice in a row.
+* *It works:* each {{hybasic: `SUB` ~ hylang: function ~ hyforth: word}} leaves the turtle facing the way it found it, so a picture can be drawn twice in a row.
 * *The student's own part:* the student planned the picture, rather than stumbled on it.
 <!-- if hybasic -->
 * *It can be read:* `SUB`s are built on `SUB`s, each with a comment. For example, `FLOWER` uses `POLYGON`, which uses
@@ -278,6 +374,21 @@ cure is to print `(heading)` before and after the function. Expect the heading t
   each {n (range 1 101)} (do (fd (* n 2)) (rt turn))})
 ```
 
+<!-- if hyforth -->
+* *It can be read:* words are built on words, each with a comment. For example, `flower` uses `square`, which uses `polygon`.
+* *It can be explained:* ask where the turtle is, and which way it's facing, after each line of one of the student's own
+  words. Have them walk it on the floor.
+
+**Expect** a turtle that has lost its way. Something left it turned or moved, and the next shape is in the wrong place. The
+cure is to type `heading .` before and after the word. Expect shapes that don't quite close, too, when the number of sides doesn't divide 360. HyForth
+throws the remainder away, so a heptagon turns 51 degrees seven times, which is 357. `home`, or `0 seth`, puts the turtle straight.
+
+**Worked changes.** Call them with `80 star` and `91 spiral`, in place of `flower`.
+
+```text
+: star   ( size -- ) 5 0 do dup fd 144 rt loop drop ;
+: spiral ( turn -- ) 101 1 do i 2* fd dup rt loop drop ;
+```
 <!-- end if -->
 
 **The challenge.** With sides of one length, the turtle is back where it started when its turns add up to a whole
@@ -409,10 +520,50 @@ Ding, dang, dong.
 Ding, dang, dong.
 ```
 
+<!-- if hyforth -->
+**The challenge** is done here in HyForth. `play -o` makes the song file. `sh` starts `play` in the background, with
+`&`, so the program goes on at once (section 22.2). At `#tempo 120`, a four-beat bar takes 2
+seconds. So once a bar, the program prints a line of words and waits for 2,000 milliseconds. Line `A` is eight bars long.
+
+<!-- listing samples/sing.fs -->
+
+```text
+\ sing.fs - play frere.zsm in the background, and print its words in time:
+\ at #tempo 120, a bar of four beats takes 2 seconds
+lib hydra  lib facility
+: bar ( addr n -- ) type cr 2000 ms ;
+: sing ( -- )
+  s" play frere.zsm &" sh drop
+  2 0 do s" Frere Jacques," bar loop
+  2 0 do s" Dormez-vous?" bar loop
+  2 0 do s" Sonnez les matines," bar loop
+  2 0 do s" Ding, dang, dong." bar loop ;
+
+sing
+```
+
+<!-- session
+cd /ram
+!file samples/frere.mml
+!file samples/sing.fs
+-->
+
+```session
+/ram> play -o frere.mml frere.zsm
+/ram> forth sing.fs
+Frere Jacques,
+Frere Jacques,
+Dormez-vous?
+Dormez-vous?
+Sonnez les matines,
+Sonnez les matines,
+Ding, dang, dong.
+Ding, dang, dong.
+```
 <!-- end if -->
 
 The words follow the first voice. On a real Hydra, check it by ear. If the words run ahead of the music or behind
-it, change the {{hybasic: `SLEEP` ~ hylang: `sleep`}}.
+it, change the {{hybasic: `SLEEP` ~ hylang: `sleep` ~ hyforth: `2000 ms`}}.
 
 ## Project 4. Your Own Command
 
@@ -429,6 +580,11 @@ it, change the {{hybasic: `SLEEP` ~ hylang: `sleep`}}.
    them, with a space between each two.
 2. `append-file` writes on to the end of the file. `write-file` would empty the notebook first, every time. The `"\n"`
    ends the line. Without it, the next entry would go on the same line.
+<!-- if hyforth -->
+1. 4, which is the script's name and three words. It's 1 when `jot` is typed alone. The program tests for that, and shows the notebook
+   instead of adding a line. `0 arg` is the script's name, as a string.
+2. `create-file` would empty the notebook first, every time. `open-book` uses it only when there's no notebook to open. `write-line` ends the line, and
+   `put` doesn't. Without it, the next entry would go on the same line.
 <!-- end if -->
 3. Into `/ram/bin`. New files in `/bin` go to the RAM disk, and are gone at the next reset. To keep the command,
    put the script in `/sd/0/bin`, which is on the card, and is part of `/bin` too. A card without that directory needs
@@ -440,11 +596,11 @@ it, change the {{hybasic: `SLEEP` ~ hylang: `sleep`}}.
 * *The student's own part:* the student chose the options, or wrote a second command of their own for the
   challenge.
 * *It can be read:* a first comment says how to use the command, and there's a usage message.
-* *It can be explained:* ask what `{{hybasic: COMMAND$ ~ hylang: args}}` is, and why the command is still there tomorrow.
+* *It can be explained:* ask what `{{hybasic: COMMAND$ ~ hylang: args ~ hyforth: argc}}` is, and why the command is still there tomorrow.
 
 **Expect** trouble with an apostrophe, as in `jot it's raining`. The words pass through rc, where a `'` starts a
 quotation, so rc says `eof in quotes`. `jot 'it''s raining'` is the way (section 10.3). Expect a script that runs with
-`{{hybasic: basic ~ hylang: hylang}} jot` but not with `jot`. Its first line isn't exactly `#!/bin/{{hybasic: basic ~ hylang: hylang}}`, or something comes before it.
+`{{hybasic: basic ~ hylang: hylang ~ hyforth: forth}} jot` but not with `jot`. Its first line isn't exactly `#!/bin/{{hybasic: basic ~ hylang: hylang ~ hyforth: forth}}`, or something comes before it.
 
 <!-- if hybasic -->
 **A worked change** adds three options and a usage line, with a `SUB` for each of the longer jobs:
@@ -552,6 +708,61 @@ jot2 Buy solder
 usage: jot [-n] [-l] [-f word] [words ...]
 ```
 
+<!-- if hyforth -->
+**A worked change** adds three options and a usage line, with a word for each of the longer jobs:
+
+<!-- listing samples/forth/jot2 -->
+
+```text
+#!/bin/forth
+\ jot - a notebook.  jot words ... adds a line; jot alone shows them all;
+\ jot -n counts them; jot -l shows the last five; jot -f word finds the ones with a word in
+lib hydra  lib shell  lib string
+: book ( -- addr n ) s" /sd/0/bob/notebook" ;
+variable out
+
+: open-book ( -- )              \ Ready to write after the last line
+  book r/w open-file if drop  book w/o create-file throw  then out !
+  out @ file-size throw  out @ reposition-file throw ;
+: put ( addr n -- ) out @ write-file throw ;
+: add ( -- )                    \ The date, and then each word
+  open-book  s" date" sh-out 1- put
+  argc 1 ?do  s"  " put  i arg put  loop
+  s" " out @ write-line throw
+  out @ close-file throw ;
+
+: on-book ( addr n -- )         \ A command line, with the notebook as $book
+  s" book" book setenv  sh drop ;
+: find-lines ( -- ) s" word" 2 arg setenv  s" grep -i $word $book" on-book ;
+: usage ( -- ) ." usage: jot [-n] [-l] [-f word] [words ...]" cr ;
+: option? ( addr n -- flag ) 1 arg compare 0= ;         \ Is it the first argument?
+
+: jot ( -- )
+  argc 1 = if s" cat $book" on-book exit then
+  s" -n" option? if s" wc -l <$book" on-book exit then
+  s" -l" option? if s" tail -5 $book" on-book exit then
+  s" -f" option? argc 3 = and if find-lines exit then
+  1 arg drop c@ [char] - = if usage else add then ;
+
+jot
+```
+
+<!-- session
+mkdir /sd/0/bob
+cd /ram
+!file samples/forth/jot2
+jot2 Feed the cat
+jot2 Buy solder
+-->
+
+```session
+/ram> jot2 -n
+      2
+/ram> jot2 -f solder
+2026-10-12 09:43:05 Buy solder
+/ram> jot2 -z
+usage: jot [-n] [-l] [-f word] [words ...]
+```
 <!-- end if -->
 
 **The challenge** here is `backup`, one of the sheet's ideas. `mkdir -p` makes every directory in the path, and doesn't
@@ -617,12 +828,46 @@ a.txt  b.txt
 `sh` gives the command's status, which is 0 when the copy worked. A backup that says "copied" when it wasn't is worse than
 none. That's worth asking about.
 
+<!-- if hyforth -->
+<!-- listing samples/forth/backup -->
+
+```text
+#!/bin/forth
+\ backup - copy everything in /sd/0/bob into a directory named after today's date
+lib hydra  lib shell
+: today ( -- addr n ) s" date" sh-out drop 10 ;
+: backup ( -- )
+  s" day" today setenv
+  s" mkdir -p /sd/0/backup/$day" sh drop
+  s" cp /sd/0/bob/* /sd/0/backup/$day" sh
+  if ." not all copied" else ." copied to /sd/0/backup/" today type then cr ;
+
+backup
+```
+
+<!-- session
+mkdir /sd/0/bob
+cd /ram
+!file samples/forth/backup
+echo hello >/sd/0/bob/a.txt
+echo there >/sd/0/bob/b.txt
+-->
+
+```session
+/ram> backup
+copied to /sd/0/backup/2026-10-12
+/ram> ls /sd/0/backup/2026-10-12
+a.txt  b.txt
+```
+
+`sh` leaves the command's status, which is 0 when the copy worked. A backup that says "copied" when it wasn't is worse than
+none. That's worth asking about.
 <!-- end if -->
 
 ## Project 5. A Program in the Background
 
-**Understand it first.** The ticker is one line of `ps`, named `{{hybasic: basic ~ hylang: hylang}}`, because that's the program that is running the
-script. Its state is `sleep`: it's waiting for its five seconds to end. The other tasks called `{{hybasic: basic ~ hylang: hylang}}` are the shells.
+**Understand it first.** The ticker is one line of `ps`, named `{{hybasic: basic ~ hylang: hylang ~ hyforth: forth}}`, because that's the program that is running the
+script. Its state is `sleep`: it's waiting for its five seconds to end. The other tasks called `{{hybasic: basic ~ hylang: hylang ~ hyforth: forth}}` are the shells.
 `ps` shows the ticker's parent too, which is the shell that started it.
 
 1. Two hundred times a second, the kernel gives each task that's ready a short turn at the processor, and takes it
@@ -643,11 +888,11 @@ script. Its state is `sleep`: it's waiting for its five seconds to end. The othe
   the heart of it.
 
 **Expect** forgotten tickers. A week later, three of them may still be running in a student's long-lived emulator.
-`ps` at the start of each lesson is a good habit. Expect "which number do I kill?" as well. It's the `{{hybasic: basic ~ hylang: hylang}}` whose
+`ps` at the start of each lesson is a good habit. Expect "which number do I kill?" as well. It's the `{{hybasic: basic ~ hylang: hylang ~ hyforth: forth}}` whose
 state is `sleep`. A student who kills the wrong one ends a shell. A new one starts, but whatever was in its memory has
-gone. `slay {{hybasic: basic ~ hylang: hylang}}` ends them all, at both seats.
+gone. `slay {{hybasic: basic ~ hylang: hylang ~ hyforth: forth}}` ends them all, at both seats.
 
-**Two tickers, one file.** In practice their lines don't get mixed. Each {{hybasic: `PRINT #1` ~ hylang: `append-file`}} writes its whole line in one go,
+**Two tickers, one file.** In practice their lines don't get mixed. Each {{hybasic: `PRINT #1` ~ hylang: `append-file` ~ hyforth: `date`}} writes its whole line in one go,
 and the file is opened for adding to its end. That's the contrast with `chorus`, where each task writes a *letter*
 at a time. Whether tasks tread on each other depends on how big a step each one takes with the thing they share.
 That's the whole idea of a lock.
@@ -683,8 +928,13 @@ be on either side of its LED, as long as each LED has its own.
    the pins. So current flows, and an LED lights, when its pin is *low*.
 2. It goes through the three pins, and switches each LED off. That makes each pin an output too. Then the lights
    start from a known state, whatever was there before.
+<!-- if hyforth -->
+1. `red-pin` leaves 2. `light-on` puts a 0 on top of it. So the stack is `2 0` when `gpio!` makes pin 2 an output, and sets it to 0. The LEDs are wired from +5 V to
+   the pins. So current flows, and an LED lights, when its pin is *low*.
+2. It switches each LED off, one after another. That makes each pin an output too. Then the lights
+   start from a known state, whatever was there before.
 <!-- end if -->
-3. Red for 4 seconds, then red and amber together for 1, green for 4, amber for 1, and round again.
+3. Red for 4 seconds, then red and amber together for 1, green for 4, amber for 1, and round again.{{hyforth:  With the loop in a word of its own, `stop-go` can be tested once, at the prompt, and it stops.}}
 
 **Before any power goes on,** check each circuit yourself (Topic 4, and the lesson notes for Lab 14). Look for a
 resistor for every LED, nothing on the header's pins 3 and 4, and no stray wire across +5 V and ground.
@@ -779,9 +1029,51 @@ the whole list again and again.
       (sleep (fst step)))))
 ```
 
+<!-- if hyforth -->
+Expect the 0 and the 1 to be the wrong way round, too. All the lights that should be off are on. The cure belongs in
+`light-on` and `light-off`, once each, and not in every line of `stop-go`. That's a good moment to ask what the two
+words are for. Expect the pin and the level the wrong way round as well. `0 2 gpio!` is about pin 0, which the clock needs.
+
+**A worked change** is `lightsoff.fs`.
+
+```text
+\ lightsoff.fs - put the traffic light out
+lib gpio
+: lights-off ( -- ) 5 2 do i 1 gpio! loop ;
+lights-off
+```
+
+**The challenge** puts the order in a table. Each row has the seconds, and then a 1 for each light that's on. `item` finds a number in it, by its row and its
+column.
+
+<!-- listing samples/lights2.fs -->
+
+```text
+\ lights2.fs - a traffic light whose order is in a table.  Each row has the
+\ seconds to wait, and then a 1 for each light that's on: red, amber, green
+lib gpio  lib facility
+create steps
+\ seconds  red  amber  green
+  4 ,      1 ,  0 ,    0 ,
+  1 ,      1 ,  1 ,    0 ,
+  4 ,      0 ,  0 ,    1 ,
+  1 ,      0 ,  1 ,    0 ,
+4 constant rows
+
+: item ( row column -- n ) swap 4 * + cells steps + @ ;
+: set-light ( row light -- )            \ Light 1 is on pin 2, and so on
+  2dup item  0=  1 and                  \ An LED lights when its pin is 0
+  swap 1+ swap gpio!  drop ;
+: step ( row -- )
+  4 1 do dup i set-light loop
+  0 item 1000 * ms ;
+: lights ( -- ) begin rows 0 do i step loop again ;
+
+lights
+```
 <!-- end if -->
 
-A new sequence is a few new {{hybasic: `DATA` lines ~ hylang: items in the list}}, and nothing else changes. It runs in the emulator too, where `/dev/gpio` is
+A new sequence is a few new {{hybasic: `DATA` lines ~ hylang: items in the list ~ hyforth: rows in the table, and the number of `rows`}}, and nothing else changes. It runs in the emulator too, where `/dev/gpio` is
 there to read back. Two seconds after it starts, `cat /dev/gpio/2` shows 0, for red.
 
 ## Project 7. Faster, with Machine Code
@@ -796,6 +1088,10 @@ there to read back. Two seconds after it starts, `cat /dev/gpio/2` shows 0, for 
 1. On the manual's Hydra, about twelve times: 2.9 seconds against 0.24. About 0.1 of a second of the short time goes on
    starting the program `fast`, so the counting itself is more than twenty times faster.
 2. By using two registers together. X is the low byte of a 16-bit count, and Y the high byte.
+<!-- if hyforth -->
+1. On the manual's Hydra, about four times: 560 thousandths of a second against 150. The clock ticks every 5 thousandths, so the times change a little
+   from run to run.
+2. By using two registers together. X is the low byte of a 16-bit count, and Y the high byte.
 <!-- end if -->
 3. `inx` adds 1 to X every time round. `iny` happens only when X goes round from $FF to $00. That's first on the
    256th time round.
@@ -808,6 +1104,10 @@ there to read back. Two seconds after it starts, `cat /dev/gpio/2` shows 0, for 
 5. The low byte is first, and then the high byte. So the list is `{16 39}`, which is $10 and $27. `(snd xy)` is the high byte,
    and it's worth 256 times as much. 39 × 256 + 16 is 10,000.
 
+<!-- if hyforth -->
+5. HyForth keeps its place on the stack in X. If a `code` word doesn't put X back, HyForth looks for its numbers in the wrong place, and the next word goes wrong, or
+   the whole program does. The answer goes in the variable `result`. Its low byte is first, and then the high byte, which is the order that the 65C02 and HyForth
+   both expect. So `result @` puts the two back together.
 <!-- end if -->
 
 **Against the rubric.**
@@ -1008,6 +1308,127 @@ keep the flags safe. Then `lda #0` and `rol a` put C in A, and another `jsr PUTC
 loop over every dot of a picture, all 76,800 of them, use machine code, or the wait is long. For a program to
 run once and throw away, use hylang, every time. The time that matters is the programmer's.
 
+<!-- if hyforth -->
+**Expect** crashes. A `code` word that writes where it shouldn't, or forgets to put X back, can stop the Hydra, and then only a reset brings
+it back. That's normal at this level, and it's why the work should be saved before every run.
+
+Expect stars that come out before the words that HyForth printed first. HyForth saves up what it prints, and sends it a line at a time, but `PUTC` prints at once. A
+routine that prints its own new line, as the sheet asks, keeps the two apart.
+
+**Fifty laps, and one.** On the manual's Hydra, HyForth takes about 2.8 seconds for fifty laps, and the machine code about 0.74. For one lap it's 55 thousandths
+of a second against 15. So the machine code is about four times faster, however many laps there are. For one lap, nobody could tell.
+
+**A worked change** takes the number to count to from the stack:
+
+```text
+variable target
+
+code count-to ( n -- )
+        lda $22,x       ; The target's low byte ...
+        sta {target}
+        lda $42,x       ; ... and its high byte
+        sta {target}+1
+        inx             ; n is off the stack now
+        stx {old-x}
+        ldx #0
+        ldy #0
+again:  inx
+        bne skip
+        iny
+skip:   cpx {target}
+        bne again
+        cpy {target}+1
+        bne again
+        stx {result}
+        sty {result}+1
+        ldx {old-x}
+        end-code
+```
+
+`50000 count-to result @ u.` prints 50000. `u.` is for numbers over 32,767.
+
+**Another way to count** goes down to 0, which is easy to test for. It needs no variable to keep the target in:
+
+```text
+code count-down ( n -- )
+        ldy $42,x       ; The high byte
+        lda $22,x       ; The low byte, which goes in X last
+        inx
+        stx {old-x}
+        tax
+down:   cpx #0          ; Is the low byte 0?
+        bne low
+        cpy #0          ; ... and the high byte too? Then the count is done
+        beq done
+        dey             ; The low byte is about to go round from 0 to $FF: take 1 from the high byte
+low:    dex
+        bra down
+done:   ldx {old-x}
+        end-code
+```
+
+**A row of stars** is this. `: triangle ( n -- ) 1+ 1 do i stars loop ;` makes the triangle:
+
+```text
+code stars ( n -- )
+PUTC = $F950
+next:   lda #'*'
+        jsr PUTC
+        dec $22,x       ; One less to print
+        bne next
+        inx             ; n is off the stack now
+        lda #10         ; A new line
+        jsr PUTC
+        end-code
+```
+
+**The biggest n.** A routine that adds 1 to *n* in A gets 22 right, with 253. At 23 the sum is 276, which doesn't
+fit in 8 bits. The carry flag, C, tells you, because an `adc` that goes past 255 sets it. This routine stops as
+soon as C is set. The program prints *n*, then the routine's answer, then the right one, then C:
+
+<!-- listing samples/sum.fs -->
+
+```text
+\ sum.fs - add up the numbers 1 to n in A
+lib asm
+variable carry   0 carry !
+
+code sum ( n -- sum )
+        lda #0          ; n itself is the count: it's at $22,x
+again:  clc
+        adc $22,x       ; Add the count to A ...
+        bcs over        ; ... and stop, with C set, if A went past 255
+        dec $22,x       ; One less
+        bne again
+over:   sta $22,x       ; The answer goes back in n's place
+        lda #0
+        rol a           ; C, as a 0 or a 1
+        sta {carry}
+        end-code
+
+: show ( -- )                   \ n, the routine's answer, the right one, and C
+  25 20 do  i .  i sum .  i i 1+ * 2/ .  carry @ . cr  loop ;
+
+show
+```
+
+<!-- session
+cd /ram
+!file samples/sum.fs
+-->
+
+```session
+/ram> forth sum.fs
+20 210 210 0
+21 231 231 0
+22 253 253 0
+23 5 276 1
+24 8 300 1
+```
+
+**The challenge.** For a loop that runs once at start-up, use HyForth, since nobody will notice the time. For a
+loop over every dot of a picture, all 76,800 of them, use machine code. HyForth might do, if nobody minds waiting. For a program to
+run once and throw away, use HyForth, every time. The time that matters is the programmer's.
 <!-- end if -->
 
 ## Project 8. A Game: Catch the Stars
@@ -1035,6 +1456,16 @@ run once and throw away, use hylang, every time. The time that matters is the pr
    starts with a new one.
 4. The basket's middle is column `x`, and it covers `x - 1` to `x + 1`. A star in any of those three columns is
    caught.
+<!-- if hyforth -->
+1. The star would hang in the air until somebody pressed a key, because `key` waits for one. `key?` only looks, and goes on
+   at once, so the star keeps falling whether a key has been pressed or not.
+2. It waits `speed` milliseconds for the star's next step, 10 at a time. While it waits, it reads the keys and moves the basket. A
+   smaller `speed` is a shorter wait between steps, so the star falls faster. Each star's `speed` is 9/10 of the
+   last one's.
+3. `left` and `right` change `x`, `basket` draws with it, and `caught?` tests it, so they all need the same one, from one star to the next. Only `fall` and
+   `land` need the star's column. `game` leaves it on the stack for them, and each new star has a new one.
+4. The basket's middle is column `x`, and it covers `x - 1` to `x + 1`. `abs` takes away a minus sign, so the test is true when the star is less than 2 columns
+   away on either side. A star in any of those three columns is caught.
 <!-- end if -->
 5. So that the star doesn't leave a trail. The screen keeps whatever was printed on it until something is printed
    over it.
@@ -1043,7 +1474,7 @@ run once and throw away, use hylang, every time. The time that matters is the pr
 
 * *It works:* someone else can play it from what's on the screen, and the screen stays tidy as it's played.
 * *The student's own part:* the student chose levels, colours, sounds or a second star.
-* *It can be read:* each thing that's drawn has a {{hybasic: SUB ~ hylang: function}} of its own, and the loops are indented.
+* *It can be read:* each thing that's drawn has a {{hybasic: SUB ~ hylang: function ~ hyforth: word}} of its own, and the loops are indented.
 <!-- if hybasic -->
 * *It can be explained:* ask what `INKEY$` gives when no key has been pressed, and why the star is rubbed out.
 
@@ -1056,10 +1487,15 @@ The "1 star" change is a small `IF`, and a good first one. For the arrow keys, t
 The "1 star" change is a small `if`, and a good first one. For the arrow keys, have the student type `(key)` at the
 prompt, and press one. It gives `:left`, which is an atom and not a character. That's worth seeing first.
 
+<!-- if hyforth -->
+* *It can be explained:* ask what `key?` leaves when no key has been pressed, and why the star is rubbed out.
+
+The "1 star" change is a small `if`, and a good first one. For the arrow keys, have the student type `lib facility` and `ekey . k-left .` at the
+prompt, and press the left arrow. The two numbers are the same. That's worth seeing first.
 <!-- end if -->
 
 **Expect** a basket that flickers or lags on a slow terminal, because each move prints a whole row. Expect students
-who move the basket by more than one column at a time, and then wonder why it leaves pieces behind. Expect {{hybasic: a SUB written without `SHARED` ~ hylang: `=(` where `set!` was needed, so that a score or a position never changes}}. The game's timing is in seconds, so it plays the same on a real Hydra and in the emulator
+who move the basket by more than one column at a time, and then wonder why it leaves pieces behind. Expect {{hybasic: a SUB written without `SHARED` ~ hylang: `=(` where `set!` was needed, so that a score or a position never changes ~ hyforth: a word that leaves something on the stack every time the star moves, so that the game stops with an error after a while}}. The game's timing is in seconds, so it plays the same on a real Hydra and in the emulator
 at **Real time**. At **As fast as it goes**, it plays faster than intended.
 
 **A worked change** adds the arrow keys, and "1 star".
@@ -1081,13 +1517,26 @@ LOCATE H + 4, 1 : PRINT "Game over! You caught"; SCORE; S$
 (print "Game over! You caught" score (if (== score 1) "star." "stars."))
 ```
 
+<!-- if hyforth -->
+```text
+    k-left  of left  endof
+    k-right of right endof
+      ...
+: play ( ms -- )
+  10 / 0 ?do  key? if ekey press then  10 ms  loop ;
+      ...
+  0 h 4 + at-xy ." Game over! You caught " score @ .
+  score @ 1 = if ." star." else ." stars." then cr ;
+```
+
+The first two lines go in `press`, among the other keys.
 <!-- end if -->
 
-**The challenge.** On the bitmap (section {{hybasic: 26.6 ~ hylang: 24.7}}), a star is a {{hybasic: `CIRCLE` ~ hylang: `disc`}} and the basket a {{hybasic: `LINE` ~ hylang: `line`}} or a box. Each is
+**The challenge.** On the bitmap (section {{hybasic: 26.6 ~ hylang: 24.7 ~ hyforth: 22.7}}), a star is a {{hybasic: `CIRCLE` ~ hylang: `disc` ~ hyforth: `disc`}} and the basket a {{hybasic: `LINE` ~ hylang: `line` ~ hyforth: `line`}} or a box. Each is
 drawn at a position in dots, not in rows and columns. The game's shape stays the same. The one new idea is rubbing
 out. The student draws the old star again in the background colour, colour 0, before drawing the new one, just as
-the text version prints a space. Look for a {{hybasic: SUB ~ hylang: function}} for each thing that's drawn, with its rubbing out inside it. A
-student may make a different game with the same parts: a key read without waiting, a timer, a score, and a {{hybasic: SUB ~ hylang: function}} for
+the text version prints a space. Look for a {{hybasic: SUB ~ hylang: function ~ hyforth: word}} for each thing that's drawn, with its rubbing out inside it. A
+student may make a different game with the same parts: a key read without waiting, a timer, a score, and a {{hybasic: SUB ~ hylang: function ~ hyforth: word}} for
 each thing drawn. That meets the challenge just as well.
 
 ## Project 9. Secret Codes
@@ -1122,6 +1571,20 @@ each thing drawn. That meets the challenge just as well.
    `(len args)` isn't 3, and the program prints its usage line. An argument is always a string. `val` turns
    `"3"` into the number 3, which `+` and `mod` need.
 
+<!-- if hyforth -->
+1. `char Z` leaves 90. `capital?` uses a copy, and is true, so `[char] A` leaves 65 on top: `90 65`. `move-from` puts the 65 aside, and takes it from 90,
+   which leaves 25, Z's place. Adding the key makes 26. `round` makes that 0, and the 65 is added back, which is the code of A. Without `round`, a letter moved
+   past Z would become a character that isn't a letter at all.
+2. It goes through unchanged. `shift` decides, with `capital?` and `small?`. When both are false, the character is still on the stack, and nothing has touched it.
+3. The message can be used again. It can be put into code a second time, compared with another string, or written to a file.
+   Printing can only be read. To put a whole file into code, a program reads each line into memory, calls `encode` on it, and
+   writes it to another file.
+4. The key 3 moves each letter 3 places on, and -3 moves it the same 3 places back. The key 26 moves every letter
+   all the way round to itself, so the "code" is the message. 29 is the same as 3, because `29 26 mod` is 3. A letter that moves back past A has
+   a place less than 0. HyForth's `mod` leaves a negative number negative, so `round` adds 26.
+5. `argc` is 3, `1 arg` is `3`, and `2 arg` is `Hi there`. Without the quotes, `argc` is 4, because `Hi` and `there` are two. So
+   the program prints its usage line. An argument is always a string. `number-of` turns
+   `3` or `-3` into the number that `places` needs.
 <!-- end if -->
 
 **Against the rubric.**
@@ -1129,8 +1592,8 @@ each thing drawn. That meets the challenge just as well.
 * *It works:* someone else's coded message, with its key, comes out as English. A missing argument gives the usage
   line, not an error.
 * *The student's own part:* the student chose a decoder, a code breaker, five-letter groups or a keyword code.
-* *It can be read:* the functions are small, each gives a value, and each has a comment saying what it gives.
-* *It can be explained:* ask the student to work one letter through `{{hybasic: SHIFT$ ~ hylang: shift}}` aloud, with a key of their choice.
+* *It can be read:* {{hybasic: the functions are small, each gives a value, and each has a comment saying what it gives. ~ hylang: the functions are small, each gives a value, and each has a comment saying what it gives. ~ hyforth: the words are small, and each has a stack diagram that says what it takes and what it leaves.}}
+* *It can be explained:* ask the student to work one letter through `{{hybasic: SHIFT$ ~ hylang: shift ~ hyforth: shift}}` aloud, with a key of their choice.
 
 **Expect** these:
 
@@ -1147,6 +1610,13 @@ each thing drawn. That meets the challenge just as well.
 * A list of characters, such as `{\P \h}`, printed where the student wanted a string. `(str-join l "")` makes the string.
 * A key that isn't a number. `(val "x")` is an error, which stops the program. `(try (val (snd args)) 0)` gives 0 in its place.
   Testing for it is a good change.
+<!-- if hyforth -->
+* A message that's in code when the program goes on to use it again. `encode` changes the message itself. A program that needs the old one too
+  must copy it first, with `move`.
+* A `?do` loop that reads one letter too many, or one too few. `over + swap` is the pattern to copy. It turns an address and a length into the
+  limit and the start.
+* A key that isn't a number. `number-of` leaves 0 for `x`, so the message comes out unchanged, with no error. Testing for it is a
+  good change.
 <!-- end if -->
 * An apostrophe inside the quotes. It must be doubled: `'it''s here'` (section 10.3).
 
@@ -1231,6 +1701,46 @@ cd /sd/0/bob
 => NIL
 ```
 
+<!-- if hyforth -->
+**A worked change** is a code breaker that tries every key. With the program included at the prompt, one more word
+does it. `encode` changes the message where it is, so moving it back 1 place, 25 times over, tries every key. The student reads down the list for the English.
+
+<!-- session
+mkdir /sd/0/bob
+cd /sd/0/bob
+!file samples/codes.fs
+include codes.fs
+-->
+
+```session
+0:/bob> : breaker ( addr n -- ) -1 places !  26 1 do 2dup encode  i . 2dup type cr loop 2drop ;
+0:/bob> s" Wkh hdjoh odqgv" breaker
+1 Vjg gcing ncpfu
+2 Uif fbhmf mboet
+3 The eagle lands
+4 Sgd dzfkd kzmcr
+5 Rfc cyejc jylbq
+6 Qeb bxdib ixkap
+7 Pda awcha hwjzo
+8 Ocz zvbgz gviyn
+9 Nby yuafy fuhxm
+10 Max xtzex etgwl
+11 Lzw wsydw dsfvk
+12 Kyv vrxcv creuj
+13 Jxu uqwbu bqdti
+14 Iwt tpvat apcsh
+15 Hvs souzs zobrg
+16 Gur rntyr ynaqf
+17 Ftq qmsxq xmzpe
+18 Esp plrwp wlyod
+19 Dro okqvo vkxnc
+20 Cqn njpun ujwmb
+21 Bpm miotm tivla
+22 Aol lhnsl shukz
+23 Znk kgmrk rgtjy
+24 Ymj jflqj qfsix
+25 Xli iekpi perhw
+```
 <!-- end if -->
 
 <!-- if hybasic -->
@@ -1310,9 +1820,52 @@ So the key is probably 11
 Meet me by the tree when the sun sets
 ```
 
+<!-- if hyforth -->
+**The challenge** is breaking a code with no key. The program goes through the message once, and adds 1 to a letter's count each time it comes. Then it finds the
+biggest count, and works out how far that letter is from E.
+
+<!-- listing samples/crack.fs -->
+
+```text
+\ crack.fs - guess the key of a message in Caesar's code.  The commonest letter
+\ in English is E, so the commonest in a long secret is probably E, moved on
+lib args
+create counts 26 cells allot   counts 26 cells erase
+variable best   0 best !                \ The commonest letter's place: 0 for A ... 25 for Z
+
+: upper ( c -- C ) dup [char] a [char] z 1+ within if 32 - then ;
+: tally ( c -- )                        \ One more of that letter
+  upper [char] A -  dup 0 26 within if cells counts + 1 swap +! else drop then ;
+: many ( place -- n ) cells counts + @ ;
+: find-best ( -- ) 26 0 do i many best @ many > if i best ! then loop ;
+
+: crack ( addr n -- )
+  over + swap ?do i c@ tally loop  find-best
+  ." The commonest letter is " best @ [char] A + emit cr
+  ." So the key is probably " best @ 4 - 26 + 26 mod . cr ;
+
+1 arg crack
+```
+
+<!-- session
+mkdir /sd/0/bob
+cd /sd/0/bob
+!file samples/codes.fs
+!file samples/crack.fs
+-->
+
+```session
+0:/bob> forth codes.fs 11 'Meet me by the tree when the sun sets'
+Xppe xp mj esp ecpp hspy esp dfy dped
+0:/bob> forth crack.fs 'Xppe xp mj esp ecpp hspy esp dfy dped'
+The commonest letter is P
+So the key is probably 11
+0:/bob> forth codes.fs -11 'Xppe xp mj esp ecpp hspy esp dfy dped'
+Meet me by the tree when the sun sets
+```
 <!-- end if -->
 
-E is letter 4, counting from 0, so the program takes 4 away. {{hybasic: It adds 26 before the `MOD`, for the same reason as `SHIFT$` does. ~ hylang: hylang's `mod` never gives a negative number here, so a letter before E comes out right too.}} The sheet's last question has no single answer. A sentence or two is usually enough, but a short
+E is letter 4, counting from 0, so the program takes 4 away. {{hybasic: It adds 26 before the `MOD`, for the same reason as `SHIFT$` does. ~ hylang: hylang's `mod` never gives a negative number here, so a letter before E comes out right too. ~ hyforth: It adds 26 before the `mod`, for the same reason as `round` does.}} The sheet's last question has no single answer. A sentence or two is usually enough, but a short
 message can have another letter as its commonest, and then the guess is wrong. That's why real code breakers want long
 messages.
 
@@ -1346,13 +1899,25 @@ messages.
 5. It stops the dots. Without it, they go on through `GO!` and the score. Each new round starts some more, so the dots
    come faster and faster. `run-events` never ends either, because there's still something left to happen.
 
+<!-- if hyforth -->
+1. `['] dot 500 every` asks for a dot every half second. `await-event` waits for a key, and lets the other events
+   happen while it waits. With `ms` and then `key`, the program wouldn't know that somebody had pressed too early
+   until the time was up. And then `key` would wait for ever, if nobody had.
+2. The first time, 0 is good. Nobody was too early, so it's time for `GO!`. The second time, it means that nobody
+   has pressed in three seconds.
+3. The slower player's key is still waiting to be read. The next round finds it at once, and says "Too soon". The line
+   reads what's left over, and throws it away.
+4. `sys-ticks` leaves the number of ticks since the Hydra started. The program keeps it at `GO!`, and takes that from the number when
+   the key came. There are 200 ticks a second, so each one is 5 thousandths of a second.
+5. It's the timer's number, and `cancel` stops that timer. Without it, the dots go on through `GO!`. Each new round starts another timer, so the dots
+   come faster and faster.
 <!-- end if -->
 
 **Against the rubric.**
 
 * *It works:* the game is fair, so the quicker player always wins the point, and the wrong key does no harm.
 * *The student's own part:* the student added names, a sound, a `STOP!`, a third player or a best time.
-* *It can be read:* {{hybasic: every `SUB` and `FUNCTION` ~ hylang: every function}} has a comment that says what it's for.
+* *It can be read:* {{hybasic: every `SUB` and `FUNCTION` ~ hylang: every function ~ hyforth: every word}} has a comment that says what it's for.
 * *It can be explained:* the student can say which parts of the program are going on at the same time, and what each
   one is waiting for.
 
@@ -1433,6 +1998,45 @@ to a file, and reads them back. The spaces let `str-split` tell one number from 
 The last line shows how the game finds out whether there's an old match. When somebody wins, the file should be removed,
 with `(remove "/ram/match")`. Otherwise tomorrow's game starts with a match that's over.
 
+<!-- if hyforth -->
+**Expect** `ms` or `key` where `await-event` was needed. Both stop the whole program, its dots as well. Expect `accept` for the names put inside
+`game`, too. Before `game` runs, it does no harm. Expect a program that stops with `stack underflow` after a few rounds, because one way through `round` leaves less than
+the other. Draw the stack for both.
+
+**A worked change** says so when a wrong key is pressed, and goes on waiting for the rest of the time:
+
+```text
+variable until-tick
+: left ( -- ms )                \ How much of the time is left; 0: none
+  until-tick @ sys-ticks - 5 *  0 max ;
+: first-key ( ms -- player|0 )
+  5 / sys-ticks + until-tick !
+  begin left dup while
+    keys ev-press await-event if
+      player ?dup if exit then  ."  Wrong key! "
+    else drop then
+  repeat ;
+```
+
+**The challenge.** Three numbers are enough to go on with a match: the round, and each player's points. This writes them
+to a file, one on a line. A file of numbers is good HyForth, so `include` puts them back on the stack:
+
+```session
+0:/> variable match
+0:/> : put ( n -- ) 0 <# #s #> match @ write-line throw ;
+0:/> : save ( l a round -- )
+        s" /ram/match" w/o create-file throw match !
+        put put put  match @ close-file throw ;
+0:/> 2 1 4 save
+0:/> include /ram/match  .s
+<3> 4 1 2
+0:/> : old? ( -- flag ) s" /ram/match" file-status nip 0= ;
+0:/> old? .
+-1
+```
+
+The last line shows how the game finds out whether there's an old match. When somebody wins, the file should be removed,
+with `s" /ram/match" delete-file drop`. Otherwise tomorrow's game starts with a match that's over.
 <!-- end if -->
 
 ## Project 11. Your Own

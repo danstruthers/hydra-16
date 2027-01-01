@@ -1,0 +1,11 @@
+#!/bin/forth
+\ backup - copy everything in /sd/0/bob into a directory named after today's date
+lib hydra  lib shell
+: today ( -- addr n ) s" date" sh-out drop 10 ;
+: backup ( -- )
+  s" day" today setenv
+  s" mkdir -p /sd/0/backup/$day" sh drop
+  s" cp /sd/0/bob/* /sd/0/backup/$day" sh
+  if ." not all copied" else ." copied to /sd/0/backup/" today type then cr ;
+
+backup

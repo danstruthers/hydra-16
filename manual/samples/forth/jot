@@ -1,0 +1,21 @@
+#!/bin/forth
+\ jot - a notebook.  jot words ... adds a line, with the date; jot alone shows them all
+lib hydra  lib shell
+: book ( -- addr n ) s" /sd/0/bob/notebook" ;
+variable out
+
+: open-book ( -- )              \ Ready to write after the last line
+  book r/w open-file if drop  book w/o create-file throw  then out !
+  out @ file-size throw  out @ reposition-file throw ;
+: put ( addr n -- ) out @ write-file throw ;
+
+: add ( -- )                    \ The date, and then each word
+  open-book  s" date" sh-out 1- put         \ (Without its line end)
+  argc 1 ?do  s"  " put  i arg put  loop
+  s" " out @ write-line throw
+  out @ close-file throw ;
+
+: show ( -- ) s" book" book setenv  s" cat $book" sh drop ;
+: jot ( -- ) argc 1 = if show else add then ;
+
+jot

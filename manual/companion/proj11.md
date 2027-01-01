@@ -40,7 +40,7 @@ idea, here are some:
 
 * a times-table tester that remembers which tables you get wrong, with a file to keep them in;
 * a dice game for two players, with the score kept on the screen;
-* a drawing made from {{hybasic: `SUB`s ~ hylang: functions}} of your own, like the flower in Project 2, with a Vera X;
+* a drawing made from {{hybasic: `SUB`s ~ hylang: functions ~ hyforth: words}} of your own, like the flower in Project 2, with a Vera X;
 * a little keyboard that plays a note for each key you press;
 * a command that tidies a directory, or makes a report of what's in it;
 * a light show on the I/O header, with a real Hydra.

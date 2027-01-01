@@ -59,6 +59,29 @@ free 14308 KB of 16380 KB
 0:/> cat /dev/time
 2026-10-12 09:41:27
 ```
+<!-- if hyforth -->
+```session
+0:/> cat /dev/serctl
+b9600
+x1
+pc 0 req, 0 cut short, 0 unanswered, 0 damaged, 0 nak, 0 gone
+line 0 overruns, 0 framing errors, 0 dropped
+0:/> cat /dev/consctl
+rawoff
+keys hydra
+scroll smooth
+group 1
+window 0
+size 80 24
+terminal serial
+0:/> cat /dev/sd/0/ctl
+sdhc 17 MB 34816 blocks
+hydrafs label=HYDRA-16
+partition at block 2048
+free 14308 KB of 16380 KB
+0:/> cat /dev/time
+2026-10-12 09:41:23
+```
 <!-- end if -->
 
 **3.** `echo` said it, because it was `echo` whose write failed. But the *reason*, `invalid argument`, came back
@@ -113,6 +136,16 @@ HyBASIC has statements that send the same sequences: `CLS`, `LOCATE` and `COLOR`
 ```
 
 hylang's library `screen` has functions that send the same sequences: `cls`, `at` and `color`. Lab 22 uses them.
+<!-- if hyforth -->
+```text
+\ banner.fs - my name, in yellow on blue
+: esc ( -- ) 27 emit ;
+: banner ( -- ) esc ." [2J" esc ." [12;34H" esc ." [1;33;44m  Sam  " esc ." [0m" cr ;
+
+banner
+```
+
+HyForth's library `facility` has words that send the same sequences: `page`, `at-xy` and `color`. Lab 22 uses them.
 <!-- end if -->
 
 **Questions.**
@@ -148,6 +181,18 @@ PRINT E$; "[13;32H"; "m"; BAR$; "j"; E$; "(B"
 (write (+ "\e[11;32Hl" bar "k"))
 (write "\e[12;32Hx\e(B\e[5;1;33;44m  Sam  \e[0m\e(0x")
 (print (+ "\e[13;32Hm" bar "j\e(B"))
+```
+<!-- if hyforth -->
+```text
+: esc ( -- ) 27 emit ;
+: bar ( -- ) ." qqqqqqq" ;
+: banner ( -- )
+  esc ." [2J" esc ." (0"
+  esc ." [11;32Hl" bar ." k"
+  esc ." [12;32Hx" esc ." (B" esc ." [5;1;33;44m  Sam  " esc ." [0m" esc ." (0x"
+  esc ." [13;32Hm" bar ." j" esc ." (B" cr ;
+
+banner
 ```
 <!-- end if -->
 
@@ -386,7 +431,7 @@ pen 11
 disc 190 145 10
 ```
 
-**6.** Each `{{hybasic: PRINT #1 ~ hylang: print-to}}` writes one line of text to `draw`, exactly as the `echo`s did when they were typed one at a time.
+**6.** Each `{{hybasic: PRINT #1 ~ hylang: print-to ~ hyforth: draw}}` writes one line of text to `draw`, exactly as the `echo`s did when they were typed one at a time.
 The driver can't tell the difference. The file is opened once and stays open, so it's quicker than nine `echo`s too.
 
 **Questions.**
@@ -427,6 +472,18 @@ need. `dotimes` counts from 0, so the sizes start from `(+ i 1)`.
     (print-to d "pen" (+ i 1))
     (print-to d "circle 160 120" (* 10 (+ i 1)))))
 (close d)
+```
+<!-- if hyforth -->
+**Challenge.** Here is one way. The loop counts from 1, so that no circle is drawn in colour 0, which is black.
+
+```text
+\ rings.fs - ten circles, each bigger than the last
+lib video
+: rings ( -- )
+  320 8 bitmap  clear
+  11 1 do  i pen  160 120 i 10 * circle  loop ;
+
+rings
 ```
 <!-- end if -->
 
@@ -469,6 +526,9 @@ can give out.
 <!-- if hylang -->
 **5.** <kbd>CTRL</kbd>-<kbd>C</kbd> stops it. A smaller number in `(sleep 1)` makes it faster. It can be less than 1, such as
 `(sleep 0.2)`, or a fraction, such as `(sleep 1/5)`.
+<!-- if hyforth -->
+**5.** <kbd>CTRL</kbd>-<kbd>C</kbd> stops it. A smaller number before each `ms` makes it faster. They're thousandths of a second, so
+`200 ms` is a fifth of one.
 <!-- end if -->
 
 **6.** On the manual's Hydra:
@@ -493,11 +553,27 @@ hylang wait - 832 1
 1 rw #c 118 #c/cons
 2 rw #c 118 #c/cons
 ```
+<!-- if hyforth -->
+```session
+0:/> cat /proc/1/status
+forth call - 45 1
+0:/> cat /proc/1/fd
+/sd/0
+0 rw #c 95 #c/cons
+1 rw #c 95 #c/cons
+2 rw #c 95 #c/cons
+3 r #p 0 /proc/1/fd
+```
 <!-- end if -->
 
 `status` gives the task's name, its state, its parent, the processor time it's had in ticks, and its note group.
 `fd` starts with the task's current directory, and then lists its open files. For a shell, files 0, 1 and 2 are
+<!-- if hybasic hylang -->
 the window's keyboard and screen. The state is `wait`, because the shell is waiting for `cat` to end.
+<!-- if hyforth -->
+the window's keyboard and screen. HyForth runs `cat` in its own task, so file 3 is the one that `cat` has open: it's reading about itself.
+The state is `call`, which means that the task is waiting for a driver's answer. That driver is `kdev`, which makes up this text.
+<!-- end if -->
 
 **7.**
 
@@ -596,6 +672,40 @@ snd idle - 3 13
 kdev ready - 46 14
 storage idle - 397 15
 => NIL
+```
+<!-- if hyforth -->
+```text
+lib gpio
+3 gpio-in
+: copy ( -- ) begin  2 3 gpio  gpio!  again ;
+copy
+```
+
+The button's pin reads 0 while it's held down, and the LED lights on a 0. So the program only has to copy one pin to the
+other. `3 gpio` leaves pin 3's level, and `gpio!` takes a pin and a level. A student who starts a command each time, with `sh` and `sh-out`, has
+a right answer too, but it takes a moment to notice the button.
+
+Without a real Hydra, do the task names instead. A task number that isn't in use has no directory, so its error
+message is thrown away. `0 <# #s #>` makes a number into a string:
+
+<!-- session
+lib hydra
+-->
+
+```session
+0:/> : one ( n -- ) s" t" rot 0 <# #s #> setenv  s" head -1 /proc/$t/status >[2]/dev/null" sh drop ;
+0:/> : tasks ( -- ) 16 0 do i one loop ;
+0:/> tasks
+kernel ready - 4042 0
+forth wait - 53 1
+forth event - 43 2
+rc call 1 5 1
+cons sleep - 69 10
+cons event - 80 11
+vid idle - 44 12
+snd idle - 4 13
+kdev ready - 52 14
+storage idle - 439 15
 ```
 <!-- end if -->
 

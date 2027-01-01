@@ -7,7 +7,7 @@
 // The build (build.js) makes it after the samples; the tests that run a sample have it as their card (SD device 0:
 // /sd/0); ../base/tools/sdwrite.js writes it to a card on the PC.
 //
-// A class's card (EDITIONS: bin/sdcard-hybasic.img, bin/sdcard-hylang.img) is the same without the games, and with a /lib/shell of its own, which
+// A class's card (EDITIONS: bin/sdcard-hybasic.img, sdcard-hylang.img, sdcard-hyforth.img) is the same without the games, and with a /lib/shell of its own, which
 // names the language its books teach: the Hydra then starts in it (the ROM's /lib/shell is after the card's).
 //
 // Usage: node tools/sdcard.js [--class EDITION] [OUT]        (after a build: OUT, default bin/sdcard.img, or the class's)
@@ -28,6 +28,7 @@ const STAMP = (Date.UTC(2026, 0, 1) - Date.UTC(2000, 0, 1)) / 1000;   // 2026-01
 const EDITIONS = {
   hybasic: { language: 'HyBASIC', shell: '/bin/basic -l', three: 'PRINT 1 + 2' },
   hylang: { language: 'hylang', shell: '/bin/hylang -l', three: '(+ 1 2)' },
+  hyforth: { language: 'HyForth', shell: '/bin/forth -l', three: '1 2 + .' },
 };
 const cardFile = edition => (edition ? 'sdcard-' + edition : 'sdcard') + '.img';
 const pageFile = edition => (edition ? 'hydra-16-' + edition : 'hydra-16') + '.html';

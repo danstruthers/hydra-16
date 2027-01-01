@@ -23,7 +23,7 @@
 //               set yet (--vera, --smc and --rtc: as it is anyway)
 //   --modules N RAM modules (3: the book's machine)
 //   --grid      the PC's /grid, with one host: localhost, whose files are manual/samples/grid/host's (no network)
-//   --class E   a class's SD card (bin/sdcard-E.img: hybasic, hylang), which has the class's language for the shell; none: the
+//   --class E   a class's SD card (bin/sdcard-E.img: hybasic, hylang, hyforth), which has the class's language for the shell; none: the
 //               system's own card (check.js gives a book with a class its card)
 //   --no-sd     no SD card (the default: the system's own card, bin/sdcard.img, its writes kept in memory)
 //   --cycles M  at most M million cycles in all (default 4000; as !wait's, a 1.8D's)

@@ -126,7 +126,7 @@ one across. Then put up the sheet for the wall, and do the end-of-lesson routine
 **Three weeks in hand, weeks 27 to 29.** Something always goes wrong. A board has a stubborn fault, or the school
 closes for snow. These weeks are for that. If you don't need them, let each team choose:
 
-* **a second language**: Labs 16 and 17 for HyForth, or Labs 18 and 19 for {{hybasic: hylang ~ hylang: HyBASIC}}, and then Lab 23, which compares all
+* **a second language**: Labs 16 and 17 for {{hybasic: HyForth ~ hylang: HyForth ~ hyforth: HyBASIC}}, or Labs 18 and 19 for {{hybasic: hylang ~ hylang: HyBASIC ~ hyforth: hylang}}, and then Lab 23, which compares all
   three;
 * **the grid**: two teams make pages, and read each other's (Chapter 28). It makes a fine showcase;
 * **an early start on Project 11.**
@@ -310,6 +310,42 @@ Labs 16, 17, 18, 19 and 23 are extras, which a course can leave out. They come t
 Labs 16, 17, 18, 19 and 23 are extras, which a course can leave out. They come to 10 lessons, and the totals leave them out. For the other 21 labs, every lab's core is one lesson, except Lab 3's, which is two, so the cores come to 22 lessons. Of the 21 labs, 13 have extra steps, for a second lesson where a course has time. With all of them, the labs come to 35 lessons.
 
 <!-- end generated: tools/labtable.js -->
+<!-- if hyforth -->
+<!-- generated: tools/labtable.js -->
+
+| Lab | Core | With extras | Reads | Needs | After labs |
+|---|---|---|---|---|---|
+| 1 Meet the Computer | 1 | 1 | Ch 1 | The manual's Figure 1-1 or a real board to look at, and a Hydra or an emulator for the last part |  |
+| 2 A Hydra on Your PC | 1 | 1 | 2.1, 2.2 | A PC with a web browser, and your class's page for the emulator, `hydra-16-hyforth.html` |  |
+| 3 First Steps | 2 | 2 | Ch 8 | A Hydra at its `0:/>` prompt | 2 |
+| 4 From Power to Prompt | 1 | 2 | 9.1-9.3, 9.5 (dip into 9.4 for the messages) | A Hydra at its prompt | 3 |
+| 5 Talking to the Shell | 1 | 2 | 10.2, 10.6, 10.7, 10.9, 10.10 | A Hydra at its prompt | 3 |
+| 6 Scripts | 1 | 2 | 22.2, 21.16, 11.7 | A Hydra at its `0:/>` prompt | 5 and 20 |
+| 7 The Tree of Files | 1 | 1 | Ch 11 | A Hydra at its `0:/>` prompt | 3 |
+| 8 Two Consoles, and Windows | 1 | 1 | 18.2, 12.1-12.4, 12.7, 12.8 | A Hydra with a Vera X, on a terminal at least 80 columns wide | 4 |
+| 9 A Command Hunt | 1 | 1 | Ch 13 | A Hydra, and the manual open at Chapter 13 | 5 |
+| 10 Devices Are Files | 1 | 2 | Ch 14; 15.4, 15.6, 15.7 | A Hydra at its `0:/>` prompt | 7 and 20 |
+| 11 Disks | 1 | 1 | Ch 16 | A Hydra with an SD card (the emulator has one), and the PC tool with a folder for step 7 (section 6.2) | 7 |
+| 12 Sound | 1 | 2 | 17.1, 17.2, 17.4, 17.6, 17.7 | A Hydra with headphones or a speaker | 3 |
+| 13 Pictures | 1 | 2 | 18.1-18.4 | A Hydra with a Vera X | 3 |
+| 14 Pins, and the System's Own Files | 1 | 2 | 19.1, 19.2, 19.5, 19.7, 19.8 | A real Hydra, an LED, a 2.2K resistor and three wires for Part A | 10 |
+| 15 Numbers and Bases | 1 | 1 | 20.1-20.4, 20.7 | A Hydra | 1 and 3 |
+| 16 HyBASIC: First Programs (an extra) | 1 | 2 | 25.1-25.8 | A Hydra | 3 |
+| 17 HyBASIC: Bigger Programs (an extra) | 1 | 2 | 25.8-25.14 | A Hydra at its `0:/>` prompt | 16 |
+| 18 hylang: Expressions and Functions (an extra) | 1 | 2 | 23.1-23.5 | A Hydra | 3 |
+| 19 hylang: Lists, Decisions and Programs (an extra) | 1 | 2 | 23.6-23.16 | A Hydra | 18 |
+| 20 HyForth: First Words | 1 | 2 | 21.1-21.8, 21.16 | A Hydra | 3 |
+| 21 HyForth: Loops, Variables and Bigger Programs | 1 | 2 | 21.7-21.17 | A Hydra at its `0:/>` prompt | 20 |
+| 22 HyForth Meets the Hydra | 1 | 2 | Ch 22 | A Hydra, with sound for the extra steps, and a Vera X for step 8 | 6, 12 and 21 |
+| 23 Three Languages (an extra) | 1 | 2 | Ch 27 | A Hydra | 21 |
+| 24 The 65C02, on Paper | 1 | 2 | Ch 30 | A pencil, the manual, and Appendix D | 1 and 15 |
+| 25 Your First Machine Code | 1 | 2 | 31.1-31.9, 31.18 | A Hydra | 24 |
+| 26 Taking Programs Apart | 1 | 2 | 32.1-32.3; 33.1-33.7 | A Hydra, and `stars.s` from Lab 25 | 25 |
+| **Total, without the extras** | **22** | **35** | | | |
+
+Labs 16, 17, 18, 19 and 23 are extras, which a course can leave out. They come to 10 lessons, and the totals leave them out. For the other 21 labs, every lab's core is one lesson, except Lab 3's, which is two, so the cores come to 22 lessons. Of the 21 labs, 13 have extra steps, for a second lesson where a course has time. With all of them, the labs come to 35 lessons.
+
+<!-- end generated: tools/labtable.js -->
 <!-- end if -->
 
 The projects' lessons come from their sheets too. Six of them have one more lesson for their challenge, where a
@@ -352,10 +388,10 @@ from the first joint to a picture on the screen. Topic 6 has the sums.
 | Building | 1 Working safely: Unit 1, and every bench session. 2 Reading values: Unit 1. 3 Good joints: Unit 1's practice, and Unit 3. 4 Repairing a bridge: Unit 1's practice. 5 Fitting a chip: Unit 4. 6 Measuring: Unit 4's power test. 7 Finding a fault: Unit 6 |
 | Using the Hydra | 1 Starting it: Lab 2. 2 Typing and fixing, 3 stopping and getting out, and 5 making and removing files: Lab 3. 4 Finding my way: Lab 7. 6 Keeping work safe: Labs 3 and 11. 7 Windows: Lab 8. 8 Looking a command up: Lab 9. 9 Pipes and output to a file: Lab 5. 10 A script as a command: Lab 6's extra steps, or Project 4. 11 Background programs: Lab 4, or Project 5 |
 | Devices | 1 A control file, and 6 colours by escape sequence: Lab 10. 2 Checking a disk: Lab 11. 3 A tune: Lab 12's extra steps, or Project 3. 4 A picture: Lab 13. 5 A pin and an LED: Lab 14's Part A, or Project 6 |
-| Programming | 1 Binary and hex: Labs 1 and 15. 2 {{language}}: Lab 20, or Projects 1 and 8. 3 A loop, a decision and a variable: Lab 20. {{hybasic: 4 A `SUB` and a `FUNCTION`: Lab 21's extra steps, or Project 2. ~ hylang: 4 Functions of my own, one using another: Lab 21's extra steps, or Project 2.}} 5 A program in a file: Labs 6 and 21. 6 Commands and files from a program: Labs 6 and 22, or Project 4. 7 Waiting for a key and a time at once: Lab 22's extra steps, or Project 10. 8 Testing small parts: Lab 21, or any project. 9 Explaining my program: any project's interview (Topic 7) |
+| Programming | 1 Binary and hex: Labs 1 and 15. 2 {{language}}: Lab 20, or Projects 1 and 8. 3 A loop, a decision and a variable: Lab 20. {{hybasic: 4 A `SUB` and a `FUNCTION`: Lab 21's extra steps, or Project 2. ~ hylang: 4 Functions of my own, one using another: Lab 21's extra steps, or Project 2. ~ hyforth: 4 Words of my own, one using another: Lab 21's extra steps, or Project 2.}} 5 A program in a file: Labs 6 and 21. 6 Commands and files from a program: Labs 6 and 22, or Project 4. 7 Waiting for a key and a time at once: Lab 22's extra steps, or Project 10. 8 Testing small parts: Lab 21, or any project. 9 Explaining my program: any project's interview (Topic 7) |
 | Machine language | 1 Registers and flags, and 2 following a program by hand: Lab 24. 3 Writing and assembling: Lab 25, or Project 7. 4 A disassembly, and 5 the debugger: Lab 26 |
 | Understanding | 1 The processor, memory and bus: Lab 1. 2 Several programs at once: Labs 4 and 8. 3 What an operating system is for: Labs 4 and 10, and Chapter 9's opening. 4 Everything is a file: Labs 10 and 14. 5 From switch-on to prompt: Lab 4 |
-| Extras | 1 HyForth: Labs 16 and 17. 2 {{hybasic: hylang ~ hylang: HyBASIC}}: Labs 18 and 19. 3 Reading another language, and 4 why languages differ: Lab 23 |
+| Extras | 1 {{hybasic: HyForth ~ hylang: HyForth ~ hyforth: HyBASIC}}: Labs 16 and 17. 2 {{hybasic: hylang ~ hylang: HyBASIC ~ hyforth: hylang}}: Labs 18 and 19. 3 Reading another language, and 4 why languages differ: Lab 23 |
 | Finished | I built a Hydra-16: Unit 6's signed first switch-on. I finished the labs of my course: the labs in your plan, which you tell the class. I finished a project of my own: any project with its "Seen running by" line signed, or Project 11 |
 
 Three skills, Using 10, Devices 3 and Programming 7, are in a lab's extra steps. A class that does only the cores earns

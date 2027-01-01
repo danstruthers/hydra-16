@@ -1,0 +1,7 @@
+#!/bin/forth
+\ ticker - write the time into a file every five seconds, until it's stopped
+lib hydra  lib facility
+: tick ( -- ) s" date >>/ram/ticker.log" sh drop ;
+: ticker ( -- ) begin tick 5000 ms again ;
+
+ticker
