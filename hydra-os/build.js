@@ -312,13 +312,21 @@ function buildGames(opt = {}) {
     const r = promWritten(Object.assign(modules, roms), manifest, hwtest());
     say('Paged ROM: made again with the games\' code (' + Object.keys(roms).join(', ') + '): ' + romSaid(r));
   }
-  const card = sdcard.build(ROOT);
+  sdcard.build(ROOT);
+  const card = cardWhole({ bios: images.bios(ROOT, was.acia, '1.8D'), acia: was.acia }, say);
   say('SD card: ' + card.files.length + ' files, ' + card.bytes + ' bytes: bin/sdcard.img, ' + card.size / 1048576 + ' MB');
   const page = require('./sim/web.js').build(at('bin', 'hydra-16.html'));
   say('The emulator in a browser: bin/hydra-16.html, ' + (page.size / 1048576).toFixed(1) + ' MB (sim/web.js); the BIOS ROM and the paged ROM the last whole build\'s');
   const said = base.cacheDone(c);
   if (said) say(said);
   return { games };
+}
+
+// The SD card's image, whole: what an add-on's card has that only the built system can make (addon.js's build.card, on
+// the machine: boot's bios, prom and acia, and the card's image as it is), then the image again with it.  OUT: sdcard.build's
+function cardWhole(machine, say) {
+  if (addon.build && addon.build.card) addon.build.card(KIT, machine, at('bin', 'sdcard.img'), say);
+  return sdcard.build(ROOT);
 }
 
 // The paged ROM's image (romimg.js's) from the modules in rom.txt's order, written to bin/prom0.bin ... (the system's
@@ -399,7 +407,7 @@ function build(opt = {}) {
   roomChecked(games, say);
   if (addon.build) Object.assign(modules, addon.build.modules(KIT));   // (A game's code in the paged ROM: its rom.txt names its module)
   sdk();
-  const card = sdcard.build(ROOT);                          // The SD card's image (bin/sdcard.img): the samples, the songs, the benchmarks
+  sdcard.build(ROOT);                                       // The SD card's image (bin/sdcard.img): the samples, the songs, the benchmarks
 
   // hylang's snapshot (the module hysnap: its heap with its library loaded, taken in the emulator), then the paged ROM
   const manifest = addons.manifest();
@@ -421,6 +429,7 @@ function build(opt = {}) {
   if (nsSize > nsMax) throw new Error('romfs/lib/namespace: ' + nsSize + ' bytes, and nslib.s reads ' + nsMax + ' (NS_BUF_MAX)');
   const rom = promWritten(modules, manifest, hwt), { entries, disk } = rom;
   fs.writeFileSync(at('obj', 'build.json'), JSON.stringify({ acia: opt.acia || 'rockwell' }) + '\n');
+  const card = cardWhole({ bios, prom: rom.image, acia: opt.acia }, say);
 
   const report = budget.report(base.ROOT, { modules, tests, progs, programs, samples, games, entries });
   say(report.text);

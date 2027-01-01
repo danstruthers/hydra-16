@@ -13,8 +13,12 @@
 //   gdshow     a replay shown on a Vera X (gd-show): the screen's tiles and the sprites as the rules left them
 //   gdstart    each level's start fair: its opening played with the miner not safe, starting 3/4 s after GO, gets
 //              the miner up its nearest ladder alive; and standing still, the miner isn't caught in the first 2 s
-//   gdcard     the one-word start from the SD card's image as built (bin/sdcard.img), with no Vera X: every file
-//              loaded, then the claim refused and the shell back
+//   gdcard     the one-word start from the SD card's image as built (bin/sdcard.img), with no Vera X: the quick
+//              start taken (gd.img, the build's: image.js), then the claim refused and the shell back
+//   gdimage    the quick start's other times, on a card without one: the source loaded and gd.img made; that taken; a
+//              file of the game's changed, so the source again and gd.img made again; that taken
+//   gdsaved    gdreplay's logs, the game started from an image of itself (save-image, load-image): the same states
+// With GD_IMAGE=1 every test that loads the game from its source does so from an image of it, made first.
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -65,6 +69,7 @@ function gdCard(name) {   // (a card and a folder each: the tests run side by si
   const v = new hydrafs.Volume(f);
   v.mkdir('games'); v.mkdir('games/lib'); v.mkdir('games/lib/golddigger');
   for (const n of fs.readdirSync(dir)) v.put(n === 'golddigger' ? 'games/golddigger' : 'games/lib/golddigger/' + n, fs.readFileSync(path.join(dir, n)));
+  v.put('save.fs', Buffer.from(SAVE));
   v.put('games/lib/golddigger/rules.txt', fs.readFileSync(path.join(GD, 'tests', 'rules.txt')));
   v.put('gd1.log', Buffer.from(LOG1)); v.put('gd3.log', Buffer.from(LOG3)); v.put('gd7.log', LOG7);
   v.put('gd1s.log', Buffer.from(LOG1.slice(0, 18)));   // (its first 871 ticks: gdshow's)
@@ -74,7 +79,15 @@ function gdCard(name) {   // (a card and a folder each: the tests run side by si
 }
 
 // The lines typed at forth -l (each after its prompt) and the start: the game loaded
-const LOAD = ['forth -l', 'include /sd/0/games/lib/golddigger/gd.fs'];
+const SOURCE = ['forth -l', 'include /sd/0/games/lib/golddigger/gd.fs'];
+// The same from an image (save.fs: the game loaded by a script, as its start is, for there's no room for lib image beside
+// lib shell, and saved with no first word), at forth's own prompt: " ok", none before the first line (so that's typed after
+// a pause)
+const SAVED = ['forth /sd/0/save.fs', 'forth /sd/0/gd.img'];
+const SAVE = 'include /sd/0/games/lib/golddigger/gd.fs\nlib image\n0 s" /sd/0/gd.img" save-image throw\n';
+const OK_TOO = { prompts: ['% ', '> ', ' ok\r\n'] };
+const fromImage = lines => ({ ...OK_TOO, input: typed(SAVED) + '\u0100'.repeat(24) + '\r' + typed(lines) });
+const IMAGE = !!process.env.GD_IMAGE, loaded = lines => IMAGE ? fromImage(lines) : { input: typed([...SOURCE, ...lines]) };
 const typed = lines => lines.map(l => '\u0101' + l + '\r').join('');
 // A .gd line read: { t, l, m: [x, y, st], p: [[x, y, st] ...], g, s, v, x }
 const ST = /T=(\d+) L=(\d+) M=(\S+) P=(.*?)G=(\d+) S=(\d+) V=(\d+) X=(\d+)/;
@@ -157,13 +170,20 @@ function timeStep(task, page, pc, cyc) {
 }
 const stats = a => { const s = a.slice().sort((x, y) => x - y); return { n: a.length, mean: Math.round(a.reduce((x, y) => x + y, 0) / (a.length || 1)), p99: s[Math.floor(0.99 * (s.length - 1))], max: s[s.length - 1] }; };
 
+// ---- gdcard, gdimage: the one-word start, from the image and from the source, where there's no Vera X
+const GOLD = '/sd/0/games/golddigger';
+const START_LINE = fs.readFileSync(path.join(GD, 'golddigger'), 'latin1').split('\n').findIndex(l => l.trim() === 'gd-start') + 1;
+const QUICK = '% ' + GOLD + '\nGold Digger: loading \nnot found\n';
+const PARTS = (fs.readFileSync(path.join(GD, 'gd.fs'), 'latin1').match(/" gd-part/g) || []).length;   // (gd.fs's: a dot each)
+const SLOW = '% ' + GOLD + '\nGold Digger: loading ' + '.'.repeat(PARTS) + '\n' + GOLD + ':' + START_LINE + ': not found\n';
+
 // (The selector, base/sim/select.js, reads the entries from module.exports's tests list, as it is written here)
 module.exports = {
   tests: [
     {
       name: 'gdreplay', what: 'Gold Digger\'s key logs replayed with no screen (gd-replay, a fixed seed): level 1 steered to its end (all the gold, the escape ladder, the top, level 2 begun), level 3 into and out of its rock pockets by digging, level 7 a made-up run where the miner is caught; each to the tick count, positions, gold left, score, lives and mode it reached when it was made',
       init: 't_rc', cycles: 400e6,
-      get machine() { return { sd: gdCard('gdreplay'), input: typed([...LOAD, ...REPLAYS.map(r => r[0]), 'bye']) }; },
+      get machine() { return { sd: gdCard('gdreplay'), ...loaded([...REPLAYS.map(r => r[0]), 'bye']) }; },
       expect: [...REPLAYS.filter(r => r[1]).map(r => r[0] + '\n' + r[1]), 'T=2000 L=7 ', 'bye\n'],
       check(m, out) {
         const f = [], s = states(out);
@@ -176,9 +196,15 @@ module.exports = {
       },
     },
     {
+      name: 'gdsaved', what: 'Gold Digger saved once it\'s loaded (lib image: save-image, no first word) and started from that in another forth (load-image): gdreplay\'s logs to the same states',
+      init: 't_rc', cycles: 500e6,
+      get machine() { return { sd: gdCard('gdsaved'), ...fromImage([...REPLAYS.map(r => r[0]), 'bye']) }; },
+      expect: [...REPLAYS.filter(r => r[1]).map(r => r[0] + '\n' + r[1]), 'T=2000 L=7 ', 'bye\n'],
+    },
+    {
       name: 'gdrules', what: 'Gold Digger\'s rules in small scenes (tests/rules.txt), tick by tick: a dig into rock refused, one into earth made; the hole open 420 ticks, filling in three stages, filled; the miner in a hole as it fills (a life lost); a pursuer taking gold, falling into a hole (trapped, its gold left above it), climbing out after 150 ticks; one still in a hole as it fills (gone, then back at the top); the last gold found (the escape ladder shown), the top reached (the level done, the next begun, a life more); gold carried and dropped on a free floor; death by a pursuer\'s touch',
       init: 't_rc', cycles: 300e6,
-      get machine() { return { sd: gdCard('gdrules'), input: typed([...LOAD, ...HELPERS, ...SCENES.map(s => s[0]), 'bye']) }; },
+      get machine() { return { sd: gdCard('gdrules'), ...loaded([...HELPERS, ...SCENES.map(s => s[0]), 'bye']) }; },
       expect: [...SCENES.map(s => s[0] + '\n' + s[1]), 'bye\n'],
       check(m, out) {
         const f = [], s = states(out);
@@ -198,7 +224,7 @@ module.exports = {
       get machine() {
         Object.assign(timing, { m: null, seen: 0, at: null, T: -1, own: 0, o0: 0, ticks: [] });
         return { sd: gdCard('gdtime'), profile: 0, profileStep: timeStep,
-          input: typed([...LOAD, ': mk ." MK " ; : .m \' dup 4 + @ u. 3 + c@ u. ;', 'mk .m m-tick .m m-end',
+          ...loaded([': mk ." MK " ; : .m \' dup 4 + @ u. 3 + c@ u. ;', 'mk .m m-tick .m m-end',
             '1 safe ! 5 wseed ! count-levels 8 new-game 3000 gd-wander .gd', 'bye']) };
       },
       start(m) { timing.m = m; },
@@ -217,9 +243,9 @@ module.exports = {
     {
       name: 'gdshow', what: 'Gold Digger on a Vera X: the first 871 ticks of level 1\'s log replayed with no screen, then shown (gd-show-run: the Vera X claimed, the art read, the font made, the sound opened, the ticks a frame owes run, each from the log): the same state both ways (the drawing never puts the rules off); the map\'s tiles (the frame, the level\'s earth, ladders and gold, the gold found gone) and the miner\'s and the gloomer\'s sprites where the rules left them',
       init: 't_rc', cycles: 300e6,
-      get machine() { return { vera: true, sd: gdCard('gdshow'), input: typed([...LOAD, '1 safe ! s" /sd/0/gd1s.log" 1 77 gd-replay',
+      get machine() { return { vera: true, sd: gdCard('gdshow'), ...loaded(['1 safe ! s" /sd/0/gd1s.log" 1 77 gd-replay',
         '1 safe ! s" /sd/0/gd1s.log" log-load 1 77 gd-show-run .gd', '0 drop']) }; },
-      expect: ['gd-replay\nT=871 L=1 ', 'gd-show-run .gd\nT=871 L=1 ', '> 0 drop'],   // (the end: the chip still claimed, as the rules left it)
+      expect: ['gd-replay\nT=871 L=1 ', 'gd-show-run .gd\nT=871 L=1 ', (IMAGE ? '' : '> ') + '0 drop'],   // (the end: the chip still claimed, as the rules left it)
       check(m, out) {
         const f = [], v = m.vera.vram, s = states(out);
         if (s.length !== 2) return ['2 states wanted, ' + s.length + ' printed'];
@@ -245,7 +271,7 @@ module.exports = {
     {
       name: 'gdstart', what: 'Gold Digger\'s level starts fair, the miner not safe: on each level 1-8, its opening (a key log) started ' + REACT + ' ticks (3/4 s) after GO takes the miner up its nearest ladder (level 8: on to the middle floor\'s gold) alive, lives unchanged; and a miner standing still isn\'t caught in the first ' + STILL + ' ticks (2 s)',
       init: 't_rc', cycles: 300e6,
-      get machine() { return { sd: gdCard('gdstart'), input: typed([...LOAD, ...START_LINES, 'bye']) }; },
+      get machine() { return { sd: gdCard('gdstart'), ...loaded([...START_LINES, 'bye']) }; },
       expect: ['bye\n'],
       check(m, out) {
         const f = [], s = states(out);
@@ -260,10 +286,16 @@ module.exports = {
       },
     },
     {
-      name: 'gdcard', what: 'Gold Digger\'s one-word start from the SD card\'s image as the build made it (/sd/0/games/golddigger, the packed files in games/lib/golddigger), on a board with no Vera X: its five files loaded (a dot each), then the Vera X\'s claim refused, the game\'s ending run (the sound closed, nothing left claimed) and the shell back',
+      name: 'gdcard', what: 'Gold Digger\'s one-word start from the SD card\'s image as the build made it (/sd/0/games/golddigger, the packed files in games/lib/golddigger), on a board with no Vera X: the quick start the build made taken (gd.img: no dots), then the Vera X\'s claim refused and the shell back',
       init: 't_rc', cycles: 200e6, sdcard: true,
-      machine: { input: typed(['/sd/0/games/golddigger', 'echo back']) },
-      expect: ['% /sd/0/games/golddigger\nGold Digger: loading .....\n/sd/0/games/golddigger:11: not found\n% echo back\nback\n'],   // (gd-play's claim: no /dev/vid)
+      machine: { input: typed([GOLD, 'echo back']) },
+      expect: [QUICK + '% echo back\nback\n'],   // (gd-play's claim: no /dev/vid)
+    },
+    {
+      name: 'gdimage', what: 'Gold Digger\'s one-word start on a card with no quick start, and no Vera X: its files loaded (a dot each) and its image saved; the image taken the next time; one of its files changed: loaded as text again, its image saved again, and that taken',
+      init: 't_rc', cycles: 600e6,
+      get machine() { return { sd: gdCard('gdimage'), input: typed([GOLD, GOLD, 'echo >>/sd/0/games/lib/golddigger/gdrules.fs', GOLD, GOLD, 'echo back']) }; },
+      expect: [SLOW + QUICK + '% echo >>/sd/0/games/lib/golddigger/gdrules.fs\n' + SLOW + QUICK + '% echo back\nback\n'],
     },
   ],
   states, gdCard, timing, STARTS,

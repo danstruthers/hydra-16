@@ -84,4 +84,6 @@ games/lib/golddigger/gdscreen.fs ../hydra-os/obj/games/golddigger/gdscreen.fs ; 
 games/lib/golddigger/gdplay.fs ../hydra-os/obj/games/golddigger/gdplay.fs
 games/lib/golddigger/art.txt ../hydra-os/obj/games/golddigger/art.txt
 games/lib/golddigger/levels.txt ../hydra-os/obj/games/golddigger/levels.txt
+games/lib/golddigger/gd.img ../hydra-os/obj/games/golddigger/gd.img ; and the game as HyForth keeps it once loaded, its
+                                                         ;   quick start (golddigger/image.js: the build runs the game for it)
 sample/c/harn       ../hydra-os/obj/samples/c/harn.hyx ; A HarnMaster character and dice (harn.h, dice.h): lib/c/samples/harn

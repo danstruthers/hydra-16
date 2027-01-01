@@ -69,8 +69,7 @@ variable start-level  1 start-level !
   s" ARROWS" 8 13 text  s" RUN AND CLIMB" 16 13 text  s" Z  X" 8 15 text  s" DIG LEFT, RIGHT" 16 15 text
   s" R" 8 17 text  s" GIVE UP THE LEVEL" 16 17 text  s" ESC" 8 19 text  s" QUIT" 16 19 text
   4 tpal ! s" SPACE TO START" 24 centre ;
-: title ( -- f )  \ true: play; false: Esc
-  title-draw
+: title-keys ( -- f )  \ true: play; false: Esc
   begin 27 held while frame drop repeat
   begin
     5 tpal ! s" START AT LEVEL" 11 22 text start-level @ 2 26 22 .num
@@ -80,11 +79,13 @@ variable start-level  1 start-level !
     131 held if start-level @ 1- 1 max start-level ! 10 frames then
     130 held if start-level @ 1+ nlev @ min start-level ! 10 frames then
   again ;
+: title ( -- f ) title-draw title-keys ;
 
-\ ---- The game: the Vera X claimed (given back however it ends), the art read, the sound, the title and play
+\ ---- The game: the Vera X claimed (given back however it ends), the art read, the sound, the title and play.  The
+\ title's drawn as soon as it can be (the art's first part and the lettering): the rest is read while it's looked at
 : gd-run ( -- )
-  false vera-claim vera-setup art-load make-font snd-open count-levels
-  begin title while 0 esc ! start-level @ new-game playing repeat ;
+  false vera-claim vera-setup art-open art-part make-font title-draw  art-part lclose snd-open count-levels
+  begin title-keys while 0 esc ! start-level @ new-game playing title-draw repeat ;
 \ The keys typed while it ran read, so that the shell doesn't get them: the console raw for a moment and its keys read
 \ without waiting (/dev/cons opened O_NONBLOCK, 64), as key? does (so the start needn't load lib facility)
 : gd-drain ( -- ) s" /dev/consctl" w/o open-file if drop exit then >r  s" rawon" r@ write-file drop
