@@ -19,7 +19,7 @@
 //   def       the list of what its library has in its paged ROM (clib.def: romlib.js), for rom; none: it has none
 // A program has its own copy of what it uses of the library, or uses the one in the paged ROM: program's kind.  Either is made
 // again first if its sources have changed since it was made (hydra.lib.sum, hydra-rom.lib.sum: current).
-// It gives { cflags, compile, objects, named, inputs, lib, rom, program, clibOf, child, exportsOf, readExports, rooms, CHILD_ROOM, od65, cc65Home,
+// It gives { cflags, compile, objects, named, inputs, lib, rom, program, clibOf, child, exportsOf, readExports, usedExports, rooms, CHILD_ROOM, od65, cc65Home,
 // csources, isC, CC65, LIB }: each below.
 'use strict';
 const fs = require('fs');
@@ -62,6 +62,28 @@ function readExports(file) {
   if (b.toString('latin1', 0, 2) !== 'BX' || b[2] !== 1) throw new Error(file + ': not an exports file');
   for (let p = 3; b[p]; p += 1 + b[p] + 2) names.add(b.toString('latin1', p + 1, p + 1 + b[p]));
   return names;
+}
+
+// The exports in the file EXP (writeExports's) that the children CHILDREN (their o65 files' bytes) use, written to OUT:
+// what its caller's put on a disk with, when it has no other children (each child's loading reads all of it)
+function usedExports(exp, children, out) {
+  const b = fs.readFileSync(exp), used = new Set(), parts = [b.subarray(0, 3)];
+  for (const bp of children) {
+    const w = o => bp[o] | bp[o + 1] << 8;
+    let p = 26;
+    while (bp[p]) p += bp[p];
+    p += 1 + w(10) + w(14);
+    for (let n = w(p), q = p + 2; n; n--) {
+      const e = bp.indexOf(0, q);
+      used.add(bp.toString('latin1', q, e));
+      q = e + 1;
+    }
+  }
+  for (let p = 3, q; b[p]; p = q) {
+    q = p + 1 + b[p] + 2;
+    if (used.has(b.toString('latin1', p + 1, q - 2))) parts.push(b.subarray(p, q));
+  }
+  fs.writeFileSync(out, Buffer.concat([...parts, Buffer.from([0])]));
 }
 
 // A child's o65 file as the o65 spec has it: an import's HIGH relocation entry given the low byte ld65 leaves out
@@ -288,5 +310,5 @@ module.exports = ({ tool, run, runAll, o65Bare }, { root, gen, out: OUT, include
     return fs.readFileSync(out);
   }
 
-  return { cflags, compile, objects, named, inputs, lib, rom, program, clibOf, child, exportsOf, readExports, rooms, CHILD_ROOM, od65, cc65Home, csources, isC, CC65, LIB };
+  return { cflags, compile, objects, named, inputs, lib, rom, program, clibOf, child, exportsOf, readExports, usedExports, rooms, CHILD_ROOM, od65, cc65Home, csources, isC, CC65, LIB };
 };

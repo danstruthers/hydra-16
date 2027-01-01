@@ -5,6 +5,10 @@
 ; the image to a card on the PC; the tests that run a sample have the image as their card.
 bin/fm              ../obj/programs/fm.hyx      ; The file manager: a card's bin joins /bin, so fm runs it
 bin/sheet           ../obj/programs/sheet.hyx   ; The spreadsheet
+lib/sheet/sheet.exp     ../obj/bank/sheet.exp       ;   its exports, for its bank programs: the screen, what changes
+lib/sheet/sheetscr.bp   ../obj/bank/sheetscr.bp     ;   the sheet there, and what saves it
+lib/sheet/sheetops.bp   ../obj/bank/sheetops.bp
+lib/sheet/sheetio.bp    ../obj/bank/sheetio.bp
 sample/hi           ../obj/samples/hi.hyx       ; The assembly SDK's samples, built (sdk/asm/samples/)
 sample/upper        ../obj/samples/upper.hyx
 sample/tick         ../obj/samples/tick.hyx

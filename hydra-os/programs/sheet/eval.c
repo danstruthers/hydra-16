@@ -42,8 +42,9 @@ static const fn1 fns[] = {
 unsigned lrow;
 unsigned char* st;
 
-#define ops         over.b.ops
-#define args        over.b.args
+#define DEPTH       100         /* How deep a formula's brackets go */
+static unsigned char ops[DEPTH];
+static unsigned char args[DEPTH];
 static unsigned char on;
 static unsigned char* sp[DEPTH];
 static unsigned char sn;
@@ -251,6 +252,10 @@ operand:
         }
         ++s;
         goto operand;
+    }
+    if (*s == '#' && (s[1] | 0x20) == 'r' && (s[2] | 0x20) == 'e' && (s[3] | 0x20) == 'f') {
+        e = E_REF;
+        goto wrong;
     }
     if (digit (*s) || *s == '.' || *s == '#') {
         if ((s = number (s)) == 0) {

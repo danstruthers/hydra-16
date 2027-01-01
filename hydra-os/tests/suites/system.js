@@ -110,7 +110,7 @@ const TOOL_LINES = [
     "bind -a '#fx/bin' /bin",
     "bind -a '#m/bin' /bin",
     "bind -c '#fr/2/lib' /lib",
-    "bind -a '#fs/lib' /lib",
+    "bind -a '#fs/lib' /lib", "bind -a '#f/0/lib' /lib",     // (The card's: sheet's bank programs)
     "bind -a '#fx/lib' /lib",
     "bind '#P' /pc",
     "mount '#P' /grid grid",

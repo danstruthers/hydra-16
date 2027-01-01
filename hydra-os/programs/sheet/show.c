@@ -18,7 +18,7 @@
 
 unsigned char decimals[COLS];
 
-static const char* const wrong[] = { "#div0", "#circle", "#name", "#text", "#big", "#num", "#formula" };
+static const char* const wrong[] = { "#div0", "#circle", "#name", "#text", "#big", "#num", "#formula", "#ref" };
 
 unsigned dot;                           /* (WHOLE's) */
 static unsigned len;                    /* OUT's length */
