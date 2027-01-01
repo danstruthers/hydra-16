@@ -302,8 +302,8 @@ The commands `df`, `fsck` and `label`; Chapter 16.
 0:/> char x disk-ctl type
 rom 4 MB 8192 blocks
 hydrafs label=ROM
-partition at block 1472
-free 0 KB of 783 KB
+partition at block 1344
+free 2 KB of 575 KB
 0:/> cards .
 1
 ```
@@ -1501,11 +1501,11 @@ code bank, the token's address holds only the call that leads there.
 0:/> lib disasm
 0:/> see dup
 code dup
- A2A7  CA        dex
- A2A8  B5 23     lda $23,x
- A2AA  95 22     sta $22,x
- A2AC  B5 43     lda $43,x
- A2AE  95 42     sta $42,x
- A2B0  60        rts
+ A2AA  CA        dex
+ A2AB  B5 23     lda $23,x
+ A2AD  95 22     sta $22,x
+ A2AF  B5 43     lda $43,x
+ A2B1  95 42     sta $42,x
+ A2B3  60        rts
 end-code
 ```

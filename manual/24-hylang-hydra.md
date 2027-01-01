@@ -132,7 +132,7 @@ hylang> (env "path")
 
 ```session
 hylang> (date-parts)
-=> <hash>{{:year 2026} {:month 10} {:day 12} {:hour 9} {:minute 41} {:second 22} {:weekday 1}}
+=> <hash>{{:year 2026} {:month 10} {:day 12} {:hour 9} {:minute 41} {:second 21} {:weekday 1}}
 hylang> (free)
 => <hash>{{:ram 384} {:shared 1024} {:used 512} {:free 512} {:segments 1}}
 ```
@@ -145,7 +145,7 @@ list. `(sys :name ...)` does the same.
 hylang> (sys-getpid)
 => 3
 hylang> (sys :ticks)
-=> 4533
+=> 4526
 ```
 
 ## 24.5 The devices

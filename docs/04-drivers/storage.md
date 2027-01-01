@@ -32,8 +32,8 @@ but the base on its own doesn't start it: a system that wants disks names it in 
 ```
 0:/> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    12868 KB    HYDRA-16
-x     rom    783 KB      0 KB        ROM
+0     sdhc   16380 KB    12836 KB    HYDRA-16
+x     rom    575 KB      2 KB        ROM
 r     ram    255 KB      253 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -67,7 +67,7 @@ HydraOS's own card (`hydra-os/bin/sdcard.img`) has the SDK's samples (`/sd/0/sam
 the assembler's sources in `/sd/0/sample/as`), the sample songs (`/sd/0/songs`), the benchmarks (`/sd/0/bench`: among
 them the Mandelbrot benchmarks, `mandel.bas`, `mandel.fs` and `mandel.hl`, and `mandel-ex.*` in exact numbers), the IDML
 tour (`/sd/0/pages`) and the games, programs that aren't the system's (`/sd/0/games`: with them `hmchar`, a HarnMaster character made, in C,
-HyForth and hylang, its files in `/sd/0/games/lib`), and in `/sd/0/bin` `fm`, a file manager ([its plan](../design/plans/FM.md)).  A class's card (`bin/sdcard-hybasic.img`, `node tools/sdcard.js --class hybasic`) is the
+HyForth and hylang, its files in `/sd/0/games/lib`), and in `/sd/0/bin` `fm`, a file manager ([its plan](../design/plans/FM.md)), and `sheet`, a spreadsheet ([its plan](../design/plans/SHEET.md)).  A class's card (`bin/sdcard-hybasic.img`, `node tools/sdcard.js --class hybasic`) is the
 same with the class's language in `/lib/shell` and no games.
 
 ---
@@ -88,7 +88,7 @@ same with the class's language in `/lib/shell` and no games.
 sdhc 17 MB 34816 blocks
 hydrafs label=HYDRA-16
 partition at block 2048
-free 12868 KB of 16380 KB
+free 12836 KB of 16380 KB
 0:/> cat /dev/sd/r/ctl
 ram 256 KB 512 blocks
 hydrafs label=RAM
@@ -103,7 +103,7 @@ banks $00-$1f
 | `format [-f] [-p] [-s SIZE] [LABEL]` | A new, empty HydraFS (`-f` a full format; `-p` in a partition of its own after the card's others) |
 | `label TEXT` | Set the label |
 | `check [fix]` | Check the file system (and fix what's wrong) |
-| `start SIZE [FROM-TO]` | A RAM disk of SIZE (8K banks, or `256K`, `1M`), from a range of RAM modules (0-14); an empty HydraFS on it |
+| `start SIZE [FROM-TO]` | A RAM disk of SIZE (8K banks, or `256K`, `992K`); an empty HydraFS on it.  The task's (`r`): FROM-TO is a range of RAM modules (0-14).  The shared one (`s`): a range of shared banks (`0x80-0xFF`); without it 124 banks (992K) at most, as the last four are left for compressed files being read.  `start 128 0x80-0xFF` takes those too, and then no compressed file can be opened, so no compressed program starts |
 | `stop` | A RAM disk stopped, its banks given back (not while it's open) |
 
 `echo start 128K 1-1 >>'#d/r/ctl'` starts a RAM disk on module 1's banks (`>>` because a stopped disk's directory

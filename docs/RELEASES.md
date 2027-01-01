@@ -41,6 +41,15 @@ What each release of HydraOS brought, the newest first.  A release is a tag in G
   over gives the console back in the colours and the font it had.
 * **`fm`, a file manager**, on the SD card (`/sd/0/bin/fm`): two folders side by side, and their files copied, moved, renamed, removed,
   looked at and run by a key each.  A card you have already needs it copied there.
+* **`sheet`, a spreadsheet**, on the SD card (`/sd/0/bin/sheet`): text, exact numbers and formulas in 52 columns by 999 rows, its files plain
+  text.  `sheet -p` prints one, and answers "what if" a cell were different.  Copying cells, undo and CSV are still to come.
+* **`calc`'s `round`** takes a number of places: `round(2.345, 2)` is 2.35.
+* **Room in the paged ROM**: 78 of the system's 96 banks are in use.  The tools share one copy of their common code, `surf` and `textsurf` are
+  one program, and more is compressed.  The shared RAM disk can be 992K at most, unless its banks are asked for by number.
+* **`as`** has `.ifref` and `.ifnref`, and a tool made with `toollib.s` has only the routines it calls.
+* **A card with a *file* called `bin` or `lib`** no longer confuses `/bin` or `/lib`.  Before, `ls /bin` could go on for good.
+* **rc with no free task** says which program it couldn't start.
+* **HyForth reads long lines whole** from a pipe or from `/pc`.  Before, a line could come in two.
 * **`date` sets the clock**: `date 2026-12-28 10:00`, or only a date or a time.
 * **The shells start on the SD card**, in `/sd/0` (the prompt is `0:/>`), or in `/ram` without one, and `cd` on its own goes back there (`$home`).
   Before, both were `/`.  A boot script can't set `$home`.
@@ -51,7 +60,8 @@ What each release of HydraOS brought, the newest first.  A release is a tag in G
 * **New programs**: `cal`, `tr`, `time`, `file` and `sum`.
 * **More options**: `grep -r`; `tail +N` and `-f`; `sort -k`, `-t`, `-o`; `sed -i`; `uniq -d`, `-u`; `du -s`; `df NAME`; `sleep 0.5`; `play` with several songs.
 * **Held keys**, for games: `/dev/vid/keys`, `KEYS$`, `held?`, `vid_keys`.
-* **HyForth is quicker**: its own benchmarks take three quarters of the time.  It has code words (`lib asm`), and words for the Vera X claimed (`lib vera`).
+* **HyForth is quicker**: its own benchmarks take three quarters of the time.  It has code words (`lib asm`), and words for the Vera X claimed (`lib vera`).  `lib native` compiles
+  a program's byte and address words as 65C02 code.
 * **Up and Down** bring back two dozen lines or more.  Before, it was four.
 * **Folders of any size**: `ls`, `walk`, `du`, `cp -r`, `rm -r`, `tar` and `compress` ran out of memory at some 130 files or more.  And the files after the
   first 1,024 of a folder weren't listed, so a command on all of them missed the rest.

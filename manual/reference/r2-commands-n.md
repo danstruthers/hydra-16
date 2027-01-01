@@ -1377,7 +1377,7 @@ rc
 
 ```session
 % time sleep 0.5
-0.57 s
+0.54 s
 ```
 
 ## top

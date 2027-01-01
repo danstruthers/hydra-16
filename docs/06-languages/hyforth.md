@@ -132,6 +132,7 @@ mended, `include` it.  A `marker` made before a library takes it out with the re
 | `events.fl` | [Events](#events): `on-event`, `signal`, `after`, `every`, `run-events` ... |
 | `hydra.fs` | The system's constants and error codes (`o_rdwr`, `e_noent` ...), in a word list of their own, `hydra` |
 | `asm.fl` | [Code words](#code-words): `code` ... `end-code`, `;code` |
+| `native.fl` | [Native code](#native-code): no words of its own; what's compiled after it is quicker with bytes and addresses |
 | `vera.fl` | [The Vera X claimed](#the-vera-x-claimed): `vera-claim`, `vera-addr`, `vera!` ... |
 | `disasm.fl` | `disasm`; with it, `see` of an assembly word shows its instructions |
 | `bits.fl` | `tbit`, `sbit`, `cbit` |
@@ -477,6 +478,21 @@ or a register THROW `not allowed`.
 
 ---
 
+## Native code
+
+`lib native` has no words.  Once it's loaded, colon definitions compile the common byte and address work as 65C02 code of their own, in place
+of a call for each word: `@ c@ ! c! +!`, `+ - and or xor`, shifts, `1+` and the like, `dup over swap drop i`, the tests and the `if`, `while` or
+`until` after them, and `move`, `cmove` and `cmove>` of 1 to 128 bytes, when the count is a number in the source.  Anything else is compiled as before, so a
+program does the same with it as without.
+
+* **How much quicker**: loops that fill, add up or look through bytes take about half the time.  Other words gain little.  Gold Digger
+  (`games/golddigger`) is all in Forth with it.
+* **What it costs**: a bank of the task's RAM, some 40 bytes of the dictionary, 0.14 s to load (a 2.0A) and a slower compile.
+* **Words defined before it** stay as they are, so load it first.  `false optimizing` turns it off along with the core's own joining.
+* **`see`** shows its code as bytes (`$A5 $05 ...`), not as the words.
+
+---
+
 ## Tools: words, see, disasm
 
 `words` lists the first word list in the search order, newest first: each word's code address in hex, three flags, and
@@ -632,7 +648,7 @@ true code-banks
 * **Subroutine threaded**: a word's execution token is its code's address, and a colon definition compiles to a run of
   `jsr` instructions, improved as they're laid: literals, constants, variables and values are inline, a literal is joined with
   the `@`, `!`, `+` or the like after it, a comparison with its `if`, `while` or `until`, a `do` loop's index and limit are two fixed cells, and short words are copied in
-  whole.  `false optimizing` stops the joining; `see` shows the words all the same.  The **data stack** is in the
+  whole.  `false optimizing` stops the joining; `see` shows the words all the same.  ([`lib native`](#native-code) goes further.)  The **data stack** is in the
   program's zero page, its low and high bytes apart, indexed by `.X`; the return stack is the 65C02's.
 * **The libraries** (`forthlib/*.s`) are assembled by the build into `.fl` files: pre-compiled images loaded into the
   dictionary at `here` and relocated, with their headers.  A library calls the core by its labels, never another library;

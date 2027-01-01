@@ -173,7 +173,9 @@ bank t).  Every fixed address is in `base/include/layout.inc`, and nowhere else.
   `_fgetc`) keeps what that code keeps across it (`ptr1`-`ptr4`, `tmp1`), so it's in assembly, or saves them
   around its C.
 * **The tools** (`modules/NAME`, or `programs/NAME` for the ROM disk) are built on the base's `sdk/asm/toollib.s`
-  (`toollib.inc` at the top, for its zero page; `toollib.s` at the end), and behave as Plan 9's: flags first
+  (`toollib.inc` at the top, for its zero page; `toollib.s` at the end; built for the ROM disk, with `TL_ROM`, they call the
+  module `toollib`'s copy, found by `tl_start`, so a tool that calls one of its routines before that, or never calls it,
+  begins with `TL_OPEN`), and behave as Plan 9's: flags first
   (`-abc`), then names; a name that fails is said on fd 2 as `tool: name: why` and the rest go on, the tool ending
   with code 1; a write to fd 1 that fails is `tool: write error: why`, and the tool ends with `write error`; a bad
   flag or too few names is `usage: ...`, and the tool ends with `usage`.  A tool's output goes out 256 bytes at a

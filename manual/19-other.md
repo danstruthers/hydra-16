@@ -220,7 +220,7 @@ forth call - 40 1
 2 rw #c 95 #c/cons
 3 r #p 0 /proc/1/fd
 0:/> cat /proc/1/regs
-PC=CEE3 A=E7 X=F0 Y=FE S=D5 P=87 W=04 U=CE RAM=00 ROM=24
+PC=CEE3 A=E7 X=F4 Y=FE S=D5 P=8C W=04 U=CE RAM=00 ROM=20
 ```
 
 | `ctl` command | What it does |
