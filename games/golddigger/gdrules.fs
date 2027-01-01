@@ -39,7 +39,7 @@ variable macc  variable safe   \ (safe: for the timing test, the miner can't be 
 create lname 32 allot
 : rnd ( -- u ) seed @ 31421 * 6927 + dup seed ! ;
 : rnd-n ( n -- 0..n-1 ) rnd 8 rshift swap mod ;
-: points ( n -- ) score +! ;   \ (in tens: 10 is 100 points)
+: points ( n -- ) score @ + dup score @ u< if drop -1 then score ! ;   \ (in tens: 10 is 100 points; 655,350 the most)
 variable 'search  variable 'found  variable 'respawn  variable 'over  variable 'dig  variable 'dug  variable 'trapped
 variable 'holes  variable 'climb  variable 'digs   \ the vectors (gdsearch.fs's, gdlevel.fs's, and the
 \ rules' seldom run words: climb-out, dig-step)

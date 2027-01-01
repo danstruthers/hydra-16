@@ -3,8 +3,10 @@
 \   gdrules.fs   the rules run every tick: the maps, the actors, the holes, the tick (no drawing)
 \   gdsearch.fs  the pursuers' search (in Forth, on tables made when a level starts)
 \   gdlevel.fs   the rules seldom run: a level read and started, the flags built, the next life or level
-\   gdscreen.fs  the Vera X claimed: the art (art.txt), the tiles and sprites drawn, the sound
-\   gdplay.fs    the keys, the title, the game's loop; the replays and checks the tests use
+\   gdscreen.fs  the Vera X claimed: the art (art.txt), the tiles and sprites drawn, the keys held and the frames
+\   gdsound.fs   the effects, and the music (music.dat: music/*.mml, made by pack.js)
+\   gdscores.fs  the ten best, and their file
+\   gdplay.fs    the game's keys, the title, pause, the game's loop; the replays and checks the tests use
 require vera.fl
 lib native   \ (the byte and address words compiled as 65C02 code: the rules' speed)
 decimal
@@ -22,4 +24,5 @@ create gd-home 40 allot   create fname 80 allot
   cr ." golddigger: its folder (games/lib/golddigger) isn't on a card" cr -38 throw ;
 gd-find
 : gd-part ( c-addr u -- ) path included [char] . emit ;   \ (a dot as each is loaded)
-s" gdrules.fs" gd-part  s" gdsearch.fs" gd-part  s" gdlevel.fs" gd-part  s" gdscreen.fs" gd-part  s" gdplay.fs" gd-part cr
+s" gdrules.fs" gd-part  s" gdsearch.fs" gd-part  s" gdlevel.fs" gd-part  s" gdscreen.fs" gd-part 
+s" gdsound.fs" gd-part  s" gdscores.fs" gd-part  s" gdplay.fs" gd-part cr
