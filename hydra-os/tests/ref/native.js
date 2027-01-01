@@ -183,7 +183,7 @@ class Unit {
   top() {
     const o = this.next(), h = o.t === '(' ? this.next() : null;
     if (!h || h.t !== 'name' || !TOP.includes(h.v)) this.no(o, 'only native, native-buffer, native-bank, native-export and (def {name} number) can be here');
-    if (h.v === 'native-bank') { this.close(h, '(native-bank) takes nothing'); if (this.banks[this.cur].end > this.banks[this.cur].base) this.bankOn(o); return; }
+    if (h.v === 'native-bank') { this.close(h, '(native-bank) takes nothing'); if (this.noted === this.cur || this.banks[this.cur].end > this.banks[this.cur].base) this.bankOn(o); return; }   // (Nothing for this one: it stays)
     if (h.v === 'native-export') { this.exports = [...this.exports || [], ...this.nameList('(native-export {name ...}) is wanted', 1)]; this.close(h, '(native-export {name ...}) is wanted'); return; }
     if (h.v === 'def') {
       const say = '(def {name} number) is wanted: a native function knows only numbers', l = this.nameList(say, 1);
@@ -254,6 +254,7 @@ class Unit {
     this.skip(); this.close(o, say);
     if (this.fns.length === MAXFN) this.no(n, 'there are ' + MAXFN + ' functions already, the most there can be');
     const was = this.define(n, { is: 'fn', fn: f });
+    this.noted = this.cur;
     if (was && was.is === 'fn') { f.was = was.fn; f.bank = f.was.bank; }   // (Beside the one before it: its buffers are there)
     this.fns.push(f);
   }

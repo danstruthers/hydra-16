@@ -262,6 +262,10 @@ bank_form:
             lda         #M_BANKFORM
             jsr         close
             lda         cur
+            inc
+            cmp         noted                               ; (A function for this one, its code not in it yet)
+            beq         @on
+            dec
             asl
             tax
             lda         #<(HEADCODE + HEADSIZE)             ; (Nothing in this one: it stays)
@@ -269,6 +273,7 @@ bank_form:
             lda         #>(HEADCODE + HEADSIZE)
             sbc         bends + 1,x
             bcs         bank_rts
+@on:
             jsr         at_top
 ; The next bank, at mline
 bank_on:
@@ -736,6 +741,8 @@ fn_form:
             MOVR        cf + F_LINE, o_line
             lda         cur
             sta         cf + F_BANK
+            inc
+            sta         noted
             stz         cf + F_FLAGS
             lda         #$FF
             sta         cf + F_ENTRY + 1

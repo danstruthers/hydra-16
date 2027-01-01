@@ -17,7 +17,7 @@ const { program } = require('./nativefuzz.js');
 
 const WINDOW = 0xA000, BANK = 0x4000, RAM = 0x8000, RAMBANK = 0x2000, ROM1 = 10;      // (ROM1: what its first bank's number is here)
 const HX = { DATA: 12, TO: 14, SIZE: 16, BSS: 18, BSIZE: 20, MAIN: 24 };               // (Where its header has them: base/sdk/asm's hyx2.inc)
-const KERNEL = { 0xF8C0: 'open', 0xF8C3: 'create', 0xF8C6: 'close', 0xF8C9: 'read', 0xF8CC: 'write', 0xF8CF: 'seek', 0xF8D2: 'stat', 0xF8DE: 'remove', 0xF89C: 'banks', 0xF830: 'exits', 0xF803: 'errstr' };
+const KERNEL = { 0xF8C0: 'open', 0xF8C3: 'create', 0xF8C6: 'close', 0xF8C9: 'read', 0xF8CC: 'write', 0xF8CF: 'seek', 0xF8D2: 'stat', 0xF8DE: 'remove', 0xF89C: 'banks', 0xF89F: 'free', 0xF830: 'exits', 0xF803: 'errstr' };
 const E_NOENT = 2, E_NOMEM = 12;
 let image = null;
 const load = () => image || (image = fs.readFileSync(path.join(__dirname, '..', '..', 'obj', 'modules', 'native.bin')));
@@ -71,6 +71,7 @@ function run(args, opt = {}) {
     stat(r0, r1) { const f = files[string(r0)]; if (!f || f.error) return back(f ? f.error : E_NOENT); long(r1 + 40, f.data.length); long(r1 + 44, f.time || 0); back(0); },
     remove(r0) { delete files[string(r0)]; back(0); },
     banks() { const n = cpu.A; if (banks.length + n > (opt.banks || 48) + 1) return back(E_NOMEM); for (let i = 0; i < n; i++) banks.push(new Uint8Array(RAMBANK).fill(0xA5)); back(0, banks.length - n); },
+    free() { for (let i = 0; i < cpu.X; i++) banks[cpu.A + i] = null; back(0); },
     exits() { code = cpu.A; },
     errstr(r0) { Buffer.from('error ' + cpu.A + '\0').forEach((b, i) => wr(r0 + i, b)); back(0); },
   };

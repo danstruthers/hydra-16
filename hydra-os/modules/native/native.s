@@ -100,6 +100,7 @@ bends:      .res        2 * NBANKS                          ; Each bank's end
 rtab:       .res        2 * 11 * NBANKS                     ;   and its routines' places (rt.inc), or 0
 nbanks:     .res        1
 cur:        .res        1                                   ; The bank things are put in
+noted:      .res        1                                   ; 1 more than the one the last function noted is for
 frame:      .res        2                                   ; The next variable's place
 nfns:       .res        1
 nbufs:      .res        1
@@ -717,6 +718,23 @@ main:
             sta         outfd
             LDR         r_line, 1                           ; (A mistake before there's a file to say it of)
             stz         file
+            lda         opts
+            and         #O_INC
+            bne         @banks
+            lda         nfiles
+            jeq         @usage
+            cmp         #MAXFILES + 1
+            jcs         @usage
+            jsr         out_named
+            jsr         stat_all
+            lda         opts
+            and         #O_PIPE | O_PLAIN
+            cmp         #O_PIPE
+            bne         @banks
+            jsr         saved                               ; For hylang: what was made before, if it's as they are
+            jcc         @done
+            stz         file
+@banks:
             lda         #1
             jsr         BANKS_ALLOC                         ; The RAM banks: the work's, the functions' two, the tables'
             bcs         @room
@@ -731,22 +749,8 @@ main:
             stz         nfns
             lda         opts
             and         #O_INC
-            jne         @typed
-            lda         nfiles
-            jeq         @usage
-            cmp         #MAXFILES + 1
-            jcs         @usage
-            jsr         out_named
-            jsr         stat_all
-            lda         opts
-            and         #O_PIPE
             beq         @compile
-            lda         opts
-            and         #O_PLAIN
-            bne         @compile
-            jsr         saved                               ; For hylang: what was made before, if it's as they are
-            bcs         @compile
-            jmp         @done
+            jmp         @typed
 @room:
             jmp         cant_room
 @compile:

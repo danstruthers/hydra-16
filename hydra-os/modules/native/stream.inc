@@ -10,7 +10,7 @@ TBUF            = nodes + 2     ; A text, and before it its length ...
 SBUF            = nodes + 2560  ;   and a part of the state
 STATEPART       = 1024
 IOBUF           = nodes + 4096  ; A saved file's, as it's read
-IOSIZE          = 2048
+IOSIZE          = $2000         ; (... then a RAM bank at a time)
 HEADLEN         = 12
 MAXFILES        = 24            ; (Their names, 127 letters at most, in TBUF: sources_out)
 
@@ -25,6 +25,10 @@ sn:         .res        2                                   ; The bytes in SBUF
 s_i:        .res        1
 s_p:        .res        3                                   ; A place among the tokens
 left:       .res        4                                   ; A saved file's bytes still to come
+s_bank:     .res        1                                   ; The RAM banks it's read to, how many, and the next of them
+s_banks:    .res        1
+io_bank:    .res        1
+io_at:      .res        2
 
 .code
 ; ---- Bytes out: r1 of them at r0 (in the bank at $8000, perhaps), to hylang if it's there, and to the saved file if there is one
@@ -1108,7 +1112,7 @@ saved:
             sta         r_fd
             jsr         head_id
             LDR         r1, HEADLEN
-            jsr         io_read
+            jsr         io_buf
             jcs         @no
             ldx         #5
 :
@@ -1125,7 +1129,7 @@ saved:
             bpl         :-
             jsr         sources_out                         ; The sources: the same bytes?
             MOVR        b_n, r1
-            jsr         io_read
+            jsr         io_buf
             jcs         @no
             LDR         p1, IOBUF
             LDR         p2, TBUF
@@ -1155,37 +1159,46 @@ saved:
             LDR         r0, IOBUF
             MOVR        r1, b_n
             jsr         crc
-            jsr         @rest                               ; All that's after them
+            jsr         @rest                               ; All that's after them, in RAM banks: read only once
+            lda         left + 3
+            bne         @no
+            lda         left + 2
+            cmp         #8
+            bcs         @no
+            sta         s_banks
+            lda         left + 1
+            ldx         #3
+:
+            asl
+            rol         s_banks
+            dex
+            bne         :-
+            inc         s_banks
+            lda         s_banks
+            jsr         BANKS_ALLOC
+            bcs         @no
+            sta         s_bank
+            sta         io_bank
 :
             jsr         io_next
-            bcs         @no
+            bcs         @free
             beq         :+
+            jsr         io_read
+            bcs         @free
             jsr         crc
             bra         :-
 :
             lda         outcrc
             cmp         head + 10
-            bne         @no
+            bne         @free
             lda         outcrc + 1
             cmp         head + 11
-            bne         @no
-            clc                                             ; Good: there again, and hylang's given it
-            lda         b_n
-            adc         #HEADLEN
-            sta         r0
-            lda         b_n + 1
-            adc         #0
-            sta         r0 + 1
-            stz         r1
-            stz         r1 + 1
-            ldx         #0
-            lda         r_fd
-            jsr         SEEK
-            bcs         @no
-            jsr         @rest
+            bne         @free
+            jsr         @rest                               ; Good: hylang's given it
+            lda         s_bank
+            sta         io_bank
 :
             jsr         io_next
-            bcs         @no
             beq         :+
             jsr         out
             bra         :-
@@ -1194,6 +1207,10 @@ saved:
             jsr         CLOSE
             clc
             rts
+@free:
+            lda         s_bank
+            ldx         s_banks
+            jsr         BANKS_FREE
 @no:
             lda         r_fd
             jsr         CLOSE
@@ -1214,11 +1231,15 @@ saved:
             sbc         #0
             sta         left + 3
             rts
-; The next part of it, IOSIZE bytes or what's left.  OUT: r0, r1, Z = 1 if there's none left; C = 1 if it isn't there
+; The next part of it, a RAM bank's or what's left: the bank there.  OUT: r0, r1, its place and length, Z = 1 if there's none left;
+; C = 1 if what's left is less than none
 io_next:
             lda         left + 3
             bmi         @no
-            ora         left + 2
+            lda         io_bank
+            sta         $00
+            inc         io_bank
+            lda         left + 2
             bne         @full
             lda         left
             ora         left + 1
@@ -1244,9 +1265,8 @@ io_next:
             lda         left + 3
             sbc         #0
             sta         left + 3
-            jsr         io_read
-            bcs         @no
-            lda         #1
+            LDR         r0, $8000
+            clc                                             ; (Z = 0: $80)
             rts
 @none:
             lda         #0
@@ -1255,11 +1275,14 @@ io_next:
 @no:
             sec
             rts
-; r1 bytes of r_fd to IOBUF, all of them.  OUT: r0, r1; C = 1 if they aren't there
+; r1 bytes of r_fd to IOBUF (io_read: to r0), all of them.  OUT: r0, r1; C = 1 if they aren't there
+io_buf:
+            LDR         r0, IOBUF
 io_read:
             MOVR        t0, r1
-            LDR         p1, IOBUF
             MOVR        p2, r1
+            MOVR        p1, r0
+            MOVR        io_at, r0
 @more:
             lda         p2
             ora         p2 + 1
@@ -1291,7 +1314,7 @@ io_read:
             sec
             rts
 @done:
-            LDR         r0, IOBUF
+            MOVR        r0, io_at
             MOVR        r1, t0
             clc
 @rts:

@@ -121,6 +121,7 @@ const LIMITS = {
   fns: [n => rep(n, i => `(native {f${i}} {${i % 256}})`), [255, 256]],
   bufs: [n => rep(n, i => `(native-buffer {b${i}} 1 ${i})`), [128, 129]],
   consts: [n => rep(n, i => `(def {c${i}} ${i})`), [128, 129]],
+  turns: [n => rep(n, i => `(native {f${i} x} {+ x ${i}})`) + rep(n, i => ` (native-bank) (native {g${i} x} {f${i} (- x ${i})}) (native-bank)`), [1, 3, 6, 7, 8]],
   banks: [n => rep(n, i => `(native-buffer {b${i}} 5) (native-bank)`), [7, 8]],
   open: [n => '('.repeat(n) + ')'.repeat(n), [100, 101]],
   lines: [n => '\n'.repeat(n - 1) + '(native {f} 5)', [16383, 16384]],
