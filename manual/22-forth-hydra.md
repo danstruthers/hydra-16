@@ -49,6 +49,9 @@ forth coreext exception file tools shell hydra
 | `random` | Random numbers: `rand`, `random`, `rseed` |
 | `disasm` | The disassembler: `disasm` (Chapter 32) |
 | `asm` | Words written in assembly language: `code` ... `end-code` (section 31.21) |
+| `native` | No words of its own. It makes what you define after it quicker (section 31.21) |
+| `image`, `loadimage` | `save-image` and `load-image`: a loaded program kept in one file, for a quick start (section 22.12) |
+| `args` | `argc` and `arg` by themselves (section 22.9) |
 | `vera` | The Vera X's chip, taken over by a program (section 22.7) |
 | `gpio`, `i2c`, `spi`, `clock`, `disk`, `cons`, `proc`, `pc`, `video` | The devices, in Forth (sections 22.5 to 22.7) |
 
@@ -414,7 +417,8 @@ This shell is task 1.
 uses, in small letters: `o_rdwr`, `e_noent` and the rest.
 
 **Arguments.** In a script (section 21.16), `argc` ( -- *n* ) is how many arguments it was given, counting its own
-name. `arg` ( *n* -- *c-addr u* ) is one of them, and `0 arg` is the script's name.
+name. `arg` ( *n* -- *c-addr u* ) is one of them, and `0 arg` is the script's name. If these two are all that a script needs
+from this library, use `lib args` instead. It has nothing else in it, so it leaves more room for the script.
 
 **Banks.** `bank!` ( *bank* -- ) puts one of the task's RAM banks at `bank-window` ($8000), and `bank@` ( -- *bank* )
 says which bank is there. `seg-bank!` ( *seg n* -- *ior* ) puts a shared segment's bank there. HyForth keeps compiled
@@ -618,3 +622,62 @@ characters. `lib block` brings blocks back. `s" /sd/0/my.blk" open-blocks` choos
 -- ) shows block *u*, `load` ( *u* -- ) runs it, and `thru` ( *u1 u2* -- ) runs several. `block` ( *u* -- *addr* ),
 `update`, `save-buffers` and `flush` work on blocks as memory. Files are easier to edit, but blocks are part of
 Forth's history, and many old Forth programs come as blocks.
+
+## 22.12 Quick starts: images
+
+Each time you run a Forth program, HyForth reads its source and compiles it again. For a small program, that's over in a
+moment. A game made of many files can take nearly eight seconds. An **image** is a way round that. It's one file with everything that you've
+loaded and defined, already compiled, and it starts the same game in less than three.
+
+`save-image` ( *xt c-addr u* -- *ior* ), from the `image` library, makes one. It takes the word that the program starts with, and a name
+for the file. Here it is with `fizz.fs` from section 21.17:
+
+<!-- session
+cd /ram
+!file samples/fizz.fs
+-->
+
+```session
+/ram> include /ram/fizz.fs
+/ram> : game ( -- ) 15 fizzbuzz ;
+/ram> lib image
+/ram> ' game s" /ram/fizz.img" save-image .
+0
+/ram> /ram/fizz.img
+1 2 Fizz 4 Buzz Fizz 7 8 Fizz Buzz 11 Fizz 13 14 FizzBuzz
+```
+
+The 0 means that it worked. An image is a script too, so you run it by its name.
+
+**An image belongs to its source.** If you change `fizz.fs`, the image is out of date, and HyForth won't run it:
+
+<!-- session
+cd /ram
+!file samples/fizz.fs
+include /ram/fizz.fs
+: game ( -- ) 15 fizzbuzz ;
+lib image
+' game s" /ram/fizz.img" save-image .
+-->
+
+```session
+/ram> echo ': extra ;' >>/ram/fizz.fs
+/ram> /ram/fizz.img
+/ram/fizz.img:2: image: its source has changed
+```
+
+Load the program again, and save a new one. The same goes for an image made with another version of HydraOS. So always keep the
+source, and think of the image as something that you can make again at any time.
+
+There are three things to watch for:
+
+* **Use whole paths.** HyForth looks for the source files under the names that you loaded them with. After `include fizz.fs`, the image
+  works only when you're in that same directory. After `include /ram/fizz.fs`, it works from anywhere.
+* **Open things when the program starts, not while it loads.** An image can't hold an open file, memory from `allocate`, or a RAM bank
+  that the program asked for. `save-image` leaves -2 if there are any, and `throw` shows you which. So open files in the word that the program starts
+  with.
+* **Shake the dice again.** The `random` library picks its starting point as it loads, and the image keeps it. So a game would
+  throw the same dice every time. To stop that, start with `sys-ticks 0 rseed`. (`sys-ticks` is in the `hydra` library.)
+
+To start an image from inside a program, load `loadimage`. `load-image` ( *c-addr u* -- *ior* ) puts the image in the place of
+everything that's running. If it can't, the program goes on with an ior on the stack, and can load its source instead.

@@ -287,7 +287,7 @@ In a handler for `ev-error`, `error-event` leaves the event that the failing wor
 
 #### See also
 
-`on-event`, `throw`; Appendix A, section A.21.
+`on-event`, `throw`; Appendix A, section A.22.
 
 #### Example
 

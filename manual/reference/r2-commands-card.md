@@ -22,7 +22,8 @@ fm [folder [folder]]
 
 The up and down arrows, Page Up, Page Down, Home and End choose an entry, and Tab changes sides. Return goes into a directory, or
 opens a file by its kind: a program is run, text is shown by `more`, `.zsm` and `.mml` files are played, `.idml` files shown by
-`textsurf`, and other files by `xd`. For a script, and for `.bas`, `.fs` and `.hl` files, `fm` asks whether to run or edit it.
+`textsurf`, `.sht` and `.csv` files opened in `sheet`, and other files shown by `xd`. For a script, and for `.bas`, `.fs` and `.hl`
+files, `fm` asks whether to run or edit it.
 
 | Key | Works on | What it does |
 |---|---|---|
@@ -69,19 +70,24 @@ A program: a spreadsheet, on the screen or printed.
 ```text
 sheet [file]
 sheet -p file [cell=text ...]
+sheet -c file [cell=text ...]
 ```
 
 #### Arguments
 
 *file*
-: The sheet. Without `-p`, one that doesn't exist starts empty, and is made when it is saved.
+: The sheet, or a CSV file if its name ends in `.csv`. Without `-p` or `-c`, one that doesn't exist starts empty, and is made when it
+  is saved.
 
 `-p`
 : Print what the cells come to, a row to a line with a tab between two cells, and open no screen.
 
+`-c`
+: The same, but print CSV.
+
 *cell*`=`*text*
-: With `-p`: put *text* in the cell first, as if it had been typed there. With no text, empty the cell. The file is not changed.
-  There can be several, some 500 characters in all.
+: With `-p` or `-c`: put *text* in the cell first, as if it had been typed there. With no text, empty the cell. The file is not changed.
+  There can be several, some 1,100 characters in all.
 
 #### Description
 
@@ -95,13 +101,36 @@ with `=`. Text that begins with `'` is text whatever follows. What is typed in a
 | Any other character | Starts a new text for the cell. Return, Tab, Up and Down keep it and move; Escape leaves the cell as it was |
 | Return, F2 | Change the cell's text |
 | Delete, Backspace | Empties the cell |
-| `/` | The menu: `s` saves, `g` goes to a cell, `q` quits |
+| `/` | The menu, below |
+| <kbd>CTRL</kbd>-<kbd>Z</kbd>, <kbd>CTRL</kbd>-<kbd>Y</kbd> | Undoes the last change; makes it again |
 | <kbd>CTRL</kbd>-<kbd>S</kbd>, <kbd>CTRL</kbd>-<kbd>O</kbd> | Saves; saves under another name |
 | <kbd>CTRL</kbd>-<kbd>X</kbd> | Quits, after asking about changes that aren't saved |
 | `?`, F1 | Shows the keys and the formulas |
 | <kbd>CTRL</kbd>-<kbd>L</kbd> | Draws the screen again |
 
 Return after a run of Tabs goes to the next row, in the column where the run began.
+
+**The menu** is chosen from by first letters:
+
+| Choice | What it does |
+|---|---|
+| Open | Opens another sheet or CSV file in this one's place, after asking about changes that aren't saved |
+| Save | Saves |
+| Copy | Copies a block from the chosen cell to the cell moved to, then to where it is asked to go |
+| Fill | Copies a block's first row down it, or its first column to the right if it is one row high. If it has several rows and several columns, asks which |
+| Insert | Puts in rows or columns before the chosen cell: how many is asked for |
+| Delete | Takes out rows or columns from the chosen cell on, or empties a block |
+| Undo, Redo | As <kbd>CTRL</kbd>-<kbd>Z</kbd> and <kbd>CTRL</kbd>-<kbd>Y</kbd> |
+| Width | The column's width, 3 to 99 characters |
+| Places | The decimals the column shows, 0 to 9, or `all` |
+| Go to | Goes to a cell by its name |
+| Quit | Quits |
+
+In a copied formula, `B2` moves by as much as the formula did, and `$B$2` stays. When rows or columns are put in or taken out,
+every formula is changed to name the cells it named before.
+
+Undo goes back as far as the sheet's opening, unless the memory fills: then the oldest changes are forgotten first. A change that
+there is no room for is put back whole.
 
 **A formula** is an expression of `calc`'s, with its operators, functions and constants, and these besides:
 
@@ -128,12 +157,28 @@ column's decimals, but is kept whole.
 | `#num` | A function with no answer, such as the log of 0 |
 | `#big` | A number of more than 255 bytes, which is some 600 digits |
 | `#formula` | It can't be read |
+| `#ref` | A cell it names was taken out, or a copy would name one off the sheet |
 
 A row of `#` is a number too wide for its column.
 
 **The file** is text, with a line for each cell: its name, a space, and what was typed. Two other lines set up a column: `width A 14` its
 width, 3 to 99 characters (10 without it), and `format B 2` the decimals shown, 0 to 9. A line that starts with `#` is passed
-over, and isn't kept when the sheet is saved. A sheet is saved to a new file first, which then takes the old one's name.
+over, and isn't kept when the sheet is saved. A sheet is saved to a new file first, *file*`.new`, which then takes the old one's name.
+If the power goes between the two, `sheet` *file* finds the new one, and says that the last save was cut off.
+
+**A CSV file** has a line for each row, and a comma, a semicolon or a tab between cells: the first line decides which. A cell in quotes
+can have them in it. It is read as UTF-8 or Latin-1, and a character that the Hydra doesn't have becomes `?`.
+
+| In the file | In the cell |
+|---|---|
+| `$1,234.56`, `(5.00)`, `12%`, `1.5E+03` | The numbers 1234.56, -5.00, 0.12 and 1500 |
+| `02134`, `3/4` | Text |
+| `1,5`, with a decimal comma | Text |
+| `=`*formula* | A formula |
+
+When a sheet with formulas is saved as CSV, `sheet` asks whether to write the formulas or their values. `-c` writes values. A value is
+written as it is shown. Widths and decimals aren't kept. Saving a sheet as CSV leaves the sheet its own name, but one that was
+opened from a CSV file is saved to it.
 
 #### Exit status
 
@@ -145,11 +190,19 @@ Empty. `usage` for a bad command line. Otherwise the message, such as `budget.sh
 |---|---|
 | *file*`: line `*n*`: not a cell` | A line of the file isn't a cell, a width or a format |
 | *file*`: line `*n*`: no room for any more` | The task's RAM banks are full. 384K holds some 7,800 cells |
-| *text*`: not a cell and its text` | With `-p`: a change that isn't *cell*`=`*text* |
+| *file*`: line `*n*`: text too long` | A cell of a CSV file has more than 200 characters |
+| *file*`: line `*n*`: past AZ999` | A CSV file has more columns or rows than a sheet |
+| *text*`: not a cell and its text` | With `-p` or `-c`: a change that isn't *cell*`=`*text* |
+| `its lib/sheet isn't there` | The directory with the rest of the program is missing (see the notes) |
+| `lib/sheet is another sheet's` | That directory is from another version of `sheet` |
+| `no RAM banks free` | The task has no RAM bank left for `sheet` |
 
 #### Notes
 
-There is no undo, and no way yet to copy cells, or to add or remove rows and columns.
+Most of `sheet` is in the card's `lib/sheet` directory. To copy `sheet` to another card, copy that directory to the card's `lib` as well.
+`sheet -p` works without it, unless the file is CSV.
+
+A file that can't be read whole isn't opened.
 
 #### See also
 

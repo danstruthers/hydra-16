@@ -1210,12 +1210,12 @@ static void delete (void)
     after ();
 }
 
-/* P: the marked ones to a PC's card, in a disk of /dev/sd */
+/* P: the marked ones to a PC's card, in a disk of /dev/sd (v: the Vera X's own socket) */
 static void pccard (void)
 {
     static char disk[2];
 
-    if (!some () || (disk[0] = ask ("Which card is the PC's? (/sd/0 is 0, /sd/1 is 1 ...)", "0123456789abcdef")) == 0) {
+    if (!some () || (disk[0] = ask ("Which card is the PC's? (/sd/1 is 1 ..., the Vera X's v)", "0123456789abcdefv")) == 0) {
         return;
     }
     strcpy (text, ":");
@@ -1395,7 +1395,8 @@ enum { VIEW, EDIT, OPEN };
 static void open_ (unsigned char how)
 {
     static const char* const kinds[] = {
-        ".bas", "basic ", ".fs", "forth ", ".hl", "hylang ", ".zsm", "play ", ".mml", "play ", ".idml", "textsurf "
+        ".bas", "basic ", ".fs", "forth ", ".hl", "hylang ", ".zsm", "play ", ".mml", "play ", ".idml", "textsurf ",
+        ".sht", "sheet ", ".csv", "sheet "
     };
     static char cmd[100];
     unsigned char k, isdev;
@@ -1448,7 +1449,7 @@ static void open_ (unsigned char how)
                     }
                     strcpy (cmd, kinds[k + 1]);
                     quoted (cmd, E.name);
-                    shell (cmd, k != 10);
+                    shell (cmd, k < 10);                    /* (The rest have a screen of their own) */
                     return;
                 }
             }

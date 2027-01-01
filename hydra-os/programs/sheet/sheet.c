@@ -10,6 +10,7 @@
 **   Its status: none; "usage"; or what's wrong with the file.
 */
 
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <errno.h>
@@ -21,8 +22,8 @@
 #pragma static-locals (on)
 
 unsigned char widths[COLS];
-static unsigned char buf[256];          /* A file's, as it's read, and what's written */
-static unsigned char on;                /* What's in it to be written */
+unsigned char buf[256];                 /* A file's, as it's read, and what's written */
+unsigned char on;                       /* What's in it to be written (o_ch's, in bank.s) */
 int ofd = 1;
 unsigned char owrong;
 
@@ -37,31 +38,22 @@ unsigned told;
 const char* said;
 unsigned char cc, lc, rc, bc1, bc2, goc, relaid;
 unsigned cr, br1, br2, gor, amount, ver, saved, first, final;
+ref undone[2];
 
 /* ---- Writing */
+
+void __fastcall__ wrote (unsigned n)
+{
+    on = 0;
+    if (write (ofd, buf, n) != n) {
+        owrong = 1;
+    }
+}
 
 void flush (void)
 {
     if (on) {
-        if (write (ofd, buf, on) != on) {
-            owrong = 1;
-        }
-        on = 0;
-    }
-}
-
-void __fastcall__ o_ch (char c)
-{
-    buf[on] = c;
-    if (++on == 255) {
-        flush ();
-    }
-}
-
-void __fastcall__ o_str (register const char* s)
-{
-    while (*s) {
-        o_ch (*s++);
+        wrote (on);
     }
 }
 
@@ -108,6 +100,10 @@ char* __fastcall__ letters (char* b, unsigned char c)
 
 static char say[100];                   /* What's wrong */
 static unsigned char absent;            /* <> 0: there's no such file */
+static unsigned char cut;               /* <> 0: it was there as its new one only: the power went as it was saved */
+static int rfd;
+unsigned bufn, bufat;
+unsigned char ended;
 
 /* It ends, saying why: a status of its own, or what comes after "sheet: " */
 static void fail (const char* what)
@@ -176,54 +172,145 @@ static unsigned char accept (void)
     return 1;
 }
 
-/* The file read: 0; or what's wrong with it */
-static const char* __fastcall__ load (const char* path)
+unsigned char __fastcall__ iscsv (const char* name)
 {
-    int fd, n;
-    unsigned at, k;
+    const char* p = strrchr (name, '.');
+
+    return p && (p[1] | 0x20) == 'c' && (p[2] | 0x20) == 's' && (p[3] | 0x20) == 'v' && p[4] == 0;
+}
+
+char* __fastcall__ newname (const char* name)
+{
+    static char new[HY_PATH_MAX + 6];
+    char* p;
+
+    strcpy (new, name);
+    p = strrchr (new, '/');
+    p = p ? p + 1 : new;
+    if (strlen (p) > 27) {
+        p[27] = 0;
+    }
+    return strcat (new, ".new");
+}
+
+unsigned char byte (void)
+{
+    if (bufat == bufn) {
+        bufat = 0;
+        if ((int) (bufn = read (rfd, buf, sizeof buf)) <= 0) {
+            ended = bufn ? 2 : 1;                             /* (2: it can't be read) */
+            bufn = 0;
+            return 0;
+        }
+    }
+    return buf[bufat++];
+}
+
+/* The file opened to be read: 0; or why it isn't */
+static const char* __fastcall__ opened (const char* name)
+{
+    cut = absent = 0;
+    bufn = bufat = ended = 0;
+    if ((rfd = open (name, O_RDONLY)) < 0) {
+        if (_oserror == HY_E_NOENT) {                       /* (Its new one, if the power went between the two) */
+            if ((rfd = open (newname (name), O_RDONLY)) >= 0) {
+                cut = 1;
+                return 0;
+            }
+            absent = 1;
+            _oserror = HY_E_NOENT;
+        }
+        return saying (name, ": ", _stroserror (_oserror));
+    }
+    return 0;
+}
+
+/* It's read, and closed: 0; or what's wrong with it */
+static const char* __fastcall__ load (const char* name)
+{
+    static const char* const why[] = { ": not a cell", ": no room for any more", ": text too long", ": past AZ999" };
     unsigned char len, bad;
+    int err;
     char c;
 
-    if ((fd = open (path, O_RDONLY)) < 0) {
-        absent = _oserror == HY_E_NOENT;
-        return saying (path, ": ", _stroserror (_oserror));
-    }
-    at = 1;
+    amount = 1;                                             /* (The line) */
     len = bad = 0;
-    while (bad == 0 && (n = read (fd, buf, sizeof buf)) > 0) {
-        for (k = 0; k < n; ++k) {
-            c = buf[k];
-            if (c == '\n') {
+    if (iscsv (name)) {
+        bad = act (A_READ);
+    } else {
+        do {
+            c = byte ();
+            if (ended ? len : c == '\n') {
                 line[len] = 0;
                 if ((bad = accept ()) != 0) {
                     break;
                 }
                 len = 0;
-                ++at;
+                amount += !ended;
             } else if (c != '\r') {
                 if (len == LINE) {
-                    bad = 1;
+                    bad = L_CELL;
                     break;
                 }
                 line[len++] = c;
             }
-        }
+        } while (!ended);
     }
-    close (fd);
-    if (n < 0) {
-        return saying (path, ": ", _stroserror (_oserror));
-    }
-    if (bad == 0 && len) {
-        line[len] = 0;
-        bad = accept ();
+    err = _oserror;
+    close (rfd);
+    if (ended == 2) {
+        return saying (name, ": ", _stroserror (err));
     }
     if (bad) {
-        utoa (at, line, 10);
-        saying (path, ": line ", line);
-        strcat (say, bad == 1 ? ": not a cell" : ": no room for any more");
-        return say;
+        utoa (amount, line, 10);
+        saying (name, ": line ", line);
+        return strcat (say, why[bad - 1]);
     }
     return 0;
+}
+
+/* It was there as its new one only: that's the file now */
+static void mended (const char* name)
+{
+    if (cut) {
+        rename (newname (name), name);
+        said = "The last save was cut off: look it over";
+    }
+}
+
+static void usual (void)
+{
+    memset (widths, WIDTH, sizeof widths);
+    memset (decimals, FREE, sizeof decimals);
+}
+
+/* The file text in this sheet's place */
+static unsigned char reopen (void)
+{
+    unsigned char bank = *(unsigned char*) 0;               /* (Its caller's) */
+
+    relaid = 0;
+    if ((said = opened (text)) != 0) {
+        return R_SAID;
+    }
+    cells_clear ();
+    usual ();
+    strcpy (path, text);                                    /* (text is used, as it's read) */
+    if ((said = load (path)) != 0) {                        /* (None of it, then) */
+        cells_clear ();
+        usual ();
+        path[0] = 0;
+    } else {
+        mended (path);
+    }
+    undone[0] = undone[1] = 0;
+    saved = ver;
+    cc = lc = 0;
+    cr = 0;
+    relaid = 1;
+    work ();
+    setbank (bank);
+    return R_OK;
 }
 
 /* What the cells come to */
@@ -304,39 +391,52 @@ void __fastcall__ store (ref r, const unsigned char* from, unsigned n)
 ** something to see sooner.  The sheet may take every bank that's left: theirs are held till then, so that none is given
 ** up for another, as they call each other (by act) */
 
-static char names[4][HY_PATH_MAX + 20];                     /* Their files, and sheet's exports */
+static char* names[4];                                      /* Their files, and sheet's exports */
 static struct bank_fn* scr;
 static struct bank_fn* typing;
 static struct bank_fn* ops;
 static struct bank_fn* io;
-static int held[3];                                         /* (The two's, and the loader's: then the spare one) */
+static int held[3] = { -1, -1, -1 };                        /* (The two's, and the loader's: then the spare one) */
+
+static void reader (void);
 
 unsigned char __fastcall__ act (unsigned char what)
 {
+    if (what == A_OPEN) {
+        return reopen ();
+    }
+    if (what == A_READ || what == A_PRINT) {
+        reader ();
+    }
     return bank_call (what >= A_SAVE ? io : ops, unsigned char __fastcall__ (*)(unsigned char), what);
 }
 
-/* They're loaded, from the folder in line, and its sheet.exp this sheet's (sheetscr's kin): 0: they aren't, and bad says
+/* The one in files[n] is loaded, from the folder in line, and its sheet.exp this sheet's (its kin): 0: it isn't, and bad says
 ** what's wrong */
 static const char* bad;
 
-static unsigned char loaded (void)
+static unsigned char __fastcall__ loaded (unsigned char n)
 {
     static const char* const files[] = { "sheet.exp", "sheetscr.bp", "sheetops.bp", "sheetio.bp" };
+    struct bank_fn* kin;
     unsigned char k;
 
     for (k = 0; k < 4; ++k) {
+        free (names[k]);
+        if ((names[k] = malloc (strlen (line) + 13)) == 0) {
+            fail ("sheet: no memory");
+        }
         strcat (strcpy (names[k], line), files[k]);
     }
     bank_setup (names[0], 0, 0);
-    if ((scr = bank_fn (names[1], "kin")) != 0 && bank_call (scr, unsigned (*)(void)) != KIN) {
+    if ((kin = bank_fn (names[n], "kin")) != 0 && bank_call (kin, unsigned (*)(void)) != KIN) {
         bad = "sheet: lib/sheet is another sheet's";
         return 0;
     }
     if (bad == 0) {
         bad = "sheet: its lib/sheet isn't there";
     }
-    return scr != 0 && (scr = bank_fn (names[1], "screen")) != 0 && (typing = bank_fn (names[1], "typing")) != 0;
+    return kin != 0;
 }
 
 static void unloaded (void)
@@ -344,11 +444,10 @@ static void unloaded (void)
     fail (bank_err == BE_BANK ? "sheet: no RAM banks free" : bad);
 }
 
-/* The screen's: in lib/sheet beside the bin sheet's in, or in /lib/sheet */
-static void children (void)
+/* The first of them, files[first]: in lib/sheet beside the bin sheet's in, or in /lib/sheet */
+static void __fastcall__ children (unsigned char first)
 {
     int fd, n;
-    unsigned char k;
     char* p;
 
     n = 0;
@@ -361,29 +460,58 @@ static void children (void)
         *p = 0;
     }
     strcat (line, "/lib/sheet/");
-    if (!loaded ()) {
+    if (!loaded (first)) {
         strcpy (line, "/lib/sheet/");
-        if (bank_err == BE_BANK || !loaded ()) {
+        if (bank_err == BE_BANK || !loaded (first)) {
             unloaded ();
         }
     }
-    for (k = 0; k < 3; ++k) {
-        if ((held[k] = hy_banks_alloc (1)) < 0) {
-            bank_err = BE_BANK;
-            unloaded ();
-        }
+}
+
+/* A bank held, or not any more */
+static void __fastcall__ hold (unsigned char k)
+{
+    if ((held[k] = hy_banks_alloc (1)) < 0) {
+        bank_err = BE_BANK;
+        unloaded ();
+    }
+}
+
+static void __fastcall__ unhold (unsigned char k)
+{
+    if (held[k] >= 0) {
+        hy_banks_free (held[k], 1);
+        held[k] = -1;
+    }
+}
+
+/* sheetio, if it isn't there yet: a CSV file's to be read before the others are loaded, or for sheet -p */
+static void reader (void)
+{
+    if (io) {
+        return;
+    }
+    if (scr) {
+        unhold (0);
+        unhold (1);
+    } else {
+        children (3);
+    }
+    if ((io = bank_fn (names[3], "files")) == 0) {
+        unloaded ();
+    }
+    if (scr) {
+        hold (0);
     }
 }
 
 /* The others */
 static void others (void)
 {
-    unsigned char k;
-
-    for (k = 0; k < 3; ++k) {
-        hy_banks_free (held[k], 1);
-    }
-    if ((ops = bank_fn (names[2], "change")) == 0 || (io = bank_fn (names[3], "files")) == 0) {
+    unhold (0);
+    unhold (1);
+    unhold (2);
+    if ((ops = bank_fn (names[2], "change")) == 0 || (io == 0 && (io = bank_fn (names[3], "files")) == 0)) {
         o_str ("\033[?25h\033[2J\033[H");
         flush ();
         unloaded ();
@@ -396,12 +524,13 @@ int main (int argc, char* argv[])
     const char* wrong;
     const char* name;
     int k;
-    unsigned char p;
+    unsigned char p, csv;
 
-    p = argc > 1 && strcmp (argv[1], "-p") == 0;
+    csv = argc > 1 && strcmp (argv[1], "-c") == 0;
+    p = csv || (argc > 1 && strcmp (argv[1], "-p") == 0);
     name = argc > 1 + p ? argv[1 + p] : "";
     if (p ? argc < 3 : argc > 2 || *name == '-' || strlen (name) > HY_PATH_MAX) {
-        fail ("usage: sheet [file]\n       sheet -p file [cell=text ...]");
+        fail ("usage: sheet [file]\n       sheet -p file [cell=text ...]\n       sheet -c file [cell=text ...]");
     }
     if (num_init () < 0) {
         fail ("sheet: no number libraries");
@@ -409,8 +538,7 @@ int main (int argc, char* argv[])
     if (cells_init () < 0) {
         fail ("sheet: no RAM banks free");
     }
-    memset (widths, WIDTH, sizeof widths);
-    memset (decimals, FREE, sizeof decimals);
+    usual ();
     if (!p) {
         if (*name) {
             o_str ("Opening ");
@@ -418,11 +546,19 @@ int main (int argc, char* argv[])
             o_str (" ...\n");
             flush ();
         }
-        children ();
+        children (1);
+        scr = bank_fn (names[1], "screen");
+        typing = bank_fn (names[1], "typing");
+        hold (0);
+        hold (1);
+        hold (2);
     }
     gen = 1;
-    if (*name && (wrong = load (name)) != 0 && (p || !absent)) {           /* (A new one) */
+    if (*name && ((wrong = opened (name)) != 0 || (wrong = load (name)) != 0) && (p || !absent)) {     /* (A new one) */
         fail (wrong);
+    }
+    if (!p) {
+        mended (name);
     }
     work ();
     if (!p) {
@@ -441,6 +577,11 @@ int main (int argc, char* argv[])
         }
         work ();
     }
-    print ();
+    if (csv) {
+        amount = 0;
+        act (A_PRINT);
+    } else {
+        print ();
+    }
     return 0;
 }

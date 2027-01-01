@@ -38,7 +38,7 @@ Its sources are `hydra-os/modules/forth` (the core) and `hydra-os/forthlib` (the
 | `forth file.fs a b` | A script: the file run, then forth ends (with code 1 after an error).  A file whose first line is `#!/bin/forth` runs by its name too |
 
 `bye` ends a plain forth, and `exit` the shell (`exits ( n -- )` with a code).  A script's arguments are `argc ( -- n )`
-and `arg ( n -- c-addr u )`: `forth file.fs a b` has 3, the file's name `0 arg`.
+and `arg ( n -- c-addr u )`, in `lib hydra` or by themselves in `lib args`: `forth file.fs a b` has 3, the file's name `0 arg`.
 
 ---
 
@@ -129,6 +129,9 @@ mended, `include` it.  A `marker` made before a library takes it out with the re
 | `locals.fl` | [Locals](#memory-allocation-locals-and-blocks): `{: ... :}`, `(local)`, `locals\|` |
 | `block.fl` | [Block](#memory-allocation-locals-and-blocks): `block`, `buffer`, `update`, `flush`, `load`, `list`, `thru` ... |
 | `hydra.fl` | [The Hydra's words](#the-hydras-words): the `sys-` words, `sh`, `run`, banks, directories, notes, `argc`, `arg`, `sys`, `ctl` |
+| `args.fl` | `argc` and `arg` alone, for a script with little room |
+| `image.fl` | [Images](#images): `save-image` |
+| `loadimage.fl` | [Images](#images): `load-image` |
 | `events.fl` | [Events](#events): `on-event`, `signal`, `after`, `every`, `run-events` ... |
 | `hydra.fs` | The system's constants and error codes (`o_rdwr`, `e_noent` ...), in a word list of their own, `hydra` |
 | `asm.fl` | [Code words](#code-words): `code` ... `end-code`, `;code` |
@@ -490,6 +493,34 @@ program does the same with it as without.
 * **What it costs**: a bank of the task's RAM, some 40 bytes of the dictionary, 0.14 s to load (a 2.0A) and a slower compile.
 * **Words defined before it** stay as they are, so load it first.  `false optimizing` turns it off along with the core's own joining.
 * **`see`** shows its code as bytes (`$A5 $05 ...`), not as the words.
+
+---
+
+## Images
+
+An image is a program as it is once loaded, in one file: `lib image` saves it, and it starts again with nothing read as text.
+
+```
+/ram> include /ram/game.fs
+/ram> lib image
+/ram> ' play s" /ram/game.img" save-image throw
+/ram> /ram/game.img
+```
+
+* **`save-image ( xt c-addr u -- ior )`** writes the dictionary, the code banks and the compiler's state.  `xt` is the word it starts with (0: none).
+* **The file is a script** (`#!/bin/forth`, then `require loadimage.fl (image)`, then a compressed stream), so its name, `forth NAME` and
+  `include NAME` start it.
+* **`load-image ( c-addr u -- ior )`**, in `lib loadimage`, starts one from a program, in this forth's place.  It only comes back if it can't, with
+  everything as it was: so a program tries its image, and loads its source if that fails.  At the login shell's prompt it takes the shell's place.
+* **It's refused** if it's another HyForth's (the core or any library changed), damaged, or one of its source files isn't as it was: each file
+  included, but the `.fl` libraries, is noted with its length, time and version.  The ior is -2, whose message `throw` shows.
+* **The files are looked up by the names they were included by**, so include them by whole paths, or the image runs from that directory
+  only.  A copied source has another time: save the image again.
+* **Not in an image**: open files, memory allocated, RAM banks of the program's own (`save-image` refuses while there are any), tasks, a chip
+  claimed.  The first word gets them.
+* **`lib random`'s seed is**, so a game gives a new one as it starts: `sys-ticks 0 rseed`.
+* **How quick**: Gold Digger's files load in 7.7 s from their source and 2.75 from an image (a 2.0A, in the emulator).  A program of a few lines is
+  quicker from its source.  `games/golddigger/gdstart.fs` is a start that does both, and makes the image again when it's out of date.
 
 ---
 

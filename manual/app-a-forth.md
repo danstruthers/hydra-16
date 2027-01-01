@@ -575,7 +575,7 @@ blue
 | `run` | ( *c-addr u* -- *status* ) | Run a program and its arguments, and wait |
 | `ctl` | ( *c-addr1 u1 c-addr2 u2* -- ) | Write text *c-addr2 u2* to file *c-addr1 u1*, in one write |
 | `>z`, `zcount` | ( *c-addr u* -- *z-addr* ), ( *z-addr* -- *c-addr u* ) | To and from a zero-ended string |
-| `argc`, `arg` | ( -- *n* ), ( *n* -- *c-addr u* ) | A script's arguments (0: its name) |
+| `argc`, `arg` | ( -- *n* ), ( *n* -- *c-addr u* ) | A script's arguments (0: its name). `lib args` has these two alone |
 | `get-dir`, `set-dir` | ( *c-addr1 u1* -- *c-addr2 u2* ), ( *c-addr u* -- *ior* ) | The current directory |
 | `open-dir`, `read-dir`, `close-dir` | | A directory's names, one at a time |
 | `=mkdir` | ( *c-addr u mode* -- *ior* ) | Make a directory |
@@ -713,9 +713,9 @@ For example:
 8
 0:/> lib random
 0:/> 6 random 1+ .
-1
+5
 0:/> 6 random 1+ .
-4
+1
 ```
 
 ## A.17 The device libraries
@@ -800,7 +800,18 @@ These drive the VERA directly, so they need `vera-claim` first (section 18.6). A
 | `vera-psg` | ( *c-addr n* -- ) | *n* pairs of bytes, a PSG register and its value each |
 | `vera-wait-frame` | ( -- ) | Wait for the next frame |
 
-## A.21 Errors
+## A.21 Images (`image` and `loadimage`)
+
+An image is a loaded program in one file (section 22.12). Each word is in a library of its own.
+
+| Word | Stack | Does |
+|---|---|---|
+| `save-image` | ( *xt c-addr u* -- *ior* ) | Save everything loaded and defined in the file *c-addr u*. *xt* is the word it starts with (`image`) |
+| `load-image` | ( *c-addr u* -- *ior* ) | Start the image *c-addr u* in this HyForth's place. Comes back only if it can't (`loadimage`) |
+
+An ior of -2 means that the image was refused. `throw` says why.
+
+## A.22 Errors
 
 HyForth's errors are the standard's **throw codes**; these are the ones you'll see most:
 

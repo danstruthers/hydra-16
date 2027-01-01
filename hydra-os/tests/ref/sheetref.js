@@ -444,4 +444,62 @@ if (require.main === module) {
   for (const m of more) s.put(m.slice(0, m.indexOf('=')), m.slice(m.indexOf('=') + 1));
   process.stdout.write(s.work().print());
 }
-module.exports = { Sheet, random, changed };
+// ---- CSV files (bank/sheetio): bytes as a Latin-1 string.  A character's the console's: its euro is $A4; and one of a pair of
+// quotes is a ", but not the file's ($01, till its cells are read)
+const PAST = { '\u2010': '-', '\u2011': '-', '\u2013': '-', '\u2014': '-', '\u2018': "'", '\u2019': "'", '\u201C': '\x01', '\u201D': '\x01', '\u2022': '*', '\u2026': '.', '\u20AC': '\xA4', '\u2212': '-', '\u00A0': ' ', '\uFEFF': '' };
+const decoded = s => s.replace(/[\xC2-\xDF][\x80-\xBF]|[\xE0-\xEF][\x80-\xBF]{2}|[\xF0-\xF4][\x80-\xBF]{3}/g, m => { const c = Buffer.from(m, 'latin1').toString('utf8'); return c in PAST ? PAST[c] : c > '\xFF' ? '?' : c; }).replace(/[\r\0]/g, '');
+const encoded = s => s.replace(/[\x80-\xFF]/g, c => Buffer.from(c === '\xA4' ? '\u20AC' : c, 'utf8').toString('latin1'));
+// A cell's text in a CSV file as it's typed in the sheet
+function cleaned(s, sep) {
+  const t = s.replace(/^ +| +$/g, ''), m = /^(\(?)([-+]?)([$\xA3\xA4]?)(\d+(?:,\d+)*)?(?:(\.)(\d*))?([eE][-+]\d+)?(%?)(\)?)$/.exec(t);
+  const whole = m && (m[4] || ''), commas = whole && whole.includes(',');
+  if (!m || !(whole + (m[6] || '')) || !!m[1] !== !!m[9] || (commas && (sep === ';' || !/^\d{1,3}(,\d{3})+$/.test(whole)))) return /^'/.test(s) || /^ *[-+]?[\d.]*\d[\d.]*\/[\d.]*\d[\d.]* *$/.test(s) ? "'" + s : s;
+  const made = /^ /.test(s) || m[1] || m[3] || commas || m[7] || m[8];
+  if (!made) return /^0\d/.test(whole) ? "'" + s : s;
+  let digits = whole.replace(/,/g, ''), point = digits.length + (m[7] ? parseInt(m[7].slice(1), 10) : 0) - (m[8] ? 2 : 0);
+  digits += m[6] || '';
+  if (point <= 0) { digits = '0'.repeat(1 - point) + digits; point = 1; }
+  digits = digits.padEnd(point, '0');
+  const a = digits.slice(0, point).replace(/^0+(?=\d)/, ''), b = digits.slice(point);
+  return ((m[1] !== '') !== (m[2] === '-') ? '-' : '') + a + (b && '.' + b);
+}
+// A CSV file's cells: [[name, typed] ...]
+function fromCsv(src) {
+  let first = '', q = false;
+  for (const c of src.split('\n')[0]) { if (c === '"') q = !q; else if (!q) first += c; }
+  const n = c => first.split(c).length - 1, sep = ['\t', ';'].find(c => n(c) && n(c) >= n(',') / 2) || ',', all = [], s = decoded(src);
+  const one = new RegExp(' *"((?:[^"]|"")*)" *(' + sep + '|\n|$)|([^' + sep + '\n]*)(' + sep + '|\n|$)', 'y');
+  let c = 0, r = 0;
+  while (one.lastIndex < s.length) {
+    const m = one.exec(s), t = m[1] !== undefined ? m[1].replace(/""/g, '"').replace(/\n/g, ' ') : m[3], after = m[1] !== undefined ? m[2] : m[4];
+    if (t.trim()) all.push([colName(c) + (r + 1), cleaned(t.replace(/\x01/g, '"'), sep)]);
+    if (after === '\n') { c = 0; r++; } else c++;
+  }
+  return { cells: all, sep };
+}
+// A sheet as a CSV file: its formulas, or what they come to
+function toCsv(s, formulas, sep = ',') {
+  const rows = [], used = [...s.cells.values()], nr = Math.max(0, ...used.map(x => x.r + 1)), nc = Math.max(0, ...used.map(x => x.c + 1));
+  for (let r = 0; r < nr; r++) rows.push(Array.from({ length: nc }, (_, c) => {
+    const x = s.cells.get(key(c, r)), t = !x ? '' : !formulas ? s.show(colName(c) + (r + 1)) : x.typed[0] === "'" ? x.typed.slice(1) : x.v.t === 'num' && !x.tree && x.typed.includes('/') ? '=' + x.typed : x.typed;
+    return /^ | $|"/.test(t) || t.includes(sep) ? '"' + t.replace(/"/g, '""') + '"' : t;
+  }).join(sep) + '\n');
+  return (used.some(x => /[\x80-\xFF]/.test(x.typed)) ? '\xEF\xBB\xBF' : '') + encoded(rows.join(''));
+}
+const dice = seed => { let x = seed * 2654435761 >>> 0 || 1; return n => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x % n; }; };
+// A CSV file made at random, as PCs write them
+function randomCsv(seed, { rows = 12, cols = 6, sep = ',' } = {}) {
+  const die = dice(seed), pick = l => l[die(l.length)], digits = n => String(1 + die(9)) + Array.from({ length: n }, () => die(10)).join('');
+  const money = () => digits(die(6)).replace(/\B(?=(\d{3})+$)/g, ',') + pick(['', '.' + die(10) + die(10)]);
+  const field = () => pick([
+    () => '', () => '', () => '', () => digits(die(5)), () => '-' + digits(die(3)) + '.' + die(1000), () => '0.' + die(1000), () => money(), () => '$' + money(), () => '-$' + money(), () => '(' + money() + ')', () => ' ' + money() + ' ', () => '\xC2\xA3' + die(99), () => '\xE2\x82\xAC' + die(99) + '.50',
+    () => die(200) + '%', () => '-0.0' + die(99) + '%', () => digits(0) + '.' + die(100) + 'E+' + String(die(12)).padStart(2, '0'), () => digits(0) + '.' + die(100) + 'e-' + String(die(12)).padStart(2, '0'), () => '0' + digits(4), () => '00', () => digits(0) + '/' + digits(0), () => '12/31/2026', () => '2026-12-' + (10 + die(20)),
+    () => '10:' + (10 + die(49)), () => pick(['Pencils', 'two words', "'tis", 'caf\xC3\xA9', 'a \xE2\x80\x93 b', '\xE2\x80\x9Cquoted\xE2\x80\x9D', 'no \xE4\xB8\xAD', 'say "hi"', 'a, b', 'x;y', 'tab\there', 'two\nlines', ' spaces ', '1,23', '1,2345', '(', '$', '-', '5 apples', '1e5', '5%%', '(5', '1/2/3', '=foo(1)', '=1+', '"']),
+    () => '=A' + (1 + die(rows)) + '*2', () => '=sum(B1:B' + (1 + die(rows)) + ')', () => '=if(C1>5,"yes","no, ""never""")',
+  ])();
+  const all = Array.from({ length: rows }, (_, r) => Array.from({ length: cols }, () => { const t = r ? field() : pick(['Name', 'Price', 'a, b', 'How many', '']); return t.includes(sep) || /["\n]/.test(t) || die(8) === 0 ? pick(['', '', ' ']) + '"' + t.replace(/"/g, '""') + '"' : t; }));
+  const end = pick(['\r\n', '\n']), text = all.map(l => l.join(sep)).join(end) + pick(['', end]);
+  return pick(['', '\xEF\xBB\xBF']) + text;
+}
+
+module.exports = { Sheet, random, changed, fromCsv, toCsv, randomCsv };

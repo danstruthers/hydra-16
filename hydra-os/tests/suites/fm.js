@@ -73,7 +73,8 @@ const WORK = [['work', null], ['work/week1', null], ['work/week1/one.txt', 'one\
 
 // Each kind of file, for Enter
 const KINDS = [['k', null], ['k/a prog', fs.readFileSync(path.join(__dirname, '..', '..', 'obj', 'samples', 'hi.hyx'))], ['k/b.bas', 'PRINT 6*7\n'], ['k/c.sh', '#!/bin/rc\necho a script of mine\n'],
-  ['k/d.txt', 'just a text\n'], ['k/e.bin', Buffer.from([0, 1, 2, 3, 0xFE])], ['k/f.fs', '6 9 * . cr\n'], ['k/g.hl', '(print (* 5 11))\n'], ['k/h.mml', '@@@\n'], ['k/i.idml', '# A page of mine\n']];
+  ['k/d.txt', 'just a text\n'], ['k/e.bin', Buffer.from([0, 1, 2, 3, 0xFE])], ['k/f.fs', '6 9 * . cr\n'], ['k/g.hl', '(print (* 5 11))\n'], ['k/h.mml', '@@@\n'], ['k/i.idml', '# A page of mine\n'], ['k/j.csv', 'a,b\n3,=A2*2\n'],
+  ['lib/sheet', null], ...['programs/sheet.hyx', 'bank/sheet.exp', 'bank/sheetscr.bp', 'bank/sheetops.bp', 'bank/sheetio.bp'].map(f => [f.startsWith('prog') ? 'bin/sheet' : 'lib/sheet/' + path.basename(f), fs.readFileSync(path.join(__dirname, '..', '..', 'obj', f))])];
 // A card with room for little more than 40K, and one to be pulled out
 const small = name => { const c = shellCard('/bin/rc -l', name)[0], v = new hydrafs.Volume(c.file); v.mkdir('in'); v.put('fill', Buffer.alloc(v.freeCount * v.cluster - 45000)); v.close(); return imageCard(1, c.file, 16384); };
 const MANY = Array.from({ length: 2000 }, (_, i) => ['many/file ' + (i * 7919 % 2000), 'x'.repeat(i % 5)]);
@@ -126,18 +127,18 @@ module.exports = {
       },
     },
     {
-      name: 'fmopen', what: 'Enter on each kind of file: a program, a script, BASIC, HyForth and hylang run or edited, text and bytes shown, a song, a page; V and E; a command typed; a device\'s file left alone; help',
+      name: 'fmopen', what: 'Enter on each kind of file: a program, a script, BASIC, HyForth and hylang run or edited, text and bytes shown, a song, a page, a spreadsheet; V and E; a command typed; a device\'s file left alone; help',
       init: 'init', cycles: 3000e6,
       get machine() {
         const N = K(DOWN), X = K(' ', 3);
         return { sd: [home('fmopen', KINDS)], input: L('fm /sd/0/k /dev') + K('', START) + N + K('\r', 4) + X + N + K('\r') + K('r', 5) + X + N + K('\r') + K('r', 5) + X + N + K('\r', 5) + X + N + K('\r', 5) + X +
-          N + K('\r') + K('r', 7) + X + N + K('\r') + K('r', 9) + X + N + K('\r', 6) + X + N + K('\r', 14) + K('q', 4) + K('v', 5) + X + K(HOME) + N + K('e') + K('n') + K('/') + K('d') + K('\r') + K('e', 7) + K('Z') + K('\x13', 4) + K('\x18', 5) +
+          N + K('\r') + K('r', 7) + X + N + K('\r') + K('r', 9) + X + N + K('\r', 6) + X + N + K('\r', 14) + K('q', 4) + N + K('\r', 12) + K('/q', 3) + K(UP) + K('v', 5) + X + K(HOME) + N + K('e') + K('n') + K('/') + K('d') + K('\r') + K('e', 7) + K('Z') + K('\x13', 4) + K('\x18', 5) +
           K('!') + K('echo in `{pwd}; cat d.txt\r', 6) + X + K('h', 3) + K(' ', 3) + K('\t') + K('/') + K('cons') + K('\r') + K('\r') + 'q' + P + '\r' + L('echo all done') };
       },
-      shows: ['> a prog', 'Run it, or Edit it? (r, e)', '> b.bas', 'A script: Run it, or Edit it? (r, e)', '> c.sh', '> d.txt', '> e.bin', 'Run it, or Edit it? (r, e)', '> f.fs', 'Run it, or Edit it? (r, e)', '> g.hl', '> h.mml', '> i.idml',
+      shows: ['> a prog', 'Run it, or Edit it? (r, e)', '> b.bas', 'A script: Run it, or Edit it? (r, e)', '> c.sh', '> d.txt', '> e.bin', 'Run it, or Edit it? (r, e)', '> f.fs', 'Run it, or Edit it? (r, e)', '> g.hl', '> h.mml', '> i.idml', '> j.csv', '> i.idml',
         'That isn\'t text: edit it all the same? (y, n)', '> d.txt', '% echo in', '> d.txt', /\|> cons/, "a device's file"],
       expect: ['42 \n\n-- press a key --', 'a script of mine\n\n-- press a key --', 'just a text\n', '0000000  00 01 02 03 fe', '54 \n\n-- press a key --', '55\n\n-- press a key --', 'play: ', 'A page of mine', 'in /sd/0/k\nZjust a text\n\n-- press a key --', 'Esc stops a copy', 'all done\n'],
-      check(m) { return checks(this, m); },
+      check(m) { return [...checks(this, m), ...(/j\.csv[^]*Type to fill it in[^]*j\.csv/.test(m.out) ? [] : ['the sheet not shown'])]; },
     },
     {
       name: 'fmscreen', what: 'fm at the Vera X\'s screen by its keyboard, in each size: two panes, and one at 40 columns, which asks before it copies; the window\'s size changed under it',
@@ -179,6 +180,24 @@ module.exports = {
         this.pc.save();
         const x = read(fs.readFileSync(this.pc.file)), has = Object.fromEntries([...x.files].map(([n, b]) => [n, b && b.toString('latin1')]));
         return [...checks(this, m), ...x.faults, ...differ('the PC\'s card', has, { 'README.TXT': 'Hello from a PC\r\n', Photos: null, 'Race.bas': 'PRINT 6*7\n', 'Photos/week1': null, 'Photos/week1/one.txt': 'one\n', 'Photos/week1/deep': null, 'Photos/week1/deep/two.txt': 'two\n' })];
+      },
+    },
+    {
+      name: 'fmvera', what: 'P to the card in the Vera X\'s own socket (v): a file to its top, a folder to one there; a letter that\'s no card\'s',
+      init: 'init', cycles: 1600e6,
+      get machine() {
+        const img = make({ bits: 32, files: PCS, mbr: true }), f = path.join(CARD_DIR, 'fmvera1.img');
+        this.home = home('fmvera', WORK);
+        fs.writeFileSync(f, img);
+        this.pc = imageCard(0, f, img.length / 512);
+        return { sd: [this.home], vera: { sd: this.pc }, input: L('fm /sd/0/work /sd/0/to') + K('', START) + K('/') + K('ra') + K('\r') + K('p') + K('w') + K('p') + K('v') + K('\r', 6) + K('/') + K('we') + K('\r') + K('p') + K('V') + K('photos\r', 8) + 'q' + P + '\r' + L('echo all done') };
+      },
+      shows: ['the Vera X\'s v)', 'Its folder (a file there is replaced): :', ['1 done', /^> Race/m], ['1 done', /^> week1/m]],
+      expect: ['all done\n'],
+      check(m) {
+        this.pc.save();
+        const x = read(fs.readFileSync(this.pc.file)), has = Object.fromEntries([...x.files].map(([n, b]) => [n, b && b.toString('latin1')]));
+        return [...checks(this, m), ...x.faults, ...differ('the card in v', has, { 'README.TXT': 'Hello from a PC\r\n', Photos: null, 'Race.bas': 'PRINT 6*7\n', 'Photos/week1': null, 'Photos/week1/one.txt': 'one\n', 'Photos/week1/deep': null, 'Photos/week1/deep/two.txt': 'two\n' })];
       },
     },
     {

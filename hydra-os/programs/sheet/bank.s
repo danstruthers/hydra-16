@@ -4,7 +4,8 @@
 ; Where things are in a bank is sheet.h's.
 
             .export     _setbank, _at, _look, _value, _farop
-            .export     _plain, _quick, _nointr
+            .export     _plain, _quick, _nointr, _o_ch, _o_str
+            .import     _buf, _on, _wrote
             .export     _banks, _lcol, _lblk, _lchg, _vt, _vl, _vb, _vp, _acc
             .importzp   ptr1, ptr2, ptr3, tmp1, tmp2, tmp3, tmp4
             .import     _typed, _altered, _shown, _fetch, _store, _take, _give, _sweep, _block, _move, _put, _work
@@ -89,6 +90,49 @@ lent:
 ; void __fastcall__ setbank (unsigned char b)
 _setbank:
             sta         BANKREG
+            rts
+
+; void __fastcall__ o_ch (char c): to buf, which is written when it's full (256: a file's blocks are two of them)
+_o_ch:
+            ldx         _on
+            sta         _buf,x
+            inc         _on
+            beq         wrote256
+            rts
+wrote256:
+            lda         #0
+            ldx         #1
+            jmp         _wrote
+
+; void __fastcall__ o_str (const char* s)
+_o_str:
+            sta         ptr1
+            stx         ptr1 + 1
+            ldy         #0
+@next:
+            lda         (ptr1),y
+            beq         @end
+            ldx         _on
+            sta         _buf,x
+            iny
+            bne         :+
+            inc         ptr1 + 1
+:
+            inc         _on
+            bne         @next
+            phy
+            lda         ptr1
+            pha
+            lda         ptr1 + 1
+            pha
+            jsr         wrote256
+            pla
+            sta         ptr1 + 1
+            pla
+            sta         ptr1
+            ply
+            bra         @next
+@end:
             rts
 
 ; unsigned char* __fastcall__ at (ref r): .A/.X (and ptr1) its place, its bank selected.  Keeps tmp1, tmp2, ptr2

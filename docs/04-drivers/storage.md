@@ -32,9 +32,9 @@ but the base on its own doesn't start it: a system that wants disks names it in 
 ```
 0:/> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    12836 KB    HYDRA-16
-x     rom    575 KB      2 KB        ROM
-r     ram    255 KB      253 KB      RAM
+0     sdhc   16380 KB    12668 KB    HYDRA-16
+x     rom    591 KB      12 KB       ROM
+r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
 
@@ -60,14 +60,14 @@ The disks' file systems are mounted by the default namespace ([namespaces](../03
 0:/> ls /rom
 bin/    doc/    lib/    README  songs/
 0:/> ls /sd/0
-bench/   bin/     games/   pages/   sample/  songs/
+bench/   bin/     games/   lib/     pages/   sample/  songs/
 ```
 
 HydraOS's own card (`hydra-os/bin/sdcard.img`) has the SDK's samples (`/sd/0/sample`, the C ones in `/sd/0/sample/c`,
 the assembler's sources in `/sd/0/sample/as`), the sample songs (`/sd/0/songs`), the benchmarks (`/sd/0/bench`: among
 them the Mandelbrot benchmarks, `mandel.bas`, `mandel.fs` and `mandel.hl`, and `mandel-ex.*` in exact numbers), the IDML
 tour (`/sd/0/pages`) and the games, programs that aren't the system's (`/sd/0/games`: with them `hmchar`, a HarnMaster character made, in C,
-HyForth and hylang, its files in `/sd/0/games/lib`), and in `/sd/0/bin` `fm`, a file manager ([its plan](../design/plans/FM.md)), and `sheet`, a spreadsheet ([its plan](../design/plans/SHEET.md)).  A class's card (`bin/sdcard-hybasic.img`, `node tools/sdcard.js --class hybasic`) is the
+HyForth and hylang, its files in `/sd/0/games/lib`), and in `/sd/0/bin` `fm`, a file manager ([its plan](../design/plans/FM.md)), and `sheet`, a spreadsheet ([its plan](../design/plans/SHEET.md)), with the rest of it in `/sd/0/lib/sheet`.  A class's card (`bin/sdcard-hybasic.img`, `node tools/sdcard.js --class hybasic`) is the
 same with the class's language in `/lib/shell` and no games.
 
 ---
@@ -88,7 +88,7 @@ same with the class's language in `/lib/shell` and no games.
 sdhc 17 MB 34816 blocks
 hydrafs label=HYDRA-16
 partition at block 2048
-free 12836 KB of 16380 KB
+free 12668 KB of 16380 KB
 0:/> cat /dev/sd/r/ctl
 ram 256 KB 512 blocks
 hydrafs label=RAM

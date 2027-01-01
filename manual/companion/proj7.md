@@ -69,7 +69,7 @@ cd /ram
 ```session
 /ram> basic fast.bas
 HyBASIC counted to 10000 in 0.69 seconds
-Machine code counted to 10000 in 0.03 seconds
+Machine code counted to 10000 in 0.02 seconds
 ```
 
 All these times were measured at the Hydra's full speed, 7.16 MHz. Yours may be a little different. So compare how

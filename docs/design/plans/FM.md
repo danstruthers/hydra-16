@@ -50,7 +50,7 @@ left.  The tests are `tests/suites/fm.js`.  What came out differently is in sect
 | `D` | Delete it: asks, and says how many files and folders |
 | `V`, `E` | View it, edit it |
 | `G` | Go to a place: the cards, the RAM disk, the ROM, the PC, or a path typed |
-| `P` | Copy it to a PC's card (`fat -w`) in a slot you choose |
+| `P` | Copy it to a PC's card (`fat -w`) in a slot you choose: `0` to `f`, or `v`, the Vera X's own socket |
 | `S` | Order: name, date, size |
 | `/` | Find by the first letters |
 | `!` | A command line, in this folder |
@@ -71,6 +71,7 @@ every terminal sends the F keys.
 | `.bas`, `.fs`, `.hl` | Asks: run it, or edit it |
 | `.zsm`, `.mml` | `play` |
 | `.idml` | `textsurf` |
+| `.sht`, `.csv` | `sheet` |
 | Anything else | `xd`, its bytes |
 
 Text is told by its first bytes, as `file` does.

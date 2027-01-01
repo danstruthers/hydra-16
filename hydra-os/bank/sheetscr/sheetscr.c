@@ -412,11 +412,13 @@ static unsigned char key (void)
 }
 
 /* s typed, or changed, on the first line (y 0) or the last (1), from column x: the key that ended it (Enter, Tab, an arrow
-** up or down, or Esc) */
+** up or down, or Esc).  On the last line s is an answer offered: what's typed first takes its place, unless another key was
+** pressed before it, to change it */
 static unsigned char __fastcall__ input (char* s, unsigned char max, unsigned char y, unsigned char x)
 {
-    unsigned char len, at, from, room, c;
+    unsigned char len, at, from, room, c, offered;
 
+    offered = y;
     len = at = strlen (s);
     from = 0;
     o_str ("\033[?25h");
@@ -474,15 +476,22 @@ more:
                 }
                 break;
             default:
-                if ((c >= ' ' && c < 127 || c >= 0xA0) && len < max) {
+                if (c < ' ' || c >= 127 && c < 0xA0) {
+                    continue;
+                }
+                if (offered) {
+                    s[len = at = from = 0] = 0;
+                }
+                if (len < max) {
                     memmove (s + at + 1, s + at, len + 1 - at);
                     s[at++] = c;
-                    if (at == ++len && at - from <= room) { /* (At its end: only that) */
+                    if (at == ++len && at - from <= room && !offered) { /* (At its end: only that) */
                         o_ch (c);
                         goto more;
                     }
                 }
         }
+        offered = 0;
     }
 }
 
@@ -599,29 +608,39 @@ static void type (void)
     }
 }
 
+/* s said, as what it says is done */
+static void __fastcall__ wait (const char* s)
+{
+    said = s;
+    last ();
+    said = 0;
+    flush ();
+}
+
 /* The sheet written to its file (as <> 0: its name asked first): 0: not done (said why) */
 static unsigned char __fastcall__ save (unsigned char as)
 {
     static struct stat info;
+    unsigned char c;
 
-    if (as || path[0] == 0) {
-        strcpy (text, path);
-        if (!prompt ("Save it as:", text, HY_PATH_MAX) ||
-            (strcmp (text, path) && stat (text, &info) == 0 && ask ("It's there already: replace it? (y, n)") != 'y')) {
-            return 0;
-        }
-        strcpy (path, text);
-    }
-    said = "Saving ...";
-    last ();
-    said = 0;
-    flush ();
-    if (act (A_SAVE)) {
+    strcpy (text, path);
+    if ((as || text[0] == 0) && (!prompt ("Save it as:", text, HY_PATH_MAX) ||
+        (strcmp (text, path) && stat (text, &info) == 0 && ask ("It's there already: replace it? (y, n)") != 'y'))) {
         return 0;
     }
-    said = "Saved";
-    top ();
-    return 1;
+    if (act (A_KIND)) {
+        if ((c = ask ("CSV: Formulas  Values")) != 'f' && c != 'v') {
+            return 0;
+        }
+        amount = c == 'f';
+    }
+    wait ("Saving ...");
+    c = act (A_SAVE);
+    if (c != R_SAID) {
+        said = c ? "Saved, as a copy: the sheet keeps its name" : "Saved";
+        top ();
+    }
+    return c == R_OK;
 }
 
 /* <> 0: it's to end */
@@ -634,6 +653,24 @@ static unsigned char quit (void)
     }
     c = ask ("Save it first? (y, n)");
     return c == 'n' || (c == 'y' && save (0));
+}
+
+/* Another sheet in this one's place */
+static void open_ (void)
+{
+    if (!quit ()) {
+        return;
+    }
+    text[0] = 0;
+    if (prompt ("Open:", text, HY_PATH_MAX)) {
+        wait ("Opening ...");
+        act (A_OPEN);
+        if (relaid) {
+            tr = 0;
+            run = NONE;
+        }
+        draw ();
+    }
 }
 
 static void help (void)
@@ -790,10 +827,13 @@ static unsigned char menu (void)
 {
     unsigned char c;
 
-    o_line ("Save  Copy  Fill  Insert  Delete  Undo", 1);
-    c = ask ("Width  Places  Go to  Redo  Quit");
+    o_line ("Open  Save  Copy  Fill  Insert  Delete", 1);
+    c = ask ("Undo  Redo  Width  Places  Go to  Quit");
     row (tr + rows - 1);
     switch (c) {
+        case 'o':
+            open_ ();
+            break;
         case 's':
             save (0);
             break;

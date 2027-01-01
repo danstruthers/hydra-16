@@ -1205,7 +1205,7 @@ flag first, with `0<>`.
 
 ## argc, arg
 
-The Hydra; in the `hydra` library (`lib hydra`).
+The Hydra; in the `hydra` library (`lib hydra`), and by themselves in the small `args` library (`lib args`).
 
 #### Stack
 
@@ -3119,7 +3119,7 @@ The commands `df`, `fsck` and `label`; Chapter 16.
 rom 4 MB 8192 blocks
 hydrafs label=ROM
 partition at block 1344
-free 2 KB of 575 KB
+free 12 KB of 591 KB
 0:/> cards .
 1
 ```
@@ -4950,7 +4950,7 @@ In a handler for `ev-error`, `error-event` leaves the event that the failing wor
 
 #### See also
 
-`on-event`, `throw`; Appendix A, section A.21.
+`on-event`, `throw`; Appendix A, section A.22.
 
 #### Example
 
@@ -5239,6 +5239,56 @@ Block 0 can't be loaded: by custom it holds a description of the file. `0 load` 
 0:/> flush
 0:/> 1 2 thru
 one two
+```
+
+## load-image
+
+Images; in the `loadimage` library (`lib loadimage`).
+
+#### Stack
+
+```text
+load-image   ( c-addr u -- ior )
+```
+
+#### Description
+
+Starts an image that `save-image` made, in the place of the HyForth that calls it. Everything loaded and defined is replaced by what is in the
+image, the files being included are closed, and both stacks are emptied. Then the image's first word runs. After
+it, a script ends, and at the prompt the image's own prompt appears.
+
+It comes back only if it can't do this, with an *ior*, and everything is then as it was. So a program can try its image
+first, and load its source if that fails. The script's arguments, `argc` and `arg`, are those of the HyForth that called it.
+
+#### Errors
+
+An *ior* of −2 has a message, which `throw` shows. Any other is the system's: −512 minus its error code.
+
+| Message | Cause |
+|---|---|
+| `image: its source has changed` | One of the files it was made from isn't as it was, or isn't found under the name it was loaded with |
+| `image: another HyForth's` | It was made with another version of HyForth or its libraries |
+| `image: damaged` | Its contents are wrong, or it is cut short |
+| `image: not one` | The file isn't an image |
+
+An image run by its name gives the same messages, after the file's name and the line: `/ram/hi.img:2:`.
+
+#### Notes
+
+At the shell's prompt, run an image by its name instead. `load-image` there would put it in the shell's place.
+
+#### See also
+
+`save-image`, `included`, `argc`; section 22.12.
+
+#### Example
+
+```session
+0:/> lib loadimage
+0:/> s" /rom/README" load-image throw
+image: not one
+0:/> s" /ram/nothere.img" load-image throw
+not found
 ```
 
 ## lshift, rshift
@@ -7274,7 +7324,7 @@ The next random number from the library's generator: `rand` 16 bits of it, as an
 all 32, as an unsigned double.
 
 The generator is seeded from the clock and the tick count as the library loads, so each run gives a
-different series, unless `rseed` sets it.
+different series, unless `rseed` sets it. An image that `save-image` made keeps the seed it was saved with.
 
 #### See also
 
@@ -7843,6 +7893,74 @@ one
 two
 0:/> s\" a \"quoted\" word" type
 a "quoted" word
+```
+
+## save-image
+
+Images; in the `image` library (`lib image`).
+
+#### Stack
+
+```text
+save-image   ( xt c-addr u -- ior )
+```
+
+#### Description
+
+Saves everything that has been loaded and defined in one file, an **image**, from which it can be started again without reading its
+source. *c-addr u* is the file's name; a file of that name is replaced. *xt* is the word the image starts with, or 0 for none. The
+*ior* is 0 if it worked.
+
+The image is a script, with `#!/bin/forth` as its first line, so it runs by its path, or by `forth` and its name. It ends after its first word, as
+a script does. `load-image` starts it from a program or the prompt. At the prompt, the image's own prompt follows its first word, so an image with no first word is of
+use there.
+
+**What is in it**: the dictionary, the values of variables, the compiled code, and the libraries loaded. The `image` library
+itself is left out if it was the last thing loaded.
+
+**What is not**: open files, memory from `allocate`, RAM banks the program has asked for, tasks, and the Vera X if the
+program has claimed it. The program's first word must get these for itself. `save-image` refuses while there are any of the first three.
+
+Each source file that was included is noted in the image, with its length, its time and its version. Compiled libraries are not.
+The image is refused if one of the files isn't as it was.
+
+#### Errors
+
+An *ior* of −2 has a message, which `throw` shows. Any other is the system's: −512 minus its error code. In either case no image is left.
+
+| Message | Cause |
+|---|---|
+| `image: files open` | The program has a file open |
+| `image: memory allocated` | Memory from `allocate` has not been given back with `free` |
+| `image: RAM banks in use` | The program has RAM banks of its own |
+
+#### Notes
+
+The files are noted by the names they were loaded with. With `include fizz.fs` the image works only from the same directory; with
+a whole path it works from anywhere. A copy of a source file has another time, so after copying a program, save its image again.
+
+The `random` library's place in its series is saved too, so each start gives the same numbers unless the first word uses `rseed`.
+
+An image takes some time to read: for a program of a few lines, the source is quicker.
+
+#### See also
+
+`load-image`, `included`, `marker`; section 22.12.
+
+#### Example
+
+<!-- session
+cd /ram
+-->
+
+```session
+/ram> echo ': hi ." Hello from an image" cr ;' >/ram/hi.fs
+/ram> include /ram/hi.fs
+/ram> lib image
+/ram> ' hi s" /ram/hi.img" save-image .
+0
+/ram> /ram/hi.img
+Hello from an image
 ```
 
 ## sbit, cbit

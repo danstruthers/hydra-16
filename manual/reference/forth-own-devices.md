@@ -303,7 +303,7 @@ The commands `df`, `fsck` and `label`; Chapter 16.
 rom 4 MB 8192 blocks
 hydrafs label=ROM
 partition at block 1344
-free 2 KB of 575 KB
+free 12 KB of 591 KB
 0:/> cards .
 1
 ```
@@ -1347,7 +1347,7 @@ The next random number from the library's generator: `rand` 16 bits of it, as an
 all 32, as an unsigned double.
 
 The generator is seeded from the clock and the tick count as the library loads, so each run gives a
-different series, unless `rseed` sets it.
+different series, unless `rseed` sets it. An image that `save-image` made keeps the seed it was saved with.
 
 #### See also
 
