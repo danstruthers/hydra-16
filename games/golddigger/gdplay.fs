@@ -69,7 +69,7 @@ variable start-level  1 start-level !  variable own   \ (own: a levels' file was
   s" ARROWS" 8 13 text  s" RUN AND CLIMB" 16 13 text  s" Z  X" 8 15 text  s" DIG LEFT, RIGHT" 16 15 text
   s" R" 8 17 text  s" GIVE UP THE LEVEL" 16 17 text  s" ESC" 8 19 text  s" QUIT" 16 19 text
   4 tpal ! s" SPACE TO START" 24 centre
-  own @ if lfile count 20 centre then ;   \ (another levels' file: named)
+  own @ if lfile count dup 28 - 0 max adv 18 centre then ;   \ (another levels' file: its name, or the end of it)
 : title ( -- f )  \ true: play; false: Esc
   title-draw
   begin 27 held while frame drop repeat

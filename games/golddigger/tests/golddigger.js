@@ -400,7 +400,7 @@ module.exports = {
         return ['cat /sd/0/' + MY + '\n' + MY_HEAD + level(1, 'First Try') + level(2, 'First Try'), 'gd-replay\n' + g.line(), '\ndone\n'];
       },
       check(m, out) {
-        const s = states(out), f = snapped(this, [{ 2: 'LEVEL 02 OF 02', 3: 'SAVED' }, { 20: 'MYLEVELS.TXT', 22: 'START AT LEVEL 02' }]);
+        const s = states(out), f = snapped(this, [{ 2: 'LEVEL 02 OF 02', 3: 'SAVED' }, { 18: 'MYLEVELS.TXT', 22: 'START AT LEVEL 02' }]);
         if (!s[0] || s[0].l !== 2 || s[0].v !== 6) f.push('the level made not won: ' + (s[0] || {}).line);
         return f;
       },
