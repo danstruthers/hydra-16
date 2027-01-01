@@ -25,8 +25,10 @@ variable begun   \ (the level the game was begun at: new-game's)
   dup [char] A [char] Z 1+ within over [char] 0 [char] 9 1+ within or 0= if drop [char] - then ;
 
 \ ---- Its file
-create hname 20 allot
-: stem ( -- u ) lfile c@ 12 min 0 ?do lfile 1+ i + c@ [char] . = if i unloop exit then loop lfile c@ 12 min ;
+create hname 56 allot
+: stem ( -- u )  \ the levels' file's name without its ending; whole if it has none, or one like the table's own (.h)
+  lfile c@ dup begin dup while 1-  lfile 1+ over + dup c@  dup [char] / = if 2drop drop exit then
+    [char] . = if 1+ c@ [char] h = if drop else nip then exit then  drop repeat drop ;
 : hfile ( c -- c-addr u )  \ its name: the levels' file's with .h and c for its ending (i the table, n one being written)
   stem >r  lfile 1+ hname r@ move  hname r@ +  [char] . over c!  [char] h over 1+ c!  2 + c!  hname r> 3 + ;
 : hpath ( c -- c-addr u ) hfile path ;

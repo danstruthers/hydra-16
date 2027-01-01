@@ -9,8 +9,9 @@ const fs = require('fs');
 const path = require('path');
 const { music } = require('./music.js');
 
-const FILES = ['gd.fs', 'gdrules.fs', 'gdsearch.fs', 'gdlevel.fs', 'gdscreen.fs', 'gdsound.fs', 'gdscores.fs', 'gdplay.fs'];
-const COPY = ['art.txt', 'levels.txt', 'golddigger'];
+const FILES = ['gd.fs', 'gdrules.fs', 'gdsearch.fs', 'gdlevel.fs', 'gdscreen.fs', 'gdsound.fs', 'gdscores.fs', 'gdplay.fs',
+  'gdedit.fs'];
+const COPY = ['art.txt', 'levels.txt', 'golddigger', 'gdedit'];
 const MUSIC = 'music.dat';                                   // (made from music/*.mml: music.js)
 const WIDE = 120;
 

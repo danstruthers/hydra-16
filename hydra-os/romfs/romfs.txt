@@ -54,6 +54,7 @@ lib/forth/search.fl ../obj/forthlib/search.fl
 lib/forth/tools.fl  ../obj/forthlib/tools.fl
 lib/forth/double.fl ../obj/forthlib/double.fl
 lib/forth/hydra.fl  ../obj/forthlib/hydra.fl
+lib/forth/args.fl   ../obj/forthlib/args.fl    ;   argc and arg alone (hydra.fl has them too)
 lib/forth/disasm.fl ../obj/forthlib/disasm.fl  ; The old HyForth's: disasm (and see of a code word)
 lib/forth/asm.fl    ../obj/forthlib/asm.fl     ;   code ... end-code, ;code: words in assembly (the asm library's TEXT)
 lib/forth/native.fl ../obj/forthlib/native.fl  ;   native code: byte and address sequences compiled as 65C02 code

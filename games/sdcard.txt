@@ -84,6 +84,8 @@ games/lib/golddigger/gdscreen.fs ../hydra-os/obj/games/golddigger/gdscreen.fs ; 
 games/lib/golddigger/gdsound.fs ../hydra-os/obj/games/golddigger/gdsound.fs
 games/lib/golddigger/gdscores.fs ../hydra-os/obj/games/golddigger/gdscores.fs
 games/lib/golddigger/gdplay.fs ../hydra-os/obj/games/golddigger/gdplay.fs
+games/lib/golddigger/gdedit.fs ../hydra-os/obj/games/golddigger/gdedit.fs
+games/gdedit        ../hydra-os/obj/games/golddigger/gdedit ; gdedit, its level editor: run /sd/0/games/gdedit [FILE] [LEVEL] (mylevels.txt)
 games/lib/golddigger/art.txt ../hydra-os/obj/games/golddigger/art.txt
 games/lib/golddigger/levels.txt ../hydra-os/obj/games/golddigger/levels.txt
 games/lib/golddigger/music.dat ../hydra-os/obj/games/golddigger/music.dat
