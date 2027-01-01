@@ -1,0 +1,16 @@
+; letters.hl - how often each letter is used in a file
+;   0:/> hylang /sd/0/sample/hylang/letters.hl [file]
+; The counting is in count.hl, native functions.  (native-load ...) compiles them the first time, and keeps the code in count.nat beside
+; it: the next time it's only loaded.  Change count.hl, and it's compiled again by itself.
+(use "native")
+(def {here} (str-replace (fst args) "letters.hl" ""))       ; the folder this is in
+(native-load (+ here "count.hl"))
+
+(def {file} (if (tail args) (snd args) (fst args)))
+(def {fd} (sys-open file))
+(no-letters)
+(while (count-some fd) NIL)
+(sys-close fd)
+
+(def {most} (max 1 (foldl (fn {m i} {max m (times i)}) 1 (range 26))))
+(dotimes {i 26} (print (format "{} {} {}" (code-char (+ 97 i)) (str-repeat "*" (quot (* 40 (times i)) most)) (times i))))
