@@ -5,7 +5,8 @@
 
 **In short:**
 
-* **79 of the 96 banks are used now**, so no fourth system chip is needed yet.
+* **78 of the 96 banks are used now**, so no fourth system chip is needed yet.  (79 by what's below, and one more since, as Gold
+  Digger's work compressed `harn.fs`.)
 * **What was in the ROM several times is there once**: the tools' library, the browsers, math's copies.
 * **Nothing a user types has changed.**
 

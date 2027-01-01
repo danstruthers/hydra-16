@@ -123,7 +123,7 @@ const TOOL_LINES = [
     "  4+30 library  toollib",
     "  2- 4 boot     cons",
     "  5- 6 boot     storage",
-    " 32    boot     kdev",
+    " 33    boot     kdev",
     "  0+0A boot     snd",
     "",
   ].join('\n'), true],
