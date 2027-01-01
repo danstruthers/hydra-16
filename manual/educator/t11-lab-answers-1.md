@@ -70,9 +70,12 @@ end`, and the prompt, `0:/>`, comes. On the Vera X's screen, that has happened a
 <!-- if hylang -->
 **1.** `press Enter for a shell`. (Once they do, hylang says `hylang (danlang on the Hydra-16)` and `Type 'exit' to
 Exit`, and the prompt, `0:/>`, comes. On the Vera X's screen, that has happened already.)
+<!-- if hyforth -->
+**1.** `press Enter for a shell`. (Once they do, HyForth says `HyForth (Forth 2012), bye to end`, and the prompt, `0:/>`,
+comes. On the Vera X's screen, that has happened already.)
 <!-- end if -->
 
-**2.** `{{hybasic: 5 ~ hylang: => 5}}`, and then the twelve names at the top of the file tree, from `bin/` to `tmp/`, each with a `/`.
+**2.** `{{hybasic: 5 ~ hylang: => 5 ~ hyforth: 5}}`, and then the twelve names at the top of the file tree, from `bin/` to `tmp/`, each with a `/`.
 
 **3.** These are what each control does.
 
@@ -101,7 +104,7 @@ surprise is that a reset empties `/ram`, just as switching off does.
 a clock chip and three RAM modules. The sample SD card is in reader 0, and there's no card in the Vera X's own slot.
 
 **6.** With the Vera X, `ps` has three more lines: `vid`, the screen's driver; a second `cons`, the screen's console;
-and a second `{{hybasic: basic ~ hylang: hylang}}`, the shell on the screen. The other drivers' numbers move, to make room. Without a Vera X, the
+and a second `{{hybasic: basic ~ hylang: hylang ~ hyforth: forth}}`, the shell on the screen. The other drivers' numbers move, to make room. Without a Vera X, the
 two drivers start, find nothing to look after, and end.
 
 **7.** As it comes, the file is `hydra-sd0.img`, in the browser's downloads. A card that was loaded from a file
@@ -126,7 +129,7 @@ registers at that instant, and `c` lets it carry on.
 
 ## Lab 3. First Steps
 
-**1.** Many students guess `echo` and `{{hybasic: PRINT 2 + 3 ~ hylang: (+ 2 3)}}` right, and have no idea about `free`. That's fine. The guess is
+**1.** Many students guess `echo` and `{{hybasic: PRINT 2 + 3 ~ hylang: (+ 2 3) ~ hyforth: 2 3 + .}}` right, and have no idea about `free`. That's fine. The guess is
 there to make them look hard at what comes back. The date is the Hydra's own, so a student's is today's. On a Hydra
 whose clock has never been set, it starts at 2000-01-01 when the Hydra does.
 
@@ -154,6 +157,20 @@ Hello, Hydra!
 bench/   bin/     lib/     pages/   sample/  songs/
 0:/> (+ 2 3)
 => 5
+0:/> free
+ram     384 KB a task (3 modules)
+shared  1024 KB, 512 KB in segments (1), 512 KB free
+```
+<!-- if hyforth -->
+```session
+0:/> date
+2026-10-12 09:41:21
+0:/> echo Hello, Hydra!
+Hello, Hydra!
+0:/> ls /sd/0
+bench/   bin/     lib/     pages/   sample/  songs/
+0:/> 2 3 + .
+5
 0:/> free
 ram     384 KB a task (3 modules)
 shared  1024 KB, 512 KB in segments (1), 512 KB free
@@ -214,9 +231,39 @@ cat: /ram/nothing: not found
 | `cat: /ram/nothing: not found` | The program `cat` ran, and couldn't find that file |
 | `Error: Unbound Symbol 'plus'` | The line is hylang's, and hylang knows no function of that name. The name is `+` |
 | No message, and a prompt that shows `)` | The line isn't finished. hylang is waiting for the `)`, and the prompt says so. A student who types `)` gets the answer. One who types anything else gets the same prompt again |
+<!-- if hyforth -->
+<!-- session-script
+dat
+LS
+cat /ram/nothing
+2 3 plus .
+!line : hello 2 3
+!line ;
+-->
+
+```session
+0:/> dat
+rc: dat: not found
+0:/> LS
+rc: LS: not found
+0:/> cat /ram/nothing
+cat: /ram/nothing: not found
+0:/> 2 3 plus .
+plus ?
+0:/> : hello 2 3
+        ;
+```
+
+| The message | Which means |
+|---|---|
+| `rc: dat: not found` | There's no program called `dat` |
+| `rc: LS: not found` | Capitals count. The program is `ls` |
+| `cat: /ram/nothing: not found` | The program `cat` ran, and couldn't find that file |
+| `plus ?` | The line starts with a number, so it's HyForth's, and HyForth knows no word `plus`. The name is `+` |
+| No message, and no prompt | `:` starts a new word, and it isn't finished. HyForth is waiting for the `;`, and the next line starts further in. Everything typed until then goes into the word |
 <!-- end if -->
 
-`LS` is the {{hybasic: fourth ~ hylang: fifth}} line back. When it's fixed to `ls`, it lists the directory the student is in. At the `0:/>` prompt, that's
+`LS` is the {{hybasic: fourth ~ hylang: fifth ~ hyforth: fifth}} line back. When it's fixed to `ls`, it lists the directory the student is in. At the `0:/>` prompt, that's
 the top of the SD card.
 
 **3.** <kbd>CTRL</kbd>-<kbd>C</kbd>.
@@ -251,7 +298,7 @@ lines come out whole and in order.
 3. It's made of memory, and is emptied at every reset and power-off. Use `/sd/0`, the SD card, or `/pc` if there's
    no card reader.
 4. Any of these: the name is misspelled; there's a capital letter where a small one should be; the file is in
-   another directory, so it needs its path; or {{hybasic: the first word was meant for HyBASIC, and it's spelled wrongly. ~ hylang: the line was meant for hylang, and its first parenthesis is missing.}}
+   another directory, so it needs its path; or {{hybasic: the first word was meant for HyBASIC, and it's spelled wrongly. ~ hylang: the line was meant for hylang, and its first parenthesis is missing. ~ hyforth: the line was meant for HyForth, and its first word is misspelled.}}
 5. In Chapter 13 of the manual, under W. The commands are in alphabetical order.
 
 <!-- if hybasic -->
@@ -262,6 +309,10 @@ say 20. With a `;` at the end of line 10, there's no new line after each name, s
 **Challenge.** It prints the name for ever, because `T` is always true. <kbd>CTRL</kbd>-<kbd>C</kbd> stops it, and hylang says
 `=> Error: interrupted`. `print` starts a new line after each name, and `write` doesn't, so with `write` the names fill the
 screen. A space inside the quotes, as in `(write "Sam ")`, keeps them apart.
+<!-- if hyforth -->
+**Challenge.** It prints the name for ever, because `again` always goes back to `begin`. <kbd>CTRL</kbd>-<kbd>C</kbd> stops it, and HyForth
+says `interrupt`. The word `me` is still there, and can be run again. `cr` starts a new line after each name. Without it, the names
+fill the screen.
 <!-- end if -->
 
 ## Lab 4. From Power to Prompt
@@ -278,8 +329,8 @@ POST ok
 RAM modules: 03
 ```
 
-**2.** Students often guess one, or sixteen. On the manual's Hydra it's ten, with `ps` itself. A Hydra with no Vera X
-has seven, because it has no `vid`, no second `cons` and no second shell (Lab 2, step 6). The cpu times may differ. So
+**2.** Students often guess one, or sixteen. On the manual's Hydra it's {{hybasic: ten, with `ps` itself ~ hylang: ten, with `ps` itself ~ hyforth: nine}}. A Hydra with no Vera X
+has {{hybasic: seven ~ hylang: seven ~ hyforth: six}}, because it has no `vid`, no second `cons` and no second shell (Lab 2, step 6). The cpu times may differ. So
 may the drivers' numbers, on a Hydra with other cards.
 
 <!-- if hybasic -->
@@ -330,16 +381,48 @@ task  state   parent     cpu group  name
 | 3 | `ps` | `ready` | The command itself, which is running now. It's gone as soon as it has printed the list |
 | 10, 11 | `cons` | `sleep`, `event` | The drivers of the two consoles: the screen's, and the serial port's |
 | 12 to 15 | `vid`, `snd`, `kdev`, `storage` | `idle`, and `sleep` for `kdev` | The other drivers. They look after the Vera X's screen, the sound, the kernel's devices and the pins, and the disks |
+<!-- if hyforth -->
+```session
+0:/> ps
+task  state   parent     cpu group  name
+   0  ready   -         17.9     0  kernel
+   1  ready   -          0.2     1  forth
+   2  event   -          0.2     2  forth
+  10  sleep   -          0.3    10  cons
+  11  event   -          0.0    11  cons
+  12  idle    -          0.2    12  vid
+  13  idle    -          0.0    13  snd
+  14  sleep   -          0.1    14  kdev
+  15  idle    -          1.6    15  storage
+```
+
+| Task | Name | State | What it's for |
+|---|---|---|---|
+| 0 | `kernel` | `ready` | The kernel's own task. It also runs when nothing else can |
+| 1 | `forth` | `ready` | The shell you're typing at. `init` set the system up in this task, and then became the shell |
+| 2 | `forth` | `event` | The shell on the Vera X's screen, waiting for a key |
+| 10, 11 | `cons` | `sleep`, `event` | The drivers of the two consoles: the screen's, and the serial port's |
+| 12 to 15 | `vid`, `snd`, `kdev`, `storage` | `idle`, and `sleep` for `kdev` | The other drivers. They look after the Vera X's screen, the sound, the kernel's devices and the pins, and the disks |
 <!-- end if -->
 
 The states come and go. A driver that's `sleep` in one list may be `idle` in the next, so either is right.
 
-**3.** Yours is the `{{hybasic: basic ~ hylang: hylang}}` that's in `wait`, because it's waiting for `ps`. At the PC that's task 1, and at the
+<!-- if hybasic hylang -->
+**3.** Yours is the `{{hybasic: basic ~ hylang: hylang ~ hyforth: forth}}` that's in `wait`, because it's waiting for `ps`. At the PC that's task 1, and at the
 screen it's task 2. The other seat's shell is in `event`, waiting for a key, unless somebody there is running
 something.
 
 The "parent" column says so too. The parent of `ps` is the shell that started it. By the
 time you read the list, `ps` has ended, and its number is free for the next command.
+<!-- if hyforth -->
+**3.** Yours is the `forth` that's `ready`, because it's the one that's doing something. At the PC that's task 1, and at the
+screen it's task 2. The other seat's shell is in `event`, waiting for a key, unless somebody there is running
+something.
+
+Your shell lent its own task to `ps`, so task 1 was making the list as it was printed, and `ps` has no line in it. HyForth does that with
+most of the Hydra's own commands, because it's quicker than making a task for each (section 9.5). A command with `&` after it does
+get a task, as step 4 shows.
+<!-- end if -->
 
 **4.**
 
@@ -416,6 +499,41 @@ task  state   parent     cpu group  name
   13  idle    -          0.0    13  snd
   14  sleep   -          0.1    14  kdev
   15  idle    -          1.6    15  storage
+```
+<!-- if hyforth -->
+<!-- session-script
+sleep 60 &
+ps
+kill 3
+ps
+-->
+
+```session
+0:/> sleep 60 &
+0:/> ps
+task  state   parent     cpu group  name
+   0  ready   -         18.5     0  kernel
+   1  ready   -          0.2     1  forth
+   2  event   -          0.2     2  forth
+   3  sleep    1         0.0     3  sleep
+  10  sleep   -          0.3    10  cons
+  11  event   -          0.1    11  cons
+  12  idle    -          0.2    12  vid
+  13  idle    -          0.0    13  snd
+  14  sleep   -          0.1    14  kdev
+  15  idle    -          1.6    15  storage
+0:/> kill 3
+0:/> ps
+task  state   parent     cpu group  name
+   0  ready   -         20.3     0  kernel
+   1  ready   -          0.2     1  forth
+   2  event   -          0.2     2  forth
+  10  sleep   -          0.3    10  cons
+  11  event   -          0.1    11  cons
+  12  idle    -          0.2    12  vid
+  13  idle    -          0.0    13  snd
+  14  sleep   -          0.1    14  kdev
+  15  idle    -          1.7    15  storage
 ```
 <!-- end if -->
 
@@ -499,6 +617,24 @@ string, which is why it's in quotes.
 pets + 1
 0:/> pets
 rc: pets: not found
+```
+<!-- if hyforth -->
+**1.** `date` and `echo` are commands. The rest is HyForth, because the first word of each line is a number, or a word that HyForth knows.
+`pets` wasn't one until `variable pets` made it. The last two lines show the difference best. `pets @ 1+ .` fetches the
+number, adds 1 and prints the answer. `echo` only repeats the words it's given. `pets` alone is HyForth too. It leaves a number on the stack,
+which says where in memory the variable is. Lab 21 explains it.
+
+```session
+0:/> date
+2026-10-12 09:41:21
+0:/> 2 3 + .
+5
+0:/> variable pets
+0:/> 3 pets !
+0:/> pets @ 1+ .
+4
+0:/> echo pets @ 1+
+pets @ 1+
 ```
 <!-- end if -->
 
@@ -607,6 +743,10 @@ quotes tell rc to leave it alone.
 1. By how the line begins. It's hylang if it starts with `(`, `{` or `[`, or with one of the short forms, such as `:(`.
    Otherwise it's a command, and goes to rc. So `pets` alone is a command. To see its value, type `(print pets)`, or use it in
    a sum, as `(+ pets 1)` does.
+<!-- if hyforth -->
+1. By the first word of the line. It's HyForth if that's a number, or a word that HyForth knows, one of the student's own words
+   too. Otherwise it's a command, and goes to rc. A `%` at the start sends a line to rc, whatever comes next. So a word of your own
+   can hide a command of the same name, until the shell ends.
 <!-- end if -->
 2. `>` starts the file afresh each time, so only the last line is there. `>>` adds to the end. Use `>` for a new
    result, and `>>` for a list or a log that grows.
@@ -629,9 +769,15 @@ xargs
 ```
 
 What sets the limit? Each program in a pipeline is a task, and the Hydra has sixteen. So count the lines that `ps`
+<!-- if hybasic hylang -->
 shows, and take them from sixteen. On the manual's Hydra, ten are in use: the kernel, six drivers, a {{language}} at each
 console, and `ps` itself. A pipeline needs an rc to look after it, which takes the place of `ps`. That leaves six. With
 no Vera X, seven are in use, and that leaves nine. For
+<!-- if hyforth -->
+shows, and take them from sixteen. On the manual's Hydra, nine are in use: the kernel, six drivers, and a HyForth at each
+console. A pipeline needs an rc to look after it, which makes ten. That leaves six. With
+no Vera X, seven are in use, and that leaves nine. For
+<!-- end if -->
 a job that needs one program more, send the half-way result to a file in `/ram`, and start a second pipeline from that
 file.
 
@@ -736,6 +882,70 @@ bin/  lib/
 In /sd/0 there are:
 bench/   bin/     bob/     lib/     pages/   sample/  songs/
 ```
+<!-- if hyforth -->
+**1.** `hello`, three times. `sh` leaves a 0, which is the command's status: it worked. That's what the `drop` was for. Without it, `greet`
+would leave three numbers on the stack.
+
+```session
+0:/> lib hydra
+0:/> : greet ( -- ) 3 0 do s" echo hello" sh drop loop ;
+0:/> greet
+hello
+hello
+hello
+0:/> s" echo hello" sh
+hello
+0:/> .s
+<1> 0
+```
+
+**2.** `0`, `1` and `no`. Students often expect 1 to mean "yes, it worked". It helps to say that there's only one way to
+succeed, but many ways to fail, so the numbers above 0 are kept for the failures. `if` takes any number but 0 as true, so its first half is
+for a command that failed.
+
+```session
+0:/> lib hydra
+0:/> s" ls /rom" sh .
+bin/    doc/    lib/    README  songs/
+0
+0:/> s" ls /nowhere" sh .
+ls: /nowhere: not found
+1
+0:/> : there? ( -- ) s" ls /nowhere >[2]/dev/null" sh if ." no" else ." yes" then cr ;
+0:/> there?
+no
+```
+
+**3.** Yes. The word runs `date` afresh each time. `drop` throws away the length of the string, and 10 takes its place, so `type` prints
+only the first ten letters. That's the date without the time.
+
+```session
+0:/> : now ( -- ) s" date" sh-out type ;
+0:/> now
+2026-10-12 09:41:21
+0:/> : today ( -- ) s" date" sh-out drop 10 type cr ;
+0:/> today
+2026-10-12
+```
+
+**4.** The program is HyForth, `/bin/forth`. The second line is a comment, for people. `\` and a space start it, and HyForth skips the rest of
+the line. It skips the line above it too.
+
+<!-- session
+mkdir /sd/0/bob
+cd /sd/0/bob
+!file samples/forth/tour
+-->
+
+```session
+0:/bob> tour
+In /rom there are:
+bin/    doc/    lib/    README  songs/
+In /ram there are:
+bin/  lib/
+In /sd/0 there are:
+bench/   bin/     bob/     lib/     pages/   sample/  songs/
+```
 <!-- end if -->
 
 **5.** Into `/ram/bin`. `/bin` is a union. A new file made in a union goes into the first of its directories that
@@ -762,6 +972,18 @@ a loop over `ARG$(1)`, `ARG$(2)` and so on, until one is empty.
 `(tail args)` is all the words after the script's name. With none, it's the empty list, which counts as false. This way, the
 script takes several directories, and lists them all. A student who used `(snd args)` for the one directory has done what was
 asked, as long as `tour` alone still works.
+<!-- if hyforth -->
+**6.** One way changes only the last three lines:
+
+```text
+: all ( -- ) s" /rom" look  s" /ram" look  s" /sd/0" look ;
+: tour ( -- ) argc 1 = if all else 1 arg look then ;
+
+tour
+```
+
+With no words after the script's name, `argc` is 1. Someone may go further, and put `argc 1 do i arg look loop` in place of
+`1 arg look`. Then the script takes several directories, and lists them all.
 <!-- end if -->
 
 **Questions.**
@@ -772,6 +994,10 @@ asked, as long as `tour` alone still works.
 2. `"ls" + "/rom"` is `ls/rom`, with no space, so rc looks for a program of that name, and says `not found`.
 <!-- if hylang -->
 2. `(+ "ls" "/rom")` is `ls/rom`, with no space, so rc looks for a program of that name, and says `not found`.
+<!-- if hyforth -->
+2. HyForth gives `setenv ?`. `lib shell` has `setenv` and `sh-out`, and `lib hydra` has `sh`. At the prompt, HyForth is the shell, and the
+   shell loads `shell` for itself as it starts. `libs` shows it. A script is run by a HyForth of its own, which has only the
+   first four.
 <!-- end if -->
 3. It's lost, with the rest of the RAM disk. A script to keep goes in `/sd/0/bin`, on the card, which is part of
    `/bin` too. On a card without that directory, make it, and it joins `/bin` after a reset or the command `newns`.
@@ -819,6 +1045,28 @@ that `&&` and `STATUS` can tell that it failed.
 
 `val` fails if there's no number, or something that isn't one. `try` gives 0 in its place, so one test catches every
 mistake. `(exit 1)` ends the script with a status of 1, so that `&&` and `sh` can tell that it failed.
+<!-- if hyforth -->
+4. `sh` lets the command print on the screen, and leaves its status. `sh-out` catches what it prints, and leaves it on the stack as a
+   string. So use `sh` to print a list, and `sh-out` to count its letters, because the number on top of a string is its length.
+
+**Challenge.** One way:
+
+```text
+#!/bin/forth
+\ countdown - count down from a number, a second at a time
+lib args  lib facility
+: number-of ( addr n -- n ) 0 0 2swap >number 2drop drop ;
+: start ( -- n ) argc 2 = if 1 arg number-of else 0 then ;     \ 0: there's no number
+: countdown ( n -- )
+  dup 1 < if drop ." usage: countdown number" cr exit then
+  begin dup . cr  1000 ms  1- dup 0= until drop
+  ." Lift off!" cr ;
+
+start countdown
+```
+
+`number-of` leaves 0 for something that isn't a number, so one test catches every mistake. With `lib shell`, `1 exits` in place of `exit` ends
+the script with a status of 1, so that `&&` and `sh` can tell that it failed.
 <!-- end if -->
 
 ## Lab 7. The Tree of Files
@@ -940,7 +1188,7 @@ window list (<kbd>CTRL</kbd>-<kbd>]</kbd> <kbd>W</kbd>) marks it with a `>`.
 
 **4.** Yes. `ps`, typed in the second window, lists `sleep`. A window isn't a program. It's a screen and a
 keyboard for one. The programs in the windows you aren't looking at carry on. Students who guess that `sleep`
-stops are thinking of a phone, where an app you can't see is often paused. There are three tasks called `{{hybasic: basic ~ hylang: hylang}}`: one
+stops are thinking of a phone, where an app you can't see is often paused. There are three tasks called `{{hybasic: basic ~ hylang: hylang ~ hyforth: forth}}`: one
 for each of this seat's two windows, and one for the other seat. If the other pair has opened a window too, there are
 four.
 
@@ -1075,6 +1323,24 @@ NEXT C
     (if (and (> n 0) (>= n most))
       (do (set! {most} n) (print letter n)))))
 ```
+<!-- if hyforth -->
+```text
+\ letters.fs - which letter do the most programs in /rom/bin start with?
+lib hydra  lib shell
+variable most   1 most !
+: many ( c -- n )               \ How many programs start with that letter
+  pad c!  s" x" pad 1 setenv
+  s" ls /rom/bin/$x^* >[2]/dev/null | wc -l" sh-out evaluate ;
+: letters ( -- )
+  [char] z 1+ [char] a do
+    i many  dup most @ < if drop else dup most !  i emit space . cr then
+  loop ;
+
+letters
+```
+
+`evaluate` does a string as if it had been typed. What `wc` prints is a number, so `evaluate` leaves it on the stack. The `^` in the command
+keeps `$x` and `*` apart. rc reads `$x*` as something else.
 <!-- end if -->
 
 The `>[2]/dev/null` throws away the message from `ls` when no name begins with that letter.

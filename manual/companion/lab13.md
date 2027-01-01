@@ -96,6 +96,18 @@ PRINT #1, "pen 14"
 ```
 
    The last line is `(close d)`. Then `hylang house.hl` draws the whole house at once.
+<!-- if hyforth -->
+   a line. A HyForth program can open the file once, and write each command to it. Make `house.fs` with `edit`, in your
+   own directory. It begins like this:
+
+```text
+s" /dev/vid/draw" w/o open-file throw constant d
+: draw ( addr n -- ) d write-line throw ;
+s" clear 0" draw
+s" pen 14" draw
+```
+
+   The last line is `d close-file throw`. Then `forth house.fs` draws the whole house at once.
 <!-- end if -->
 
    ✎ Why does that work?
@@ -157,6 +169,10 @@ PRINT #1, "pen 14"
 > **CHALLENGE:** ★ Write a program that draws ten circles, each bigger than the last, each in a different colour. You'll
 > need `dotimes`, and `+` or `print-to` to put each number into its command. Then make them all share a centre... or
 > not.
+<!-- if hyforth -->
+> **CHALLENGE:** ★ Write a program that draws ten circles, each bigger than the last, each in a different colour. You'll
+> need a `do` loop. `lib video` has words called `pen` and `circle`, which take their numbers from the stack (section 22.7).
+> Then make them all share a centre... or not.
 <!-- end if -->
 
 </div>

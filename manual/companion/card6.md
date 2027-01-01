@@ -6,6 +6,9 @@ Chapter 25 teaches it, and Appendix C lists every keyword. It's your Hydra's she
 <!-- if hylang -->
 Chapter 25 teaches it, and Appendix C lists every keyword. Start it with `basic`, and its prompt is `>`. `SYSTEM` leaves
 it. `basic file.bas` runs a file.
+<!-- if hyforth -->
+Chapter 25 teaches it, and Appendix C lists every keyword. Start it with `basic`, and its prompt is `>`. `SYSTEM` leaves
+it. `basic file.bas` runs a file.
 <!-- end if -->
 
 ### At the prompt

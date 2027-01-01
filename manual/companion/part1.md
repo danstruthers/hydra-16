@@ -14,6 +14,11 @@ which labs come before it. Labs 16 to 19 and Lab 23 are **extras**, about HyFort
 commands. A line of it starts with a parenthesis, like `(+ 2 3)`. Labs 20 to 22 teach most of it. The others lean on
 them, so Lab 20 comes soon after Lab 3. Each sheet says which labs come before it. Labs 16 to 19 and Lab 23 are
 **extras**, about HyForth and HyBASIC. Nothing else needs them.
+<!-- if hyforth -->
+**One language.** This book teaches **HyForth**. It's the Hydra's shell too, so you type it at the same prompt as the
+commands. It has small words, with a space between every two, and a stack that they all share. Labs 20 to 22 teach most of
+it. The others lean on them, so Lab 20 comes soon after Lab 3. Each sheet says which labs come before it. Labs 16 to 19 and
+Lab 23 are **extras**, about HyBASIC and hylang. Nothing else needs them.
 <!-- end if -->
 
 Each lab starts with what you'll be able to do by the end, and the words to know. Then come things to **do**, and

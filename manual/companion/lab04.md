@@ -49,9 +49,14 @@
 | | | | |
 | | | | |
 
-3. If there are two tasks called `{{hybasic: basic ~ hylang: hylang}}`, one is your shell, and the other belongs to the other seat. ✎ Which one is
+3. If there are two tasks called `{{hybasic: basic ~ hylang: hylang ~ hyforth: forth}}`, one is your shell, and the other belongs to the other seat. ✎ Which one is
+<!-- if hybasic hylang -->
    yours? How can you tell from its state? `ps` is in its own list too. Which task is its parent? Is `ps` still running
    now? Section 9.5 will help.
+<!-- if hyforth -->
+   yours? How can you tell from its state? `ps` was running while it printed the list, but it has no line of its own.
+   Whose task did it use? Section 9.5 will help.
+<!-- end if -->
 
 <div class="write l2"></div>
 

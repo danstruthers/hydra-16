@@ -25,7 +25,7 @@ The web emulator is one file called **hydra-16.html**. Your teacher may give it 
 project. It's in the `hydra-os/bin` folder, beside the ROM images, ready to use. On the project's GitHub page, open
 `hydra-os/bin/hydra-16.html` and use the *Download raw file* button.
 
-> **NOTE:** A class may have an emulator page of its own, such as **hydra-16-hybasic.html** or **hydra-16-hylang.html**. It's the same emulator,
+> **NOTE:** A class may have an emulator page of its own, such as **hydra-16-hybasic.html**, **hydra-16-hylang.html** or **hydra-16-hyforth.html**. It's the same emulator,
 > but its Hydra starts in the class's language, and its SD card has the class's settings on it. If your class has one,
 > use it wherever this book says `hydra-16.html`. Section 8.2 says what's different.
 
@@ -315,8 +315,8 @@ The Hydra keeps files on SD cards. The emulator's SD cards are **image files** o
 file that holds everything that would be on a card, block by block.
 
 When you start the terminal emulator without any `--sd` option, it uses HydraOS's own sample card,
-`hydra-os/bin/sdcard.img`. Beside it there are two cards for classes, `sdcard-hybasic.img` and `sdcard-hylang.img`, which
-start in those languages and have no games on them. The emulator keeps any changes you make only in memory, so the sample card itself never changes.
+`hydra-os/bin/sdcard.img`. Beside it there are three cards for classes, `sdcard-hybasic.img`, `sdcard-hylang.img` and `sdcard-hyforth.img`.
+Each starts in its class's language, and has no games on it. The emulator keeps any changes you make only in memory, so the sample card itself never changes.
 For a card of your own that keeps its changes, make an image with the `hydrafs.js` tool and give it to the emulator:
 
 ```text

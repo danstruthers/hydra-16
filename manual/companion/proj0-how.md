@@ -13,7 +13,7 @@ owns two.
   questions out, one or two each. Then explain your answers to the team.
 * **After that, work on your own part**, in your own directory. Two people can type at once, one at each seat. The
   other two test, plan the next change on paper, or look things up. Swap about every ten minutes.
-* **Say what each part takes and gives** before anybody writes it. Agree on names, such as a {{hybasic: `SUB`'s ~ hylang: function's}} or a file's, and
+* **Say what each part takes and gives** before anybody writes it. Agree on names, such as a {{hybasic: `SUB`'s ~ hylang: function's ~ hyforth: word's}} or a file's, and
   write them down. Most trouble comes from two parts that don't fit.
 * **Halfway through, look at the table together.** If one part is stuck, help its owner. Don't do it for them.
 
@@ -53,6 +53,22 @@ If two parts need the same variable, such as the score, the team's program start
 So when Bob mends his part, the team's program has the mended one the next time it runs. Inside a function, `=(` makes a
 name that's the function's own. A name made with `def` belongs to the whole program. If two parts need the same one, such
 as the score, the team's program makes it with `def`, and the parts change it with `set!`.
+<!-- if hyforth -->
+**In HyForth**, each part is a word or two, in a file of its own. The team's program starts with a line for each part.
+`include` reads another file, each time the program runs, so its words are there to use:
+
+```text
+\ quiz.fs - the team's quiz
+variable score   0 score !
+include /sd/0/ann/welcome.fs
+include /sd/0/bob/questions.fs
+welcome
+questions
+```
+
+So when Bob mends his part, the team's program has the mended one the next time it runs. Write each word's stack diagram, and
+keep to it: a word that leaves something extra on the stack spoils the next person's. If two parts need the same number, such
+as the score, the team's program makes the variable, before the lines that include them.
 <!-- end if -->
 
 **In MML**, each voice is a file. `cat` joins them, with the `#` lines first.

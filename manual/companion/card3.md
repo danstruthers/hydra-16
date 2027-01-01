@@ -8,6 +8,11 @@ and functions work only there, because HyBASIC has its own.
 rc is the command language (Chapter 10). At the `0:/>` prompt, a line that doesn't start with a parenthesis goes to rc.
 `rc` starts rc itself, with the prompt `%`, and `exit` leaves it. Use it for more than one line of rc, because at the
 `0:/>` prompt each line has an rc of its own, and a variable such as `x=hello` is gone when the line ends.
+<!-- if hyforth -->
+rc is the command language (Chapter 10). At the `0:/>` prompt, a line whose first word isn't a HyForth word or a number goes
+to rc. Put `%` and a space in front of a line to make sure that it does. `rc` starts rc itself, with the prompt `%`, and
+`exit` leaves it. Use it for more than one line of rc, because at the `0:/>` prompt each line has an rc of its own, and a
+variable such as `x=hello` is gone when the line ends.
 <!-- end if -->
 
 ### Words and quotes
@@ -39,7 +44,7 @@ rc is the command language (Chapter 10). At the `0:/>` prompt, a line that doesn
 |---|---|
 | `>`*file*, `>>`*file*, `<`*file* | Send output to a file, add it to the file's end, or take input from a file |
 | `>[2]`*file* | Send error messages to a file. `/dev/null` throws them away |
-| `*` | Any characters, as in `*.{{hybasic: bas ~ hylang: hl}}` |
+| `*` | Any characters, as in `*.{{hybasic: bas ~ hylang: hl ~ hyforth: fs}}` |
 | `?` | Any one character |
 | `[abc]`, `[a-z]` | Any one of these |
 

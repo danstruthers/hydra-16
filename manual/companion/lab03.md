@@ -32,6 +32,8 @@
 | `PRINT 2 + 3` | | |
 <!-- if hylang -->
 | `(+ 2 3)` | | |
+<!-- if hyforth -->
+| `2 3 + .` | | |
 <!-- end if -->
 | `free` | | |
 
@@ -41,6 +43,9 @@
 <!-- if hylang -->
 2. Now make these mistakes on purpose. Write down each message, and what it's telling you. The last one gives no message
    at all. The Hydra is waiting for something, and its new prompt shows you what. Type it, and press <kbd>RETURN</kbd>.
+<!-- if hyforth -->
+2. Now make these mistakes on purpose. Write down each message, and what it's telling you. The last one gives no message
+   at all. The Hydra is waiting for something, and its prompt has gone. Type `;`, and press <kbd>RETURN</kbd>.
 <!-- end if -->
 
 | I typed | The Hydra said | Which means |
@@ -55,6 +60,10 @@
 | `cat /ram/nothing` | | |
 | `(plus 2 3)` | | |
 | `(+ 2 3` | | |
+<!-- if hyforth -->
+| `cat /ram/nothing` | | |
+| `2 3 plus .` | | |
+| `: hello 2 3` | | |
 <!-- end if -->
 
    Then bring back a line and fix it. Press <kbd>↑</kbd> until `LS` comes back, change it to `ls`, and press
@@ -161,6 +170,16 @@
 > what `(while T (print "Sam"))` will do. Then type it, with your own name. How do you stop it? What does the Hydra say
 > when you do? Last, bring the line back, change `print` to `write`, and run it again. What's the difference between the
 > two? How do you put a space after each name?
+<!-- if hyforth -->
+> **CHALLENGE:** ★ `:` makes a new word, and `begin` ... `again` does what's between them again and again. First, guess what
+> these two lines will do. Then type them, with your own name:
+>
+> `: me ( -- ) begin ." Sam " again ;`
+>
+> `me`
+>
+> How do you stop it? Is the word `me` still there afterwards? Last, make another word, with `cr` just before `again`. What's
+> the difference between the two?
 <!-- end if -->
 
 </div>

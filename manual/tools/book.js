@@ -2,7 +2,7 @@
 //
 // A book is a folder with a book.txt (manual/ itself, or a folder of it): a file a line, "+ file" for more of the chapter
 // before, and "#" comments.  Lines that start "#!" set it up ("#! title: ..."; build.js has the list).  A line
-// "# class: E" says that it's a class's book, for the class E (hybasic, hylang: hydra-os/tools/sdcard.js's EDITIONS), whose
+// "# class: E" says that it's a class's book, for the class E (hybasic, hylang, hyforth: hydra-os/tools/sdcard.js's EDITIONS), whose
 // Hydras have E's SD card.
 //
 // AN EDITION.  The Companion and the Course Guide teach with one language, and there's an edition of each for each
@@ -18,7 +18,7 @@
 //   ...
 //   <!-- end if -->
 //   {{hybasic: RUN ~ hylang: load}}       a few words, inside a line
-//   {{language}}                          the language's name: HyBASIC, hylang
+//   {{language}}                          the language's name: HyBASIC, hylang, HyForth
 //
 // edition(text, E) gives E's text, with the marks gone.  With { keep: true } it keeps every line's place: another
 // edition's lines are left empty, and so are the marks (for a tool that reports or mends a line by its number).

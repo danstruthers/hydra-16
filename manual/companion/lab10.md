@@ -64,6 +64,8 @@
    (section 15.7). ESC is the character with the code 27, so the first line keeps one in `E$`. Type these three lines:
 <!-- if hylang -->
    (section 15.7). ESC is the character with the code 27. In a hylang string, you write it `\e`. Type these two lines:
+<!-- if hyforth -->
+   (section 15.7). ESC is the character with the code 27, so the first line makes a word that sends one. Type these five lines:
 <!-- end if -->
 
 ```text
@@ -74,10 +76,16 @@
 <!-- if hylang -->
 0:/> (print "\e[31mred \e[32mgreen \e[34mblue \e[0m")
 0:/> (print "\e[1;33;44m Hello, Hydra! \e[0m")
+<!-- if hyforth -->
+0:/> : esc ( -- ) 27 emit ;
+0:/> : colours ( -- ) esc ." [31mred " esc ." [32mgreen " esc ." [34mblue " esc ." [0m" cr ;
+0:/> colours
+0:/> : sign ( -- ) esc ." [1;33;44m Hello, Hydra! " esc ." [0m" cr ;
+0:/> sign
 <!-- end if -->
 ```
 
-   ✎ What did the {{hybasic: second ~ hylang: first}} line print, and in which colours? What does `ESC [0m` do? Try leaving it off the end.
+   ✎ What did {{hybasic: the second line ~ hylang: the first line ~ hyforth: `colours`}} print, and in which colours? What does `ESC [0m` do? Try leaving it off the end.
 
 <div class="write l2"></div>
 
@@ -87,6 +95,9 @@
 > variable goes when its shell ends. Then start at step 6.
 <!-- if hylang -->
 > The steps below are for a second lesson, if you have one. In it, start at step 6.
+<!-- if hyforth -->
+> The steps below are for a second lesson, if you have one. In it, type the first line of step 5 again, because a
+> word goes when its shell ends. Then start at step 6.
 <!-- end if -->
 
 6. ✎ Using the tables in section 15.7, write the escape sequence that does each job.
@@ -106,6 +117,10 @@
 7. Each person makes a sign for the team. In your own directory, write a program `banner.hl` that clears the screen,
    moves to the middle, and prints your name in yellow on blue. Do it all with escape sequences. The second line
    of step 5 shows how to start. Run it with `hylang banner.hl`. ✎ Write your program.
+<!-- if hyforth -->
+7. Each person makes a sign for the team. In your own directory, write a program `banner.fs` that clears the screen,
+   moves to the middle, and prints your name in yellow on blue. Do it all with escape sequences. The words `esc` and `sign`
+   in step 5 show how to start. Run it with `forth banner.fs`. ✎ Write your program.
 <!-- end if -->
 
 <div class="write l4"></div>

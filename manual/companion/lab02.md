@@ -6,6 +6,9 @@
 <!-- if hylang -->
 > **THIS LAB:** One lesson. Manual: Chapter 2, sections 2.1 and 2.2. You need a PC with a web browser, and your
 > class's page for the emulator, `hydra-16-hylang.html`.
+<!-- if hyforth -->
+> **THIS LAB:** One lesson. Manual: Chapter 2, sections 2.1 and 2.2. You need a PC with a web browser, and your
+> class's page for the emulator, `hydra-16-hyforth.html`.
 <!-- end if -->
 
 <p class="fields">Name <span></span> Team <span class="short"></span> Date <span class="short"></span> My first job <span class="short"></span></p>
@@ -26,7 +29,7 @@
 
 ### Do
 
-1. Open `{{hybasic: hydra-16-hybasic.html ~ hylang: hydra-16-hylang.html}}`. Watch the Hydra start. ✎ What's the last line it prints before it waits for you?
+1. Open `{{hybasic: hydra-16-hybasic.html ~ hylang: hydra-16-hylang.html ~ hyforth: hydra-16-hyforth.html}}`. Watch the Hydra start. ✎ What's the last line it prints before it waits for you?
 
 <div class="write"></div>
 
@@ -37,6 +40,8 @@
 0:/> PRINT 2 + 3
 <!-- if hylang -->
 0:/> (+ 2 3)
+<!-- if hyforth -->
+0:/> 2 3 + .
 <!-- end if -->
 0:/> ls /
 ```

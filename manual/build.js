@@ -10,8 +10,8 @@
 //            Names after it choose some of them: node manual/build.js companion --split lab05 card*
 //   BOOK   none: the User's and Builder's Manual (manual/, hydra-16-manual.pdf); or a folder of manual/ with a
 //          book.txt of its own: companion (the Student Companion), buildlog (the Team Build Log), educator
-//          (the Educator's Course Guide), reference (the Technical Reference); companion-hylang and educator-hylang,
-//          their hylang editions (tools/book.js says how an edition is made)
+//          (the Educator's Course Guide), reference (the Technical Reference); companion-hylang, educator-hylang,
+//          companion-hyforth and educator-hyforth, their editions for hylang and HyForth (tools/book.js says how an edition is made)
 // A book has its own book.txt, title.html and (if it likes) index.txt and book.css (added to manual/book.css); the
 // figures, the samples and the tools are the manual's.  Lines of book.txt that start "#!" set the book up:
 //   #! title: The Hydra-16 Student Companion     (the HTML's title)

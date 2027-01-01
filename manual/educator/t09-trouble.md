@@ -27,9 +27,11 @@ faults in a board you've built are in the manual's section 6.7 and in Topic 6. T
 | "Nothing I type does anything" | A program is running and waiting. Or their line started with a number, so HyBASIC kept it as part of a program | Try <kbd>CTRL</kbd>-<kbd>C</kbd> first, then <kbd>CTRL</kbd>-<kbd>D</kbd>, and last a reset. If there's a prompt, type `LIST`, and then `NEW` |
 <!-- if hylang -->
 | "Nothing I type does anything" | A program is running and waiting. Or an expression isn't finished, and the prompt is spaces and a `)` | If the prompt shows a closing bracket, type it. Otherwise try <kbd>CTRL</kbd>-<kbd>C</kbd> first, then <kbd>CTRL</kbd>-<kbd>D</kbd>, and last a reset |
+<!-- if hyforth -->
+| "Nothing I type does anything" | A program is running and waiting. Or a definition isn't finished, so there's no prompt, and the lines start further in | If there's no prompt, type `;`. Otherwise try <kbd>CTRL</kbd>-<kbd>C</kbd> first, then <kbd>CTRL</kbd>-<kbd>D</kbd>, and last a reset |
 <!-- end if -->
 | "It says not found" | A misspelling or a capital, or the file is in another directory | "Read me what you typed." Then `ls`, to see what *is* there |
-| "My prompt looks different" | They're in rc (`%`), {{hybasic: a second HyBASIC (`>`) ~ hylang: HyBASIC (`>`)}}, `ed` (`*`) or `db` | Card 1's table: each prompt, and how to leave |
+| "My prompt looks different" | They're in rc (`%`), {{hybasic: a second HyBASIC (`>`) ~ hylang: HyBASIC (`>`) ~ hyforth: HyBASIC (`>`), hylang (`hylang>`)}}, `ed` (`*`) or `db` | Card 1's table: each prompt, and how to leave |
 <!-- if hybasic -->
 | "`PRINT` doesn't work", and it printed a question mark | The shell is HyForth, not HyBASIC. The Hydra started without the class's card, or the wrong emulator page is open | Type `basic -l`. Then put the class's card in and reset, or open `hydra-16-hybasic.html` (Topic 3) |
 | "`PRINT` says not found" | It's misspelled, so the shell took the line for a command | Read the first word aloud, letter by letter |
@@ -37,11 +39,16 @@ faults in a board you've built are in the manual's section 6.7 and in Topic 6. T
 | "`print` doesn't work", and it printed a question mark | The shell is HyForth, not hylang. The Hydra started without the class's card, or the wrong emulator page is open | Type `hylang -l`. Then put the class's card in and reset, or open `hydra-16-hylang.html` (Topic 3) |
 | "`print` says not found" | The line has no parenthesis at its start, so the shell took it for a command | "Where does the expression start?" |
 | "It says `Unbound Symbol`" | A word that hylang doesn't know. It's misspelled, or its library hasn't been loaded, or it was made at a prompt that has since ended | Read the word aloud, letter by letter. Then look for a `(use "...")` line |
+<!-- if hyforth -->
+| "HyForth doesn't work": every line says `not found`, or a line gives some other language's error | The shell isn't HyForth. The Hydra started with somebody else's card, or the wrong emulator page is open | Type `forth -l`. Then put the class's card in and reset, or open `hydra-16-hyforth.html` (Topic 3) |
+| "It says my word isn't found" | It's misspelled, or its library hasn't been loaded, or it was made at a prompt that has since ended | Read the word aloud, letter by letter. Then look for a `lib` line |
+| "It says `3+ ?`" | HyForth doesn't know that word. Two words have run together, or one is misspelled | Put a space between every two words |
+| "My sum's wrong, and there's no message" | Numbers were left on the stack by an earlier line, or the answer went past 32,767 | Type `.s` to look, and `drop` what shouldn't be there |
 <!-- end if -->
 | "My file has gone back to an old version" | On a shared Hydra, both seats had it open, and the other one saved last. Or the weekly copy was put back over it | Look in last week's copy, on the PC. Then the rule: change files in your own directory, and one person at a time in `team` |
 | "My file isn't in `/ram`" | On a shared Hydra, it was made at the other seat, which has a `/ram` of its own | Go back to that seat, and copy it to the student's own directory |
 | "It stopped by itself" | On a shared Hydra, the other seat used `kill` or `slay`, or pressed reset | The rule: say it before you do it |
-| "My program has gone" | It was in `/ram` when the Hydra was reset, {{hybasic: or only in HyBASIC's memory and never saved ~ hylang: or it was typed at the prompt, and never saved in a file}} | Sympathy, and then the rule: their own directory, on the SD card |
+| "My program has gone" | It was in `/ram` when the Hydra was reset, {{hybasic: or only in HyBASIC's memory and never saved ~ hylang: or it was typed at the prompt, and never saved in a file ~ hyforth: or it was typed at the prompt, and never saved in a file}} | Sympathy, and then the rule: their own directory, on the SD card |
 | "`edit` won't let me out" | <kbd>CTRL</kbd>-<kbd>C</kbd> doesn't leave the editor, on purpose | <kbd>CTRL</kbd>-<kbd>X</kbd>, then <kbd>Y</kbd> or <kbd>N</kbd> |
 | "The screen is a mess" | A program printed binary, or two tasks wrote at once | <kbd>CTRL</kbd>-<kbd>L</kbd> redraws the editor. Otherwise open a new window (<kbd>CTRL</kbd>-<kbd>]</kbd> <kbd>C</kbd>), or reset. A reset cures everything |
 | "It says `no free task`" | All sixteen tasks are in use, by a pipeline of seven programs or more (section 10.7) or by programs left running in other windows | `ps` shows them. Use fewer programs in the line, or end what's still running with `kill` |
@@ -49,6 +56,9 @@ faults in a board you've built are in the manual's section 6.7 and in Topic 6. T
 | "It says `duplicate definition`" | A HyBASIC program with two `SUB`s or `FUNCTION`s of one name (section 25.13) | `LIST`, find the two, and rename one |
 <!-- if hylang -->
 | "It says `Closed a SExpr without opening`" | A bracket is missing, or is of the wrong kind, before the place it names | Count the brackets from the inside out. In `edit`, move the lines in to show the shape |
+<!-- if hyforth -->
+| "It says `stack underflow`" | A word wanted more numbers than the stack had | Draw the stack beside each word of the line, and see where it runs out |
+| "It says `if: compile only`" | `if`, `do` or `."` typed at the prompt | Put it in a definition, and then type the word's name |
 <!-- end if -->
 | "It says `needs a newer ROM's C library`" | The SD card is newer than the Hydra's ROM chips. Some of its sample programs use code that's in the ROMs (section 31.16) | Use the card that came with those ROMs, or program the ROMs that came with the card |
 | "I pasted my program and bits of it are missing" | The terminal program's flow control isn't XON/XOFF, so it didn't wait when the Hydra asked (sections 6.2 and 15.6) | Set it to XON/XOFF. Or paste a screenful at a time, or bring the file over with `/pc` |
