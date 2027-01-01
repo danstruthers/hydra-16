@@ -1210,12 +1210,12 @@ static void delete (void)
     after ();
 }
 
-/* P: the marked ones to a PC's card, in a disk of /dev/sd */
+/* P: the marked ones to a PC's card, in a disk of /dev/sd (v: the Vera X's own socket) */
 static void pccard (void)
 {
     static char disk[2];
 
-    if (!some () || (disk[0] = ask ("Which card is the PC's? (/sd/0 is 0, /sd/1 is 1 ...)", "0123456789abcdef")) == 0) {
+    if (!some () || (disk[0] = ask ("Which card is the PC's? (/sd/1 is 1 ..., the Vera X's v)", "0123456789abcdefv")) == 0) {
         return;
     }
     strcpy (text, ":");

@@ -412,11 +412,13 @@ static unsigned char key (void)
 }
 
 /* s typed, or changed, on the first line (y 0) or the last (1), from column x: the key that ended it (Enter, Tab, an arrow
-** up or down, or Esc) */
+** up or down, or Esc).  On the last line s is an answer offered: what's typed first takes its place, unless another key was
+** pressed before it, to change it */
 static unsigned char __fastcall__ input (char* s, unsigned char max, unsigned char y, unsigned char x)
 {
-    unsigned char len, at, from, room, c;
+    unsigned char len, at, from, room, c, offered;
 
+    offered = y;
     len = at = strlen (s);
     from = 0;
     o_str ("\033[?25h");
@@ -474,15 +476,22 @@ more:
                 }
                 break;
             default:
-                if ((c >= ' ' && c < 127 || c >= 0xA0) && len < max) {
+                if (c < ' ' || c >= 127 && c < 0xA0) {
+                    continue;
+                }
+                if (offered) {
+                    s[len = at = from = 0] = 0;
+                }
+                if (len < max) {
                     memmove (s + at + 1, s + at, len + 1 - at);
                     s[at++] = c;
-                    if (at == ++len && at - from <= room) { /* (At its end: only that) */
+                    if (at == ++len && at - from <= room && !offered) { /* (At its end: only that) */
                         o_ch (c);
                         goto more;
                     }
                 }
         }
+        offered = 0;
     }
 }
 

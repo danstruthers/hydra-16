@@ -183,6 +183,24 @@ module.exports = {
       },
     },
     {
+      name: 'fmvera', what: 'P to the card in the Vera X\'s own socket (v): a file to its top, a folder to one there; a letter that\'s no card\'s',
+      init: 'init', cycles: 1600e6,
+      get machine() {
+        const img = make({ bits: 32, files: PCS, mbr: true }), f = path.join(CARD_DIR, 'fmvera1.img');
+        this.home = home('fmvera', WORK);
+        fs.writeFileSync(f, img);
+        this.pc = imageCard(0, f, img.length / 512);
+        return { sd: [this.home], vera: { sd: this.pc }, input: L('fm /sd/0/work /sd/0/to') + K('', START) + K('/') + K('ra') + K('\r') + K('p') + K('w') + K('p') + K('v') + K('\r', 6) + K('/') + K('we') + K('\r') + K('p') + K('V') + K('photos\r', 8) + 'q' + P + '\r' + L('echo all done') };
+      },
+      shows: ['the Vera X\'s v)', 'Its folder (a file there is replaced): :', ['1 done', /^> Race/m], ['1 done', /^> week1/m]],
+      expect: ['all done\n'],
+      check(m) {
+        this.pc.save();
+        const x = read(fs.readFileSync(this.pc.file)), has = Object.fromEntries([...x.files].map(([n, b]) => [n, b && b.toString('latin1')]));
+        return [...checks(this, m), ...x.faults, ...differ('the card in v', has, { 'README.TXT': 'Hello from a PC\r\n', Photos: null, 'Race.bas': 'PRINT 6*7\n', 'Photos/week1': null, 'Photos/week1/one.txt': 'one\n', 'Photos/week1/deep': null, 'Photos/week1/deep/two.txt': 'two\n' })];
+      },
+    },
+    {
       name: 'fmfaults', what: 'a card that fills up; a copy stopped by Esc; a card pulled out under fm, and a folder removed under it; the command line\'s own; what isn\'t marked still there',
       init: 'init', cycles: 2400e6,
       get machine() {
