@@ -32,9 +32,9 @@
 (fun {native-load files} {do
   =(f (if (string? files) (list files) files))
   =(saved (if &_ (fst &_) (+ (native.stem (fst f)) ".nat")))
-  (native.run (join {"native" "-p"} (native.how) (list "-o" saved) f) {})
+  (native.run (join {"-p"} (native.how) (list "-o" saved) f) {})
   (if (== native.as :plain)
-    (do (def {native.in} T) (try (each {x f} (load x)) (do (def {native.in} NIL) (error &err &code))) (def {native.in} NIL))
+    (do (def {native.in} T) (try (each {x f} (load x)) (do (def {native.in} NIL) (native.fail &err &code))) (def {native.in} NIL))
     NIL)
   NIL})
 (fun {native.stem s} {do =(i (last-index-of s ".")) (if (and i (> i (or (last-index-of s "/") -1))) (substring s 0 i) s)})
@@ -44,26 +44,28 @@
 (fun {native.form text} {do
   =(was (base))
   (base "d")
-  (try (native.run (join {"native" "-i"} (native.how))
+  (try (native.run (join {"-p" "-i"} (native.how))
          (join native.know (list "\0" (str-join (map native.def (filter native.int? (distinct (native.names text)))) "") text)))
-    (do (base was) (error &err &code)))
+    (do (base was) (native.fail &err &code)))
   (base was)
   NIL})
 (fun {native.names text} {filter symbol? (read (foldl (fn {s c} {str-replace s c " "}) text {"(" ")" "{" "}"}))})
-(fun {native.int? native.x} {and (defined? (list native.x)) (int? (eval native.x))})
+(fun {native.int? native.x} {and (defined? native.x) (int? (eval native.x))})
 (fun {native.def native.x} {format "(def {} {}) " (list native.x) (eval native.x)})
 
 ; The compiler run: args its words, in the strings for it to read; what it writes done (native.take)
 (fun {native.run args in} {do
   =(i (sys-pipe)) =(o (sys-pipe))
-  =(task (try (sys-spawn "/bin/native" args 4 (list (fst i) (snd o) 2)) (do (each {x (join i o)} (sys-close x)) (error &err &code))))
+  =(task (try (sys-spawn "/bin/native" args 4 (list (fst i) (snd o) 2)) (do (each {x (join i o)} (sys-close x)) (native.fail &err &code))))
   (sys-close (fst i)) (sys-close (snd o))
   (try (do (each {s in} (native.put (snd i) s)) (sys-close (snd i)) =(i {}) (native.take (fst o)))
-    (do (if i (sys-close (snd i)) NIL) (sys-close (fst o)) (try (kill task) NIL) (try (sys-wait task) NIL) (error &err &code)))
+    (do (if i (sys-close (snd i)) NIL) (sys-close (fst o)) (try (kill task) NIL) (try (sys-wait task) NIL) (native.fail &err &code)))
   (sys-close (fst o))
   (sys-wait task)
   NIL})
 (fun {native.put fd s} {while (> (len s) 0) (set {s} (substring s (sys-write fd s)))})
+
+(fun {native.fail e c} {if c (error e c) (error e)})
 
 ; What it writes: texts of hylang, each after its length (two bytes), to evaluate in turn, and after one, the bytes it reads; to a length of 0
 (fun {native.take fd} {do
@@ -74,7 +76,7 @@
     =(n (+ (char-code (char-at s 0)) (* 256 (char-code (char-at s 1)))))
     (if (zero? n) (set! more NIL) (each {x (read (native.get n))} (eval x))))})
 (fun {native.get n} {do
-  =(s "")
+  =(s (sys-read native.fd n))                            ; (All of it, as a rule)
   (while (< (len s) n)
     =(p (sys-read native.fd (- n (len s))))
     (if (zero? (len p)) (error "the compiler, native, stopped before its end") NIL)
@@ -97,12 +99,13 @@
 (fun {native.def! name v} {eval (join {def} (list name) (list v))})
 (fun {native.state n} {def {native.know} (join native.know (list (native.get n)))})
 (fun {native.nils names} {def {native.know native.none} {} names})
+(fun {native.nil names} {def {native.none} (join native.none names)})
 (fun {native.old f} {print (format "{}: the functions compiled before this still call the one it was" (fst f))})
 
-; The same as ordinary hylang: a function that gives nothing gives NIL
+; The same as ordinary hylang: a function that gives nothing gives NIL.  (=(x 1) is written (set x 1), and isn't read back from that)
 (fun {native.plain head body} {do
-  =(t (to-str body))
-  (fun head (if (in? (fst head) native.none) (fst (read (format "{{do ({}) NIL}}" (substring t 1 (- (len t) 2))))) body))})
+  =(was (str-replace (to-str body) "(set " "=("))
+  (fun head (if (in? (fst head) native.none) (fst (read (format "{{do ({}) NIL}}" (substring was 1 (- (len was) 2))))) body))})
 (fun {native.filled n l} {do =(b (buffer n)) (dotimes {i (len l)} (buffer-put b i (nth i l))) b})
 
 (fun {fd-read fd b} {native.io (fn {at n} {do

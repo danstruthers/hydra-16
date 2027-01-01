@@ -28,23 +28,28 @@ const BANK = 0x8000, BEND = 0xA000, BUF0 = 0x8008;          // A bank; a whole b
 const NBANKS = 8, MAXFN = 255, MAXBUF = 128, MAXCONST = 128, MAXARG = 12, MAXVAR = 64, MAXTMP = 24, MAXNAME = 63;
 // The most a function can have: nodes in its tree, forms one in another, bytes of code before its branches are settled, labels, branches
 // and labels together, messages of its checks'
-const MAX = { nodes: 400, deep: 40, code: 4000, labels: 255, fixes: 512, said: 64 }, LONG = 'it\'s too long: make two of it';
+// at once; and the whole unit: its names' letters, ways into other banks, pieces put in the banks.  (all: a tree's nodes with the code's own;
+// tree: nodes one in another; lines and open: a file's, and brackets open)
+const MAX = { nodes: 400, deep: 40, code: 4000, labels: 255, fixes: 512, said: 64, all: 512, tree: 64, pend: 64, lines: 16383, open: 100, names: 10240, far: 512, pieces: 800 };
+const LONG = 'it\'s too long: make two of it', DEEP = 'it\'s nested too deep: make two of it', PIECES = 'it\'s in too many pieces: make two programs of it';
 const TABLE = 0x800C, HEADCODE = 0x8014;                    // The banks' numbers; the code every bank has
 
 // ---- The reader: a text's tokens
 //   { t: '(' '{' '[' ')' 'num' 'name' 'str' 'char', line, v }; the prefixes ? = : are the names if, set, def in the list
 const CLOSE = { '(': ')', '{': '}', '[': ']' }, PREFIX = { '?': 'if', '=': 'set', ':': 'def' };
-function tokens(text, file, out) {
-  const open = [], isEnd = c => c === undefined || /[\s()[\]{};"]/.test(c);
+function tokens(text, file, out, names = new Names()) {
+  const open = [], isEnd = c => c === undefined || /[\t-\r ()[\]{};"]/.test(c), more = () => { if (++line > MAX.lines) no('a file is ' + MAX.lines + ' lines at most', MAX.lines); };
+  const opens = c => { if (open.length === MAX.open) no('it\'s nested too deep'); open.push([c, line]); };
+  const word = v => { if (!names.add(v)) no('there are too many names: make two programs of it'); return v; };
   let i = 0, line = 1;
   const no = (what, at) => { throw new Refuse((file ? file + ':' + (at || line) + ': ' : '') + what); };
   for (;;) {
     const c = text[i];
     if (c === undefined) break;
-    if (c === '\n') { line++; i++; continue; }
-    if (/\s/.test(c)) { i++; continue; }
+    if (c === '\n') { more(); i++; continue; }
+    if (/[\t-\r ]/.test(c)) { i++; continue; }
     if (c === ';') { while (text[i] !== undefined && text[i] !== '\n') i++; continue; }
-    if (CLOSE[c]) { out.push({ t: c, line, file }); open.push([c, line]); i++; continue; }
+    if (CLOSE[c]) { opens(c); out.push({ t: c, line, file }); i++; continue; }
     if (c === ')' || c === '}' || c === ']') {
       const o = open.pop();
       if (!o) no(c + ' with nothing open');
@@ -53,22 +58,27 @@ function tokens(text, file, out) {
     }
     if (c === '"') {
       const at = line;
-      for (i++; text[i] !== '"'; i++) { if (text[i] === undefined) no('a string is never closed', at); if (text[i] === '\n') line++; if (text[i] === '\\') { i++; if (text[i] === '\n') line++; } }
+      for (i++; text[i] !== '"'; i++) { if (text[i] === undefined) no('a string is never closed', at); if (text[i] === '\n') more(); if (text[i] === '\\') { i++; if (text[i] === '\n') more(); } }
       i++; out.push({ t: 'str', line, file }); continue;
     }
     if (c === '\\') { i += 2; while (!isEnd(text[i])) i++; out.push({ t: 'char', line, file }); continue; }
-    if (PREFIX[c] && CLOSE[text[i + 1]]) { out.push({ t: text[i + 1], line, file }, { t: 'name', v: PREFIX[c], line, file }); open.push([text[i + 1], line]); i += 2; continue; }
+    if (PREFIX[c] && CLOSE[text[i + 1]]) { opens(text[i + 1]); out.push({ t: text[i + 1], line, file }, { t: 'name', v: PREFIX[c], line, file }); i += 2; continue; }
     let w = '';
     while (!isEnd(text[i])) w += text[i++];
     if (CLOSE[text[i]] && /[#@.~]$/.test(w) && w.length === 1) no(w + text[i] + ' isn\'t for a native function');
     if (w.length > MAXNAME) no('a name is ' + MAXNAME + ' letters at most');
-    w = w.toLowerCase();
+    w = w.replace(/[A-Z]/g, c => c.toLowerCase());
     const n = number(w);
-    if (n === null || /^1[-+]$/.test(w)) out.push({ t: 'name', v: w, line, file });
+    if (n === null || /^1[-+]$/.test(w)) out.push({ t: 'name', v: word(w), line, file });
     else if (n === undefined || n < -32768 || n > 65535) no(w + ' isn\'t a whole number from -32768 to 65535');
     else out.push({ t: 'num', v: n, line, file });
   }
   if (open.length) no('a ' + open[open.length - 1][0] + ' is never closed', open[open.length - 1][1]);
+}
+// The names met, the language's own first, each with a little more than its letters: so much of them at most
+class Names {
+  constructor() { this.all = new Set(); this.n = 0; for (const w of [...Object.keys(WORDS), 't', 'nil', ...TOP]) this.add(w); }
+  add(w) { if (this.all.has(w)) return true; this.all.add(w); this.n += 9 + w.length; return this.n <= MAX.names; }
 }
 // A word's number; null if it isn't one, undefined if it's one of another kind (1/2, 1.5), or a bad one: [-+]digits, _ between them, or in
 // another base #x #b #o #d, #16r
@@ -84,7 +94,7 @@ function number(w) {
   return neg ? -n : n;
 }
 
-// ---- A tree's node: { op, v, kids, line, file, fx }, and its kind once it's asked for (nativegen.js): kt 'num' with lo and hi, 'bool' or 'none'
+// ---- A tree's node: { op, v, kids, line, file, fx, d (how many deep) }, and its kind once it's asked for (nativegen.js): kt 'num' with lo and hi, 'bool' or 'none'
 //   num v | var v (its index) | tmp v (an address; byte) | t | nil | get v (a buffer) [i] | call v (a function) args
 //   add sub mul and or xor min max quot rem shl shr [x y] | peek [a] | lt gt le ge eq [x y] | not [x] | land lor [x ...]
 //   if [c a b?] | do [...] | while [c ...] | dotimes v (a variable) [n ...] | set v (a variable) [x] | nop
@@ -93,7 +103,7 @@ function number(w) {
 const WM = 1, WV = 2, RM = 4, RV = 8;                       // (Memory written, a variable; memory read, a variable)
 const clash = (a, b) => ((a.fx | a.fx >> 2) & b.fx & 3) !== 0 || ((b.fx | b.fx >> 2) & a.fx & 3) !== 0;
 const FX = { var: RV, get: RM, peek: RM, call: WM | RM, set: WV, dotimes: WV, put: WM, poke: WM, fill: WM, copy: WM | RM, fdread: WM | RM, fdwrite: WM | RM, fdseek: WM | RM };
-function node(op, v, kids, at) { return { op, v, kids: kids || [], line: at.line, file: at.file, fx: (kids || []).reduce((f, k) => f | k.fx, FX[op] || 0) }; }
+function node(op, v, kids, at) { return { op, v, kids: kids || [], line: at.line, file: at.file, fx: (kids || []).reduce((f, k) => f | k.fx, FX[op] || 0), d: (kids || []).reduce((d, k) => Math.max(d, k.d + 1), 1) }; }
 
 // The words: what each is made of ([op, its fewest and most arguments], or a function of the parser's)
 const WORDS = {
@@ -115,7 +125,7 @@ const TOP = ['native', 'native-buffer', 'native-bank', 'native-export', 'def'];
 class Unit {
   constructor(opts = {}) {
     this.check = !!opts.check; this.inc = !!opts.inc;
-    this.names = new Map();                                 // (A name's: { is: 'fn' 'buf' 'const', ... })
+    this.names = new Map(); this.met = new Names();         // (A name's: { is: 'fn' 'buf' 'const', ... }; and all there are)
     this.fns = []; this.bufs = []; this.consts = [];
     this.banks = []; this.cur = 0; this.frame = ABI.frames; this.exports = null;
     this.pieces = [];                                       // (What's been put in the banks since the unit began: the stream's)
@@ -142,16 +152,20 @@ class Unit {
   piece(b, at, n, v) {
     const p = this.pieces[this.pieces.length - 1];
     if (!n) return;
-    if (p && p.b === b && p.at + p.n === at && p.v === v) p.n += n; else this.pieces.push({ b, at, n, v });
+    if (p && p.b === b && p.at + p.n === at && p.v === v) { p.n += n; return; }
+    if (this.pieces.length === MAX.pieces) this.no(this.here(), PIECES);
+    this.pieces.push({ b, at, n, v });
   }
+  here() { return this.f ? this.f.at : this.T[this.p - 1]; }
   // ---- The sources: their top-level forms, in order; then the functions
   add(files) {
     this.T = []; this.p = 0;
-    for (const f of files) tokens(f.text, f.name, this.T);
+    for (const f of files) tokens(f.text, f.name, this.T, this.met);
     const first = this.fns.length;
     while (this.p < this.T.length) this.top();
     for (const n of this.exports || []) { const s = this.names.get(n.v); if (!s || s.is !== 'fn') this.no(n, n.v + ' isn\'t a native function, so it can\'t be exported'); s.fn.pub = true; }
-    for (const f of this.fns) if (!f.done) { if (!this.exports || this.inc) f.pub = true; this.visit(f); }
+    for (const f of this.fns) if (!f.done && (!this.exports || this.inc)) f.pub = true;
+    for (const f of this.fns) if (!f.done) this.visit(f);
     return this;
   }
   no(at, what, f) { throw new Refuse((at && !this.inc ? at.file + ':' + at.line + ': ' : '') + (f ? f.name + ': ' : '') + what); }
@@ -197,7 +211,7 @@ class Unit {
   }
   // A number known now: a whole expression of numbers and names of them
   konst(say) {
-    this.f = null; this.nn = this.deep = 0;
+    this.f = null; this.nn = this.deep = 0; this.say = say;
     const t = this.T[this.p], e = this.expr();
     if (e.op !== 'num') this.no(t, say);
     return e.v;
@@ -265,7 +279,7 @@ class Unit {
     const out = []; let text = '';
     const flush = () => { if (text) out.push(Buffer.from([text.length & 255, text.length >> 8]), Buffer.from(text, 'latin1')); text = ''; };
     const say = s => { text += s + '\n'; if (text.length > 1000) flush(); };
-    if (opts.plain) say('(native.nils {' + this.fns.filter(f => f.fresh && f.ret.kt === 'none').map(f => f.name).join(' ') + '})');
+    if (opts.plain) { say('(native.nils {})'); for (const f of this.fns) if (f.fresh && f.ret.kt === 'none') say('(native.nil {' + f.name + '})'); }
     else {
       say('(native.' + (this.gone ? 'more' : 'begin') + ' ' + this.banks.length + ')');
       for (const p of this.pieces) {
@@ -294,7 +308,7 @@ class Unit {
       b(f.ret.kt === 'none' ? 0 : f.ret.kt === 'bool' ? 3 : f.ret.word ? 2 : 1); w(f.ret.lo || 0); w(f.ret.hi || 0);
       for (let i = 0; i < this.fns.length; i += 8) b(this.fns.slice(i, i + 8).reduce((n, g, j) => n | (f.calls.has(g) ? 1 << j : 0), 0));
     }
-    for (const c of this.consts) if (this.names.get(c.name) === c) { b(1); name(c.name); w(c.v); }
+    for (const c of this.consts) if (this.names.get(c.name) === c) { b(c.v > 32767 ? 3 : 1); name(c.name); w(c.v); }
     for (const x of this.bufs) if (this.names.get(x.name) === x) { b(2); name(x.name); b(x.bank); w(x.at); w(x.n); }
     b(0);
     return Buffer.from(o);
@@ -302,7 +316,7 @@ class Unit {
   // A unit gone on with, at the prompt: what's in its banks isn't known here (it's in hylang's), nor wanted
   static from(st, opts = {}) {
     const u = new Unit({ ...opts, inc: true }); let p = 2; u.gone = true;
-    const b = () => st[p++], w = () => { p += 2; return st[p - 2] | st[p - 1] << 8; }, sw = () => { const v = w(); return v > 32767 ? v - 65536 : v; }, name = () => { const n = b(); p += n; return st.toString('latin1', p - n, p); };
+    const b = () => st[p++], w = () => { p += 2; return st[p - 2] | st[p - 1] << 8; }, sw = () => { const v = w(); return v > 32767 ? v - 65536 : v; }, name = () => { const n = b(); p += n; const s = st.toString('latin1', p - n, p); if (s) u.met.add(s); return s; };
     u.frame = w(); const nb = b(); u.cur = b(); const nf = b(), RTS = Object.keys(HEADS.RT);
     while (u.banks.length < nb) u.newBank();
     for (const B of u.banks) { B.end = w(); for (let i = b(); i; i--) { const r = b(); B.rt.set(RTS[r], w()); } }
@@ -317,7 +331,7 @@ class Unit {
     sets.forEach((s, i) => u.fns.forEach((g, j) => { if (s[j >> 3] >> (j & 7) & 1) u.fns[i].calls.add(g); }));
     for (let t; (t = b());) {
       const n = name();
-      if (t === 1) { const c = { is: 'const', name: n, v: sw() }; u.names.set(n, c); u.consts.push(c); } else { const x = { is: 'buf', name: n, bank: b(), at: w(), n: w() }; u.names.set(n, x); u.bufs.push(x); }
+      if (t !== 2) { const c = { is: 'const', name: n, v: t === 3 ? w() : sw() }; u.names.set(n, c); u.consts.push(c); } else { const x = { is: 'buf', name: n, bank: b(), at: w(), n: w() }; u.names.set(n, x); u.bufs.push(x); }
     }
     u.pieces = [];
     return u;
@@ -335,7 +349,7 @@ function file(u, sources, id) {
   const c = crc16(body);
   return Buffer.concat([Buffer.from([0x4E, 0x56, 0x46, FORM, id & 255, id >> 8]), d(body.length), Buffer.from([c & 255, c >> 8]), body]);
 }
-module.exports = { file, crc16, Refuse, Full, Unit, ABI, FORM, BANK, BEND, BUF0, NBANKS, MAXARG, MAXVAR, MAXTMP, MAX, LONG, TABLE, HEADCODE, WM, WV, RM, RV, WORDS, CLOSE, clash, node, tokens, number };
+module.exports = { file, crc16, Refuse, Full, Unit, ABI, FORM, BANK, BEND, BUF0, NBANKS, MAXARG, MAXVAR, MAXTMP, MAX, LONG, DEEP, PIECES, TABLE, HEADCODE, WM, WV, RM, RV, WORDS, CLOSE, clash, node, tokens, number };
 const HEADS = require('./nativegen.js');
 
 if (require.main === module) {

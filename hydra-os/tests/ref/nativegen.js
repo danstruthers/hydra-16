@@ -4,11 +4,11 @@
 //   An operand is { m, v }: '#' a byte, or 'm' a byte at an address (an instruction's zero page form if it's below 256).
 'use strict';
 const N = require('./native.js');
-const { Refuse, Full, Unit, ABI, BANK, MAXVAR, MAXTMP, MAX, LONG, TABLE, HEADCODE, WM, WV, RM, WORDS, CLOSE, clash, node } = N;
+const { Refuse, Full, Unit, ABI, BANK, MAXVAR, MAXTMP, MAX, LONG, DEEP, PIECES, TABLE, HEADCODE, WM, WV, RM, WORDS, CLOSE, clash, node } = N;
 
-// ---- The 65C02's instructions this uses: an opcode for each way of addressing ('' none, '#', 'z' 'a' an address, 'ax' 'ay' one and an
+// ---- The 65C02's instructions this uses: an opcode for each way of addressing ('' none, '#', 'z' 'a' an address, 'ax' 'ay' ('zx') one and an
 // index, 'i' '(zp)', 'iy' '(zp),y', 'j' 'jmp (zp)')
-const group = b => ({ '#': b + 9, z: b + 5, a: b + 0xD, ay: b + 0x19, ax: b + 0x1D, iy: b + 0x11, i: b + 0x12 });
+const group = b => ({ '#': b + 9, z: b + 5, a: b + 0xD, ay: b + 0x19, ax: b + 0x1D, zx: b + 0x15, iy: b + 0x11, i: b + 0x12 });
 const OPS = { ora: group(0), and: group(0x20), eor: group(0x40), adc: group(0x60), sta: group(0x80), lda: group(0xA0), cmp: group(0xC0), sbc: group(0xE0),
   asl: { '': 0x0A, z: 0x06, a: 0x0E }, rol: { '': 0x2A, z: 0x26, a: 0x2E }, lsr: { '': 0x4A, z: 0x46, a: 0x4E }, ror: { '': 0x6A, z: 0x66, a: 0x6E },
   inc: { '': 0x1A, z: 0xE6, a: 0xEE }, dec: { '': 0x3A, z: 0xC6, a: 0xCE }, bit: { z: 0x24, a: 0x2C }, stz: { z: 0x64, a: 0x9C },
@@ -35,7 +35,7 @@ function assemble(text, at, names) {
     const x = /^\((.*)\)(,y)?$/.exec(o);
     if (x) return bytes(m, m === 'jmp' ? 'j' : x[2] ? 'iy' : 'i', val(x[1]));
     const y = /^(.*),([xy])$/.exec(o);
-    return y ? bytes(m, 'a' + y[2], val(y[1])) : bytes(m, 'm', val(o));
+    return y ? bytes(m, (y[2] === 'x' && val(y[1]) < 256 ? 'z' : 'a') + y[2], val(y[1])) : bytes(m, 'm', val(o));
   };
   for (let pass = 0; pass < 2; pass++) { let pc = at; for (const l of L) if (l.endsWith(':')) lab.set(l.slice(0, -1), pc); else pc += one(l, pc, false).length; }
   const out = [];
@@ -73,7 +73,7 @@ const RTNEEDS = { sdiv: ['neg', 'div'], cmul: ['neg'] };
 // ---- The tree
 const PARSER = {
   // A node of a tree (the parser's: the code's own are beside it)
-  node(op, v, kids, at) { if (++this.nn > MAX.nodes) this.no(at, LONG, this.f); return node(op, v, kids, at); },
+  node(op, v, kids, at) { if (++this.nn > MAX.nodes) this.no(at, LONG, this.f); const e = node(op, v, kids, at); if (e.d > MAX.tree) this.no(at, DEEP, this.f); return e; },
   // An item: a number, a name's value, or a form
   expr() {
     const t = this.next();
@@ -82,7 +82,7 @@ const PARSER = {
     if (t.t === 'str') this.no(t, 'a string isn\'t a number, and a native function knows only numbers', this.f);
     if (t.t === 'char') this.no(t, 'a character isn\'t a number here: use its code', this.f);
     if (t.t !== '(') this.no(t, t.t === ')' ? 'something is missing before )' : 'a list isn\'t a number, and a native function knows only numbers', this.f);
-    if (++this.deep > MAX.deep) this.no(t, 'it\'s nested too deep: make two of it', this.f);
+    if (++this.deep > MAX.deep) this.no(t, DEEP, this.f);
     const e = this.form(t);
     this.deep--;
     return e;
@@ -112,12 +112,13 @@ const PARSER = {
   on(v) { return this.blocks.includes(v.block); },         // (Its loop's still going, or it's in none)
   // The things up to the form's end
   rest() { const l = []; while (this.T[this.p].t !== ')') l.push(this.expr()); this.next(); return l; },
-  count(h, n, min, max) { if (n < min) this.no(h, 'too few things in (' + h.v + ' ...)', this.f); if (n > max) this.no(h, 'too many things in (' + h.v + ' ...)', this.f); },
+  count(h, n, min, max, o) { if (n < min) this.no(o, 'too few things in (' + h.v + ' ...)', this.f); if (n > max) this.no(o, 'too many things in (' + h.v + ' ...)', this.f); },
   // o: its bracket, which is where it is
   form(o) {
     const h = this.next();
     if (h.t !== 'name') this.no(o, 'a function\'s name is wanted after (', this.f);
     const w = Object.prototype.hasOwnProperty.call(WORDS, h.v) && WORDS[h.v], s = this.names.get(h.v);
+    if (w && !this.f && ['dotimes', 'set', 'setb', 'byte'].includes(w[0])) this.no(o, this.say);      // (No variables in a number for the unit)
     if (w) return w.length > 1 ? this.plain(w, h, o) : this[w[0] + 'Form'](h, o);
     if (s && s.is === 'fn') {
       const l = this.rest();
@@ -129,7 +130,7 @@ const PARSER = {
   },
   plain([op, min, max], h, o) {
     const l = this.rest(), K = v => this.node('num', v, null, o), two = (op, a, b) => this.two(op, a, b, o);
-    this.count(h, l.length, min, max);
+    this.count(h, l.length, min, max, o);
     const [a, b] = l;
     switch (op) {
       case 'sub': if (!b) return two('sub', K(0), a);      // falls through
@@ -170,23 +171,23 @@ const PARSER = {
     if (!s || s.is !== 'buf') this.no(t, (t.t === 'name' ? t.v + ' isn\'t' : '(' + h.v + ' ...) wants') + ' a native buffer', this.f);
     return s;
   },
-  // A place in a buffer known now: n bytes from it have to be in it
-  within(e, b, n, o) { if (e.op === 'num' && (e.v < 0 || e.v + n > b.n)) this.no(o, this.outside(b) + (e.v < 0 ? e.v : e.v + n - 1), this.f); },
+  // A place in a buffer known now: n bytes from it have to be in it (one that isn't known: they have to fit at least)
+  within(e, b, n, o) { const v = e.op === 'num' ? e.v : 0; if (v < 0 || v + n > b.n) this.no(o, this.outside(b) + (v < 0 ? v : v + n - 1), this.f); },
   outside(b) { return b.name + ' has ' + b.n + (b.n === 1 ? ' byte' : ' bytes') + ', from 0: there\'s no byte '; },
   byteOf(b, h, o) { const l = this.rest(); if (l.length !== 1) this.no(o, '(' + b.name + ' i) is a byte of it: one number', this.f); this.within(l[0], b, 1, o); return this.node('get', b, l, o); },
   getForm(h, o) { return this.byteOf(this.bufArg(h), h, o); },
-  lenForm(h, o) { const b = this.bufArg(h); this.count(h, this.rest().length, 0, 0); return this.node('num', b.n, null, o); },
-  putForm(h, o) { const b = this.bufArg(h), l = this.rest(); this.count(h, l.length, 2, 2); this.within(l[0], b, 1, o); return this.node('put', b, l, o); },
+  lenForm(h, o) { const b = this.bufArg(h); this.count(h, this.rest().length, 0, 0, o); return this.node('num', b.n, null, o); },
+  putForm(h, o) { const b = this.bufArg(h), l = this.rest(); this.count(h, l.length, 2, 2, o); this.within(l[0], b, 1, o); return this.node('put', b, l, o); },
   // How many bytes: a number known now, 1 to 256
   many(e, o) { if (!e || e.op !== 'num' || e.v < 1 || e.v > 256) this.no(o, 'how many bytes has to be a number known beforehand, 1 to 256', this.f); return e.v; },
   fillForm(h, o) {
     const b = this.bufArg(h), l = this.rest();
-    if (l.length !== 1) { this.count(h, l.length, 3, 3); this.within(l[1], b, this.many(l[2], o), o); }
+    if (l.length !== 1) { this.count(h, l.length, 3, 3, o); this.within(l[1], b, this.many(l[2], o), o); }
     return this.node('fill', b, l, o);
   },
   copyForm(h, o) {
     const b = this.bufArg(h), i = this.expr(), c = this.bufArg(h), l = [i, ...this.rest()];
-    this.count(h, l.length, 3, 3);
+    this.count(h, l.length, 3, 3, o);
     const n = this.many(l[2], o);
     this.within(i, b, n, o); this.within(l[1], c, n, o);
     if (b === c && (i.op !== 'num' || l[1].op !== 'num')) this.no(o, 'a copy inside one buffer is between places known beforehand', this.f);
@@ -197,7 +198,7 @@ const PARSER = {
   fdBytes(op, h, o) {
     const fd = this.expr(), b = this.bufArg(h), l = [fd, ...this.rest()];
     if (l.length === 1) l.push(this.node('num', 0, null, o), this.node('num', b.n, null, o));
-    this.count(h, l.length, 3, 3);
+    this.count(h, l.length, 3, 3, o);
     if (l[1].op === 'num' && l[2].op === 'num' && (l[1].v < 0 || l[2].v < 0 || l[1].v + l[2].v > b.n)) this.no(o, this.outside(b) + (l[1].v + l[2].v - 1), this.f);
     return this.node(op, b, l, o);
   },
@@ -221,7 +222,7 @@ const PARSER = {
   },
   setForm(h, o) {
     const t = this.target(h, o), l = this.rest(), block = this.blocks[this.blocks.length - 1];
-    this.count(h, l.length, 1, 1);
+    this.count(h, l.length, 1, 1, o);
     const v = this.f.vars.find(v => v.name === t.v);
     if (v && v.block >= 0 && this.on(v)) {
       if (v.loop) this.no(o, t.v + ' is the loop\'s, so it can\'t be set in it', this.f);
@@ -231,7 +232,7 @@ const PARSER = {
   },
   setbForm(h, o) {
     const t = this.target(h, o), l = this.rest();
-    this.count(h, l.length, 1, 1);
+    this.count(h, l.length, 1, 1, o);
     const i = this.f.vars.findIndex(v => v.name === t.v), v = this.f.vars[i];
     if (!v || v.block < 0 || !this.on(v)) this.no(o, 'there\'s no variable ' + t.v + ' here to set!: =(' + t.v + ' ...) makes one', this.f);
     if (v.loop) this.no(o, t.v + ' is the loop\'s, so it can\'t be set in it', this.f);
@@ -246,7 +247,7 @@ const PARSER = {
     if (this.nblocks === 255) this.no(o, 'it\'s too long: make two of it', this.f);
     this.blocks.push(++this.nblocks);
     const i = this.variable(t, this.nblocks, true), l = this.rest();
-    this.count(h, l.length, 1, 99); this.blocks.pop();
+    this.count(h, l.length, 1, 99, o); this.blocks.pop();
     return this.node('dotimes', i, [n, ...l], o);
   },
   // ---- A function compiled, and put at its bank's end: [an entry of its own, if it's called from ordinary hylang]
@@ -305,7 +306,11 @@ const PARSER = {
     }
     return R.get(n);
   },
-  far(b, g) { const F = this.banks[b].far; if (!F.has(g)) F.set(g, this.lay(b, this.thunk(g))); return F.get(g); },
+  far(b, g) {
+    const F = this.banks[b].far;
+    if (!F.has(g)) { if (this.banks.reduce((n, x) => n + x.far.size, 0) === MAX.far) this.no(this.here(), PIECES); F.set(g, this.lay(b, this.thunk(g))); }
+    return F.get(g);
+  },
   text(b, s) { return this.lay(b, [...Buffer.from(s, 'latin1'), 0]); },
 };
 Object.assign(Unit.prototype, PARSER);
@@ -319,13 +324,16 @@ const COMPARE = ['lt', 'gt', 'le', 'ge', 'eq'], FLIP = { lt: 'gt', gt: 'lt', le:
 const HELD = 4;                                             // (The places .A is known to be the same as, at most)
 
 class Gen {
-  constructor(u, f) { this.u = u; this.f = f; this.code = []; this.fix = []; this.nl = 0; this.pend = new Map(); this.dead = false; this.tmps = []; this.nt = 0; this.said = []; this.fresh(); }
+  constructor(u, f) { this.u = u; this.f = f; this.code = []; this.fix = []; this.nl = 0; this.pend = new Map(); this.looped = new Set(); this.dead = false; this.tmps = []; this.nt = 0; this.said = []; this.own = 0; this.fresh(); }
   no(e, what) { this.u.no(e, what, this.f); }
   // ---- Code out, and what the registers hold: a the places .A is the same as (HELD at most), y the one .Y is, p the place P points
   // at ({ at, x }: an address, and the operand added to it, or null), nz whether N and Z are .A's
   fresh() { this.a = []; this.y = null; this.p = null; this.nz = false; }
   op(m, how = '', v = 0) { if (!this.dead) { this.code.push(...bytes(m, how, v)); if (this.code.length > MAX.code) this.long(); } }
   long() { this.no(this.f.at, LONG); }
+  // A node of the code's own, which a buffer's byte's place is made with: the tree has room for so many
+  node(op, v, kids, at) { if (this.u.nn + ++this.own > MAX.all) this.long(); const e = node(op, v, kids, at); if (e.d > MAX.tree) this.no(at, DEEP); return e; }
+  twin(e) { if (this.u.nn + ++this.own > MAX.all) this.long(); return e; }
   fixed(x) { if (this.fix.length === MAX.fixes) this.long(); this.fix.push(x); }
   o(m, x) { this.op(m, x.m, x.v); }
   same(x) { this.a.push(x); if (this.a.length > HELD) this.a.shift(); }
@@ -347,16 +355,19 @@ class Gen {
   br(m, l) {
     if (this.dead) return;
     this.fixed({ at: this.code.length, m, l }); this.code.push(0, 0);
-    this.pend.set(l, this.pend.has(l) ? this.join(this.pend.get(l), this.state()) : this.state());
+    if (!this.looped.has(l)) {
+      if (!this.pend.has(l) && this.pend.size === MAX.pend) this.long();
+      this.pend.set(l, this.pend.has(l) ? this.join(this.pend.get(l), this.state()) : this.state());
+    }
     if (m === 'bra') this.dead = true;
   }
   at(l) {
     const s = this.pend.get(l);
     if (!s) return;
-    Object.assign(this, this.dead ? s : this.join(this.state(), s)); this.dead = false;
+    this.pend.delete(l); Object.assign(this, this.dead ? s : this.join(this.state(), s)); this.dead = false;
     this.fixed({ at: this.code.length, l });
   }
-  loop(l) { this.fresh(); this.fixed({ at: this.code.length, l }); }
+  loop(l) { this.fresh(); this.looped.add(l); this.fixed({ at: this.code.length, l }); }
   end(m, v) { this.op(m, v === undefined ? '' : 'a', v); this.dead = true; }
   // The branches' lengths: each two bytes, or, when it's too far, its opposite over a jmp (five; a bra, the jmp alone), till none's too far
   settle(code, base) {
@@ -381,7 +392,7 @@ class Gen {
   // A word of its own for a while (the frame's: the same one each time it's the nth in use)
   tmp(e) { if (this.nt === this.tmps.length) { if (this.nt === MAXTMP) this.no(e, 'this has too much in it: work some of it out before, in a variable'); this.tmps.push(this.u.space(2)); } return this.tmps[this.nt++]; }
   untmp(n = 1) { this.nt -= n; }
-  hold(e, t, byte) { const k = this.num(e); return Object.assign(node('tmp', t, null, e), { byte: !!byte, k: byte && !isB(k) ? B : k }); }
+  hold(e, t, byte) { const k = this.num(e); return Object.assign(this.node('tmp', t, null, e), { byte: !!byte, k: byte && !isB(k) ? B : k }); }
 
   // ---- What an expression is: { kt: 'num', lo, hi } (over: it may have gone past 16 bits), 'bool' (T or NIL) or 'none'
   kind(e) { return e.k || (e.k = this.kindOf(e)); }
@@ -441,7 +452,8 @@ class Gen {
     let k = 0;
     const lin = x => { if (x.op === 'num') k += x.v; else if (x.op === 'add') x.kids.forEach(lin); else sums.push(x); };
     lin(i);
-    return { b, at: b.at + k & 0xFFFF, x: sums.length ? sums.reduce((p, q) => node('add', 0, [p, q], i)) : null, far, held: 0 };
+    const add = (p, q, n) => { if (n === 1) this.twin(p); return this.node('add', 0, [p, this.twin(q)], i); };      // (Copies: each node is one thing's part only)
+    return { b, at: b.at + k & 0xFFFF, x: sums.length ? sums.reduce(add) : null, far, held: 0 };
   }
   mode(pl) { return pl.far ? 'far' : !pl.x ? 'abs' : isB(this.num(pl.x)) ? 'y' : 'p'; }
   held(pl) { const s = pl.x && this.S(pl.x), p = this.p; return (!pl.x || s) && p && p.at === pl.at && (s ? p.x && same(p.x, s.lo) : !p.x); }
@@ -456,14 +468,14 @@ class Gen {
   }
   yreg(x) { const s = this.S(x); if (s) this.ldy(s.lo); else { this.g8(x); this.op('tay'); this.y = null; } }
   get(e) {
-    const pl = this.place(e, e.kids[0]), m = this.mode(pl);
+    const own = this.own, pl = this.place(e, e.kids[0]), m = this.mode(pl);
     if (m === 'abs') this.lda(MEM(pl.at));
     else if (m === 'y') { this.yreg(pl.x); this.op('lda', 'ay', pl.at); this.a = []; this.nz = true; }
     else { this.point(pl); if (m === 'p') this.op('lda', 'i', Z.P); else { this.op('ldx', '#', pl.b.bank); this.op('jsr', 'a', H.get); this.y = null; } this.a = []; this.nz = true; }
-    this.untmp(pl.held);
+    this.untmp(pl.held); this.own = own;
   }
   put(e) {
-    const [i, x] = e.kids, pl = this.place(e, i), b = pl.b, what = [b, 'a byte of ' + b.name + ' can\'t be '];
+    const own = this.own, [i, x] = e.kids, pl = this.place(e, i), b = pl.b, what = [b, 'a byte of ' + b.name + ' can\'t be '];
     let m = this.mode(pl); const can = !pl.x || !clash(pl.x, x), s = this.S(x), easy = isB(this.num(x)) || !this.u.check;
     const wipe = () => { this.a = this.a.filter(q => q.m !== 'm' || q.v < b.at || q.v >= b.at + b.n); if (this.y && this.y.m === 'm' && this.y.v >= b.at && this.y.v < b.at + b.n) this.y = null; };
     if (m === 'abs') {
@@ -486,7 +498,7 @@ class Gen {
       if (m === 'p') this.op('sta', 'i', Z.P); else { this.op('ldx', '#', b.bank); this.op('jsr', 'a', H.put); this.lost(); this.y = null; }
       wipe();
     }
-    this.untmp(pl.held);
+    this.untmp(pl.held); this.own = own;
   }
   // ---- A number to .A: its low byte
   g8(e) {
@@ -638,7 +650,7 @@ class Gen {
     this.put16(i, t, false); this.op('lda', 'm', t + 1); this.lost(); this.op('cmp', '#', n >> 8); this.br('bcc', l);
     if (n & 255) { this.br('bne', o); this.op('lda', 'm', t); this.op('cmp', '#', n & 255); this.br('bcc', l); this.at(o); }
     this.op('lda', 'm', t); this.op('ldx', 'm', t + 1); this.fail(this.u.outside(e.v), e.v); this.at(l); this.lost();
-    return Object.assign(node('tmp', t, null, e), { k: num(0, n - 1) });
+    return Object.assign(this.node('tmp', t, null, e), { k: num(0, n - 1) });
   }
   past(m) { const l = this.L(); this.br(m, l); this.fail('a number past 16 bits (-32768 to 32767)'); this.at(l); this.lost(); }
   fail(words, of) {
@@ -737,7 +749,7 @@ class Gen {
   call(e) { const at = this.args(e); this.op('jsr', 'a', at); this.fresh(); }
   // ---- The system's READ, WRITE and SEEK: an fd, and bytes of a buffer in this bank.  How many were read or written (SEEK: 0), or -1
   fd(e) {
-    const [d, i, c] = e.kids, b = e.v, n = this.nt, seek = e.op === 'fdseek', t = this.tmp(e), L = b && b.n + 1;
+    const [d, i, c] = e.kids, b = e.v, n = this.nt, own = this.own, seek = e.op === 'fdseek', t = this.tmp(e), L = b && b.n + 1;
     this.put16(d, t, true, [0, 'a file\'s number can\'t be ']);
     if (seek) { this.g16(i); this.op('sta', 'm', Z.r0); this.op('stx', 'm', Z.r0 + 1); this.op('stz', 'm', Z.r1); this.op('stz', 'm', Z.r1 + 1); this.op('ldx', '#', 0); }
     else {
@@ -746,13 +758,13 @@ class Gen {
       if (this.u.check && !(i.op === 'num' && c.op === 'num')) {
         if (i.op !== 'num') p = this.within(e, i, L);
         if (c.op !== 'num') q = this.within(e, c, L);
-        this.within(e, node('add', 0, [p, q], e), L);
-      } else if (!this.S(i)) { const t2 = this.tmp(e); this.put16(i, t2, false); p = this.hold(i, t2, false); }
+        this.within(e, this.node('add', 0, [this.twin(p), this.twin(q)], e), L);
+      } else if (!this.S(i) || clash(i, c)) { const t2 = this.tmp(e); this.put16(i, t2, false); p = this.hold(i, t2, false); }
       this.g16(q); this.op('sta', 'm', Z.r1); this.op('stx', 'm', Z.r1 + 1); this.lost();
       if (p.op === 'num') { this.op('lda', '#', b.at + p.v & 255); this.op('sta', 'm', Z.r0); this.op('lda', '#', b.at + p.v >> 8); this.op('sta', 'm', Z.r0 + 1); }
       else { this.g16(p); this.op('clc'); this.op('adc', '#', b.at & 255); this.op('sta', 'm', Z.r0); this.op('txa'); this.op('adc', '#', b.at >> 8); this.op('sta', 'm', Z.r0 + 1); }
     }
-    this.op('lda', 'm', t); this.op('jsr', 'a', { fdread: 0xF8C9, fdwrite: 0xF8CC, fdseek: 0xF8CF }[e.op]); this.fresh(); this.nt = n;
+    this.op('lda', 'm', t); this.op('jsr', 'a', { fdread: 0xF8C9, fdwrite: 0xF8CC, fdseek: 0xF8CF }[e.op]); this.fresh(); this.nt = n; this.own = own;
     const l = this.L(), o = this.L();
     this.br('bcs', l); if (seek) { this.op('lda', '#', 0); this.op('ldx', '#', 0); } this.br('bra', o); this.at(l); this.op('lda', '#', 255); this.op('ldx', '#', 255); this.at(o); this.fresh();
   }
@@ -825,7 +837,7 @@ class Gen {
     this.at(o); this.nt = n;
   }
   fill(e, x, i, c) {
-    const b = e.v, n = b.n, what = [b, 'a byte of ' + b.name + ' can\'t be '], l = this.L(), sta = at => this.op('sta', 'ay', at), t0 = this.nt;
+    const b = e.v, n = b.n, what = [b, 'a byte of ' + b.name + ' can\'t be '], l = this.L(), sta = at => this.op('sta', 'ay', at), t0 = this.nt, own = this.own;
     if (b.bank !== this.f.bank) this.no(e, b.name + ' is in another bank: only a buffer in the function\'s own can be filled or copied');
     if (!i) {
       this.b8(x, what); this.op('ldy', '#', 0); this.loop(l);
@@ -834,12 +846,12 @@ class Gen {
     }
     const t = this.tmp(e), m = c.v; this.b8(x, what); this.sta(t);
     const pl = this.spot(e, b, i, m); this.point(pl); this.op('ldy', '#', m); this.y = null; this.lda(MEM(t)); this.loop(l);
-    this.op('dey'); this.op('sta', 'iy', Z.P); if (m > 1) { this.op('cpy', '#', 0); this.br('bne', l); } this.fresh(); this.nt = t0;
+    this.op('dey'); this.op('sta', 'iy', Z.P); if (m > 1) { this.op('cpy', '#', 0); this.br('bne', l); } this.fresh(); this.nt = t0; this.own = own;
   }
   // A place with m bytes from it
   spot(e, b, i, m) { const g = { v: b }; if (this.u.check && i.op !== 'num') { const k = this.num(i); if (k.lo < 0 || k.hi + m > b.n) return { b, at: b.at, x: this.within({ ...e, v: b }, i, b.n - m + 1), held: 1 }; } return this.place(g, i); }
   copy(e) {
-    const [i, j, c] = e.kids, n = c.v, a = e.v, b = e.w, l = this.L(), t0 = this.nt;
+    const [i, j, c] = e.kids, n = c.v, a = e.v, b = e.w, l = this.L(), t0 = this.nt, own = this.own;
     for (const x of [a, b]) if (x.bank !== this.f.bank) this.no(e, x.name + ' is in another bank: only a buffer in the function\'s own can be filled or copied');
     const to = this.spot(e, a, i, n); if (to.x && !this.S(to.x)) this.keep(to, e);   // (Before the other: and a call in it would use H)
     const from = this.spot(e, b, j, n);
@@ -847,7 +859,7 @@ class Gen {
     const up = a === b && i.v < j.v;                         // (Inside one buffer, down: the first byte first)
     this.op('ldy', '#', up ? 0 : n - 1); this.loop(l); this.op('lda', 'iy', Z.H); this.op('sta', 'iy', Z.P);
     if (up) { this.op('iny'); if (n < 256) this.op('cpy', '#', n); this.br('bne', l); } else { this.op('dey'); if (n > 128) { this.op('cpy', '#', 255); this.br('bne', l); } else this.br('bpl', l); }
-    this.fresh(); this.nt = t0;
+    this.fresh(); this.nt = t0; this.own = own;
   }
   // ---- What its function gives: nothing, T or NIL (.A 1 or 0, Z so), or a number (.A; and .X if it's a word)
   ret(e, k) {
