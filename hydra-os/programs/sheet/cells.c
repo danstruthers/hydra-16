@@ -466,6 +466,7 @@ load:
         st[2] = E_CIRCLE;
         keep ();
     } else if (need) {
+        busy ();
         eval ();
         keep ();
     }

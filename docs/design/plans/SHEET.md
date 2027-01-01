@@ -1,7 +1,8 @@
 ## **sheet: a spreadsheet**
 
-*Being built* (the plan is of 30 December 2026).  Step 1, the cells and their formulas, is done (31 December): `sheet -p` prints
-what a sheet comes to.  The screen is next.  Times and sizes marked as measured are step 1's, in the emulator.
+*Being built* (the plan is of 30 December 2026).  Steps 1 and 2 are done (31 December): the cells and their formulas, and the
+screen, so a sheet can be typed, changed and saved.  The rest of the menu is next: copy, fill, rows and columns, undo.  Times and
+sizes marked as measured are from the emulator.
 
 **In short:**
 
@@ -36,14 +37,23 @@ what a sheet comes to.  The screen is next.  Times and sizes marked as measured 
 
 | Key | What it does |
 | :-- | :-- |
-| Arrows, Page Up, Page Down, Home | Move about |
+| Arrows, Page Up, Page Down | Move about |
+| Home | The row's first cell; again, A1 |
+| End | The last column used; again, the last row |
 | Any character | Fill the cell in: Enter keeps it and goes down, Tab goes right, Esc leaves it as it was |
 | F2, or Enter | Change what's there |
 | Delete | Empty it |
 | `/` | The menu, below |
+| `?` | The keys and the formulas, on one screen |
+| Ctrl-O | Save under another name |
+| Ctrl-X | Leave, as Quit does |
+
+**Enter after Tabs** goes to the next row, at the column the Tabs began in, so a table is typed a row at a time.
+
+**A formula that can't be read** stays the chosen cell, and the last line says why: Enter changes it.
 
 **The menu**, a letter each: Save, Open, Copy a block, Fill down or right, Insert and Delete a row or column, column Width, how
-numbers are shown (Format), Go to a cell, CSV, Undo, Quit.
+numbers are shown (Format), Go to a cell, CSV, Undo, Quit.  Save, Go to and Quit are there now.  The others come with steps 3 and 4.
 
 **From the prompt:** `sheet budget.sht` opens it.  `sheet -p budget.sht` prints what the cells come to, for a script or a pipe: a
 row a line, a tab between two cells.  Changes can follow, to ask "what if": `sheet -p budget.sht B2=0.30` prints it with that
@@ -106,6 +116,8 @@ Measured, in the emulator, on a 2.0A:
 | :-- | :-- | :-- |
 | The grid | 52 columns (A to AZ) by 999 rows | The same |
 | Cells filled, with 384K of RAM | Some 3,000 | 7,867, half of them formulas |
+| The chosen cell moved | | 34 ms, and some 100 characters sent |
+| A cell typed in a small sheet | | 0.1 s, and some 330 characters sent |
 | A formula of three sums | Some 15 ms | 6.7 ms, with its reading and printing |
 | 200 of them | Some 3 s | 1.3 s |
 | A sum of 900 cells | | 0.6 s |
@@ -118,6 +130,9 @@ Measured, in the emulator, on a 2.0A:
   formula is looked at once for each change, after those it needs, and a chain of any length takes no stack.
 * **A formula is kept as it was typed and in a short form**, so its text isn't read again each time.
 * **A 1.8 board takes twice as long.**
+* **The screen is drawn a row at a time**, and only the rows a change reached.  Blanks at a line's end aren't sent, and the terminal
+  scrolls the grid itself.  So it can be used over a slow line.
+* **What takes over half a second says so**: `Working it out ...`.
 
 ---
 
@@ -142,9 +157,9 @@ D2 =B2*C2
 
 ### **7. The program**
 
-C, some 24K: a screen like `edit`'s (20K, measured), the expressions of `calc` (7K, measured), and the number libraries in the ROM.
-A program has some 30K for its code, its variables and its stack, so **this is the tight part**.  If it doesn't fit, what's used
-least (files, CSV, the menu's rarer entries) goes into bank programs, loaded when wanted, as the C kit already does.
+C, 24K with the screen (measured), and the number libraries in the ROM.  A program has some 30K for its code, its variables and its
+stack, and 1.1K of that is left, so **this is the tight part**.  What steps 3 and 4 add (copying, rows and columns, CSV) goes into
+bank programs, loaded when wanted, as the C kit already does.
 
 ---
 
@@ -153,7 +168,7 @@ least (files, CSV, the menu's rarer entries) goes into bank programs, loaded whe
 | Step | What | Tested by |
 | :-- | :-- | :-- |
 | 1 | Cells, formulas, working out: `sheet -p FILE`, with no screen | A few hundred sheets made at random, each checked against a second working out on the PC; circles; what's wrong |
-| 2 | The screen: moving, typing, saving | Keys typed on a serial terminal and on the screen in each size |
+| 2 | The screen: moving, typing, saving, Go to | Keys typed on a serial terminal and on the screen in each size |
 | 3 | The menu: copy, fill, rows and columns, widths, formats, undo | Cells in formulas after each; undone, the same file as before |
 | 4 | CSV, and a full sheet | Files from a PC's spreadsheet; 3,000 cells; a power cut at a save |
 | 5 | On the board | A real budget, on your screen |

@@ -108,12 +108,11 @@ char* __fastcall__ show (unsigned row, unsigned char width)
         return (char*) wrong[*vp - 1];
     }
     memcpy (buf, vp, vl);
-    setbank (sbank);
     if (vt == V_TEXT) {
-        memcpy (OUT, buf, vl);
-        OUT[vl] = 0;
-        return OUT;
+        buf[vl] = 0;
+        return (char*) buf;
     }
+    setbank (sbank);
     memcpy (X, buf, vl);
     vp = X;
     kind = *X < NT_FIXED ? NK_INT : *X < NT_RATIONAL ? NK_FIXED : *X == NT_RATIONAL ? NK_RATIONAL : NK_COMPLEX;

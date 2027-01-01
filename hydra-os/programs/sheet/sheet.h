@@ -1,7 +1,7 @@
 /*
 ** sheet.h - what sheet's parts share: cells.c (the cells, in the task's RAM banks, and what's worked out again), eval.c
-** (formulas: read into a short form, and worked out), show.c (a cell's value as text), bank.s (the quick parts) and
-** sheet.c (the files, and the program).
+** (formulas: read into a short form, and worked out), show.c (a cell's value as text), bank.s (the quick parts), screen.c
+** (the screen and its keys) and sheet.c (the files, and the program).
 */
 
 #ifndef _SHEET_H
@@ -102,6 +102,8 @@ unsigned char __fastcall__ plain (const char* s);       /* An ordinary number, 1
 unsigned char __fastcall__ quick (char* to);            /* And the number at vp to text, all its digits: how long it is,
                                             **   and dot; 0: it isn't one (num_display's, then) */
 
+void nointr (void);                     /* Ctrl-C passed over from now on */
+
 /* cells.c */
 extern unsigned         gen;            /* The change this is */
 extern unsigned char    code[CODE_MAX]; /* A formula's short form */
@@ -130,6 +132,23 @@ extern unsigned char    decimals[COLS]; /* A column's, 0 to 9; FREE: as many as 
 #define FREE        0xFF
 extern unsigned         dot;            /* The digits (and a -) before a number's point */
 char* __fastcall__ show (unsigned row, unsigned char width);    /* The cell at lcol and row as it's shown, in width
-                                            **   characters at most (0: as many as it takes).  In sbank */
+                                            **   characters at most (text: all of it; 0: as many as it
+                                            **   takes).  A number's is in sbank */
+
+/* sheet.c */
+extern unsigned char    widths[COLS];   /* A column's, in characters */
+#define WIDTH       10                  /* ... at the start */
+extern int              ofd;            /* What's written goes here (1, but for a file that's saved) */
+extern unsigned char    owrong;         /* <> 0: it couldn't all be */
+
+void __fastcall__ o_ch (char c);
+void __fastcall__ o_str (const char* s);
+void flush (void);
+char* __fastcall__ letters (char* b, unsigned char c);      /* Column c's letters, at b */
+const char* __fastcall__ saying (const char* a, const char* b, const char* c);      /* "sheet: ", and them */
+
+/* screen.c */
+void __fastcall__ screen (const char* name);    /* The keys, till it's to end: the sheet's from file name ("": none) */
+void busy (void);                       /* (work is at it: said, if it takes long) */
 
 #endif

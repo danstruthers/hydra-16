@@ -1,8 +1,8 @@
 /*
-** sheet.c - sheet -p file [cell=text ...]: a small spreadsheet: a grid of cells, 52 columns (A to AZ) by 999 rows, each with text, a
-** number or a formula (=sum(B2:B9)*2), whose numbers are the Hydra's, exact.  -p: what the cells come to, a row a line,
-** a tab between two cells; after each change that's asked for (sheet -p budget.sht B2=0.30
-** B9==sum(B2:B8)), a cell and what's to be in it (nothing: it's emptied).  The file isn't changed.
+** sheet.c - sheet [file], sheet -p file [cell=text ...]: a small spreadsheet: a grid of cells, 52 columns (A to AZ) by 999
+** rows, each with text, a number or a formula (=sum(B2:B9)*2), whose numbers are the Hydra's, exact (screen.c).
+**   -p: what the cells come to, a row a line, a tab between two cells; after each change that's asked for (sheet -p
+** budget.sht B2=0.30 B9==sum(B2:B8)), a cell and what's to be in it (nothing: it's emptied).  The file isn't changed.
 **   A file is text, a line a cell: its name, a space, and what's in it as typed.  "width A 14" and "format B 2" are a
 ** column's (its characters; its decimals); a line that starts with # is passed over.
 **   Its status: none; "usage"; or what's wrong with the file.
@@ -17,25 +17,28 @@
 
 #pragma static-locals (on)
 
-#define WIDTH       10          /* A column's, at the start */
 #define LINE        (TEXT_MAX + 12)
 
-static unsigned char widths[COLS];
+unsigned char widths[COLS];
 static char line[LINE + 1];
 static unsigned char buf[256];          /* A file's, as it's read, and what's written */
 static unsigned char on;                /* What's in it to be written */
+int ofd = 1;
+unsigned char owrong;
 
 /* ---- Writing */
 
-static void flush (void)
+void flush (void)
 {
     if (on) {
-        write (1, buf, on);
+        if (write (ofd, buf, on) != on) {
+            owrong = 1;
+        }
         on = 0;
     }
 }
 
-static void __fastcall__ o_ch (char c)
+void __fastcall__ o_ch (char c)
 {
     buf[on] = c;
     if (++on == 255) {
@@ -43,16 +46,30 @@ static void __fastcall__ o_ch (char c)
     }
 }
 
-static void __fastcall__ o_str (register const char* s)
+void __fastcall__ o_str (register const char* s)
 {
     while (*s) {
         o_ch (*s++);
     }
 }
 
+char* __fastcall__ letters (char* b, unsigned char c)
+{
+    char* p = b;
+
+    if (c >= 26) {
+        *p++ = 'A' - 1 + c / 26;
+        c %= 26;
+    }
+    *p = 'A' + c;
+    p[1] = 0;
+    return b;
+}
+
 /* ---- Reading */
 
 static char say[100];                   /* What's wrong */
+static unsigned char absent;            /* <> 0: there's no such file */
 
 /* It ends, saying why: a status of its own, or what comes after "sheet: " */
 static void fail (const char* what)
@@ -85,7 +102,7 @@ static unsigned char __fastcall__ setting (const char* s)
 }
 
 /* say = "sheet: ", then what and more of them */
-static const char* __fastcall__ saying (const char* a, const char* b, const char* c)
+const char* __fastcall__ saying (const char* a, const char* b, const char* c)
 {
     strcpy (say, "sheet: ");
     strncat (say, a, 40);
@@ -110,7 +127,7 @@ static unsigned char take (void)
         ++s;
         return strlen (s) > TEXT_MAX ? 1 : put (lrow, s) < 0 ? 2 : 0;
     }
-    if (strncmp (line, "width ", 6) == 0 && (w = setting (line + 6)) > 0 && w < 100) {
+    if (strncmp (line, "width ", 6) == 0 && (w = setting (line + 6)) > 2 && w < 100) {
         widths[lcol] = w;
         return 0;
     }
@@ -130,6 +147,7 @@ static const char* __fastcall__ load (const char* path)
     char c;
 
     if ((fd = open (path, O_RDONLY)) < 0) {
+        absent = _oserror == HY_E_NOENT;
         return saying (path, ": ", _stroserror (_oserror));
     }
     at = 1;
@@ -198,10 +216,14 @@ static void print (void)
 int main (int argc, char* argv[])
 {
     const char* wrong;
+    const char* name;
     int k;
+    unsigned char p;
 
-    if (argc < 3 || strcmp (argv[1], "-p")) {
-        fail ("usage: sheet -p file [cell=text ...]");
+    p = argc > 1 && strcmp (argv[1], "-p") == 0;
+    name = argc > 1 + p ? argv[1 + p] : "";
+    if (p ? argc < 3 : argc > 2 || *name == '-' || strlen (name) > HY_PATH_MAX) {
+        fail ("usage: sheet [file]\n       sheet -p file [cell=text ...]");
     }
     if (num_init () < 0) {
         fail ("sheet: no number libraries");
@@ -211,11 +233,21 @@ int main (int argc, char* argv[])
     }
     memset (widths, WIDTH, sizeof widths);
     memset (decimals, FREE, sizeof decimals);
+    if (!p && *name) {
+        o_str ("Opening ");
+        o_str (name);
+        o_str (" ...\n");
+        flush ();
+    }
     gen = 1;
-    if ((wrong = load (argv[2])) != 0) {
+    if (*name && (wrong = load (name)) != 0 && (p || !absent)) {           /* (A new one) */
         fail (wrong);
     }
     work ();
+    if (!p) {
+        screen (name);
+        return 0;
+    }
     for (k = 3; k < argc; ++k) {
         if ((wrong = cellname (argv[k])) == 0 || *wrong != '=' || strlen (++wrong) > TEXT_MAX) {
             fail (saying (argv[k], ": not a cell and its text", ""));

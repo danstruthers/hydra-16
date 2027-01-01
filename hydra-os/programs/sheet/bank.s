@@ -4,7 +4,7 @@
 ; Where things are in a bank is sheet.h's.
 
             .export     _setbank, _at, _look, _value, _farop
-            .export     _plain, _quick
+            .export     _plain, _quick, _nointr
             .export     _banks, _lcol, _lblk, _lchg, _vt, _vl, _vb, _vp, _acc
             .importzp   ptr1, ptr2, ptr3, tmp1, tmp2, tmp3, tmp4
             .import     _code, _clen, _dot
@@ -40,6 +40,22 @@ _vp:        .res        2
 _acc:       .res        2
 
             .code
+
+; void nointr (void): the interrupt note passed over from now on (the others: their defaults)
+_nointr:
+            lda         #<@note
+            sta         r0
+            lda         #>@note
+            sta         r0 + 1
+            jmp         NOTIFY
+@note:
+            cmp         #NOTE_INTERRUPT
+            bne         :+
+            clc
+            rts
+:
+            sec
+            rts
 
 ; void __fastcall__ setbank (unsigned char b)
 _setbank:
