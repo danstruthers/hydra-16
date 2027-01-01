@@ -1,0 +1,13 @@
+## Chapter 13's picture of sheet (node manual/tools/capture.js manual/tools/cap-sheet.txt)
+mkdir /sd/0/team
+cd /sd/0/team
+!file samples/budget.sht
+!raw sheet budget.sht\r
+!quiet
+!raw /g
+!quiet
+!raw d5\r
+!quiet
+!snap cmd-sheet
+!raw /q
+!quiet

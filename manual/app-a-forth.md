@@ -371,7 +371,7 @@ A file word's ior is 0 if it worked. If it failed, the ior is -512 minus the sys
 | `-lib` | ( "name" -- ) | Hide a library's words |
 | `[if]`, `[else]`, `[then]` (I) | ( *flag* -- ) | Choose which lines to compile |
 | `[defined]`, `[undefined]` (I) | ( "name" -- *flag* ) | Is a word there? |
-| `optimizing` | ( *flag* -- ) | Whether words are compiled the quick way (true, as it starts) |
+| `optimizing` | ( *flag* -- ) | Whether words are compiled the quick way (true, as it starts). `lib native` makes that way quicker still, for bytes and addresses (section 31.21) |
 | `ahead` (I C), `cs-pick`, `cs-roll` | | For building control words |
 | `n>r`, `nr>` | ( *i*x n* -- ) R: ( -- *i*x n* ) | Several cells to and from the return stack |
 | `synonym` | ( "new" "old" -- ) | Another name for a word |
@@ -713,9 +713,9 @@ For example:
 8
 0:/> lib random
 0:/> 6 random 1+ .
-6
-0:/> 6 random 1+ .
 1
+0:/> 6 random 1+ .
+4
 ```
 
 ## A.17 The device libraries

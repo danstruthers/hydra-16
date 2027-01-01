@@ -352,17 +352,17 @@ word written in machine code, as HyForth's own words are:
 0:/> lib disasm
 0:/> see dup
 code dup
- A2A7  CA        dex
- A2A8  B5 23     lda $23,x
- A2AA  95 22     sta $22,x
- A2AC  B5 43     lda $43,x
- A2AE  95 42     sta $42,x
- A2B0  60        rts
+ A2AA  CA        dex
+ A2AB  B5 23     lda $23,x
+ A2AD  95 22     sta $22,x
+ A2AF  B5 43     lda $43,x
+ A2B1  95 42     sta $42,x
+ A2B3  60        rts
 end-code
 0:/> see tuck
 code tuck
- 1498  20 C3 A2  jsr $A2C3  \ swap
- 149B  4C DC A2  jmp $A2DC  \ over
+ 149B  20 C6 A2  jsr $A2C6  \ swap
+ 149E  4C DF A2  jmp $A2DF  \ over
 end-code
 ```
 

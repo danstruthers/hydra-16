@@ -1124,7 +1124,7 @@ footers and a bar.  W1-W7 merged into reborn (October 2026), then the Vera X's k
 | The tools | Done | 34 bank programs run in place, `as`, `new-window` and `tail` bank programs in a task of their own (`HF_TASK`); ed, edit, dis, calc, db, grep, sort and bankrun RAM programs still |
 | The shells | Done, but hylang's and BASIC's | rc runs a simple command it waits for with `SPAWN_RUN`; HyForth a plain command line (no rc characters) with `RUN`, its break lowered meanwhile.  A command run again: `echo hi` 133 ms to 58, `ls /rom` 254 to 141 |
 | Children | Done | `bankprog.s` a thin layer over `BANK_LOAD`: `bankprog.h` as it was, `bank_limit` new; a call some 160 cycles more than a `jsr` (60 before).  A child's load borrows a loader bank (its imports, hash chains, 2K reads), so its code, data and BSS may fill a bank (a program's children).  `bankrun` (a RAM program) runs a child from the shell, N times with `-n N` |
-| `toollib` shared | Not yet | Most of each tool's 2K: shared in a bank, ten or so tools to a bank |
+| `toollib` shared | Done | 2026-12-31, as a module of the paged ROM that the tools of `/rom/bin` call: [ROMSPACE.md](plans/ROMSPACE.md) |
 
 ## After the release: late October and November 2026
 

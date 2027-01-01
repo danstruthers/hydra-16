@@ -225,7 +225,7 @@ may the drivers' numbers, on a Hydra with other cards.
 ```session
 0:/> ps
 task  state   parent     cpu group  name
-   0  ready   -         18.2     0  kernel
+   0  ready   -         18.3     0  kernel
    1  wait    -          0.1     1  basic
    2  event   -          0.1     2  basic
    3  ready    1         0.0     1  ps
@@ -234,7 +234,7 @@ task  state   parent     cpu group  name
   12  idle    -          0.2    12  vid
   13  idle    -          0.0    13  snd
   14  sleep   -          0.1    14  kdev
-  15  idle    -          1.2    15  storage
+  15  idle    -          1.1    15  storage
 ```
 
 | Task | Name | State | What it's for |
@@ -268,7 +268,7 @@ ps
 0:/> sleep 60 &
 0:/> ps
 task  state   parent     cpu group  name
-   0  ready   -         18.8     0  kernel
+   0  ready   -         18.9     0  kernel
    1  wait    -          0.1     1  basic
    2  event   -          0.1     2  basic
    3  sleep    1         0.0     3  sleep
@@ -278,11 +278,11 @@ task  state   parent     cpu group  name
   12  idle    -          0.2    12  vid
   13  idle    -          0.0    13  snd
   14  sleep   -          0.1    14  kdev
-  15  idle    -          1.3    15  storage
+  15  idle    -          1.2    15  storage
 0:/> kill 3
 0:/> ps
 task  state   parent     cpu group  name
-   0  ready   -         20.6     0  kernel
+   0  ready   -         20.7     0  kernel
    1  wait    -          0.1     1  basic
    2  event   -          0.1     2  basic
    4  ready    1         0.0     1  ps
@@ -291,7 +291,7 @@ task  state   parent     cpu group  name
   12  idle    -          0.2    12  vid
   13  idle    -          0.0    13  snd
   14  sleep   -          0.1    14  kdev
-  15  idle    -          1.4    15  storage
+  15  idle    -          1.2    15  storage
 ```
 
 `sleep` was in the state `sleep`, with the shell (task 1) as its parent. If both seats started one, the screen's has
@@ -608,8 +608,8 @@ d-r--r--r-- fx        0 2000-01-01 00:00 songs
 ```session
 0:/> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14400 KB    HYDRA-16
-x     rom    783 KB      0 KB        ROM
+0     sdhc   16380 KB    14368 KB    HYDRA-16
+x     rom    575 KB      2 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```

@@ -300,7 +300,8 @@ The numbers are those of Chapter 20: integers of up to 255 bytes, exact fraction
 operators are `+`, `-`, `*`, `/`, `%` (the remainder of dividing integers) and `^` (a power), with parentheses.
 The functions, each applied to what follows it, are `sqrt`, `exp`, `log`, `sin`, `cos`, `tan`, `atan`, `abs`,
 `floor`, `round`, `truncate`, `fib`, `numerator`, `denominator`, `re`, `im`, `rational` and `random`; and with
-two arguments in parentheses, `gcd`, `pow`, `complex` and `fixed`. The constants are `pi`, `e` and `i`. The
+two arguments in parentheses, `gcd`, `pow`, `complex`, `fixed` and `round`. `round(`*x*`, `*n*`)` rounds *x* to *n* places after the
+point, or, with *n* below 0, to tens, hundreds and so on. A half goes away from 0. The constants are `pi`, `e` and `i`. The
 functions and powers take complex numbers too, and give their principal values (`sqrt(3+4i)` is `2+1i`); `abs` of a
 complex number is its modulus (`abs(3-4i)` is 5).
 
@@ -806,8 +807,8 @@ Empty on success. `1` if a name isn't there, or is on no disk. `usage` for an op
 ```session
 0:/> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    12868 KB    HYDRA-16
-x     rom    783 KB      0 KB        ROM
+0     sdhc   16380 KB    12836 KB    HYDRA-16
+x     rom    575 KB      2 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```

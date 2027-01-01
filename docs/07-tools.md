@@ -8,7 +8,8 @@ loaded, so it starts at once the next time and takes no task; in a pipeline or t
 own, as any program does.  `as`, `new-window` and `tail` are bank programs that always get a task of their own (`as`'s
 library and `tail` use the task's RAM, `new-window` changes the environment); `ed`, `edit`, `dis`, `db`, `cal`, `calc`, `file`, `grep`,
 `more`, `sed`, `setup`, `sort`, `sum`, `diff`, `fat`, `start`, `time`, `tr`, `exportfs` and `bankrun` are RAM programs, read into their task's RAM as they start (about
-50 ms for one of 2.4K, at 3.58 MHz).  `fat`, `dis`, `db`, `sed` and `setup` are kept compressed on the ROM disk, and start 0.1 s later for it.  The paged ROM keeps what must run in place (the drivers, init, rc, the languages, `play`;
+50 ms for one of 2.4K, at 3.58 MHz).  `edit`, `more`, `diff`, `grep`, `calc`, `fat`, `dis`, `db`, `sed` and `setup` are kept compressed on the ROM disk, and start some 10 ms later for each
+K of them.  The assembly tools share their common code, [`toollib`](09-programming/assembly.md#the-tools-library), which is in the paged ROM once.  The paged ROM keeps what must run in place (the drivers, init, rc, the languages, `play`;
 `/dev/mod/NAME`, bound into `/bin` by `#m/bin`).  `/bin` is a union, so a program of your own in `/ram/bin`,
 `/sram/bin` or a card's `/bin` comes before the ROM's of the same name.
 
@@ -58,6 +59,7 @@ The disks' tools (`df`, `mkfs`, `fsck`, `label`) are in [storage](04-drivers/sto
 | `mkdir [-p] dir ...` | Each directory made.  `-p`: the directories it's in too, as needed, and no complaint about one there (each looked for first, so a mount point, as `/sram` or a card's `/sd/0`, counts as there) |
 | `rmdir dir ...` | Each empty directory removed |
 | `fm [folder [folder]]` | A file manager, on the SD card (`/sd/0/bin/fm`), not in the ROM: two folders side by side (one, under 70 columns), their files copied, moved, renamed, removed, viewed, edited and run by a key each (`h`: them), by way of `cp`, `mv`, `rm`, `fat`, `more` and `edit`.  It asks before it removes or replaces, but for `p`, to a PC's card.  A folder's first 4,080 entries at most ([its plan](design/plans/FM.md)) |
+| `sheet [file]`, `sheet -p file [cell=text ...]` | A spreadsheet, on the SD card (`/sd/0/bin/sheet`), not in the ROM: 52 columns by 999 rows of text, exact numbers and formulas (`calc`'s, with cells, `sum(B2:B9)`, `average`, `min`, `max`, `count`, `if`, comparisons).  Typed into on the screen (`?`: the keys; `/`: save, go to, quit); `-p`: what the cells come to on fd 1, a row a line with tabs between, after the changes given (some 500 characters of them), the file left alone.  Its file is text, a cell a line, and `width A 14` and `format B 2` for columns ([its plan](design/plans/SHEET.md)) |
 | `touch name ...` | Each file made empty if it isn't there, or its time changed if it is |
 | `du [-as] [name ...]` | The kilobytes each tree takes (its files' lengths rounded up to whole KB), a line a directory, the deepest first; `-a`: a line a file too; `-s`: each name's total alone |
 | `pwd` | The current directory |
@@ -272,7 +274,7 @@ What it takes is ca65's, as the SDK's sources use it:
 | Expressions | 32 bits, with ca65's operators and their order (`* / .mod & ^ << >>`, `+ - \|`, the comparisons, `&& \|\| .and .or .xor .not`, unary `- ~ < > ^ !`), `*` (here), `$hex`, `%binary`, `'c'`, and `.lobyte` `.hibyte` `.bankbyte` `.loword` `.hiword` `.strlen` `.defined` `.blank` `.match` |
 | Data | `.byte` (and strings), `.word`, `.addr`, `.dword`, `.res`, `.asciiz`, `.incbin "file" [, start [, count]]` |
 | Files | `.include` |
-| Conditions | `.if`, `.ifdef`, `.ifndef`, `.ifblank`, `.ifnblank`, `.elseif`, `.else`, `.endif` |
+| Conditions | `.if`, `.ifdef`, `.ifndef`, `.ifref`, `.ifnref` (used so far, or not), `.ifblank`, `.ifnblank`, `.elseif`, `.else`, `.endif` |
 | Macros | `.macro name params` ... `.endmacro`, `.exitmacro`; an argument in `{ }` may have commas in it |
 | Segments | `.segment "NAME"`, `.zeropage`, `.code`, `.rodata`, `.data`, `.bss`, `.pushseg`, `.popseg` |
 | Checks | `.assert expr, error\|warning, "text"`, `.error`, `.warning` |
@@ -290,8 +292,8 @@ The assembler is the **asm library**'s (`modules/asm`, `spec/asm.def`: [dis](#di
 An error is said as `as: file:line: what`, and `as` ends with status 1; a warning is said, and the program made.  It
 reads its source three times (the segments' sizes, then each symbol's value, then the bytes), each file read from
 the disk once and kept in the task's RAM banks; a pass that finds errors is the last, so another pass's errors show
-once they're mended.  `hi.s`, with the files it includes (some 54K of source), takes about 6 seconds at 3.58 MHz;
-`upper.s`, with `toollib.s` too (89K), about 11.
+once they're mended.  `hi.s`, with the files it includes (some 54K of source), takes about 4.5 seconds at 3.58 MHz;
+`upper.s`, with `toollib.s` too (50K more), about 8.
 
 ```
 0:/> as -l /sd/0/sample/as/hi.s /ram/hi
@@ -387,7 +389,7 @@ The kernel's messages (the boot's, POST's, a driver's) are `/dev/kmesg`, its las
 | `surf [surf]` | The same on the Vera X's screen, with pictures and the mouse ([the grid](10-grid.md#surf)) |
 | `xmodem -r file`, `xmodem -s [-k] file` | A file received or sent with XMODEM over the serial line, with any terminal program on the PC: `-r` receives, `-s` sends (`-k`: 1K blocks) |
 | `man [name ...]`, `man -k word` | A command's entry in the *Technical Reference* (its chapter 2), folded to the window and a screen at a time; none: a line for each; `-k`: those with the word in their name or line.  The build makes its text (`/lib/man/commands`, packed) from the book: `hydra-os/tools/mantext.js` |
-| `calc [-b base] [-d digits] [expression ...]` | An expression worked out exactly, with the Hydra's numbers (the number libraries', hylang's), its value in decimal or in the base `-b` names (hylang's base strings: `x`, `#x`, `b`, `c`, `16r` ...): `calc 2/3 + 0.5` is `7/6`, `calc sqrt 2` `1.41421356237`, `calc -b x 255` `FF`.  Numbers are read in decimal (`0.5`, `2i`), or in a base by their own prefix (`#xFF`); `+ - * /` (exactly), `%` (an integer's remainder), `^`, parentheses; `sqrt exp log sin cos tan atan` (`-d` digits: 12), `abs floor round truncate fib numerator denominator re im rational random`, `gcd(a, b)`, `pow(a, b)`, `complex(a, b)`, `fixed(a, places)`; `pi`, `e`, `i`.  rc's `^ * ( ) #` need quotes: `calc '2^100'`.  With no expression, each line of its input |
+| `calc [-b base] [-d digits] [expression ...]` | An expression worked out exactly, with the Hydra's numbers (the number libraries', hylang's), its value in decimal or in the base `-b` names (hylang's base strings: `x`, `#x`, `b`, `c`, `16r` ...): `calc 2/3 + 0.5` is `7/6`, `calc sqrt 2` `1.41421356237`, `calc -b x 255` `FF`.  Numbers are read in decimal (`0.5`, `2i`), or in a base by their own prefix (`#xFF`); `+ - * /` (exactly), `%` (an integer's remainder), `^`, parentheses; `sqrt exp log sin cos tan atan` (`-d` digits: 12), `abs floor round truncate fib numerator denominator re im rational random`, `gcd(a, b)`, `pow(a, b)`, `complex(a, b)`, `fixed(a, places)`, `round(a, places)` (`round(2.345, 2)` is `2.35`, `round(1234, -2)` `1200`); `pi`, `e`, `i`.  rc's `^ * ( ) #` need quotes: `calc '2^100'`.  With no expression, each line of its input |
 | `bankrun [-n N] file [arg ...]` | A child bank program (a `.bp` file, `/rom/lib/bank/hello.bp` say) loaded and its `run (argc, argv)` called, to try it ([the kernel](03-base/kernel.md#bank-programs)); its value is the status.  `-n N`: called N times, and the ticks they took (`N calls: T ticks`).  With no file, its usage and status 1.  `bankrun /rom/lib/bank/hello.bp one two` says its arguments back and returns their count |
 | `hello [word]` | `hello, word`, and its end with code 7 and the status `bye`: what init runs at the boot to show that programs run |
 | `scom [-l \| n]` | A song, the old system's first sound test (`/rom/songs/scom.zsm`, an rc script over `play`): once; with `n`, its loop n more times; `-l`, till it's stopped |

@@ -345,7 +345,7 @@ jot2 Buy solder
 /ram> jot2 -n
       2
 /ram> jot2 -f solder
-2026-10-12 09:43:18 Buy solder
+2026-10-12 09:43:17 Buy solder
 /ram> jot2 -z
 usage: jot [-n] [-l] [-f word] [words ...]
 ```
@@ -511,7 +511,8 @@ there to read back. Two seconds after it starts, `cat /dev/gpio/2` shows 0, for 
 
 **Understand it first.**
 
-1. On the manual's Hydra, about twenty-seven times, with 0.7 seconds against a fortieth of a second.
+1. On the manual's Hydra, more than twenty times: 0.7 seconds against about 0.03. The short time is only five or six of the
+   clock's ticks, so it changes a little from run to run.
 2. By using two registers together. X is the low byte of a 16-bit count, and Y the high byte.
 3. `inx` adds 1 to X every time round. `iny` happens only when X goes round from $FF to $00. That's first on the
    256th time round.

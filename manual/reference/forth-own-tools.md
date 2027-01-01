@@ -290,8 +290,8 @@ bytes in hex, and then the same bytes as characters, with a dot for any that can
 ```session
 0:/> create msg  char H c, char y c, char d c, char r c, char a c, 0 c, 1 c, 255 c, 16 c,
 0:/> msg 9 dump
-3F1E: 48 79 64 72 61 00 01 FF  Hydra...
-3F26: 10                       .
+3F24: 48 79 64 72 61 00 01 FF  Hydra...
+3F2C: 10                       .
 ```
 
 ## see
@@ -361,6 +361,10 @@ variable and `@`, a number and `+`, a comparison and the `if` after it. The word
 from then on are plain calls, one after another.
 
 There is seldom a reason to turn it off, except to see how much it helps.
+
+The `native` library goes further. It has no words of its own. Once `lib native` is loaded, words defined after it that fetch, store, add, compare or move
+bytes and cells are compiled as machine code. They do the same as before. Loops over bytes take about half the time, and `see` shows
+the machine code as numbers. `false optimizing` turns this off too. The library uses one of the task's RAM banks.
 
 #### See also
 

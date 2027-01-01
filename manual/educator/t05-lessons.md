@@ -259,7 +259,7 @@ new-window
 ```session
 0:/> ps
 task  state   parent     cpu group  name
-   0  ready   -         19.1     0  kernel
+   0  ready   -         19.2     0  kernel
    1  event   -          0.1     1  basic
    2  event   -          0.1     2  basic
    3  ready    4         0.0     4  ps
@@ -269,7 +269,7 @@ task  state   parent     cpu group  name
   12  idle    -          0.2    12  vid
   13  idle    -          0.0    13  snd
   14  sleep   -          0.1    14  kdev
-  15  idle    -          1.5    15  storage
+  15  idle    -          1.3    15  storage
 ```
 
 ### Lab 9. A Command Hunt
@@ -459,6 +459,10 @@ error comes from rc, not from `calc`.
 **Exit ticket:** the same question. The answer: a third, yes. The Hydra keeps it as the fraction 1/3, so 1/3 × 3
 is exactly 1. The square root of two, no. Its decimals never end, so `sqrt 2` is cut off at the precision that
 `calc -d` sets (step 3).
+
+**The second challenge** makes a small spreadsheet with `sheet`, and then asks "what if?" with `sheet -p`. It suits a pair who
+have finished early. It also makes a good lesson of its own, with a budget that the class cares about. The manual's
+Chapter 13 has the keys and the formulas. If the class's card is an older one, it has no `sheet`.
 
 ### Lab 16. HyForth: The Stack
 

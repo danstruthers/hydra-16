@@ -185,7 +185,7 @@ its **candidates**, each with the rest of the name: `OPEN`, `STAT` and `REMOVE` 
 `CREATE` goes to the member marked for creating (`MCREATE`), or the first.
 
 A **directory at a union** reads as every member's records, one member after another: `ls /bin` lists the programs from
-every place bound there.
+every place bound there.  A member that isn't a directory (a card with a file called `bin`) is passed over.
 
 | Call | What it does |
 | :--- | :----------- |
