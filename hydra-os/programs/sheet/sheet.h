@@ -125,6 +125,7 @@ extern unsigned char    ncols;          /* The columns and the rows that have ev
 extern unsigned         nrows;
 
 int cells_init (void);                  /* 0; or -1: no room */
+void cells_clear (void);                /* The sheet emptied */
 void keepspare (void);                  /* A bank kept for urgent */
 ref __fastcall__ take (unsigned n);     /* A piece for n bytes (its kind is to be written): 0: no room */
 void __fastcall__ give (ref r);         /* A piece given up */
@@ -183,6 +184,15 @@ extern unsigned char    bc1, bc2;       /* A block: its columns ... */
 extern unsigned         br1, br2;       /*   and its rows */
 extern unsigned         amount;          /* How many lines, or a column's width or decimals */
 extern unsigned         ver, saved;     /* Which version the sheet is, and the one that's in the file */
+extern ref              undone[2];      /* What's kept of the changes (sheetops's lists): to undo, to redo */
+
+/* A file that's read: buf has bufn bytes of it, bufat of them taken */
+extern unsigned char    buf[256];
+extern unsigned         bufn, bufat;
+extern unsigned char    ended;          /* <> 0: there are no more */
+unsigned char byte (void);              /* The next (0: none) */
+unsigned char __fastcall__ iscsv (const char* name);    /* Is a file of this name CSV? */
+char* __fastcall__ newname (const char* name);          /* The name a file's written under, till it's whole */
 
 /* What act does (its answer is R_*, and the cell to go to goc and gor) */
 #define A_PUT       0           /* text in the chosen cell */
@@ -198,8 +208,13 @@ extern unsigned         ver, saved;     /* Which version the sheet is, and the o
 #define A_PLACES    10          /*   its decimals */
 #define A_UNDO      11
 #define A_REDO      12
-#define A_SAVE      13          /* The file path written */
-#define A_HELP      14          /* The help's text on the screen */
+#define A_OPEN      13          /* The file text read, in this sheet's place: relaid <> 0: it's that one, or none at all */
+#define A_SAVE      14          /* The file text written; the sheet's from now on (path), if it isn't a copy: a CSV file made
+                                **   of one that's a sheet.  amount <> 0: a CSV file has formulas, not what they come to */
+#define A_HELP      15          /* The help's text on the screen */
+#define A_KIND      16          /* Is the file text CSV, and the sheet one with formulas? (1, 0) */
+#define A_READ      17          /* A CSV file that's open read into the sheet: 0, or what's wrong (L_*) in line amount */
+#define A_PRINT     18          /* The sheet written to ofd as CSV, as amount says */
 
 #define R_OK        0
 #define R_ROOM      1           /* No room: as it was before */
@@ -210,6 +225,12 @@ extern unsigned         ver, saved;     /* Which version the sheet is, and the o
 #define R_READ      6           /*   it can't be read */
 #define R_SAID      7           /* said says why it isn't done */
 #define R_LOST      8           /* Undone, but for want of room some cells are lost */
+#define R_COPY      9           /* Saved, as a copy */
+
+#define L_CELL      1           /* A line that isn't a cell */
+#define L_ROOM      2           /* No room for it */
+#define L_LONG      3           /* Text of over TEXT_MAX */
+#define L_EDGE      4           /* A cell past the last column or row */
 
 unsigned char __fastcall__ act (unsigned char what);
 #define KIN         ((unsigned) act + (unsigned) path)      /* (Where things are in this sheet) */

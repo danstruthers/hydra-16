@@ -1,13 +1,13 @@
 // The tests of sheet (programs/sheet, docs/design/plans/SHEET.md): what the cells of a file come to (sheet -p), after changes
 // too, against the PC's own working out (../ref/sheetref.js), for sheets made at random; long chains; what's wrong.  And its
 // screen: keys typed at a terminal and at the Vera X's, what it drew, and the files it saved; the menu's changes, undone and
-// done again, for sheets made at random and one that's nearly full
+// done again, for sheets made at random and one that's nearly full; CSV files, and the power cut as one's saved
 'use strict';
 const fs = require('fs'), path = require('path');
 const hydrafs = require('../../../base/tools/hydrafs.js');
 const { VT } = require('../../../base/sim/lib/vt.js');
 const { imageCard, shellCard } = require('../lib/common.js');
-const { Sheet, random, changed } = require('../ref/sheetref.js');
+const { Sheet, random, changed, fromCsv, toCsv, randomCsv } = require('../ref/sheetref.js');
 
 const L = l => '\u0101' + l + '\r', P = '\u0100';
 const K = (keys, n = 1) => keys + P.repeat(n);              // Keys, and 2M cycles n times for what they do
@@ -85,6 +85,16 @@ function seen(all, want) {
   }
   return [];
 }
+// A CSV file's cells, as a sheet
+function csvSheet(text) {
+  const { cells, sep } = fromCsv(text), s = new Sheet();
+  for (const [n, t] of cells) s.put(n, t);
+  s.sep = sep;
+  return s.work();
+}
+// What a line printed, from its echo to the next prompt
+const after = (out, line) => { const k = out.indexOf('% ' + line + '\n'), at = k + line.length + 3; return k < 0 ? null : out.slice(at, out.indexOf('\n% ', at - 1) + 1); };
+
 // The card's files afterwards, against what they should have been (null: it isn't there)
 function files(card, want) {
   card.save();
@@ -188,19 +198,19 @@ module.exports = {
       get machine() {
         const { files, want } = several({ pc: { text: 'A1 2\nB1 =A1*A1' } });
         files.pc = 'A1 2\r\n\r\nB1 =A1*A1'; this.want = want;
-        Object.assign(files, { bad: '# sheet 1\nA1 1\nHello there\nA2 2\n', far: 'A1000 1\n', wide: 'width A 0\n', shut: 'format BB 2\n', long: 'A1 ' + 'x'.repeat(200) + '\nA2 ' + 'x'.repeat(201) + '\n', line: 'A1 1\n' + '#'.repeat(300) + '\n',
+        Object.assign(files, { 'x.csv': '1\n', bad: '# sheet 1\nA1 1\nHello there\nA2 2\n', far: 'A1000 1\n', wide: 'width A 0\n', shut: 'format BB 2\n', long: 'A1 ' + 'x'.repeat(200) + '\nA2 ' + 'x'.repeat(201) + '\n', line: 'A1 1\n' + '#'.repeat(300) + '\n',
           // (Its exports, one of them moved: another build's)
           stale: (() => { const b = Buffer.from(built('bank/sheet.exp')), k = b.indexOf('\x04_act'); b[k + 5]++; return b.toString('latin1'); })(),
           big: lines(9990, k => String.fromCharCode(65 + k % 10) + ((k / 10 | 0) + 1) + ' some text that takes room') });
         return { modules: 1, sd: [home('sheetwrong', files)], input: L('cd /sd/0; rc run') + ['none', 'bad', 'far', 'wide', 'shut', 'long', 'line', 'big'].map(n => L('sheet -p ' + n + '; echo $status')).join('') +
-          L('sheet -p pc B2; sheet -p pc A1000=1; sheet -p pc; sheet -p; echo $status; sheet a b; sheet -x; sheet bad') + L('rm lib/sheet/sheetio.bp; sheet pc; echo $status') + L('cp stale lib/sheet/sheet.exp; sheet pc; echo $status; rm -r lib/sheet; sheet; sheet -p pc') + L('echo all done') };
+          L('sheet -p pc B2; sheet -p pc A1000=1; sheet -p pc; sheet -p; echo $status; sheet a b; sheet -x; sheet bad') + L('rm lib/sheet/sheetio.bp; sheet pc; echo $status') + L('cp stale lib/sheet/sheet.exp; sheet pc; echo $status; rm -r lib/sheet; sheet; sheet -p pc; sheet -p x.csv') + L('echo all done') };
       },
       expect: ['all done\n'],
       check(m) {
         const out = plain(m), all = printed(out, this.want);
         for (const w of ['sheet: none: not found\nnone: not found\n', 'sheet: bad: line 3: not a cell\nbad: line 3: not a cell\n', 'sheet: far: line 1: not a cell\n', 'sheet: wide: line 1: not a cell\n', 'sheet: shut: line 1: not a cell\n', 'sheet: long: line 2: not a cell\n',
-          'sheet: line: line 2: not a cell\n', ': no room for any more\n', 'sheet: B2: not a cell and its text\n', 'sheet: A1000=1: not a cell and its text\n', '\n2\t4\n', 'usage: sheet [file]\n       sheet -p file [cell=text ...]\nusage\n',
-          "sheet: its lib/sheet isn't there\nits lib/sheet isn't there\n", "Opening pc ...\nsheet: lib/sheet is another sheet's\nlib/sheet is another sheet's\nsheet: its lib/sheet isn't there\n2\t4\n"]) if (!out.includes(w)) all.push('not said: ' + w);
+          'sheet: line: line 2: not a cell\n', ': no room for any more\n', 'sheet: B2: not a cell and its text\n', 'sheet: A1000=1: not a cell and its text\n', '\n2\t4\n', 'usage: sheet [file]\n       sheet -p file [cell=text ...]\n       sheet -c file [cell=text ...]\nusage\n',
+          "sheet: its lib/sheet isn't there\nits lib/sheet isn't there\n", "Opening pc ...\nsheet: lib/sheet is another sheet's\nlib/sheet is another sheet's\nsheet: its lib/sheet isn't there\n2\t4\nsheet: its lib/sheet isn't there\n"]) if (!out.includes(w)) all.push('not said: ' + w);
         return all;
       },
     },
@@ -215,7 +225,7 @@ module.exports = {
       shows: [[/^ A1   Item +b.sht$/m, /^\[ {11}A {11}B {9}C {9}D {9}E {9}F {9}G {5}\]$/m, /^  1 \[Item +\]Price +Number +Cost$/m, /^  2 Pencils +0.25 +30 +7.50$/m, /^  5 Total +44 +31.88$/m, /^ 21$/m, 'Type to fill it in'], / B1   Price/, [/^ B2   0.25/m, /^  2 Pencils +\[ +0.25 \] +30 +7.50$/m],
         [/^ B3   4.99 +b.sht, changed$/m, /^  2 Pencils +0.3 +30 +9.00$/m, /^  3 Paper +\[ +4.99 \]/m, /^  5 Total +44 +33.38$/m], /^ B3   x4.99$/m,
         [/^ B4   1.20/m, /^  3 Paper +4.5 +2 +9.00$/m, /32.40$/m], [/^ B4 +b.sht/m, /^  4 Card +\[ +\] +12 +0.00$/m, /18.00$/m], [/^ C4   12/m, /^  4 Card +0.6 +\[ +12 \] +7.20$/m], [/^ C3   2 /m, /^  4 Card +0.6 +3 +1.80$/m],
-        ['Save  Copy  Fill  Insert  Delete  Undo', 'Width  Places  Go to  Redo  Quit'], 'Go to:', [/^ A7 /m, '  7 [              ]'], [/^ B7 /m, /^  7 A long text, o\[ver three \]columns$/m], [/^ C7 /m, / three \[columns +\]$/m], / E7 /, [/^ E7   =foo\(1\)/m, /\[#name +\]$/m, 'No such function: Enter to change it'], [/^ E8 /m, /columns +1$/m],
+        ['Open  Save  Copy  Fill  Insert  Delete', 'Undo  Redo  Width  Places  Go to  Quit'], 'Go to:', [/^ A7 /m, '  7 [              ]'], [/^ B7 /m, /^  7 A long text, o\[ver three \]columns$/m], [/^ C7 /m, / three \[columns +\]$/m], / E7 /, [/^ E7   =foo\(1\)/m, /\[#name +\]$/m, 'No such function: Enter to change it'], [/^ E8 /m, /columns +1$/m],
         [/^ E8   =2\*\(3 /m, /\[#formula +\]$/m, "That can't be read: Enter to change it"], [/^ E9 /m, /^  8 +6$/m], 'Go to:', "That isn't a cell: A1 to AZ999", 'Save it first? (y, n)'],
       expect: ['all done\n'],
       check(m) { return [...seen(screens(m.out), this.shows), ...files(this.card, { 'b.sht': BUDGET, 'b.sht.new': null })]; },
@@ -331,6 +341,110 @@ module.exports = {
       check(m) { return [...seen(screens(m.out), this.shows), ...files(this.card, this.want).map(l => l.slice(0, 300))]; },
     },
     {
+      name: 'sheetcsv', what: 'CSV files as PCs write them, printed (sheet -p) and made anew (-c): a mark for UTF-8, quotes, a cell of two lines, money, %, an exponent, 007 and 3/4 kept, formulas; semicolons, tabs, Latin-1; what\'s too long or past the sheet\'s edge, its line said; empty cells past it; a sheet made one',
+      init: 'init', cycles: 1500e6,
+      get machine() {
+        const pc = '\xEF\xBB\xBFItem,Price,Number,Zip,Date,Note\r\n"Pencils, red",$0.25,30,02134,3/4,"He said ""no"""\r\nPaper,"$1,234.56",2,98101,12/31/2026,caf\xC3\xA9 \xE2\x80\x93 \xE2\x80\x9Cgood\xE2\x80\x9D \xE2\x82\xAC5\r\nCard, (5.00) ,12%,1.5E+03,1e-05,"two\r\nlines"\r\n' + ','.repeat(80) + "\r\nTotal,=SUM(B2:B4),=average(C2:C3),'tis,-$3.50,+5,,,\r\n" + ',"1,23","12,345,678.9","1,2345",007.5,0.50\r\n' + ',,\r\n'.repeat(1200);
+        this.want = { pc, semi: 'a;b;c\n1,5;"x;y";3\n', tab: 'a,b\tb\n1\t2', latin: 'caf\xE9,\xA35\n"say ""hi""", x ' };
+        this.card = home('sheetcsv', { ...Object.fromEntries(Object.entries(this.want).map(([n, t]) => [n + '.csv', t])), 'b.sht': BUDGET, 'long.csv': 'a,b\n1,2\n3,"' + 'x\n'.repeat(101) + '"\n', 'far.CSV': ',,,\n'.repeat(999) + 'x\n', 'wide.csv': ','.repeat(52) + 'x\n', 'none.csv': '' });
+        return { sd: [this.card], input: L('cd /sd/0') + Object.keys(this.want).map(n => L('sheet -p ' + n + '.csv') + L('sheet -c ' + n + '.csv')).join('') + L('sheet -c b.sht B2=2') + L('sheet -c b.sht >b.csv') + L('sheet -p b.csv') + L('sheet -c none.csv; echo $status') +
+          ['long.csv', 'far.CSV', 'wide.csv', 'gone.csv'].map(n => L('sheet -p ' + n + '; echo $status')).join('') + L('echo all done') };
+      },
+      expect: ['all done\n'],
+      check(m) {
+        const out = plain(m), all = [], same = (l, want) => { const has = after(out, l); if (has !== want) all.push(l + ': ' + JSON.stringify(has) + '\n      not ' + JSON.stringify(want)); };
+        for (const [n, t] of Object.entries(this.want)) { const s = csvSheet(t); same('sheet -p ' + n + '.csv', s.print()); same('sheet -c ' + n + '.csv', toCsv(s)); }
+        // (And, not by the reference: what the first comes to)
+        same('sheet -p pc.csv', 'Item\tPrice\tNumber\tZip\tDate\tNote\nPencils, red\t0.25\t30\t02134\t3/4\tHe said "no"\nPaper\t1234.56\t2\t98101\t12/31/2026\tcaf\xE9 - "good" \xA45\nCard\t-5\t0.12\t1500\t0.00001\ttwo lines\n\n' + "Total\t1229.81\t16\t'tis\t-3.5\t5\n\t1,23\t12345678.9\t1,2345\t007.5\t0.5\n");
+        const b = new Sheet(BUDGET).work(), c = new Sheet(BUDGET);
+        c.put('B2', '2');
+        same('sheet -c b.sht B2=2', toCsv(c.work()));
+        same('sheet -p b.csv', csvSheet(toCsv(b)).print());
+        same('sheet -c none.csv; echo $status', '\n');
+        for (const [n, w] of [['long.csv', 'line 3: text too long'], ['far.CSV', 'line 1000: past AZ999'], ['wide.csv', 'line 1: past AZ999'], ['gone.csv', 'not found']]) same('sheet -p ' + n + '; echo $status', 'sheet: ' + n + ': ' + w + '\n' + n + ': ' + w + '\n');
+        return [...all, ...files(this.card, { 'b.csv': toCsv(b) })];
+      },
+    },
+    {
+      name: 'sheetcsvs', what: 'ten CSV files made at random, as PCs write them: printed, and made anew; opened on the screen, saved with their formulas, and as a sheet; against the PC\'s own reading of them',
+      init: 'init', cycles: 4000e6,
+      get machine() {
+        this.want = {}; this.said = {};
+        const f = {};
+        let input = L('cd /sd/0; mkdir o');
+        for (let k = 0; k < 10; k++) {
+          const text = f['r' + k + '.csv'] = randomCsv(8200 + k, { rows: 5 + k * 2, cols: 3 + k % 6, sep: [',', ',', ';', '\t'][k % 4] }), s = csvSheet(text);
+          this.said['sheet -p r' + k + '.csv'] = s.print(); this.said['sheet -c r' + k + '.csv'] = toCsv(s);
+          this.want['o/' + k + '.csv'] = toCsv(s, true, s.sep); this.want['o/' + k + '.sht'] = s.file();
+          input += E('sheet -p r' + k + '.csv') + L('sheet -c r' + k + '.csv') + L('sheet r' + k + '.csv') + K('', START) + K('\x0f\x15o/' + k + '.csv\r', 2) + ([...s.cells.values()].some(x => x.typed[0] === '=') ? K('f', 3) : '') + K('\x0f\x15o/' + k + '.sht\r', 3) + K('/q');
+        }
+        this.card = home('sheetcsvs', f, 65536);
+        return { sd: [this.card], input: input + E('echo all done') };
+      },
+      expect: ['all done\n'],
+      check(m) {
+        const out = plain(m).replace(/\x1b\[H%/g, '\n%'), all = [];
+        for (const [l, want] of Object.entries(this.said)) { const has = after(out, l); if (has !== want) all.push(l + ': ' + JSON.stringify(has) + '\n      not ' + JSON.stringify(want)); }
+        return [...all, ...files(this.card, this.want)].slice(0, 3);
+      },
+    },
+    {
+      name: 'sheetopen', what: 'Open: the sheet saved first, or not; a file that isn\'t there, and one that isn\'t a sheet; nothing of the old sheet left, nor to undo; CSV: formulas or values, a copy, the sheet\'s name kept, a CSV file\'s own; and a file that the power cut left under its new name alone',
+      init: 'init', cycles: 2400e6,
+      get machine() {
+        this.card = home('sheetopen', { 'b.sht': BUDGET, 'c.csv': 'x;y\n2;=A2*3\n', bad: 'A1 1\nnot one\n', 'cut.sht.new': 'A1 whole\n' });
+        return { sd: [this.card], input: L('cd /sd/0; sheet b.sht') + K('', START) + K('5\r') + K('/o' + ESC) + K('/onnone\r') + K('/on' + ESC) + K('/oyc.csv\r', 3) + K(CZ) + K('/gb3\r') + K('=B2+1\r') + K('/s') + K('f', 2) + K('\x0f\x15v.csv\r') + K('v', 2) + K('\x0f\x15s.sht\r', 2) + K('9\r') +
+          K('\x0f\x15copy.csv\r') + K('x') + K('\x0f\x15copy.csv\r') + K('v', 2) + K('/on\x15bad\r', 2) + K('new\r') + K('/s') + K(ESC) + K('/oncut.sht\r', 2) + K('/w\x1520\r') + K('/s', 2) + K('/o\x15b.sht\r', 3) + K('/q') + E('sheet cut.sht') + K('', START) + K('/q') + E('echo all done') };
+      },
+      shows: ['Save it first? (y, n)', [/^ A2   Pencils .* b.sht, changed$/m, 'sheet: none: not found'], 'Open:', [/^ A1   x +c.csv$/m, /^  1 \[x +\]y$/m, /^  2 +2 +6$/m, /^  3$/m, 'Type to fill'], 'Nothing to undo', 'CSV: Formulas  Values', [/^ B4 .* c.csv$/m, 'Saved'], 'CSV: Formulas  Values', [/ v.csv$/m, 'Saved'], [/ s.sht$/m, 'Saved'],
+        / s.sht, changed$/m, 'CSV: Formulas  Values', [/ s.sht, changed$/m, 'Type to fill'], [/ s.sht, changed$/m, 'Saved, as a copy: the sheet keeps its name'], 'Save it first? (y, n)', [/^ A1 +no name$/m, /^  1 \[ +\]$/m, 'sheet: bad: line 2: not a cell'], [/^ A2 +no name, changed$/m, /^  1 new$/m], 'Save it as:', [/^ A1   whole +cut.sht$/m, 'The last save was cut off: look it over'], [/^ A1   whole +cut.sht$/m, 'Saved'], [/^ A1   5 +b.sht$/m, /^  5 Total/m], [/^ A1   whole +cut.sht$/m, 'Type to fill']],
+      expect: ['all done\n'],
+      check(m) {
+        return [...seen(screens(m.out), this.shows), ...files(this.card, { 'b.sht': BUDGET.replace('A1 Item', 'A1 5'), 'c.csv': 'x;y\n2;=A2*3\n;=B2+1\n', 'v.csv': 'x;y\n2;6\n;7\n', 's.sht': '# sheet 1\nA1 x\nB1 y\nA2 2\nB2 =A2*3\nB3 =B2+1\n', 'copy.csv': 'x,y\n2,6\n,7\n,9\n', bad: 'A1 1\nnot one\n', 'cut.sht': '# sheet 1\nwidth A 20\nA1 whole\n', 'cut.sht.new': null })];
+      },
+    },
+    {
+      name: 'sheetcut', what: 'the power cut after each block written as a sheet is saved, and a CSV file: the old file or the new, whole, under its name or (as it\'s opened) the new one\'s',
+      init: 'init', cycles: 900e6,
+      get machine() {
+        const text = '# sheet 1\n' + lines(60, k => 'A' + (k + 1) + ' row ' + (k + 1) + ', as it was'), c = this.card = home('sheetcut', { 'b.sht': text, 'b.csv': toCsv(new Sheet(text)) }), write = c.write;
+        this.was = fs.readFileSync(c.file); this.log = []; this.text = text;
+        c.write = (n, b) => { this.log.push([n, Buffer.from(b)]); write(n, b); };
+        return { sd: [c], input: L('cd /sd/0; sheet b.sht') + K('', START) + K('new\r') + K('/s', 3) + K('/ob.csv\r', 3) + K('new\r') + K('/s', 3) + K('/q') + E('echo all done') };
+      },
+      expect: ['all done\n'],
+      check() {
+        const now = new Sheet(this.text);
+        now.put('A1', 'new');
+        const want = { 'b.sht': [this.text, now.file()], 'b.csv': [toCsv(new Sheet(this.text)), toCsv(now)] };
+        const img = Buffer.from(this.was), f = [], card = { read: n => img.subarray(n * 512, n * 512 + 512), write() {} }, last = {};
+        this.log.forEach(([n, b], i) => {
+          b.copy(img, n * 512);
+          const v = new hydrafs.Volume(card, { readOnly: true });
+          for (const [n, w] of Object.entries(want)) {
+            const e = v.tryWalk(n) || v.tryWalk(n + '.new'), t = last[n] = e && v.read(e).toString('latin1');
+            if (!w.includes(t)) f.push(n + ' cut after block ' + (i + 1) + ' of ' + this.log.length + ': ' + JSON.stringify(t && t.slice(-60)));
+          }
+        });
+        for (const [n, w] of Object.entries(want)) if (last[n] !== w[1]) f.push(n + ' at the end: ' + JSON.stringify(last[n]));
+        if (this.log.length < 16) f.push('only ' + this.log.length + ' blocks written');
+        return f.slice(0, 8);
+      },
+    },
+    {
+      name: 'sheetbig', what: 'a CSV file of 3,000 cells, 500 of them formulas, opened, saved as a sheet, opened again and saved as CSV: the files against the PC\'s',
+      init: 'init', cycles: 3000e6,
+      get machine() {
+        const text = 'Day,Item,Number,Price,Cost,Note\r\n' + lines(500, k => (k + 2) + ',Item ' + k + ',' + k * 7 % 50 + ',$' + k * 13 % 90 + '.' + String(k % 100).padStart(2, '0') + ',=C' + (k + 2) + '*D' + (k + 2) + ',"a note, ' + k + '"\r').replace(/\r\n$/, ''), s = csvSheet(text);
+        this.want = { 'b.sht': s.file(), 'v.csv': toCsv(s), 'f.csv': toCsv(s, true) };
+        this.card = home('sheetbig', { 'big.csv': text }, 65536);
+        return { sd: [this.card], input: L('cd /sd/0; sheet big.csv') + K('', 24) + K('\x0f\x15b.sht\r', 14) + K('/ob.sht\r', 24) + K('\x0f\x15v.csv\r', 4) + K('v', 14) + K('\x0f\x15f.csv\r', 4) + K('f', 14) + K('/q') + E('echo all done') };
+      },
+      shows: [[/^ A1   Day +big.csv$/m, /^  2 +2 Item 0 /m], [/ b.sht$/m, 'Saved'], [/^ A1   Day +b.sht$/m, /^  2 +2 Item 0 /m], 'Saved, as a copy', 'Saved, as a copy'],
+      expect: ['all done\n'],
+      check(m) { return [...seen(screens(m.out), this.shows), ...files(this.card, this.want).map(l => l.slice(0, 300))]; },
+    },
+    {
       name: 'sheettyped', what: 'two sheets made at random changed on the screen, 30 cells each, and saved: what each comes to, against the PC\'s own working out',
       init: 'init', cycles: 2400e6,
       get machine() {
@@ -352,7 +466,7 @@ module.exports = {
         return { vera: true, smc: true, sd: [this.card], input: P.repeat(12) + '\r' + P + T('sheet /sd/0/b.sht\r', 6) + T('/gg40\r') + see + E('echo mode 80x30 >/dev/vid/ctl') + K('', 3) + see + E('echo mode 40x30 >/dev/vid/ctl') + K('', 3) + see +
           T('=6*7\r', 3) + see + T('/', 3) + see + T('\x1b', 3) + T('?', 3) + see + T(' ', 3) + T('/gb2\r', 3) + T('0.30\r', 3) + see + T('/s', 4) + T('/q', 3) + '\r' + L('echo all done') };
       },
-      expect: [' G40 ', ' 54', ' 40', ' Save  Copy  Fill  Insert  Delete  Undo', ' Width  Places  Go to  Redo  Quit', '#big      a number t', ' B3   4.99', 'all done\n'],
+      expect: [' G40 ', ' 54', ' 40', ' Open  Save  Copy  Fill  Insert  Delete', ' Undo  Redo  Width  Places  Go to  Quit', '#big      a number t', ' B3   4.99', 'all done\n'],
       check() { return files(this.card, { 'b.sht': BUDGET.replace('0.25', '0.30') + 'G40 =6*7\n' }); },
     },
   ],

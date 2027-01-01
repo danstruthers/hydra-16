@@ -23,7 +23,6 @@
 #define J_SHIFT     4           /* Lines were put in, or (5) taken out: 0 rows or 1 columns; from where; how many */
 #define J_HEAD      9
 
-static ref top[2];              /* The lists: to undo, to redo */
 static ref mark;                /* This change's J_MARK */
 static unsigned char side;      /* The list that's kept in */
 static unsigned char must;      /* <> 0: a change that can't be kept isn't made */
@@ -60,9 +59,9 @@ static unsigned char yield (void)
 {
     static ref k;
 
-    if (must && top[1]) {
-        drop (top[1]);
-        top[1] = 0;
+    if (must && undone[1]) {
+        drop (undone[1]);
+        undone[1] = 0;
         return 1;
     }
     if (mark) {
@@ -79,8 +78,8 @@ static unsigned char yield (void)
         mark = 0;
         lost = 1;
     }
-    k = top[side];
-    top[side] = 0;
+    k = undone[side];
+    undone[side] = 0;
     drop (k);
     return k != 0;
 }
@@ -105,14 +104,14 @@ static unsigned char __fastcall__ keep (unsigned char what, unsigned char c, uns
     }
     b_fetch (p, k, 2);                                      /* (Its size) */
     p[0] = K_UNDO;
-    *(ref*) (p + 2) = top[side];
+    *(ref*) (p + 2) = undone[side];
     p[4] = what;
     p[5] = c;
     *(unsigned*) (p + 6) = r;
     p[8] = n;
     memcpy (p + J_HEAD, s, n);
     b_store (k, p, J_HEAD + n);
-    top[side] = k;
+    undone[side] = k;
     return 1;
 }
 
@@ -459,7 +458,7 @@ static unsigned char shift (void)
     if (!cells (1)) {
         return R_ROOM;
     }
-    if (!any && top[side] == mark) {                        /* (Only empty cells: it's no change) */
+    if (!any && undone[side] == mark) {                        /* (Only empty cells: it's no change) */
         return R_OK;
     }
     if (!keep (J_SHIFT + (how == M_OUT), axis, from, "", num)) {
@@ -512,7 +511,7 @@ static unsigned char __fastcall__ begin (unsigned char k)
     if (!keep (J_MARK, cc, cr, (char*) &ver, 2)) {
         return 0;
     }
-    mark = top[k];
+    mark = undone[k];
     return 1;
 }
 
@@ -526,10 +525,10 @@ static unsigned char __fastcall__ back (unsigned char k)
 
     good = 1;
     do {
-        r = top[k];
+        r = undone[k];
         p = tmp;
         b_fetch (p, r, J_HEAD + TEXT_MAX);
-        top[k] = *(ref*) (p + 2);
+        undone[k] = *(ref*) (p + 2);
         what = p[4];
         c = p[5];
         w = *(unsigned*) (p + 6);
@@ -577,7 +576,7 @@ static unsigned char __fastcall__ undo (unsigned char k)
 {
     unsigned char good;
 
-    if (top[k] == 0) {
+    if (undone[k] == 0) {
         return R_NONE;
     }
     must = 0;
@@ -741,15 +740,15 @@ unsigned char __fastcall__ change (unsigned char what)
             r = R_LOST;
         }
         urgent = 0;
-    } else if (!lost && top[0] == mark) {                   /* (Nothing's changed) */
-        top[0] = 0;
+    } else if (!lost && undone[0] == mark) {                   /* (Nothing's changed) */
+        undone[0] = 0;
         b_fetch (tmp, mark, 4);
-        top[0] = *(ref*) (tmp + 2);
+        undone[0] = *(ref*) (tmp + 2);
         b_give (mark);
         return what == A_PUT ? wrong () : R_OK;
     } else {
-        drop (top[1]);
-        top[1] = 0;
+        drop (undone[1]);
+        undone[1] = 0;
         ver = ++vers;
     }
     b_work ();

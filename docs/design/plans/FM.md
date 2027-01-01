@@ -71,6 +71,7 @@ every terminal sends the F keys.
 | `.bas`, `.fs`, `.hl` | Asks: run it, or edit it |
 | `.zsm`, `.mml` | `play` |
 | `.idml` | `textsurf` |
+| `.sht`, `.csv` | `sheet` |
 | Anything else | `xd`, its bytes |
 
 Text is told by its first bytes, as `file` does.
