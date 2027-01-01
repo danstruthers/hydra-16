@@ -41,6 +41,7 @@ const SUITES = [
   'suites/sheet.js',
   'suites/limits.js',
   'suites/options.js',
+  'suites/replace.js',
   'suites/clib.js',
   'suites/shells.js',
   'suites/forth.js',

@@ -1,7 +1,8 @@
 ; ****************************************************************************
 ; mv [-iv] from to; mv [-iv] from ... dir - each file or directory moved to to, or, if the last name is a directory, into
 ; it by its own name.  In its own directory (to's has the same device, instance and qid) it's renamed (WSTAT: its new
-; name, nothing else; a file there by that name removed first).  To another, it's copied, a directory with all that's in
+; name, nothing else; a file there by that name goes as this one gets it, WSTAT_REPLACE: with the power cut, it's the one or
+; the other).  To another, it's copied, a directory with all that's in
 ; it (lib/copytree.s), and then removed (lib/rmtree.s), once all of it has been copied: if some can't be, it stays.  A
 ; directory marked compressed stays so; a file is, or isn't, as the directory it goes to is.  A directory isn't moved
 ; onto something that's there already (E_EXIST), nor one with another disk's bound in its tree, nor a disk's root.  -i: a
@@ -30,6 +31,7 @@ code:       .res        1                                   ; (tl_code as it was
 todir:      .res        1                                   ; <> 0: the last name is a directory
 several:    .res        1                                   ; The names given, the last too
 next:       .res        2                                   ; The name after this one
+onto:       .res        1                                   ; A rename's SR_QTYPE: WSTAT_REPLACE, or $FF
 
 .include "../../lib/copytree.s"
 rm_path         = spath
@@ -131,7 +133,7 @@ one:
             beq         :+
             jmp         other
 :
-            LDR         r0, tpath                           ; The same: a file there by its new name, gone first
+            LDR         r0, tpath                           ; The same: a file there by its new name?
             LDR         r1, st2
             jsr         STAT
             bcs         @rename
@@ -152,16 +154,27 @@ one:
             jsr         cp_question
             bcs         @no
 :
+            lda         st + SR_QTYPE                       ; A file takes its place ...
+            and         #QT_DIR
+            bne         @first
+            lda         #WSTAT_REPLACE
+            bra         @named
+@first:                                                     ;   and for a directory, or a server that can't, it goes first
             LDR         r0, tpath
             jsr         REMOVE
             bcs         @to
 @rename:
+            lda         #$FF
+@named:
+            sta         onto
             ldx         #SR_SIZE - 1                        ; Its new name, nothing else
             lda         #$FF
 :
             sta         st2,X
             dex
             bpl         :-
+            lda         onto
+            sta         st2 + SR_QTYPE
             LDR         r0, tpath
             jsr         tl_base
             ldy         #$FF
@@ -176,13 +189,18 @@ one:
             MOVR        r0, tl_arg
             LDR         r1, st2
             jsr         WSTAT
-            bcs         @done
+            bcs         @not
             jsr         cp_say
 @ok:
             clc
 @done:
             rts
 
+@not:
+            ldx         onto
+            bmi         @done
+            cmp         #E_EXIST
+            beq         @first
 @to:                                                        ; (An error about to: said here)
             pha
             LDR         r0, tpath

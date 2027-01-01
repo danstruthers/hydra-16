@@ -9,7 +9,8 @@
 //   2  HydraOS's requests (its request block, appendix B of docs/design/reimplementation-from-scratch.md), answered the way
 //      HydraOS's HydraFS (#f) does: a directory reads as 64-byte stat records (SR_*), whole ones from a record's
 //      start; R_CREATE of a file that's there empties it, and with DM_DIR makes a directory; R_REMOVE takes a file
-//      or an empty directory; R_WSTAT renames in the directory (a name whose first byte isn't 0), sets a file's
+//      or an empty directory; R_WSTAT renames in the directory (a name whose first byte isn't 0; a file that has it is
+//      replaced if the record's SR_QTYPE is WSTAT_REPLACE), sets a file's
 //      length ($FFFFFFFF keeps it) and the mode (no w bits: read-only; $FFFF keeps it); R_DUP is the same fid again; the errors are HydraOS's
 //      (base/spec/errors.def).
 //      A Hydra whose attach says its kernel packs (PACKS) reads and writes some files in pieces (docs/design/plans/COMPRESS.md):
@@ -56,6 +57,7 @@ const EPOCH_2000 = 946684800;
 // Version 2's requests and their fields (base/spec/api.def)
 const R_OPEN = 1, R_CREATE = 2, R_READ = 3, R_WRITE = 4, R_CLUNK = 5, R_STAT = 6, R_WSTAT = 7, R_REMOVE = 8, R_DUP = 10;
 const O_RW_MASK = 3, O_READ = 0, O_WRITE = 1, O_TRUNC = 0x10;
+const WSTAT_REPLACE = 0x01;                                    // (In a WSTAT's SR_QTYPE: a file that has the new name is replaced)
 const QT_COMPRESS = 0x20, QT_EITHER = 0x10, RF_COMPRESS = 0x02, RF_PACKED = 0x04, PF_PACKED = 0x80, PF_BLOCKS = 0x0F;
 const PIECE = 4096, BLOCK = 512, PART = 128, FEW = 256;      // (A piece, its blocks, a frame's bytes of it; a file too small to be packed)
 const SR_SIZE = 64, QT_DIR = 0x80, DM_DIR = 0x80, DEV_PC = 0x50;  // (The stat record's device letter: P)
@@ -224,7 +226,10 @@ function folderStore(root, drives) {
     mkdir(file) { if (file === none) throw 'PERM'; fs.mkdirSync(file); },
     mkfile(file) { if (file === none) throw 'PERM'; fs.closeSync(fs.openSync(file, 'w')); },
     remove(file, dir) { if (dir) fs.rmdirSync(file); else fs.unlinkSync(file); },
-    rename(file, to) { fs.renameSync(file, to); },
+    rename(file, to, replace) {
+      if (replace && fs.existsSync(to) && info(to, fs.statSync(to)).ro) this.setReadOnly(to, false);   // (As it's removed, read-only or not)
+      fs.renameSync(file, to);
+    },
     truncate(file, len) { fs.truncateSync(file, len); },
     setReadOnly(file, ro) { const st = fs.statSync(file); fs.chmodSync(file, ro ? st.mode & ~0o222 : st.mode | 0o200); },
     open(file, write, trunc) {
@@ -286,7 +291,7 @@ function imageStore(file, readOnly, now) {
       changed();
     },
     remove(key) { vol.remove(key); changed(); },
-    rename(key, to) { vol.rename(dirOf(key), walk(key), base(to)); changed(); },
+    rename(key, to, replace) { vol.rename(dirOf(key), walk(key), base(to), replace); changed(); },
     truncate(key, len) { vol.resize(walk(key), len); changed(); },
     setReadOnly(key, ro) { vol.setReadOnly(walk(key), ro); changed(); },
     open(key, write, trunc) {
@@ -455,13 +460,17 @@ function createPcFs({ root, drives, readOnly = false, log = () => {}, now }) {
     store.remove(file, store.stat(file).dir);
     log('remove ' + name);
   }
-  // Fid f's file renamed, in its directory
-  function rename(f, newName) {
+  // Fid f's file renamed, in its directory.  replace: a file that has the name already gives way to it
+  function rename(f, newName, replace = false) {
     if (/[\/\\:]/.test(newName) || newName === '.' || newName === '..') throw 'NAME';
     const to = store.sibling(f.file, newName);
     if (to === f.file) return;
-    if (store.exists(to)) throw 'EXISTS';
-    store.rename(f.file, to);
+    if (store.exists(to)) {
+      if (!replace) throw 'EXISTS';
+      if (f.dir || store.stat(to).dir) throw 'IS_DIR';
+      for (const g of fids.values()) if (g.file === to) throw 'BUSY';
+    }
+    store.rename(f.file, to, replace);
     log('rename ' + rel(f.file) + ' -> ' + newName);
     const from = f.file;
     for (const g of fids.values()) if (g.file === from) g.file = to;
@@ -576,7 +585,7 @@ function createPcFs({ root, drives, readOnly = false, log = () => {}, now }) {
         const f = fidOf(fidN);
         if (store.fixed(f.file)) throw 'PERM';
         const newName = nameIn(data.subarray(0, 32)), m = data.length >= 40 ? data[38] | data[39] << 8 : 0xFFFF;
-        if (newName) rename(f, newName);
+        if (newName) rename(f, newName, data[32] === WSTAT_REPLACE);
         const len = data.length >= 44 ? data.readUInt32LE(40) : 0xFFFFFFFF;
         if (len !== 0xFFFFFFFF) {                                               // (A file's length: longer, with zeros, or cut)
           if (f.dir) throw 'IS_DIR';

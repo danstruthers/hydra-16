@@ -411,6 +411,7 @@ SR_MTIME        = 44          ; Stat: the time it changed (4: seconds since 2000
 SR_DEV          = 48          ; Stat: the device letter
 SR_INST         = 49          ; Stat: the device's instance (its spec's first character)
 SR_SIZE         = 64          
+WSTAT_REPLACE   = $01         ; In a WSTAT's SR_QTYPE, with a new name: a file that has the name already is replaced (else E_EXIST)
 QT_DIR          = $80         ; Qid types: a directory
 QT_COMPRESS     = $20         ; Qid types: a compressed file (its bytes are read and written as any file's: the kernel unpacks and packs)
 QT_EITHER       = $10         ; With QT_COMPRESS, in the qid type a server answers an open with: it takes plain READs and WRITEs too (/pc's)

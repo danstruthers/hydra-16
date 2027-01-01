@@ -798,7 +798,8 @@ module.exports = {
         for (let b = 0xE0; b && !task; b -= 16) for (let t = 1; t < 16; t++) if (m.taskBankMem(t, b)) { task = t; bank = b; }
         const again = change => {
           const n = boot(Object.assign({ root: path.join(TESTS, '..'), acia, prom: image(this), log: () => {}, marks: [], trace: 0 }, this.machine));
-          while (n.cpu.cyc < m.cpu.cyc) {                     // (In steps of one size: where a run stops moves things a little)
+          while (key(n.out) === 'none' && n.cpu.cyc < m.cpu.cyc + 2e6) {   // (In steps of one size: where a run stops moves things a little,
+                                                              //   the key's end past m's own, some times)
             n.run(n.cpu.cyc + 2000);
             if (change && n.taskBankMem(task, bank)) { n.taskBankMem(task, bank)[1000] ^= 1; change = false; }   // (Its first bytes read, not yet those)
           }
