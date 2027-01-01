@@ -81,26 +81,28 @@ variable start-level  1 start-level !  variable own   \ (own: a levels' file was
   s" R" s" GIVE UP THE LEVEL" 13 key-line  s" P" s" PAUSE" 14 key-line
   s" H" s" THE TEN BEST" 16 key-line  s" M" s" MUSIC ON, OFF" 17 key-line
   s" ESC" s" QUIT" 19 key-line
-  own @ if lfile count dup 28 - 0 max adv 18 centre then   \ (another levels' file: its name, or the end of it)
-  .start  4 tpal ! s" SPACE TO START" 24 centre ;
-: title ( -- f )  \ true: play; false: Esc
-  title-draw  1 mus-play  let-go
+  own @ if lfile count dup 28 - 0 max adv 18 centre then ;   \ (another levels' file: its name, or the end of it)
+: title-ready ( -- ) .start  4 tpal ! s" SPACE TO START" 24 centre ;   \ (shown once the keys are read)
+: title-keys ( -- f )  \ true: play; false: Esc
+  title-ready  1 mus-play  let-go
   begin
     wait1 newkey case
       27 of false exit endof
       32 of frame seed ! true exit endof
       131 of start-level @ 1- 1 max start-level ! .start endof
       130 of start-level @ 1+ nlev @ min start-level ! .start endof
-      [char] h of hs-show title-draw endof
+      [char] h of hs-show title-draw title-ready endof
       [char] m of mus-flip endof
     endcase
   again ;
+: title ( -- f ) title-draw title-keys ;
 
-\ ---- The game: the Vera X claimed (given back however it ends), the art read, the sound, the title and play
-: gd-start ( -- ) false vera-claim vera-setup art-load make-font snd-open count-levels ;
+\ ---- The game: the Vera X claimed (given back however it ends), the art read, the sound, the title and play.  The
+\ title's drawn as soon as it can be (the art's first part and the lettering): the rest is read while it's looked at
+: gd-open ( -- ) false vera-claim vera-setup art-load make-font snd-open count-levels ;
 : gd-run ( -- )
-  gd-start hs-read
-  begin title while 0 esc ! start-level @ dup begun ! new-game playing hs-enter repeat ;
+  false vera-claim vera-setup art-open art-part make-font title-draw  art-part lclose snd-open count-levels hs-read
+  begin title-keys while 0 esc ! start-level @ dup begun ! new-game playing hs-enter title-draw repeat ;
 \ The keys typed while it ran read, so that the shell doesn't get them: the console raw for a moment and its keys read
 \ without waiting (/dev/cons opened O_NONBLOCK, 64), as key? does (so the start needn't load lib facility)
 : gd-drain ( -- ) s" /dev/consctl" w/o open-file if drop exit then >r  s" rawon" r@ write-file drop
@@ -118,14 +120,14 @@ variable start-level  1 start-level !  variable own   \ (own: a levels' file was
 \ A game recorded: played as gd-play's first game, its ticks' actions written to the file (for gd-replay and gd-show,
 \ with the level and seed it says)
 : gd-rec-run ( -- )
-  gd-start title if 0 esc ! start-level @ new-game 0 rpos ! true recording ! playing then ;
+  gd-open title if 0 esc ! start-level @ new-game 0 rpos ! true recording ! playing then ;
 : gd-record ( c-addr u -- )
   ['] gd-rec-run catch gd-end false recording ! throw
   log-save
   ." recorded: level " start-level @ . ." seed " seed @ . ." ticks " now @ . cr ;
 \ A replay shown on the screen: the log file played from a level and seed, then the game ends
 : gd-show-run ( level seed -- )
-  gd-start seed ! new-game true demo ! playing ;
+  gd-open seed ! new-game true demo ! playing ;
 : gd-show ( c-addr u level seed -- ) 2swap log-load ['] gd-show-run catch false demo ! gd-end throw ;
 
 \ ---- For the tests: the state printed; a replay with no screen; a level's rules run with no screen

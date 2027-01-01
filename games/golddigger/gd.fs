@@ -10,6 +10,7 @@
 \   gdplay.fs    the game's keys, the title, pause, the game's loop; the replays and checks the tests use
 require vera.fl
 lib native   \ (the byte and address words compiled as 65C02 code: the rules' speed)
+here unused erase   \ (what the libraries' loading left there: the tables kept in zeros make the game's image small)
 decimal
 
 \ The game's folder: the first of these with its levels.txt
@@ -25,8 +26,8 @@ create gd-home 40 allot   create fname 80 allot
   s" /games/lib/golddigger/" gd-try if exit then  s" ./" gd-try if exit then
   cr ." golddigger: its folder (games/lib/golddigger) isn't on a card" cr -38 throw ;
 gd-find
-: gd-part ( c-addr u -- ) path included [char] . emit ;   \ (a dot as each is loaded)
+: gd-part ( c-addr u -- ) path included  s" ." 1 write-file drop ;   \ (a dot as each is loaded, at once: not emit's)
 s" gdrules.fs" gd-part  s" gdsearch.fs" gd-part  s" gdlevel.fs" gd-part  s" gdscreen.fs" gd-part  s" gdsound.fs" gd-part
 \ The rest: the game's; or, if its script says so first (: gd-editor ;), the level editor's
-: gd-rest ( f -- ) if s" gdedit.fs" gd-part else s" gdscores.fs" gd-part  s" gdplay.fs" gd-part then cr ;
+: gd-rest ( f -- ) if s" gdedit.fs" gd-part else s" gdscores.fs" gd-part  s" gdplay.fs" gd-part then ;
 bl word gd-editor find nip gd-rest

@@ -14,7 +14,8 @@ decimal
   0 0 1 vera-addr  0 4096 vera-fill  4096 0 1 vera-addr  0 128 vera-fill   \ (the map clear; tile 0 blank)
   16 0 do i vera-sprite-off loop ;
 
-\ ---- The art (art.txt: "p N rgb ...", "t N" / "s N" and 16 rows of 16 hex digits)
+\ ---- The art (art.txt: "p N rgb ...", "t N" / "s N" and 16 rows of 16 hex digits; "-" between what the title wants,
+\ which comes first, and the rest)
 \ An art row: its 16 digits made 8 bytes (arow), by tables of the digits' values (hx, and hx16 the values times 16,
 \ by the character's code)
 create hx 128 allot  create hx16 128 allot  create arow 8 allot
@@ -23,10 +24,10 @@ create hx 128 allot  create hx16 128 allot  create arow 8 allot
 hx-fill
 : art-row ( -- ) arow  lbuf 16 + lbuf do  i c@ hx16 + c@  i 1+ c@ hx + c@ or  over c! 1+  2 +loop drop ;
 
-: art-load ( -- )
-  s" art.txt" fopen
+: art-part ( -- )  \ the file's lines (fopen's) to the next "-", or to its end
   begin lline while
     lu @ if lbuf c@ case
+      [char] - of exit endof
       [char] p of lbuf lu @ 1 adv num >r hex begin skip dup while num r@ swap vera-palette! r> 1+ >r repeat
         decimal 2drop r> drop endof
       [char] t of lbuf lu @ 1 adv num nip nip 128 * 4096 + 0 1 vera-addr endof
@@ -34,14 +35,22 @@ hx-fill
       [char] ; of endof
       lu @ 16 < 0= if art-row arow 8 vera-write then
     endcase then
-  repeat lclose ;
-\ The lettering: the console's characters 32-95, each dot 2 x 2, colour 1 above and 2 below
-: font-row ( b c -- ) 17 * swap 8 0 do dup 128 and if over else 0 then vera! 2* loop 2drop ;
+  repeat ;
+: art-open ( -- ) s" art.txt" fopen ;
+: art-load ( -- ) art-open art-part art-part lclose ;
+\ The lettering: the console's characters 32-95, each dot 2 x 2, colour 1 above and 2 below.  A character's tile is made
+\ past HERE and sent whole: its dots four at a time, from a table of the 16 fours (dots4: a byte $FF or 0 a dot) and a
+\ mask (m: $1111 or $2222, the colour)
+create dots4 64 allot
+: dots4-fill ( -- ) 64 0 do  i 2 rshift 3 i 3 and - rshift 1 and negate  dots4 i + c!  loop ;  dots4-fill
+: fdots ( a n m -- a+4 ) >r 2* 2* dots4 +  dup @ r@ and swap 2 + @ r> and  2 pick 2 + !  over !  4 + ;
+: font-row ( a b m -- a+16 )  \ a row's 8 bytes, twice
+  over 15 and over 2>r  swap 4 rshift swap fdots  2r> fdots  dup 8 - over 8 move  8 + ;
 : make-font ( -- )
   96 32 do
     i 8 * 61440 + 1 1 vera-addr  lbuf 8 vera-read
-    i 128 * 4096 + 0 1 vera-addr
-    8 0 do lbuf i + c@ i 4 < if 1 else 2 then 2dup font-row font-row loop
+    here 64 +  8 0 do  lbuf i + c@  i 4 < if 4369 else 8738 then  font-row  loop drop
+    i 128 * 4096 + 0 1 vera-addr  here 64 + 128 vera-write
   loop ;
 
 \ ---- Text in the lettering: tpal its palette (4 gold, 5 stone); lower case shown as capitals

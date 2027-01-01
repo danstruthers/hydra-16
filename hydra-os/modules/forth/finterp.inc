@@ -895,7 +895,7 @@ quit:
             ldx         #DS_N
             stz         state
             stz         state + 1
-@line:
+quit_next:
             lda         interactive                         ; (The console's: the shell's prompt, if it's loaded)
             beq         :+
             jsr         shell_prompt
@@ -907,22 +907,23 @@ quit:
             lda         #<quit_line
             ldy         #>quit_line
             PUSHAY
+quit_catch:                                                 ; (An image's first word comes here: image.fl's)
             jsr         catch
             lda         dlo,x
             ora         dhi,x
             bne         @error
             inx
             lda         interactive                         ; (The console's: ok, but in the shell, if the line
-            beq         @line                               ;   has left it loaded: its prompt instead)
+            beq         quit_next                           ;   has left it loaded: its prompt instead)
             lda         state
-            bne         @line
+            bne         quit_next
             lda         #<s_shprompt
             ldy         #>s_shprompt
             jsr         find_hook
-            bcc         @line
+            bcc         quit_next
             LDR         w, s_ok
             jsr         type_z
-            bra         @line
+            bra         quit_next
 @error:
             jsr         show_error
             ldx         rsp0                                ; Both stacks emptied, interpreting
@@ -933,7 +934,7 @@ quit:
             stz         leaves
             stz         leaves + 1
             jsr         code_end                            ; (A definition's left: HERE the dictionary's)
-            bra         @line
+            bra         quit_next
 
 s_ok:       .byte       " ok", LF, 0
 

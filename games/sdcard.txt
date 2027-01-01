@@ -77,6 +77,7 @@ games/lib/acct/dq0nschol.ovl ../hydra-os/obj/games/dq0nschol.hyx.ovl ; (its over
 games/lib/acct/dq0end ../hydra-os/obj/games/dq0end.hyx ; dq0end, the life's account as it dies
 games/golddigger    ../hydra-os/obj/games/golddigger/golddigger ; Gold Digger, a dig-and-trap game in HyForth for the Vera X
 games/lib/golddigger/gd.fs ../hydra-os/obj/games/golddigger/gd.fs ;   (games/golddigger): run /sd/0/games/golddigger; its
+games/lib/golddigger/gdstart.fs ../hydra-os/obj/games/golddigger/gdstart.fs
 games/lib/golddigger/gdrules.fs ../hydra-os/obj/games/golddigger/gdrules.fs ;   HyForth packed (golddigger/pack.js: the
 games/lib/golddigger/gdsearch.fs ../hydra-os/obj/games/golddigger/gdsearch.fs ;   comments taken out, so it loads in
 games/lib/golddigger/gdlevel.fs ../hydra-os/obj/games/golddigger/gdlevel.fs ;   less time), its art and its levels (both
@@ -89,4 +90,7 @@ games/gdedit        ../hydra-os/obj/games/golddigger/gdedit ; gdedit, its level 
 games/lib/golddigger/art.txt ../hydra-os/obj/games/golddigger/art.txt
 games/lib/golddigger/levels.txt ../hydra-os/obj/games/golddigger/levels.txt
 games/lib/golddigger/music.dat ../hydra-os/obj/games/golddigger/music.dat
+games/lib/golddigger/gd.img ../hydra-os/obj/games/golddigger/gd.img ; and the game as HyForth keeps it once loaded, its
+                                                         ;   quick start (golddigger/image.js: the build runs the game for it)
+games/lib/golddigger/gdedit.img ../hydra-os/obj/games/golddigger/gdedit.img ;   the editor's
 sample/c/harn       ../hydra-os/obj/samples/c/harn.hyx ; A HarnMaster character and dice (harn.h, dice.h): lib/c/samples/harn

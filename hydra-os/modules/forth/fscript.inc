@@ -67,6 +67,7 @@ run_script:
             lda         #<included
             ldy         #>included
             PUSHAY
+script_catch:                                               ; (An image's first word comes here: image.fl's)
             jsr         catch
             lda         dlo,x
             ora         dhi,x

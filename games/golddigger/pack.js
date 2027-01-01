@@ -3,15 +3,16 @@
 // calls pack): the comments and the indentation taken out, the short lines of Forth joined (at most 120 characters),
 // so that the game loads in less time (HyForth reads and interprets a file's every character; the card's driver
 // reads some 200 cycles a byte).  The code words' lines (code ... end-code) stay a line each.  The files here stay
-// the source; the packed ones go to hydra-os/obj/games/golddigger, which games/sdcard.txt puts on the card.
+// the source (art.txt and levels.txt lose their comments and blank lines too, which the game only skips); the packed
+// ones go to hydra-os/obj/games/golddigger, which games/sdcard.txt puts on the card.
 'use strict';
 const fs = require('fs');
 const path = require('path');
 const { music } = require('./music.js');
 
-const FILES = ['gd.fs', 'gdrules.fs', 'gdsearch.fs', 'gdlevel.fs', 'gdscreen.fs', 'gdsound.fs', 'gdscores.fs', 'gdplay.fs',
+const FILES = ['gdstart.fs', 'gd.fs', 'gdrules.fs', 'gdsearch.fs', 'gdlevel.fs', 'gdscreen.fs', 'gdsound.fs', 'gdscores.fs', 'gdplay.fs',
   'gdedit.fs'];
-const COPY = ['art.txt', 'levels.txt', 'golddigger', 'gdedit'];
+const DATA = ['art.txt', 'levels.txt'], COPY = ['golddigger', 'gdedit'];
 const MUSIC = 'music.dat';                                   // (made from music/*.mml: music.js)
 const WIDE = 120;
 
@@ -64,10 +65,12 @@ function packText(text) {
 function pack(dir) {
   fs.mkdirSync(dir, { recursive: true });
   for (const f of FILES) fs.writeFileSync(path.join(dir, f), packText(fs.readFileSync(path.join(__dirname, f), 'latin1')), 'latin1');
+  for (const f of DATA) fs.writeFileSync(path.join(dir, f), fs.readFileSync(path.join(__dirname, f), 'latin1').split(/\r?\n/)
+    .filter(l => l && !l.startsWith(';')).join('\n') + '\n', 'latin1');
   for (const f of COPY)   // (LF line ends, whatever the checkout's: the card the same on every machine, the script's #! line clean)
     fs.writeFileSync(path.join(dir, f), fs.readFileSync(path.join(__dirname, f), 'latin1').replace(/\r\n/g, '\n'), 'latin1');
   fs.writeFileSync(path.join(dir, MUSIC), music());
-  return FILES.concat(COPY, MUSIC);
+  return FILES.concat(DATA, COPY, MUSIC);
 }
 
-module.exports = { pack, packText, FILES, COPY };
+module.exports = { pack, packText, FILES, DATA, COPY };

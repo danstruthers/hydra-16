@@ -14,11 +14,12 @@ The game is on the SD card image (`hydra-os/bin/sdcard.img`, through `games/sdca
     /sd/0/games/golddigger              (at rc or HyForth's shell: a #!/bin/forth script)
     forth /sd/0/games/golddigger        (the same, by hand)
 
-The script prints `Gold Digger: loading .......` (a dot for each file), loads `games/lib/golddigger/gd.fs` from the
-first card that has it (/sd/0, 1, 2, then /games), and runs `gd-play`. That claims the Vera X, shows the title, plays,
-and hands the chip and the console back when the player presses Esc, or after an error. The keys typed during play
-are read before the shell gets them. Loading takes about 17 seconds on a 1.8C/1.8D board (3.58 MHz) and starting
-the game about 4 more. From HyForth, `include /sd/0/games/lib/golddigger/gd.fs` then `gd-play` does the same.
+The script prints `Gold Digger: loading ` and starts the game from its image, `games/lib/golddigger/gd.img` (the quick
+start, below). If there's none that's good it loads `gd.fs` from the first card that has it (/sd/0, 1, 2, then /games),
+a dot for each file, makes the image for the next time, and runs `gd-play`. That claims the Vera X, shows the title,
+plays, and hands the chip and the console back when the player presses Esc, or after an error. The keys typed during
+play are read before the shell gets them. From HyForth, `include /sd/0/games/lib/golddigger/gd.fs` then `gd-play` does
+the same.
 
     /sd/0/games/golddigger FILE [LEVEL] (another levels' file, and the level to start at)
     /sd/0/games/gdedit [FILE] [LEVEL]   (the level editor: "The level editor", below)
@@ -26,6 +27,39 @@ the game about 4 more. From HyForth, `include /sd/0/games/lib/golddigger/gd.fs` 
 A FILE's name alone is in the game's folder (`mylevels.txt`, the editor's); one that starts with `/` or `.` is taken as it
 is. The title shows its name. A file with no levels, or none there: `FILE: no levels to play in it`. The name is at most
 48 letters.
+
+### The quick start (gd.img)
+
+HyForth's lib image saves what's been loaded (the dictionary, the code banks whole, the compiler's state) and lib loadimage
+reads it back in place of the forth that runs it (hydra-os/forthlib/image.inc says what's in the file). The image's first
+word is `gd-start`, so nothing of the game's has run when it's saved: no file is open, no chip claimed, no
+bank taken. `art.txt` and `levels.txt` aren't in it: the game reads them as it starts, so they can be edited freely.
+
+- **When it's refused**, and the source loaded: an image of other ROMs' HyForth (the core or any of its libraries
+  changed), a damaged or cut file, or a source file whose length, time or version isn't as it was. The files noted are
+  all those included, the script too, whatever gd.fs loads.
+- **The build makes it** (`image.js`, called by `games/dq0/tools/task.js`'s `card` once the ROMs and the card are made): the
+  script run in the emulator on them, the file it leaves packed tighter by `base/tools/pack.js`, and the card made again
+  with it. The same bytes each build. It's only run when HyForth, the game's files or the tools have changed.
+- **Each script has its own.** `gdstart.fs` does all of it, for any script over `gd.fs`: the script says its image's name
+  (`gd-image`) and what it starts with (`gd-main`, a line of Forth), includes `gdstart.fs` and runs `gd-start`
+  (`golddigger` is the example). For the card to have the image as built, the script is a line of `image.js`'s IMAGES and the
+  image one of `games/sdcard.txt`.
+- **Made on the Hydra** after an edit, or with new ROMs and an old card: the source's start, 7.4 s more on a 1.8D for the
+  save (once). On a card that can't be written, or with no room for lib image, the game's just played.
+
+Seconds from Enter to the title, and till the keys are read (the emulator, from /sd/0, the card as built):
+
+| board | from the source, before | the quick start |
+|---|---|---|
+| 1.8D (3.58 MHz) | 16.7, 16.7 | 6.0, 7.5 |
+| 2.0A (7.16 MHz) | 7.3, 7.3 | 2.5, 3.0 |
+
+On the 1.8D: 1.0 s till forth has its start's libraries and opens the script; 0.55 the script, gdstart.fs (0.3 of a second,
+the price of sharing it) and lib loadimage; 0.4 the image opened and its 8 files looked up; 3.3 the image read (73K, from 24K of the card: half is the card's 222 cycles a
+byte, half unpacking); 0.1 put in place; 0.65 the Vera X, the art's first part and the lettering. The title is drawn as
+soon as it can be (`art.txt`'s first part, to its "-", is all it wants), and the rest of the art, the sound and the
+levels' count come while it's looked at: "START AT LEVEL" appears when the keys are read.
 
 ## The look
 
@@ -286,17 +320,20 @@ gloomer is refused. Under the level is what's wrong with it as it stands: NO MIN
 | `gdscores.fs` | the ten best: the table, its file, the initials typed, the table shown |
 | `music/*.mml`, `music.js` | the scores as text, and what makes `music.dat` of them on the PC (pack.js calls it) |
 | `golddigger` | the one-word start (a #!/bin/forth script) |
+| `gdstart.fs` | how a script over `gd.fs` starts: from its image, or from the files and the image made |
+| `image.js` | the build step that makes the scripts' images (`gd.img`), the quick starts |
 | `gd.fs` | loads lib native (HyForth's native code library: the byte and address words compiled as 65C02 code) and the rest from the game's folder (`gd-home`: the first of /sd/0-3/games/lib/golddigger/, /games/lib/golddigger/, ./ with a levels.txt) |
 | `gdrules.fs` | the rules run every tick: the maps (a flag byte per tile, built at load; a live byte per tile: kind, hole bit, actor), the actors, the holes, the tick; the gloomers' pace and in-tile steps (`pursuers`: each one's next step worked out ahead, `due`, so a tick looks only at those due; the steps that need no search made on the record, `pfast`); the tile lookups, the walls and floors and moving an actor in and out of the work record (`tile@` by tables, `t16` kept in the busy words' code bank). All Forth, compiled by lib native |
 | `gdsearch.fs` | the gloomers' search, in plain Forth, and its tables (`vt`, `ht`: built by `tables` when a level starts, again in part by `retable` when the escape ladders appear) |
 | `gdlevel.fs` | the rules seldom run: trapping, digging begun and ended, holes filling, the flags built, the way out, a lost gloomer back, a level read, the next life or level |
 | `gdscreen.fs` | the Vera X: its setup, the art read (`art.txt`), the font, tiles and sprites drawn (only what changed: a ring of changed tiles; an actor's sprite bytes (`sbytes`, plain Forth) made and sent again only when its record may have changed, `sdirt`), the status line, the small animations, the keys held and the frames |
 | `gdplay.fs` | the game's keys, pause, the frame loop, the title, the game, a replay (`gd-show`, `gd-replay`), a recording (`gd-record`), the tests' words |
-| `art.txt` | the palette, 14 tiles and 13 sprite images as hex digits |
+| `art.txt` | the palette, 14 tiles and 21 sprite images as hex digits; what the title wants (the palette, the frame's tiles) first, then a "-" |
 | `gdedit`, `gdedit.fs` | the level editor: its one-word start, and the rest of it |
 | `levels.txt` | the 20 levels |
 | `tools/` | the PC's tools: the rules' model, the level checker, the tick's times by level |
-| `pack.js` | the build step that packs the .fs files for the card (comments, stack comments and indentation out, short lines joined, at most 120 characters). The build calls it from `games/dq0/tools/task.js` (generate), into `hydra-os/obj/games/golddigger` |
+| `gdstart.fs`, `image.js` | the quick start: a script over `gd.fs` started from its image (`golddigger`, `gdedit`); the images made by the build |
+| `pack.js` | the build step that packs the .fs files for the card (comments, stack comments and indentation out, short lines joined, at most 120 characters), and takes the comments and blank lines out of `art.txt` and `levels.txt`. The build calls it from `games/dq0/tools/task.js` (generate), into `hydra-os/obj/games/golddigger` |
 | `tests/` | the tests (`golddigger.js`), the rules' scenes (`rules.txt`), the made-up key logs (`mklog.js`), the levels' winning logs (`wins.txt`) |
 
 There is no assembly: lib native compiles every word after it as 65C02 code of its own where it can. The busy
@@ -411,7 +448,8 @@ redraw at a level's start costs about 81,600 (one frame late; its ticks are run 
 **A video frame** while playing level 8, every task's cycles averaged over 1,435 frames: the game's task 27,126,
 the kernel 3,692, the console's 6,436, storage 4,238, the rest under 1,000: about 42,500 of 59,659 (71%).
 
-**Loading** (the packed files, before the play part): `gd.fs` about 46.3 million cycles on a 1.8D (12.9 s; with code words, 46.7 million,
+**Loading from the source** (the packed files; the quick start's times are in "Starting it"; the font is 1.1M since, its dots
+made four at a time): `gd.fs` about 46.3 million cycles on a 1.8D (12.9 s; with code words, 46.7 million,
 mostly `lib asm` assembling their lines; now mostly lib native compiling). Starting the game: claim 0.45M,
 setup 0.35M, art 4.25M, font 2.65M, sound 0.55M, counting the levels 2.05M, a new game 2.85M, the first screen 1.1M:
 about 14M (4 s). The search's tables (about 1.55M: a column's `vcol` about 20,000 cycles, a row's `hrow`
@@ -432,16 +470,19 @@ ladders shown (`reveal`) cost about 0.48M on level 8 with the tables made again 
   2,048. The keys typed during play are drained by the game's `gd-drain` (in `gd-end`: the console raw for a moment,
   /dev/cons read without waiting, as `key?` does), not by the start script with lib facility's `key?` (lib facility
   cost about 2,200 of the dictionary, which left 2,230). (Before the search was Forth: 6,965 and 4,735.)
+- With the quick start: 5,417 free under the start script from the source, 5,378 from the image (the faster font's
+  table and words, the script's). lib image, which saves it, wants some 1,950 more while it does (THROW -8 if there isn't
+  that, and the game's played unsaved); it's gone again before play.
 - Code: 7 of the task's 8K code banks (bank 1 the cold words and data words, 2 the per-tick words, 3 the
   seldom-run rules and the search's words, the rest the level, screen and play words); lib native's compiler one
   RAM bank more while loading and after.
-- SD card: about 50K packed (gdrules 15K, art 9K, levels 4.7K; the rest under 6K each).
+- SD card: 29K for the image; about 50K packed (gdrules 15K, art 9K, levels 4.7K; the rest under 6K each).
 - ROM: nothing. Main RAM outside the dictionary: nothing.
 
 ## The tests (games/golddigger/tests/golddigger.js, run with the games' tests)
 
-`node sim/test.js gdreplay gdrules gdmodel gdtime gdshow gdstart gdwin1 gdwin2 gdwin3 gdwin4 gdwin5 gdedit gdmine gdrefuse
-gdfull gdcard gdmusic gdpause gdscores` from hydra-os/ (all run in the whole suite; their area is `golddigger`).
+`node sim/test.js gdreplay gdsaved gdrules gdmodel gdtime gdshow gdstart gdwin1 gdwin2 gdwin3 gdwin4 gdwin5 gdedit gdmine gdrefuse
+gdfull gdcard gdimage gdmusic gdpause gdscores` from hydra-os/ (all run in the whole suite; their area is `golddigger`).
 
 - **gdreplay**: three key logs replayed with no screen from a fixed seed, each to the exact state it reached when
   it was made (tick, level, positions of the miner and every gloomer, gold left, score, lives, mode).
@@ -476,7 +517,14 @@ gdfull gdcard gdmusic gdpause gdscores` from hydra-os/ (all run in the whole sui
   that file read again, copied, played by the game to its end and named to it; the files it refuses; a full card.
 
 - **gdcard**: the one-word start from the SD card image as built (`bin/sdcard.img`), on a board with no Vera X:
-  all five packed files load, the Vera X claim is refused (no /dev/vid), and the shell comes back.
+  the build's quick start is taken (no dots), the Vera X claim is refused (no /dev/vid), and the shell comes back.
+- **gdimage**: the same on a card with no image: the source loaded and the image made; the image taken; a source file
+  changed: the source again and a new image; that taken. Then a second script over the same files, with an image and a start
+  of its own, both ways, and the first's image still taken.
+- **gdsaved**: gdreplay's logs with the game started from an image of itself, to the same states.
+
+With `GD_IMAGE=1` in the environment gdreplay, gdrules, gdtime, gdshow and gdstart run from an image too (by hand: all
+pass on both boards, 2026-12-31; gdtime's mean 11,553, 99th percentile 16,148, worst 17,595).
 
 Not in the suite (done by hand in the emulator; screenshots start-title.png and start-esc.png): the one-word start
 typed at the Vera X's keyboard brings up the title, and Esc hands the chip back with the shell's prompt.
