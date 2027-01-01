@@ -1395,7 +1395,8 @@ enum { VIEW, EDIT, OPEN };
 static void open_ (unsigned char how)
 {
     static const char* const kinds[] = {
-        ".bas", "basic ", ".fs", "forth ", ".hl", "hylang ", ".zsm", "play ", ".mml", "play ", ".idml", "textsurf "
+        ".bas", "basic ", ".fs", "forth ", ".hl", "hylang ", ".zsm", "play ", ".mml", "play ", ".idml", "textsurf ",
+        ".sht", "sheet ", ".csv", "sheet "
     };
     static char cmd[100];
     unsigned char k, isdev;
@@ -1448,7 +1449,7 @@ static void open_ (unsigned char how)
                     }
                     strcpy (cmd, kinds[k + 1]);
                     quoted (cmd, E.name);
-                    shell (cmd, k != 10);
+                    shell (cmd, k < 10);                    /* (The rest have a screen of their own) */
                     return;
                 }
             }

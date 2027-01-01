@@ -212,6 +212,25 @@ int cells_init (void)
     return 0;
 }
 
+/* The sheet emptied, and its banks given back but the first two */
+void cells_clear (void)
+{
+    while (nb > 2) {
+        hy_banks_free (banks[--nb], 1);
+    }
+    memset (frees, 0, sizeof frees);
+    most = full = dead = 0;
+    forms = 0;
+    ncols = 0;
+    ncells = nrows = 0;
+    top = UNITS;
+    setbank (banks[0]);
+    memset (HY_BANK_WINDOW, 0, 0x2000);
+    if (spare < 0) {
+        keepspare ();
+    }
+}
+
 /* ---- A cell */
 
 /* The 32 rows that lcol and row are in changed */
