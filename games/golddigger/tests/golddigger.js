@@ -16,7 +16,8 @@
 //   gdcard     the one-word start from the SD card's image as built (bin/sdcard.img), with no Vera X: the quick
 //              start taken (gd.img, the build's: image.js), then the claim refused and the shell back
 //   gdimage    the quick start's other times, on a card without one: the source loaded and gd.img made; that taken; a
-//              file of the game's changed, so the source again and gd.img made again; that taken
+//              file of the game's changed, so the source again and gd.img made again; that taken; and a second script over
+//              the same files (gd2, with its own image and its own start: gdstart.fs's gd-image and gd-main), both ways
 //   gdsaved    gdreplay's logs, the game started from an image of itself (save-image, load-image): the same states
 // With GD_IMAGE=1 every test that loads the game from its source does so from an image of it, made first.
 'use strict';
@@ -69,6 +70,7 @@ function gdCard(name) {   // (a card and a folder each: the tests run side by si
   const v = new hydrafs.Volume(f);
   v.mkdir('games'); v.mkdir('games/lib'); v.mkdir('games/lib/golddigger');
   for (const n of fs.readdirSync(dir)) v.put(n === 'golddigger' ? 'games/golddigger' : 'games/lib/golddigger/' + n, fs.readFileSync(path.join(dir, n)));
+  v.put('games/gd2', Buffer.from(SECOND));
   v.put('save.fs', Buffer.from(SAVE));
   v.put('games/lib/golddigger/rules.txt', fs.readFileSync(path.join(GD, 'tests', 'rules.txt')));
   v.put('gd1.log', Buffer.from(LOG1)); v.put('gd3.log', Buffer.from(LOG3)); v.put('gd7.log', LOG7);
@@ -85,6 +87,8 @@ const SOURCE = ['forth -l', 'include /sd/0/games/lib/golddigger/gd.fs'];
 // a pause)
 const SAVED = ['forth /sd/0/save.fs', 'forth /sd/0/gd.img'];
 const SAVE = 'include /sd/0/games/lib/golddigger/gd.fs\nlib image\n0 s" /sd/0/gd.img" save-image throw\n';
+// Another script over the game's files (as the level editor's would be): the game's, its image and its start others
+const SECOND = fs.readFileSync(path.join(GD, 'golddigger'), 'latin1').replace(/\r/g, '').replace('" gd.img"', '" gd2.img"').replace('" gd-play"', '" 3 new-game .gd"');
 const OK_TOO = { prompts: ['% ', '> ', ' ok\r\n'] };
 const fromImage = lines => ({ ...OK_TOO, input: typed(SAVED) + '\u0100'.repeat(24) + '\r' + typed(lines) });
 const IMAGE = !!process.env.GD_IMAGE, loaded = lines => IMAGE ? fromImage(lines) : { input: typed([...SOURCE, ...lines]) };
@@ -171,7 +175,7 @@ function timeStep(task, page, pc, cyc) {
 const stats = a => { const s = a.slice().sort((x, y) => x - y); return { n: a.length, mean: Math.round(a.reduce((x, y) => x + y, 0) / (a.length || 1)), p99: s[Math.floor(0.99 * (s.length - 1))], max: s[s.length - 1] }; };
 
 // ---- gdcard, gdimage: the one-word start, from the image and from the source, where there's no Vera X
-const GOLD = '/sd/0/games/golddigger';
+const GOLD = '/sd/0/games/golddigger', GOLD2 = '/sd/0/games/gd2';
 const START_LINE = fs.readFileSync(path.join(GD, 'golddigger'), 'latin1').split('\n').findIndex(l => l.trim() === 'gd-start') + 1;
 const QUICK = '% ' + GOLD + '\nGold Digger: loading \nnot found\n';
 const PARTS = (fs.readFileSync(path.join(GD, 'gd.fs'), 'latin1').match(/" gd-part/g) || []).length;   // (gd.fs's: a dot each)
@@ -292,10 +296,17 @@ module.exports = {
       expect: [QUICK + '% echo back\nback\n'],   // (gd-play's claim: no /dev/vid)
     },
     {
-      name: 'gdimage', what: 'Gold Digger\'s one-word start on a card with no quick start, and no Vera X: its files loaded (a dot each) and its image saved; the image taken the next time; one of its files changed: loaded as text again, its image saved again, and that taken',
-      init: 't_rc', cycles: 600e6,
-      get machine() { return { sd: gdCard('gdimage'), input: typed([GOLD, GOLD, 'echo >>/sd/0/games/lib/golddigger/gdrules.fs', GOLD, GOLD, 'echo back']) }; },
-      expect: [SLOW + QUICK + '% echo >>/sd/0/games/lib/golddigger/gdrules.fs\n' + SLOW + QUICK + '% echo back\nback\n'],
+      name: 'gdimage', what: 'Gold Digger\'s one-word start on a card with no quick start, and no Vera X: its files loaded (a dot each) and its image saved; the image taken the next time; one of its files changed: loaded as text again, its image saved again, and that taken; then a second script over the same files, with an image of its own, both ways, and the first\'s image still taken',
+      init: 't_rc', cycles: 900e6,
+      get machine() { return { sd: gdCard('gdimage'), input: typed([GOLD, GOLD, 'echo >>/sd/0/games/lib/golddigger/gdrules.fs', GOLD, GOLD, GOLD2, GOLD2, GOLD, 'echo back']) }; },
+      expect: [SLOW + QUICK + '% echo >>/sd/0/games/lib/golddigger/gdrules.fs\n' + SLOW + QUICK, '% echo back\nback\n'],
+      check(m, out) {   // (the second script: its own start's line both times, from the source and from its image; gd.img as it was)
+        const k = out.match(new RegExp('% ' + GOLD2 + '\nGold Digger: loading (\\.*)\n(T=0 L=3 .*)\n% ' + GOLD2 + '\nGold Digger: loading (\\.*)\n(T=0 L=3 .*)\n([^]*)$'));
+        if (!k) return ['the second script\'s lines aren\'t there'];
+        return [...(k[1].length !== PARTS ? ['the second script didn\'t load the source'] : []), ...(k[3] ? ['the second script didn\'t take its image'] : []),
+          ...(k[2] !== k[4] ? ['the second script\'s start differs: ' + k[2] + ' / ' + k[4]] : []),
+          ...(k[5].startsWith(QUICK + '% echo back\nback\n') ? [] : ['the first script\'s image isn\'t taken after: ' + k[5].slice(0, 200)])];
+      },
     },
   ],
   states, gdCard, timing, STARTS,

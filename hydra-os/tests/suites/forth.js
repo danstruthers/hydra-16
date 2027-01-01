@@ -164,6 +164,8 @@ function fimageCard() {
   const v = new hydrafs.Volume(f);
   v.put('prog.fs', Buffer.from(IMG_PROG));
   v.put('mk.fs', Buffer.from('include prog.fs\nlib image\n\' go s" prog.img" save-image . go libs\n'));
+  v.put('mkargs.fs', Buffer.from('lib hydra lib loadimage lib image\n: show argc . argc 0 do i arg type space loop cr ;\n\' show s" args.img" save-image . show\n'));
+  v.put('ld.fs', Buffer.from('lib loadimage\ns" args.img" load-image throw\n'));
   v.put('hurt.fs', Buffer.from('s" hurt.img" r/w open-file throw value f\n2000. f reposition-file throw pad 1 f read-file throw drop\n' +
     'pad c@ 16 xor pad c! 2000. f reposition-file throw pad 1 f write-file throw f close-file throw\n'));
   v.put('cut.fs', Buffer.from('s" cut.img" r/w open-file throw value f\n2500. f resize-file throw f close-file throw\n'));
@@ -524,10 +526,11 @@ module.exports = {
       expect: ['DONE 0 ' + FNAT1.runs + ' \n', 'DONE 0 ' + FNAT2.runs + ' \n', 'forth nat3.fs\n8 8 8 \n'],
     },
     {
-      name: 'fimage', what: 'HyForth\'s images (image.fl: save-image; loadimage.fl: load-image): a program with a variable, a constant, a value, a DOES> word, a deferred one set by a :noname, a library\'s word, native code, and its code in two banks, saved by a script and run by the image\'s name, by forth NAME, and from forth -l with a program of its own in the first banks (the image\'s code in others then; what was there gone, its libraries the image\'s); saved with the shell in it, and run; refused, with everything as it was: another HyForth\'s, no image, one cut short, one with a bit turned over, one whose source has changed; not saved: a file open, memory allocated, a bank of the program\'s own, a name that can\'t be made',
+      name: 'fimage', what: 'HyForth\'s images (image.fl: save-image; loadimage.fl: load-image): a program with a variable, a constant, a value, a DOES> word, a deferred one set by a :noname, a library\'s word, native code, and its code in two banks, saved by a script and run by the image\'s name, by forth NAME, by a script\'s load-image (the arguments those of the forth that loads it, not the saved one\'s), and from forth -l with a program of its own in the first banks (the image\'s code in others then; what was there gone, its libraries the image\'s); saved with the shell in it, and run; refused, with everything as it was: another HyForth\'s, no image, one cut short, one with a bit turned over, one whose source has changed; not saved: a file open, memory allocated, a bank of the program\'s own, a name that can\'t be made',
       init: 't_rc', cycles: 500e6,
       get machine() {
         return { sd: fimageCard(), input: ['echo b115200 >/dev/serctl', 'cd /sd/0', 'forth mk.fs', '/sd/0/prog.img', 'forth prog.img',
+          'forth mkargs.fs made', 'forth ld.fs a bb', 'forth args.img ccc',
           'forth -l', 'include prog.fs', 'where 8 v !', 'lib loadimage', 's" other.img" load-image throw', 's" prog.fs" load-image throw',
           's" none.img" load-image throw', 'cp prog.img cut.img', 'forth cut.fs', 's" cut.img" load-image throw', 'cp prog.img hurt.img',
           'forth hurt.fs', 's" hurt.img" load-image throw', 'go', 's" prog.img" load-image throw'].map(l => 'ā' + l + '\r').join('') +
@@ -538,7 +541,8 @@ module.exports = {
             'forth prog.img', 'echo back'].map(l => 'ā' + l + '\r').join('') };
       },
       expect: ['% forth mk.fs\n0 ' + imgGo(5, 2) + 'forth coreext exception file tools string native image\n% /sd/0/prog.img\n' + imgGo(5, 2) +
-        '% forth prog.img\n' + imgGo(5, 2),
+        '% forth prog.img\n' + imgGo(5, 2) + '% forth mkargs.fs made\n0 2 mkargs.fs made \n% forth ld.fs a bb\n3 ld.fs a bb \n' +
+        '% forth args.img ccc\n2 args.img ccc \n',
         'include prog.fs\n0:/> where 8 v !\n0 \n0:/> lib loadimage\n0:/> s" other.img" load-image throw\nimage: another HyForth\'s\n' +
         '0:/> s" prog.fs" load-image throw\nimage: not one\n0:/> s" none.img" load-image throw\nnot found\n',
         '0:/> s" cut.img" load-image throw\nimage: damaged\n',

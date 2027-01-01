@@ -25,7 +25,7 @@ the same.
 
 HyForth's lib image saves what's been loaded (the dictionary, the code banks whole, the compiler's state) and lib loadimage
 reads it back in place of the forth that runs it (hydra-os/forthlib/image.inc says what's in the file). The image's first
-word is the script's `gd-start`, so nothing of the game's has run when it's saved: no file is open, no chip claimed, no
+word is `gd-start`, so nothing of the game's has run when it's saved: no file is open, no chip claimed, no
 bank taken. `art.txt` and `levels.txt` aren't in it: the game reads them as it starts, so they can be edited freely.
 
 - **When it's refused**, and the source loaded: an image of other ROMs' HyForth (the core or any of its libraries
@@ -34,6 +34,10 @@ bank taken. `art.txt` and `levels.txt` aren't in it: the game reads them as it s
 - **The build makes it** (`image.js`, called by `games/dq0/tools/task.js`'s `card` once the ROMs and the card are made): the
   script run in the emulator on them, the file it leaves packed tighter by `base/tools/pack.js`, and the card made again
   with it. The same bytes each build. It's only run when HyForth, the game's files or the tools have changed.
+- **Each script has its own.** `gdstart.fs` does all of it, for any script over `gd.fs`: the script says its image's name
+  (`gd-image`) and what it starts with (`gd-main`, a line of Forth), includes `gdstart.fs` and runs `gd-start`
+  (`golddigger` is the example). For the card to have the image as built, the script is a line of `image.js`'s IMAGES and the
+  image one of `games/sdcard.txt`.
 - **Made on the Hydra** after an edit, or with new ROMs and an old card: the source's start, 7.4 s more on a 1.8D for the
   save (once). On a card that can't be written, or with no room for lib image, the game's just played.
 
@@ -41,11 +45,11 @@ Seconds from Enter to the title, and till the keys are read (the emulator, from 
 
 | board | from the source, before | the quick start |
 |---|---|---|
-| 1.8D (3.58 MHz) | 16.7, 16.7 | 5.7, 7.2 |
-| 2.0A (7.16 MHz) | 7.3, 7.3 | 2.3, 2.9 |
+| 1.8D (3.58 MHz) | 16.7, 16.7 | 6.0, 7.5 |
+| 2.0A (7.16 MHz) | 7.3, 7.3 | 2.5, 3.0 |
 
-On the 1.8D: 1.0 s till forth has its start's libraries and opens the script; 0.3 the script and lib loadimage; 0.35 the
-image opened and its 8 files looked up; 3.3 the image read (73K, from 24K of the card: half is the card's 222 cycles a
+On the 1.8D: 1.0 s till forth has its start's libraries and opens the script; 0.55 the script, gdstart.fs (0.3 of a second,
+the price of sharing it) and lib loadimage; 0.4 the image opened and its 8 files looked up; 3.3 the image read (73K, from 24K of the card: half is the card's 222 cycles a
 byte, half unpacking); 0.1 put in place; 0.65 the Vera X, the art's first part and the lettering. The title is drawn as
 soon as it can be (`art.txt`'s first part, to its "-", is all it wants), and the rest of the art, the sound and the
 levels' count come while it's looked at: "START AT LEVEL" appears when the keys are read.
@@ -229,7 +233,8 @@ far longer.
 | file | what |
 |---|---|
 | `golddigger` | the one-word start (a #!/bin/forth script) |
-| `image.js` | the build step that makes `gd.img`, the quick start |
+| `gdstart.fs` | how a script over `gd.fs` starts: from its image, or from the files and the image made |
+| `image.js` | the build step that makes the scripts' images (`gd.img`), the quick starts |
 | `gd.fs` | loads lib native (HyForth's native code library: the byte and address words compiled as 65C02 code) and the rest from the game's folder (`gd-home`: the first of /sd/0-3/games/lib/golddigger/, /games/lib/golddigger/, ./ with a levels.txt) |
 | `gdrules.fs` | the rules run every tick: the maps (a flag byte per tile, built at load; a live byte per tile: kind, hole bit, actor), the actors, the holes, the tick; the gloomers' pace and in-tile steps (`pursuers`: each one's next step worked out ahead, `due`, so a tick looks only at those due; the steps that need no search made on the record, `pfast`); the tile lookups, the walls and floors and moving an actor in and out of the work record (`tile@` by tables, `t16` kept in the busy words' code bank). All Forth, compiled by lib native |
 | `gdsearch.fs` | the gloomers' search, in plain Forth, and its tables (`vt`, `ht`: built by `tables` when a level starts, again in part by `retable` when the escape ladders appear) |
@@ -369,7 +374,7 @@ ladders shown (`reveal`) cost about 0.48M on level 8 with the tables made again 
   2,048. The keys typed during play are drained by the game's `gd-drain` (in `gd-end`: the console raw for a moment,
   /dev/cons read without waiting, as `key?` does), not by the start script with lib facility's `key?` (lib facility
   cost about 2,200 of the dictionary, which left 2,230). (Before the search was Forth: 6,965 and 4,735.)
-- With the quick start: 5,472 free under the start script from the source, 5,433 from the image (the faster font's
+- With the quick start: 5,417 free under the start script from the source, 5,378 from the image (the faster font's
   table and words, the script's). lib image, which saves it, wants some 1,950 more while it does (THROW -8 if there isn't
   that, and the game's played unsaved); it's gone again before play.
 - Code: 7 of the task's 8K code banks (bank 1 the cold words and data words, 2 the per-tick words, 3 the
@@ -412,7 +417,8 @@ ladders shown (`reveal`) cost about 0.48M on level 8 with the tables made again 
 - **gdcard**: the one-word start from the SD card image as built (`bin/sdcard.img`), on a board with no Vera X:
   the build's quick start is taken (no dots), the Vera X claim is refused (no /dev/vid), and the shell comes back.
 - **gdimage**: the same on a card with no image: the source loaded and the image made; the image taken; a source file
-  changed: the source again and a new image; that taken.
+  changed: the source again and a new image; that taken. Then a second script over the same files, with an image and a start
+  of its own, both ways, and the first's image still taken.
 - **gdsaved**: gdreplay's logs with the game started from an image of itself, to the same states.
 
 With `GD_IMAGE=1` in the environment gdreplay, gdrules, gdtime, gdshow and gdstart run from an image too (by hand: all

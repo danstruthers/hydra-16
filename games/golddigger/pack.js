@@ -9,7 +9,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const FILES = ['gd.fs', 'gdrules.fs', 'gdsearch.fs', 'gdlevel.fs', 'gdscreen.fs', 'gdplay.fs'];
+const FILES = ['gdstart.fs', 'gd.fs', 'gdrules.fs', 'gdsearch.fs', 'gdlevel.fs', 'gdscreen.fs', 'gdplay.fs'];
 const DATA = ['art.txt', 'levels.txt'], COPY = ['golddigger'];
 const WIDE = 120;
 
