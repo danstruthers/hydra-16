@@ -225,7 +225,7 @@ const WIN_TESTS = [1, 2, 3, 4, 5].map(k => {
 });
 
 // ---- The editor: keys as a terminal sends them, a level typed as its rows are in the file, and the file it makes
-const WAIT = n => '\u0104'.repeat(n), ESC = '\x1b', UP_ED = 48;   // (UP_ED: the editor loaded and its screen up: 2M cycles each)
+const WAIT = n => '\u0104'.repeat(n), ESC = '\x1b', UP_ED = 84;   // (UP_ED: the editor loaded, its image saved for the next time, and its screen up: 2M cycles each)
 const row = s => s.padEnd(28, '.');
 const MINE = [...Array(11).fill('^'), '^.....$', '###H####', '...H', '...H', 'M..H.$..............G'].map(row);
 const MINE_LOG = [105, 0, 98, 2, 40, 1, 78, 3, 59, 2, 119, 1, 216, 3, 120, 0];   // (its winning log: tools/check.js's, seed 77)
@@ -459,13 +459,13 @@ module.exports = {
     },
     {
       name: 'gdmine', what: 'a level made with the editor (gdedit\'s file) read again by it (gdedit FILE LEVEL) and copied as a new level: both the same in the file; then played by the game\'s rules to its end, the miner not safe (its winning log: the next level begun), and the file given to the game by name (golddigger FILE LEVEL: its name on the title, that level to start at)',
-      init: 't_rc', cycles: 600e6,
+      init: 't_rc', cycles: 900e6,
       start(m) { snapper(this)(m); },
       get machine() {
         return { vera: true, smc: true, sd: gdCard('gdmine', { [MY]: MY_HEAD + level(1, 'First Try'), 'mine.log': MINE_LOG }),
           input: typed(['/sd/0/games/gdedit mylevels.txt 1']) + WAIT(UP_ED) + 'c' + WAIT(3) + 's' + WAIT(8) + SNAP + ESC +
             typed(['cat /sd/0/' + MY, ...LOAD, 's" mylevels.txt" gd-levels 0 safe ! s" /sd/0/mine.log" 1 77 gd-replay', 'bye', '/sd/0/games/golddigger mylevels.txt 2']) +
-            WAIT(40) + SNAP + ESC_KEY + WAIT(10) + 'echo do^ne\r' };   // (the prompt's there before the key's let go)
+            WAIT(84) + SNAP + ESC_KEY + WAIT(10) + 'echo do^ne\r' };   // (the prompt's there before the key's let go)
       },
       get expect() {
         const g = new model.Model(model.parse(MY_HEAD + level(1, 'First Try') + level(2, 'First Try')));
