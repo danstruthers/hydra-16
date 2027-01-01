@@ -7,8 +7,10 @@
             .export     _plain, _quick, _nointr
             .export     _banks, _lcol, _lblk, _lchg, _vt, _vl, _vb, _vp, _acc
             .importzp   ptr1, ptr2, ptr3, tmp1, tmp2, tmp3, tmp4
-            .import     _code, _clen, _dot
+            .import     _over, _clen, _dot
             .import     __num_xcall, __num_entry
+            .import     __BSS_RUN__, __BSS_SIZE__, __RAMTOP__, __STACKMIN__
+            .export     _scr
 
             .include    "hydra.inc"
             .include    "numbers.inc"
@@ -27,6 +29,12 @@ V_NUM       = 1
 V_TEXT      = 2
 SHORT       = 8                 ; A formula's value of up to this is in the cell
 STAMPS      = $0D00             ; The first bank: a ref for each 32 rows of each column, and from here when each changed
+
+; The screen's own texts (screen.c's scr): past the BSS, so the header doesn't count them, and the kernel can put a long list
+; of arguments there: only sheet -p takes one, and it has no screen
+_scr        := __BSS_RUN__ + __BSS_SIZE__
+SCR_SIZE    = 2 * 201 + 128 + 64 + 1                       ; (At most: TEXT_MAX, HY_PATH_MAX, a struct stat)
+            .assert     _scr + SCR_SIZE + __STACKMIN__ <= __RAMTOP__, lderror, "sheet: no room for the screen's texts"
 
             .bss
 _banks:     .res        64
@@ -329,10 +337,10 @@ _plain:
             lda         digs
             beq         @no
             clc
-            lda         #<_code
+            lda         #<_over
             adc         _clen
             sta         CODE
-            lda         #>_code
+            lda         #>_over
             adc         _clen + 1
             sta         CODE + 1
             ldy         #0

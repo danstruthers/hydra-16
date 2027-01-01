@@ -130,11 +130,12 @@ module.exports = {
   home,
   tests: [
     {
-      name: 'sheetkinds', what: 'sheet -p: a budget; each function and operator, each kind of number, text and mistake, shown whole and in 0 and 3 decimals; a changed price, a cell emptied, a circle made and broken',
+      name: 'sheetkinds', what: 'sheet -p: a budget; each function and operator, each kind of number, text and mistake, shown whole and in 0 and 3 decimals; a changed price, a cell emptied, a circle made and broken; 500 characters of changes',
       init: 'init', cycles: 1200e6,
       get machine() {
         const { files, want } = several({
           budget: { text: BUDGET }, dearer: { text: BUDGET, changes: [['B2', '0.30'], ['A6', 'With tax'], ['D6', '=round(D5*1.05, 2)'], ['C3', '']] }, kinds: { text: kinds },
+          many: { text: BUDGET, changes: Array.from({ length: 24 }, (_, k) => ['F' + (k + 1), '=D2*' + k + '+sum(B2:B4)']) },
           round: { text: 'A1 1\nB1 =A1+1\nC1 =B1+1\nD1 =C1\nE1 5\nF1 =sum(E1:E3)\n', changes: [['A1', '=C1'], ['E3', '=D1']] },
           and: { text: 'A1 =C1\nB1 =A1+1\nC1 =B1+1\nD1 =if(1,2,C1)\nE1 =sum(A1:C1)\nA2 =A2\nA3 =sum(A1:A5)\n', changes: [['A1', '7'], ['A3', ''], ['A2', '=A1']] },
         });

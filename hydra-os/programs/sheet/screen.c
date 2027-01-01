@@ -20,6 +20,7 @@
 #define SCROLL      4           /* This many rows on: the terminal scrolls; further: the grid's drawn */
 #define TYPED       6           /* Where what's typed starts */
 #define CTRL(c)     ((c) & 0x1F)
+#define new         line                    /* The new file's name: NAME.new */
 #define NONE        0xFF
 #define ENTER       13
 #define ESC         27
@@ -29,9 +30,19 @@ static unsigned char cc, lc, rc;        /* The column of the chosen cell, and th
 static unsigned char run;               /* Where a run of Tabs started, for Enter to go back to (NONE: there's none) */
 static unsigned cr, tr;                 /* Its row (from 0), and the first shown */
 static unsigned char changed;           /* <> 0: not saved */
-static char text[TEXT_MAX + 1];         /* What's typed */
-static char has[TEXT_MAX + 1];          /* What a cell has (typed's) */
-static char path[HY_PATH_MAX + 1];      /* The file ("": it has no name yet) */
+typedef char scr_size[sizeof (struct stat) <= 64 ? 1 : -1];
+
+/* The screen's own texts, past the BSS (bank.s): sheet -p, which has no screen, has a long list of arguments there */
+extern struct {
+    char        text[TEXT_MAX + 1];     /* What's typed */
+    char        has[TEXT_MAX + 1];      /* What a cell has (typed's) */
+    char        path[HY_PATH_MAX + 1];  /* The file ("": it has no name yet) */
+    struct stat info;
+    char        end;
+} scr;
+#define text        scr.text
+#define has         scr.has
+#define path        scr.path
 static const char* said;                /* The message (0: none) */
 static unsigned char gap;               /* Blanks still to be written: a line's last ones aren't */
 static unsigned shown;                  /* The first row, as the grid was drawn */
@@ -581,8 +592,6 @@ static void change (void)
 /* The sheet written to its file (as <> 0: its name asked first), by way of a new one: 0: not done (said why) */
 static unsigned char __fastcall__ save (unsigned char as)
 {
-    static struct stat info;
-    static char new[HY_PATH_MAX + 5];
     unsigned char c, n;
     unsigned r;
     int fd;
@@ -591,7 +600,7 @@ static unsigned char __fastcall__ save (unsigned char as)
     if (as || path[0] == 0) {
         strcpy (text, path);
         if (!prompt ("Save it as:", text, HY_PATH_MAX) ||
-            (strcmp (text, path) && stat (text, &info) == 0 && ask ("It's there already: replace it? (y, n)") != 'y')) {
+            (strcmp (text, path) && stat (text, &scr.info) == 0 && ask ("It's there already: replace it? (y, n)") != 'y')) {
             return 0;
         }
         strcpy (path, text);
@@ -675,29 +684,36 @@ static unsigned char quit (void)
     return c == 'n' || (c == 'y' && save (0));
 }
 
+/* The keys and the formulas.  The text has its place here only till the start moves it to a bank (cells_init): then it's the
+** work areas' (over) */
+union over over = {
+    "\033[2J\033[H"
+    " sheet: a small spreadsheet\n\n"
+    " Type text, a number (4.99, 2/3) or a\n"
+    " formula (=B2*C2).  A ' first: text.\n"
+    " Enter, Tab, Up, Down keep it; Esc not\n"
+    " Enter or F2: change what's there\n"
+    " Delete: empty it\n"
+    " Arrows, PgUp, PgDn, Home, End: move\n"
+    " / menu: Save, Go to a cell, Quit\n"
+    " ^O: save as   ^X: end\n\n"
+    " + - * / % ^   = <> < > <= >=\n"
+    " sum(B2:B9) average min max count\n"
+    " if(B2 > 9, \"many\", \"few\") and or not\n"
+    " round(B2, 2) abs sqrt log sin ...\n\n"
+    " #div0     divided by 0\n"
+    " #circle   it needs itself\n"
+    " #text     a sum with text\n"
+    " #name     no such function\n"
+    " #formula  it can't be read\n"
+    " #num      no answer: log(0)\n"
+    " #big      a number too long"
+};
+
 static void help (void)
 {
-    o_str ("\033[2J\033[H"
-        " sheet: a small spreadsheet\n\n"
-        " Type text, a number (4.99, 2/3) or a\n"
-        " formula (=B2*C2).  A ' first: text.\n"
-        " Enter, Tab, Up, Down keep it; Esc not\n"
-        " Enter or F2: change what's there\n"
-        " Delete: empty it\n"
-        " Arrows, PgUp, PgDn, Home, End: move\n"
-        " / menu: Save, Go to a cell, Quit\n"
-        " ^O: save as   ^X: end\n\n"
-        " + - * / % ^   = <> < > <= >=\n"
-        " sum(B2:B9) average min max count\n"
-        " if(B2 > 9, \"many\", \"few\") and or not\n"
-        " round(B2, 2) abs sqrt log sin ...\n\n"
-        " #div0     divided by 0\n"
-        " #circle   it needs itself\n"
-        " #text     a sum with text\n"
-        " #name     no such function\n"
-        " #formula  it can't be read\n"
-        " #num      no answer: log(0)\n"
-        " #big      a number too long");
+    setbank (banks[0]);
+    o_str ((char*) HY_BANK_WINDOW + HELP);
     while (key () == HY_KEY_RESIZE) {
     }
     draw ();

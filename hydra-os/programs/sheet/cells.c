@@ -2,7 +2,7 @@
 ** cells.c - sheet's cells, and working out what changed.
 **   They're kept in the task's RAM banks, in pieces of whole 8s of bytes (sheet.h), each named by a ref.  The first bank
 ** has a ref for each 32 rows of each column (a K_INDEX, made when one of them is filled), and when each of those last
-** changed; the second is where sums are worked out; the rest are the pieces'.  A piece given up is kept by its size, and
+** changed, and the help's text; the second is where sums are worked out; the rest are the pieces'.  A piece given up is kept by its size, and
 ** taken again; when there's no room left, those side by side are joined.
 **   A change has a number (gen).  Every formula is looked at once for each: the cells it needs first, then, if one of
 ** them changed at this change (or it's new itself), it's worked out, and has changed if it comes to something else.  The
@@ -25,7 +25,6 @@
 
 unsigned gen;
 unsigned clen;
-unsigned char code[CODE_MAX];
 unsigned char sbank;
 unsigned ncells;
 unsigned char ncols;
@@ -37,7 +36,7 @@ static unsigned char full;              /* <> 0: there are no more banks */
 static unsigned char most;              /* None given up is larger than this */
 static ref frees[LARGEST + 1];          /* The pieces given up, by size */
 static ref forms;                       /* The formulas */
-static unsigned char buf[256];
+unsigned char tmp[256];
 
 /* ---- Pieces */
 
@@ -163,6 +162,7 @@ int cells_init (void)
     sbank = banks[1];
     setbank (banks[0]);
     memset (HY_BANK_WINDOW, 0, 0x2000);
+    memcpy (HY_BANK_WINDOW + HELP, &over, sizeof over);
     top = UNITS;
     return 0;
 }
@@ -319,9 +319,9 @@ static void keep (void)
     setbank (sbank);
     t = st[0];
     n = st[1];
-    memcpy (buf, st + 2, n);
+    memcpy (tmp, st + 2, n);
     value (cur);
-    if (vt == t && vl == n && memcmp (vp, buf, n) == 0) {
+    if (vt == t && vl == n && memcmp (vp, tmp, n) == 0) {
         return;
     }
     if (vl > 8) {                                           /* (Its old place given up) */
@@ -334,18 +334,18 @@ static void keep (void)
         if ((v = take (n + 2)) == 0) {                      /* (No room: it says so) */
             t = V_ERR;
             n = 1;
-            buf[0] = E_BIG;
+            tmp[0] = E_BIG;
         } else {
             c = (struct cell*) at (v);
             c->kind = K_VALUE;
-            memcpy (&c->col, buf, n);
+            memcpy (&c->col, tmp, n);
         }
     }
     c = (struct cell*) at (cur);
     if (n > 8) {
         *(ref*) c->val = v;
     } else {
-        memcpy (c->val, buf, n);
+        memcpy (c->val, tmp, n);
     }
     c->vtype = t;
     c->vlen = n;

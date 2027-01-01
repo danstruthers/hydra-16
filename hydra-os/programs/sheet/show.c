@@ -18,7 +18,6 @@
 
 unsigned char decimals[COLS];
 
-static unsigned char buf[256];
 static const char* const wrong[] = { "#div0", "#circle", "#name", "#text", "#big", "#num", "#formula" };
 
 unsigned dot;                           /* (WHOLE's) */
@@ -107,13 +106,13 @@ char* __fastcall__ show (unsigned row, unsigned char width)
     if (vt == V_ERR) {
         return (char*) wrong[*vp - 1];
     }
-    memcpy (buf, vp, vl);
+    memcpy (tmp, vp, vl);
     if (vt == V_TEXT) {
-        buf[vl] = 0;
-        return (char*) buf;
+        tmp[vl] = 0;
+        return (char*) tmp;
     }
     setbank (sbank);
-    memcpy (X, buf, vl);
+    memcpy (X, tmp, vl);
     vp = X;
     kind = *X < NT_FIXED ? NK_INT : *X < NT_RATIONAL ? NK_FIXED : *X == NT_RATIONAL ? NK_RATIONAL : NK_COMPLEX;
     if (kind == NK_COMPLEX || (kind == NK_INT && d == FREE)) {

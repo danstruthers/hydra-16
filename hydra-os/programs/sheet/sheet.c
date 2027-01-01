@@ -17,10 +17,7 @@
 
 #pragma static-locals (on)
 
-#define LINE        (TEXT_MAX + 12)
-
 unsigned char widths[COLS];
-static char line[LINE + 1];
 static unsigned char buf[256];          /* A file's, as it's read, and what's written */
 static unsigned char on;                /* What's in it to be written */
 int ofd = 1;

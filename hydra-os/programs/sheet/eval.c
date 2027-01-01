@@ -34,7 +34,6 @@ static const fn1 fns[] = {
 #define O_PAREN     0x40        /* ( ... */
 #define O_CALL      0x80        /*   a function and its (: F_* */
 #define O_BEFORE    0xC0        /* A function with none (sqrt 2): F_* */
-#define DEPTH       100
 
 #define DATA        2           /* A value: its kind, its length, then it */
 #define BOTTOM      (HY_BANK_WINDOW + 0x100)    /* (Below: show's) */
@@ -43,13 +42,14 @@ static const fn1 fns[] = {
 unsigned lrow;
 unsigned char* st;
 
-static unsigned char ops[DEPTH], args[DEPTH];
+#define ops         over.b.ops
+#define args        over.b.args
 static unsigned char on;
 static unsigned char* sp[DEPTH];
 static unsigned char sn;
 static unsigned char* tp;               /* Where the next value goes */
-static unsigned char buf[256];
 static const num_t ten[1] = { 10 };
+#define word        ((char*) tmp)
 
 /* ---- Reading one */
 
@@ -156,7 +156,6 @@ static unsigned char __fastcall__ wait (unsigned char op)
 /* A number at s: what's after it; 0: there isn't one */
 static const char* __fastcall__ number (register const char* s)
 {
-    static char word[TEXT_MAX + 1];
     static char* end;
     static unsigned char n, own;
     static int len;
@@ -478,11 +477,11 @@ static unsigned char __fastcall__ isnum (register unsigned char* p)
 /* value's value to p */
 static void __fastcall__ bring (register unsigned char* p)
 {
-    memcpy (buf, vp, vl);
+    memcpy (tmp, vp, vl);
     setbank (sbank);
     p[0] = vt;
     p[1] = vl;
-    memcpy (p + DATA, buf, vl);
+    memcpy (p + DATA, tmp, vl);
 }
 
 /* The values at a and b compared: 1, 2 or 4: a's below it, equal, above */
@@ -612,8 +611,8 @@ static void __fastcall__ several (unsigned char first)
         return;
     }
     if (agg == F_AVERAGE) {
-        num_from_uint (buf, sizeof buf, count);
-        result (p, num_div (p + DATA, NUM_ROOM, acc, buf));
+        num_from_uint (tmp, sizeof tmp, count);
+        result (p, num_div (p + DATA, NUM_ROOM, acc, tmp));
         return;
     }
     vl = num_size (acc);
@@ -653,8 +652,8 @@ static void __fastcall__ round (register unsigned char* p, signed char d)
         result (p, num_round (x, NUM_ROOM, x));
         return;
     }
-    buf[0] = d < 0 ? -d : d;
-    n = num_pow (s, NUM_ROOM, ten, buf);
+    tmp[0] = d < 0 ? -d : d;
+    n = num_pow (s, NUM_ROOM, ten, tmp);
     if (n > 0) {
         n = d < 0 ? num_div (x, NUM_ROOM, x, s) : num_mul (x, NUM_ROOM, x, s);
     }

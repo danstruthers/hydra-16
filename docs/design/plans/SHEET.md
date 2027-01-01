@@ -57,7 +57,7 @@ numbers are shown (Format), Go to a cell, CSV, Undo, Quit.  Save, Go to and Quit
 
 **From the prompt:** `sheet budget.sht` opens it.  `sheet -p budget.sht` prints what the cells come to, for a script or a pipe: a
 row a line, a tab between two cells.  Changes can follow, to ask "what if": `sheet -p budget.sht B2=0.30` prints it with that
-price, and leaves the file alone.
+price, and leaves the file alone.  (Some 500 characters of them at most.)
 
 ---
 
@@ -158,7 +158,7 @@ D2 =B2*C2
 ### **7. The program**
 
 C, 24K with the screen (measured), and the number libraries in the ROM.  A program has some 30K for its code, its variables and its
-stack, and 1.1K of that is left, so **this is the tight part**.  What steps 3 and 4 add (copying, rows and columns, CSV) goes into
+stack, and 2.5K of that is left, so **this is the tight part**.  What steps 3 and 4 add (copying, rows and columns, CSV) goes into
 bank programs, loaded when wanted, as the C kit already does.
 
 ---

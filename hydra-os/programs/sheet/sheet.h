@@ -104,11 +104,29 @@ unsigned char __fastcall__ quick (char* to);            /* And the number at vp 
 
 void nointr (void);                     /* Ctrl-C passed over from now on */
 
+/* Work areas that start as the screen's help (screen.c), which cells_init moves to the first bank, at HELP */
+#define LINE        (TEXT_MAX + 12)
+#define DEPTH       100         /* How deep a formula's brackets go */
+#define HELP        0x1A00      /* (Above the stamps) */
+union over {
+    char                text[816];
+    struct {
+        unsigned char   code[CODE_MAX]; /* A formula's short form (bank.s: first) */
+        char            line[LINE + 1]; /* A line of a file that's read, and a saved file's new name */
+        unsigned char   ops[DEPTH];     /* eval.c's */
+        unsigned char   args[DEPTH];
+    } b;
+};
+extern union over       over;
+#define code        over.b.code
+#define line        over.b.line
+
 /* cells.c */
 extern unsigned         gen;            /* The change this is */
-extern unsigned char    code[CODE_MAX]; /* A formula's short form */
 extern unsigned         clen;
 extern unsigned char    sbank;          /* The bank a sum's worked out in */
+extern unsigned char    tmp[256];       /* What's on its way from one bank to another: a cell worked out, or shown; and a
+                                        **   number that's read */
 extern unsigned         ncells;
 extern unsigned char    ncols;          /* The columns and the rows that have ever had a cell */
 extern unsigned         nrows;
