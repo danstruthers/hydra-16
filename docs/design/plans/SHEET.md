@@ -71,6 +71,8 @@ emulator.
 | **Go to** | A cell, by its name |
 | **Quit** | Leave, as Ctrl-X does |
 
+* **A question may have an answer in it already** (a width, a file's name).  Enter takes it, and what you type takes its place.
+  Backspace or an arrow first, and you change it.
 * **A copied formula's cells move with it**: `=B2*C2` copied a row down is `=B3*C3`.  `$B$2` stays.
 * **When a row or column goes in or out, every formula still names the cells it did.**  `sum(B2:B9)` with a row put in at 5 is
   `sum(B2:B10)`.  A cell that's been taken out is `#ref` in the formulas that named it.

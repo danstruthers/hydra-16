@@ -11,7 +11,7 @@ const { Sheet, random, changed, fromCsv, toCsv, randomCsv } = require('../ref/sh
 
 const L = l => '\u0101' + l + '\r', P = '\u0100';
 const K = (keys, n = 1) => keys + P.repeat(n);              // Keys, and 2M cycles n times for what they do
-const UP = '\x1b[A', DOWN = '\x1b[B', RIGHT = '\x1b[C', LEFT = '\x1b[D', HOME = '\x1b[H', END = '\x1b[F', PGUP = '\x1b[5~', PGDN = '\x1b[6~', DEL = '\x1b[3~', F2 = '\x1bOQ', ESC = '\x1b';
+const UP = '\x1b[A', DOWN = '\x1b[B', RIGHT = '\x1b[C', LEFT = '\x1b[D', HOME = '\x1b[H', END = '\x1b[F', PGUP = '\x1b[5~', PGDN = '\x1b[6~', DEL = '\x1b[3~', BS = '\x7f', F2 = '\x1bOQ', ESC = '\x1b';
 const E = l => P + '\r' + L(l);                             // (A line after the screen's left: a prompt that came already isn't waited for)
 const CZ = '\x1a';                                          // (Undo)
 const START = 7;                                            // (The program loaded, and its first screen drawn: on a 1.8 board, before its others are loaded)
@@ -272,6 +272,22 @@ module.exports = {
       expect: ['all done\n'],
       check(m) {
         return [...seen(screens(m.out), this.shows), ...files(this.card, { 'b.sht': BUDGET.replace('A1 Item', 'A1 Things'), 'new one.sht': "# sheet 1\nA1 Name\nB1 '2026\nA2 2/3\nC2 =A2*3\n", 'new one.sht.new': null, 'old.new': null }), ...files(this.tight, { t: this.t, 't.new': null })];
+      },
+    },
+    {
+      name: 'sheetanswer', what: 'a question with an answer in it: what\'s typed first takes its place (rows, a width, decimals, a file\'s name), Backspace, an arrow or End first changes it, and Enter alone takes it; the window\'s size changed meanwhile; a cell\'s own text is still added to',
+      init: 'init', cycles: 1600e6,
+      get machine() {
+        this.card = home('sheetanswer', { m: 'A1 1\nA2 2\nB1 7.5\nC1 8\n' });
+        const as = s => K('\x0f') + K(s + '\r', 3);
+        return { sd: [this.card], input: L('cd /sd/0; sheet m') + K('', START) + K('/ga2\r') + K('/ir2\r') + as('two.sht') + K('/dr\r') + as(BS.repeat(4) + 'B') + K('/gb1\r') + K('/p2\r') + K('/w12\r') + as('over') +
+          K('/gc1\r') + K('/w12\r') + K('/w' + BS + '5\r') + K('/p3\r') + K('/pall\r') + as('changed') + K('/w' + LEFT + BS + '3\r') + K('/w' + END + BS + '9\r') + as(HOME + 'x') +
+          K('/w') + K('\x1b[8;20;80t') + K('11\r') + K('/ga1\r') + K('\r2\r') + as('sized') + K('/q') + E('echo all done') };
+      },
+      expect: ['all done\n'],
+      check() {
+        const f = (w, a1, a) => '# sheet 1\n' + w + 'A1 ' + a1 + '\nB1 7.5\nC1 8\n' + a + ' 2\n', b = 'width B 12\n', p = 'format B 2\n';
+        return files(this.card, { m: 'A1 1\nA2 2\nB1 7.5\nC1 8\n', 'two.sht': f('', 1, 'A4'), twoB: f('', 1, 'A3'), over: f(b + p, 1, 'A3'), changed: f(b + p + 'width C 15\n', 1, 'A3'), xchanged: f(b + p + 'width C 39\n', 1, 'A3'), sized: f(b + p + 'width C 11\n', 12, 'A3') });
       },
     },
     {
