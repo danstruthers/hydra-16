@@ -142,6 +142,18 @@ const SCENES = [
   ['90 0 gd-ticks .gd', 'T=800 L=5 M=0,224,0 P=415,224,0 G=1 S=0 V=4 X=0'],
 ];
 
+// ---- The levels' winning logs (tests/wins.txt, found by tools/check.js --wins): { level: { seed, line, log } }, line the
+// state it ends in, as .gd prints it
+function wins() {
+  const r = {}, f = path.join(GD, 'tests', 'wins.txt');
+  if (fs.existsSync(f)) for (const l of fs.readFileSync(f, 'latin1').split(/\r?\n/)) {
+    if (!/^\d/.test(l)) continue;
+    const [n, seed, line, ...log] = l.split(' ');
+    r[n] = { seed: +seed, line: line.replace(/_/g, ' '), log: log.map(Number) };
+  }
+  return r;
+}
+
 // ---- gdmodel: the PC's model of the rules (tools/model.js) against the game, tick by tick (tools/prove.js): the two
 // steered logs, a made-up run on every level, and the rules' scenes, each as a run (a scene's ticks a log; one whose
 // miner stops being safe on the way goes on as another)
@@ -178,6 +190,7 @@ function timeStep(task, page, pc, cyc) {
   if (pc === s.at[0] && m.taskRam[task][0] === s.at[1]) { s.T = task; s.o0 = s.own; }
   else if (pc === s.at[2] && m.taskRam[task][0] === s.at[3] && task === s.T) s.ticks.push(s.own - s.o0);
 }
+const MARKS = [': mk ." MK " ; : .m \' dup 4 + @ u. 3 + c@ u. ;', 'mk .m m-tick .m m-end'];   // (where they are, printed for timeStep)
 let prover = null;
 const stats = a => { const s = a.slice().sort((x, y) => x - y); return { n: a.length, mean: Math.round(a.reduce((x, y) => x + y, 0) / (a.length || 1)), p99: s[Math.floor(0.99 * (s.length - 1))], max: s[s.length - 1] }; };
 
@@ -236,7 +249,7 @@ module.exports = {
       get machine() {
         Object.assign(timing, { m: null, seen: 0, at: null, T: -1, own: 0, o0: 0, ticks: [] });
         return { sd: gdCard('gdtime'), profile: 0, profileStep: timeStep,
-          input: typed([...LOAD, ': mk ." MK " ; : .m \' dup 4 + @ u. 3 + c@ u. ;', 'mk .m m-tick .m m-end',
+          input: typed([...LOAD, ...MARKS,
             '1 safe ! 5 wseed ! count-levels 8 new-game 3000 gd-wander .gd', 'bye']) };
       },
       start(m) { timing.m = m; },
@@ -304,5 +317,5 @@ module.exports = {
       expect: ['% /sd/0/games/golddigger\nGold Digger: loading .....\n/sd/0/games/golddigger:11: not found\n% echo back\nback\n'],   // (gd-play's claim: no /dev/vid)
     },
   ],
-  states, gdCard, timing, STARTS, LOAD, typed,
+  states, gdCard, timing, timeStep, stats, BUDGET, MARKS, STARTS, LOAD, typed, wins,
 };
