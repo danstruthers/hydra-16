@@ -1170,11 +1170,450 @@ c8_drop:
 
 ; The scope's cell made, its options in it; then the call (scope cell names value ...) evaluated, whose arguments are
 ; the names' values, each's the name itself or {name value}'s value: cs_make, with the cell not made yet
-; (Left out for the trial: no room)
 cs_new:
-            sec
+            lda         (argp)                              ; (Its names: a list, its scope's frame the values')
+            sta         w_cur
+            ldy         #1
+            lda         (argp),y
+            sta         w_cur + 1
+            tax
+            lda         w_cur
+            jsr         list_kind
+            cmp         #PK_SCOPED
+            bne         :+
+            lda         w_cur
+            ldx         w_cur + 1
+            jsr         c8_rest
+            sta         ee
+            stx         ee + 1
+:
+            lda         w_cur
+            ldx         w_cur + 1
+            jsr         q_conses
+            bcc         :+
+            LDAX        s_csnames
+            bra         c8_error
+:
+            sta         w_cur
+            stx         w_cur + 1
+            jsr         count_list
+            cmp         #CS_NAMES + 1
+            bcc         :+
+            LDAX        s_csmany
+            bra         c8_error
+:
+            jsr         c8_empty
+            bcc         @lb964
+            jmp         c8_rts
+@lb964:
+            MOVW        w_head, hv
+            jsr         cs_options
+            bcc         :+
             rts
+:
+            lda         w_bad
+            beq         @lb963
+            jmp         c8_value
+@lb963:
+            stz         w_out
+            stz         w_out + 1
+            lda         #W_SEXPR
+            sta         w_kind
+            lda         #<(BUILTIN0 + 2 * BIN_BRIDGE)
+            sta         w_val
+            lda         #>(BUILTIN0 + 2 * BIN_BRIDGE)
+            sta         w_val + 1
+            jsr         w_append
+            bcc         @lb962
+            jmp         @rts
+@lb962:
+            MOVW        w_val, w_head
+            jsr         w_append
+            bcs         @rts
+            MOVW        w_val, w_cur
+            jsr         w_append
+            bcs         @rts
+@name:
+            lda         w_cur
+            ldx         w_cur + 1
+            bne         :+
+            jmp         @call
+:
+            jsr         c8_first
+            sta         w_val
+            stx         w_val + 1
+            jsr         kind_of
+            cmp         #PK_SYMBOL
+            beq         @add
+            lda         w_val                               ; ({name value}: the value)
+            jsr         q_conses
+            bcs         @bad
+            sta         w_val
+            stx         w_val + 1
+            jsr         count_list
+            cmp         #2
+            bne         @bad
+            lda         w_val
+            ldx         w_val + 1
+            jsr         c8_first
+            jsr         kind_of
+            cmp         #PK_SYMBOL
+            bne         @bad
+            lda         w_val
+            ldx         w_val + 1
+            jsr         c8_second
+            sta         w_val
+            stx         w_val + 1
+@add:
+            jsr         w_append
+            bcs         @rts
+            lda         w_cur
+            ldx         w_cur + 1
+            jsr         c8_rest
+            sta         w_cur
+            stx         w_cur + 1
+            bra         @name
+@bad:
+            LDAX        s_csname
+            jmp         c8_error
+@call:
+            MOVW        ex, w_out
+            jsr         c8_drop
+            lda         #2
+            clc
+@rts:
+            rts
+
+; Its options (the second argument, a hash), in the cell w_head.  OUT: C = 1 if there's no room; w_bad <> 0 and ex the
+; error, if they aren't
+cs_options:
+            stz         w_bad
+            lda         cn
+            cmp         #2
+            bcs         @lb954
+            jmp         @done
+@lb954:
+            ldy         #2
+            lda         (argp),y
+            sta         et
+            iny
+            lda         (argp),y
+            sta         et + 1
+            tax
+            lda         et
+            jsr         kind_of
+            cmp         #PK_HASH
+            beq         :+
+            inc         w_bad
+            LDAX        s_cshash
+            jsr         msg_err
+            bcc         @lb953
+            jmp         @rts
+@lb953:
+            MOVW        ex, hv
+            rts
+:
+            lda         et
+            jsr         w_real
+            ldy         #H_ITEMS
+            jsr         cell_get
+@entry:
+            sta         w_out
+            stx         w_out + 1
+            cpx         #0
+            bne         :+
+            jmp         @done
+:
+            jsr         c8_first
+            sta         w_last
+            stx         w_last + 1
+            jsr         kind_of                             ; (A tag of the hash's own: no more entries)
+            cmp         #PK_QCONS
+            beq         :+
+            jmp         @done
+:
+            lda         w_last                              ; (Its key: an atom, one of o_names)
+            ldx         w_last + 1
+            jsr         c8_first
+            sta         w_val
+            stx         w_val + 1
+            jsr         kind_of
+            cmp         #PK_ATOM
+            bne         @none
+            lda         w_val
+            jsr         c8_name
+            ldx         #0
+@name:
+            ldy         #0
+:
+            lda         o_names,x
+            beq         @other
+            cmp         (hq),y
+            bne         @other
+            inx
+            iny
+            cpy         hn
+            bcc         :-
+            lda         o_names,x
+            beq         @found
+@other:
+            lda         o_names,x
+            beq         :+
+            inx
+            bra         @other
+:
+            inx
+            cpx         #o_names_n
+            bcc         @name
+@none:
+            inc         w_bad
+            jsr         c8_begin                            ; ("'new-scope': there's no option :x")
+            LDAX        s_csoption
+            jsr         msg_out
+            jsr         cs_key
+            jmp         c8_end
+@range:
+            inc         w_bad
+            jsr         c8_begin                            ; ("'new-scope': :ms is a number from 1 to 1000000")
+            LDAX        s_csnew
+            jsr         msg_out
+            jsr         cs_key
+            LDAX        s_csrange
+            jsr         out_text
+            jmp         c8_end
+@found:
+            stx         cs_i
+            lda         w_last                              ; (Its value)
+            ldx         w_last + 1
+            jsr         c8_second
+            sta         w_f
+            stx         w_f + 1
+            ldy         cs_i
+            cpy         #O_LIBRARY
+            bne         @number
+            cpx         #0                                  ; (:library: anything but NIL)
+            bne         :+
+            tax
+            beq         @next
+:
+            lda         #CSF_LIBRARY
+            jsr         cs_flag
+            bra         @next
+@number:
+            jsr         cs_million
+            bcs         @range
+            lda         cs_i
+            cmp         #O_MS
+            beq         :+
+            jsr         cs_size
+            bra         :++
+:
+            jsr         cs_time
+:
+            bcs         @rts
+@next:
+            lda         w_out
+            ldx         w_out + 1
+            jsr         c8_rest
+            jmp         @entry
+@done:
+            clc
+@rts:
+            rts
+
+; The option's key, w_val, out
+cs_key:
+            lda         w_val
+            ldx         w_val + 1
+            ldy         #1
+            FARN        2, print_val
+            rts
+; The scope w_head's flag .A set
+cs_flag:
+            pha
+            lda         w_head
+            ldx         w_head + 1
+            jsr         deref
+            pla
+            ora         (hp)
+            sta         (hp)
+            rts
+; n_w32 = .A, .X, a number from 1 to 1000000.  OUT: C = 1 if it isn't one
+cs_million:
+            jsr         c8_u32
+            bcs         @rts
+            lda         n_w32 + 3
+            bne         @no
+            lda         #<1000000
+            cmp         n_w32
+            lda         #>1000000
+            sbc         n_w32 + 1
+            lda         #^1000000
+            sbc         n_w32 + 2
+            bcc         @no
+            lda         n_w32
+            ora         n_w32 + 1
+            ora         n_w32 + 2
+            beq         @no
+            clc
+            rts
+@no:
+            sec
+@rts:
+            rts
+
+; :ms's value, w_f and n_w32: the scope w_head's time limit, in ticks (one more, as the first may be nearly over), and its
+; error.  OUT: C = 1 if there's no room
+cs_time:
+            clc
+            lda         n_w32
+            adc         #MS_TICK - 1
+            sta         n_w32
+            bcc         :+
+            inc         n_w32 + 1
+            bne         :+
+            inc         n_w32 + 2
+:
+            ldx         #24                                 ; (Divided by MS_TICK)
+            lda         #0
+@bit:
+            asl         n_w32
+            rol         n_w32 + 1
+            rol         n_w32 + 2
+            rol
+            cmp         #MS_TICK
+            bcc         :+
+            sbc         #MS_TICK
+            inc         n_w32
+:
+            dex
+            bne         @bit
+            inc         n_w32
+            bne         :+
+            inc         n_w32 + 1
+            bne         :+
+            inc         n_w32 + 2
+:
+            lda         #CSF_TIME
+            jsr         cs_flag
+            ldy         #CS_TICKS
+            ldx         #0
+:
+            lda         n_w32,x
+            sta         (hp),y
+            iny
+            inx
+            cpx         #3
+            bcc         :-
+            jsr         c8_begin
+            LDAX        s_cstime
+            jsr         out_text
+            jsr         cs_number
+            LDAX        s_csms
+            jsr         out_text
+            jsr         c8_end
+            bcs         cs_trts
+            LDHQ        s_time, 4
+            jsr         c8_code
+            bcs         cs_trts
+            ldy         #CS_TERR
+; ex kept in the scope w_head's word .Y.  OUT: C = 0
+cs_keep:
+            MOVW        hv, w_head
+            lda         ex
+            ldx         ex + 1
+            jsr         cell_set
+            clc
 cs_trts:
+            rts
+
+; :kb's value, or :mb's (cs_i which), w_f and n_w32: the scope w_head's memory limit, in 256 bytes (over what's in use, cs_make
+; adds that), and its error; the smaller, if there are both.  OUT: C = 1 if there's no room
+cs_size:
+            lda         cs_i
+            cmp         #O_MB
+            bne         @kb
+            lda         n_w32 + 2                           ; (A megabyte is 1024K, and past 4095K is all there is)
+            ora         n_w32 + 1
+            bne         @most
+            lda         n_w32
+            cmp         #4
+            bcs         @most
+            asl
+            asl
+            sta         n_w32 + 1
+            stz         n_w32
+            bra         @units
+@kb:
+            lda         n_w32 + 2
+            bne         @most
+            lda         n_w32 + 1
+            cmp         #>4096
+            bcc         @units
+@most:
+            lda         #<4095
+            sta         n_w32
+            lda         #>4095
+            sta         n_w32 + 1
+@units:
+            asl         n_w32
+            rol         n_w32 + 1
+            asl         n_w32
+            rol         n_w32 + 1
+            lda         w_head
+            ldx         w_head + 1
+            jsr         deref
+            ldy         #CS_MOST
+            lda         (hp)
+            and         #CSF_MEM
+            beq         :+
+            lda         n_w32
+            cmp         (hp),y
+            iny
+            lda         n_w32 + 1
+            sbc         (hp),y
+            dey
+            bcc         :+
+            clc
+            rts
+:
+            lda         n_w32
+            sta         (hp),y
+            iny
+            lda         n_w32 + 1
+            sta         (hp),y
+            lda         #CSF_MEM
+            jsr         cs_flag
+            jsr         c8_begin
+            LDAX        s_csmem
+            jsr         out_text
+            jsr         cs_number
+            lda         cs_i
+            cmp         #O_MB
+            beq         :+
+            LDAX        s_cskb
+            bra         :++
+:
+            LDAX        s_csmb
+:
+            jsr         out_text
+            jsr         c8_end
+            bcc         @lb952
+            jmp         cs_trts
+@lb952:
+            LDHQ        s_nomemc, 5
+            jsr         c8_code
+            bcc         @lb951
+            jmp         cs_trts
+@lb951:
+            ldy         #CS_MERR
+            jmp         cs_keep
+; The option's value, w_f, out
+cs_number:
+            lda         w_f
+            ldx         w_f + 1
+            ldy         #1
+            FARN        2, print_val
             rts
 
 ; The walk's registers let go of what they hold (roots: a scope's body, and so all of it, with the scope dropped)

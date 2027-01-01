@@ -58,7 +58,7 @@ vxt_cpush_e:
 
 .assert vxt_cpush_e - vxt_cpush_c + VX_STUB + 48 < 256, error, "vxt_cpush: an op's code is at most 255 bytes"
 
-vxt_local:  .byte       vxt_local_e - vxt_local_c, TF_STUB | TF_NOR | TF_MAT | TF_MATS, 2
+vxt_local:  .byte       vxt_local_e - vxt_local_c, TF_STUB | TF_NOR, 2
             .byte       vxt_local_p0 - vxt_local_c, TPK_B, 1
             .byte       vxt_local_p1 - vxt_local_c, TPK_N, 0
 vxt_local_c:
@@ -78,7 +78,7 @@ vxt_local_e:
 
 .assert vxt_local_e - vxt_local_c + VX_STUB + 48 < 256, error, "vxt_local: an op's code is at most 255 bytes"
 
-vxt_lpush:  .byte       vxt_lpush_e - vxt_lpush_c, TF_STUB | TF_NOR | TF_MAT | TF_MATS, 2
+vxt_lpush:  .byte       vxt_lpush_e - vxt_lpush_c, TF_STUB | TF_NOR, 2
             .byte       vxt_lpush_p0 - vxt_lpush_c, TPK_B, 1
             .byte       vxt_lpush_p1 - vxt_lpush_c, TPK_N, 0
 vxt_lpush_c:
@@ -106,7 +106,7 @@ vxt_lpush_e:
 
 .assert vxt_lpush_e - vxt_lpush_c + VX_STUB + 48 < 256, error, "vxt_lpush: an op's code is at most 255 bytes"
 
-vxt_setl:   .byte       vxt_setl_e - vxt_setl_c, TF_STUB | TF_MAT | TF_MATS, 2
+vxt_setl:   .byte       vxt_setl_e - vxt_setl_c, TF_STUB, 2
             .byte       vxt_setl_p0 - vxt_setl_c, TPK_B, 1
             .byte       vxt_setl_p1 - vxt_setl_c, TPK_N, 0
 vxt_setl_c:
@@ -134,8 +134,12 @@ vxt_je_c:
             lda         ex
             lsr
             bcs         vxt_je_n
-            jsr         vm_iserr
-            bcs         vxt_je_s
+            ldx         ex + 1
+            cpx         #IMM_PAGES
+            bcc         vxt_je_n
+            lda         pk,x
+            cmp         #PK_ERROR
+            beq         vxt_je_s
 vxt_je_n:
             jmp         $0000
 vxt_je_p0 = * - 2
@@ -301,7 +305,7 @@ vxt_drop_e:
 
 .assert vxt_drop_e - vxt_drop_c + VX_STUB + 48 < 256, error, "vxt_drop: an op's code is at most 255 bytes"
 
-vxt_jlq_zerop:.byte       vxt_jlq_zerop_e - vxt_jlq_zerop_c, TF_STUB | TF_MAT, 3
+vxt_jlq_zerop:.byte       vxt_jlq_zerop_e - vxt_jlq_zerop_c, TF_STUB, 3
             .byte       vxt_jlq_zerop_p0 - vxt_jlq_zerop_c, TPK_B, 2
             .byte       vxt_jlq_zerop_p1 - vxt_jlq_zerop_c, TPK_N, 0
             .byte       vxt_jlq_zerop_p2 - vxt_jlq_zerop_c, TPK_T, 5
@@ -361,7 +365,7 @@ vxt_jq_zerop_e:
 
 .assert vxt_jq_zerop_e - vxt_jq_zerop_c + VX_STUB + 48 < 256, error, "vxt_jq_zerop: an op's code is at most 255 bytes"
 
-vxt_jlq_onep:.byte       vxt_jlq_onep_e - vxt_jlq_onep_c, TF_STUB | TF_MAT, 3
+vxt_jlq_onep:.byte       vxt_jlq_onep_e - vxt_jlq_onep_c, TF_STUB, 3
             .byte       vxt_jlq_onep_p0 - vxt_jlq_onep_c, TPK_B, 2
             .byte       vxt_jlq_onep_p1 - vxt_jlq_onep_c, TPK_N, 0
             .byte       vxt_jlq_onep_p2 - vxt_jlq_onep_c, TPK_T, 5
@@ -421,7 +425,7 @@ vxt_jq_onep_e:
 
 .assert vxt_jq_onep_e - vxt_jq_onep_c + VX_STUB + 48 < 256, error, "vxt_jq_onep: an op's code is at most 255 bytes"
 
-vxt_jlq_ltc:.byte       vxt_jlq_ltc_e - vxt_jlq_ltc_c, TF_STUB | TF_MAT, 5
+vxt_jlq_ltc:.byte       vxt_jlq_ltc_e - vxt_jlq_ltc_c, TF_STUB, 5
             .byte       vxt_jlq_ltc_p0 - vxt_jlq_ltc_c, TPK_B, 2
             .byte       vxt_jlq_ltc_p1 - vxt_jlq_ltc_c, TPK_B, 3
             .byte       vxt_jlq_ltc_p2 - vxt_jlq_ltc_c, TPK_B, 4
@@ -493,7 +497,7 @@ vxt_jq_ltc_e:
 
 .assert vxt_jq_ltc_e - vxt_jq_ltc_c + VX_STUB + 48 < 256, error, "vxt_jq_ltc: an op's code is at most 255 bytes"
 
-vxt_jlq_gtc:.byte       vxt_jlq_gtc_e - vxt_jlq_gtc_c, TF_STUB | TF_MAT, 5
+vxt_jlq_gtc:.byte       vxt_jlq_gtc_e - vxt_jlq_gtc_c, TF_STUB, 5
             .byte       vxt_jlq_gtc_p0 - vxt_jlq_gtc_c, TPK_B, 2
             .byte       vxt_jlq_gtc_p1 - vxt_jlq_gtc_c, TPK_B, 3
             .byte       vxt_jlq_gtc_p2 - vxt_jlq_gtc_c, TPK_B, 4
@@ -570,7 +574,7 @@ vxt_jq_gtc_e:
 
 .assert vxt_jq_gtc_e - vxt_jq_gtc_c + VX_STUB + 48 < 256, error, "vxt_jq_gtc: an op's code is at most 255 bytes"
 
-vxt_jlq_lec:.byte       vxt_jlq_lec_e - vxt_jlq_lec_c, TF_STUB | TF_MAT, 5
+vxt_jlq_lec:.byte       vxt_jlq_lec_e - vxt_jlq_lec_c, TF_STUB, 5
             .byte       vxt_jlq_lec_p0 - vxt_jlq_lec_c, TPK_B, 2
             .byte       vxt_jlq_lec_p1 - vxt_jlq_lec_c, TPK_B, 3
             .byte       vxt_jlq_lec_p2 - vxt_jlq_lec_c, TPK_B, 4
@@ -647,7 +651,7 @@ vxt_jq_lec_e:
 
 .assert vxt_jq_lec_e - vxt_jq_lec_c + VX_STUB + 48 < 256, error, "vxt_jq_lec: an op's code is at most 255 bytes"
 
-vxt_jlq_gec:.byte       vxt_jlq_gec_e - vxt_jlq_gec_c, TF_STUB | TF_MAT, 5
+vxt_jlq_gec:.byte       vxt_jlq_gec_e - vxt_jlq_gec_c, TF_STUB, 5
             .byte       vxt_jlq_gec_p0 - vxt_jlq_gec_c, TPK_B, 2
             .byte       vxt_jlq_gec_p1 - vxt_jlq_gec_c, TPK_B, 3
             .byte       vxt_jlq_gec_p2 - vxt_jlq_gec_c, TPK_B, 4
@@ -719,7 +723,7 @@ vxt_jq_gec_e:
 
 .assert vxt_jq_gec_e - vxt_jq_gec_c + VX_STUB + 48 < 256, error, "vxt_jq_gec: an op's code is at most 255 bytes"
 
-vxt_jlq_eqc:.byte       vxt_jlq_eqc_e - vxt_jlq_eqc_c, TF_STUB | TF_MAT, 5
+vxt_jlq_eqc:.byte       vxt_jlq_eqc_e - vxt_jlq_eqc_c, TF_STUB, 5
             .byte       vxt_jlq_eqc_p0 - vxt_jlq_eqc_c, TPK_B, 2
             .byte       vxt_jlq_eqc_p1 - vxt_jlq_eqc_c, TPK_B, 3
             .byte       vxt_jlq_eqc_p2 - vxt_jlq_eqc_c, TPK_B, 4
@@ -787,7 +791,7 @@ vxt_jq_eqc_e:
 
 .assert vxt_jq_eqc_e - vxt_jq_eqc_c + VX_STUB + 48 < 256, error, "vxt_jq_eqc: an op's code is at most 255 bytes"
 
-vxt_lq_addc:.byte       vxt_lq_addc_e - vxt_lq_addc_c, TF_STUB | TF_MAT, 4
+vxt_lq_addc:.byte       vxt_lq_addc_e - vxt_lq_addc_c, TF_STUB, 4
             .byte       vxt_lq_addc_p0 - vxt_lq_addc_c, TPK_B, 2
             .byte       vxt_lq_addc_p1 - vxt_lq_addc_c, TPK_U, 3
             .byte       vxt_lq_addc_p2 - vxt_lq_addc_c, TPK_B, 4
@@ -817,7 +821,7 @@ vxt_lq_addc_e:
 
 .assert vxt_lq_addc_e - vxt_lq_addc_c + VX_STUB + 48 < 256, error, "vxt_lq_addc: an op's code is at most 255 bytes"
 
-vxt_lqp_addc:.byte       vxt_lqp_addc_e - vxt_lqp_addc_c, TF_STUB | TF_MAT, 4
+vxt_lqp_addc:.byte       vxt_lqp_addc_e - vxt_lqp_addc_c, TF_STUB, 4
             .byte       vxt_lqp_addc_p0 - vxt_lqp_addc_c, TPK_B, 2
             .byte       vxt_lqp_addc_p1 - vxt_lqp_addc_c, TPK_U, 3
             .byte       vxt_lqp_addc_p2 - vxt_lqp_addc_c, TPK_B, 4
@@ -858,7 +862,7 @@ vxt_lqp_addc_e:
 
 .assert vxt_lqp_addc_e - vxt_lqp_addc_c + VX_STUB + 48 < 256, error, "vxt_lqp_addc: an op's code is at most 255 bytes"
 
-vxt_lq_subc:.byte       vxt_lq_subc_e - vxt_lq_subc_c, TF_STUB | TF_MAT, 4
+vxt_lq_subc:.byte       vxt_lq_subc_e - vxt_lq_subc_c, TF_STUB, 4
             .byte       vxt_lq_subc_p0 - vxt_lq_subc_c, TPK_B, 2
             .byte       vxt_lq_subc_p1 - vxt_lq_subc_c, TPK_U, 3
             .byte       vxt_lq_subc_p2 - vxt_lq_subc_c, TPK_B, 4
@@ -888,7 +892,7 @@ vxt_lq_subc_e:
 
 .assert vxt_lq_subc_e - vxt_lq_subc_c + VX_STUB + 48 < 256, error, "vxt_lq_subc: an op's code is at most 255 bytes"
 
-vxt_lqp_subc:.byte       vxt_lqp_subc_e - vxt_lqp_subc_c, TF_STUB | TF_MAT, 4
+vxt_lqp_subc:.byte       vxt_lqp_subc_e - vxt_lqp_subc_c, TF_STUB, 4
             .byte       vxt_lqp_subc_p0 - vxt_lqp_subc_c, TPK_B, 2
             .byte       vxt_lqp_subc_p1 - vxt_lqp_subc_c, TPK_U, 3
             .byte       vxt_lqp_subc_p2 - vxt_lqp_subc_c, TPK_B, 4
@@ -929,7 +933,7 @@ vxt_lqp_subc_e:
 
 .assert vxt_lqp_subc_e - vxt_lqp_subc_c + VX_STUB + 48 < 256, error, "vxt_lqp_subc: an op's code is at most 255 bytes"
 
-vxt_lq_inc: .byte       vxt_lq_inc_e - vxt_lq_inc_c, TF_STUB | TF_MAT, 2
+vxt_lq_inc: .byte       vxt_lq_inc_e - vxt_lq_inc_c, TF_STUB, 2
             .byte       vxt_lq_inc_p0 - vxt_lq_inc_c, TPK_B, 2
             .byte       vxt_lq_inc_p1 - vxt_lq_inc_c, TPK_N, 0
 vxt_lq_inc_c:
@@ -955,7 +959,7 @@ vxt_lq_inc_e:
 
 .assert vxt_lq_inc_e - vxt_lq_inc_c + VX_STUB + 48 < 256, error, "vxt_lq_inc: an op's code is at most 255 bytes"
 
-vxt_lqp_inc:.byte       vxt_lqp_inc_e - vxt_lqp_inc_c, TF_STUB | TF_MAT, 2
+vxt_lqp_inc:.byte       vxt_lqp_inc_e - vxt_lqp_inc_c, TF_STUB, 2
             .byte       vxt_lqp_inc_p0 - vxt_lqp_inc_c, TPK_B, 2
             .byte       vxt_lqp_inc_p1 - vxt_lqp_inc_c, TPK_N, 0
 vxt_lqp_inc_c:
@@ -992,7 +996,7 @@ vxt_lqp_inc_e:
 
 .assert vxt_lqp_inc_e - vxt_lqp_inc_c + VX_STUB + 48 < 256, error, "vxt_lqp_inc: an op's code is at most 255 bytes"
 
-vxt_lq_dec: .byte       vxt_lq_dec_e - vxt_lq_dec_c, TF_STUB | TF_MAT, 2
+vxt_lq_dec: .byte       vxt_lq_dec_e - vxt_lq_dec_c, TF_STUB, 2
             .byte       vxt_lq_dec_p0 - vxt_lq_dec_c, TPK_B, 2
             .byte       vxt_lq_dec_p1 - vxt_lq_dec_c, TPK_N, 0
 vxt_lq_dec_c:
@@ -1018,7 +1022,7 @@ vxt_lq_dec_e:
 
 .assert vxt_lq_dec_e - vxt_lq_dec_c + VX_STUB + 48 < 256, error, "vxt_lq_dec: an op's code is at most 255 bytes"
 
-vxt_lqp_dec:.byte       vxt_lqp_dec_e - vxt_lqp_dec_c, TF_STUB | TF_MAT, 2
+vxt_lqp_dec:.byte       vxt_lqp_dec_e - vxt_lqp_dec_c, TF_STUB, 2
             .byte       vxt_lqp_dec_p0 - vxt_lqp_dec_c, TPK_B, 2
             .byte       vxt_lqp_dec_p1 - vxt_lqp_dec_c, TPK_N, 0
 vxt_lqp_dec_c:
@@ -1055,7 +1059,7 @@ vxt_lqp_dec_e:
 
 .assert vxt_lqp_dec_e - vxt_lqp_dec_c + VX_STUB + 48 < 256, error, "vxt_lqp_dec: an op's code is at most 255 bytes"
 
-vxt_ll_add: .byte       vxt_ll_add_e - vxt_ll_add_c, TF_STUB | TF_MAT, 3
+vxt_ll_add: .byte       vxt_ll_add_e - vxt_ll_add_c, TF_STUB, 3
             .byte       vxt_ll_add_p0 - vxt_ll_add_c, TPK_B, 2
             .byte       vxt_ll_add_p1 - vxt_ll_add_c, TPK_B, 3
             .byte       vxt_ll_add_p2 - vxt_ll_add_c, TPK_N, 0
@@ -1092,7 +1096,7 @@ vxt_ll_add_e:
 
 .assert vxt_ll_add_e - vxt_ll_add_c + VX_STUB + 48 < 256, error, "vxt_ll_add: an op's code is at most 255 bytes"
 
-vxt_llp_add:.byte       vxt_llp_add_e - vxt_llp_add_c, TF_STUB | TF_MAT, 3
+vxt_llp_add:.byte       vxt_llp_add_e - vxt_llp_add_c, TF_STUB, 3
             .byte       vxt_llp_add_p0 - vxt_llp_add_c, TPK_B, 2
             .byte       vxt_llp_add_p1 - vxt_llp_add_c, TPK_B, 3
             .byte       vxt_llp_add_p2 - vxt_llp_add_c, TPK_N, 0
@@ -1141,7 +1145,7 @@ vxt_llp_add_e:
 
 .assert vxt_llp_add_e - vxt_llp_add_c + VX_STUB + 48 < 256, error, "vxt_llp_add: an op's code is at most 255 bytes"
 
-vxt_ll_sub: .byte       vxt_ll_sub_e - vxt_ll_sub_c, TF_STUB | TF_MAT, 3
+vxt_ll_sub: .byte       vxt_ll_sub_e - vxt_ll_sub_c, TF_STUB, 3
             .byte       vxt_ll_sub_p0 - vxt_ll_sub_c, TPK_B, 2
             .byte       vxt_ll_sub_p1 - vxt_ll_sub_c, TPK_B, 3
             .byte       vxt_ll_sub_p2 - vxt_ll_sub_c, TPK_N, 0
@@ -1178,7 +1182,7 @@ vxt_ll_sub_e:
 
 .assert vxt_ll_sub_e - vxt_ll_sub_c + VX_STUB + 48 < 256, error, "vxt_ll_sub: an op's code is at most 255 bytes"
 
-vxt_llp_sub:.byte       vxt_llp_sub_e - vxt_llp_sub_c, TF_STUB | TF_MAT, 3
+vxt_llp_sub:.byte       vxt_llp_sub_e - vxt_llp_sub_c, TF_STUB, 3
             .byte       vxt_llp_sub_p0 - vxt_llp_sub_c, TPK_B, 2
             .byte       vxt_llp_sub_p1 - vxt_llp_sub_c, TPK_B, 3
             .byte       vxt_llp_sub_p2 - vxt_llp_sub_c, TPK_N, 0
@@ -1227,7 +1231,7 @@ vxt_llp_sub_e:
 
 .assert vxt_llp_sub_e - vxt_llp_sub_c + VX_STUB + 48 < 256, error, "vxt_llp_sub: an op's code is at most 255 bytes"
 
-vxt_jll_lt: .byte       vxt_jll_lt_e - vxt_jll_lt_c, TF_STUB | TF_MAT, 4
+vxt_jll_lt: .byte       vxt_jll_lt_e - vxt_jll_lt_c, TF_STUB, 4
             .byte       vxt_jll_lt_p0 - vxt_jll_lt_c, TPK_B, 2
             .byte       vxt_jll_lt_p1 - vxt_jll_lt_c, TPK_B, 3
             .byte       vxt_jll_lt_p2 - vxt_jll_lt_c, TPK_N, 0
@@ -1272,7 +1276,7 @@ vxt_jll_lt_e:
 
 .assert vxt_jll_lt_e - vxt_jll_lt_c + VX_STUB + 48 < 256, error, "vxt_jll_lt: an op's code is at most 255 bytes"
 
-vxt_jll_ge: .byte       vxt_jll_ge_e - vxt_jll_ge_c, TF_STUB | TF_MAT, 4
+vxt_jll_ge: .byte       vxt_jll_ge_e - vxt_jll_ge_c, TF_STUB, 4
             .byte       vxt_jll_ge_p0 - vxt_jll_ge_c, TPK_B, 2
             .byte       vxt_jll_ge_p1 - vxt_jll_ge_c, TPK_B, 3
             .byte       vxt_jll_ge_p2 - vxt_jll_ge_c, TPK_N, 0
@@ -1317,7 +1321,7 @@ vxt_jll_ge_e:
 
 .assert vxt_jll_ge_e - vxt_jll_ge_c + VX_STUB + 48 < 256, error, "vxt_jll_ge: an op's code is at most 255 bytes"
 
-vxt_jll_gt: .byte       vxt_jll_gt_e - vxt_jll_gt_c, TF_STUB | TF_MAT, 4
+vxt_jll_gt: .byte       vxt_jll_gt_e - vxt_jll_gt_c, TF_STUB, 4
             .byte       vxt_jll_gt_p0 - vxt_jll_gt_c, TPK_B, 2
             .byte       vxt_jll_gt_p1 - vxt_jll_gt_c, TPK_B, 3
             .byte       vxt_jll_gt_p2 - vxt_jll_gt_c, TPK_N, 0
@@ -1362,7 +1366,7 @@ vxt_jll_gt_e:
 
 .assert vxt_jll_gt_e - vxt_jll_gt_c + VX_STUB + 48 < 256, error, "vxt_jll_gt: an op's code is at most 255 bytes"
 
-vxt_jll_le: .byte       vxt_jll_le_e - vxt_jll_le_c, TF_STUB | TF_MAT, 4
+vxt_jll_le: .byte       vxt_jll_le_e - vxt_jll_le_c, TF_STUB, 4
             .byte       vxt_jll_le_p0 - vxt_jll_le_c, TPK_B, 2
             .byte       vxt_jll_le_p1 - vxt_jll_le_c, TPK_B, 3
             .byte       vxt_jll_le_p2 - vxt_jll_le_c, TPK_N, 0
@@ -1407,7 +1411,7 @@ vxt_jll_le_e:
 
 .assert vxt_jll_le_e - vxt_jll_le_c + VX_STUB + 48 < 256, error, "vxt_jll_le: an op's code is at most 255 bytes"
 
-vxt_jll_eq: .byte       vxt_jll_eq_e - vxt_jll_eq_c, TF_STUB | TF_MAT, 4
+vxt_jll_eq: .byte       vxt_jll_eq_e - vxt_jll_eq_c, TF_STUB, 4
             .byte       vxt_jll_eq_p0 - vxt_jll_eq_c, TPK_B, 2
             .byte       vxt_jll_eq_p1 - vxt_jll_eq_c, TPK_B, 3
             .byte       vxt_jll_eq_p2 - vxt_jll_eq_c, TPK_N, 0
@@ -1450,7 +1454,7 @@ vxt_jll_eq_e:
 
 .assert vxt_jll_eq_e - vxt_jll_eq_c + VX_STUB + 48 < 256, error, "vxt_jll_eq: an op's code is at most 255 bytes"
 
-vxt_shead:  .byte       vxt_shead_e - vxt_shead_c, TF_STUB | TF_MAT, 5
+vxt_shead:  .byte       vxt_shead_e - vxt_shead_c, TF_STUB, 5
             .byte       vxt_shead_p0 - vxt_shead_c, TPK_D, 8
             .byte       vxt_shead_p1 - vxt_shead_c, TPK_D, 9
             .byte       vxt_shead_p2 - vxt_shead_c, TPK_D, 10
@@ -2687,7 +2691,7 @@ vxt_tselfh4_e:
 
 .assert vxt_tselfh4_e - vxt_tselfh4_c + VX_STUB + 48 < 256, error, "vxt_tselfh4: an op's code is at most 255 bytes"
 
-vxt_shself: .byte       vxt_shself_e - vxt_shself_c, TF_STUB | TF_MAT, 3
+vxt_shself: .byte       vxt_shself_e - vxt_shself_c, TF_STUB, 3
             .byte       vxt_shself_p0 - vxt_shself_c, TPK_D, 8
             .byte       vxt_shself_p1 - vxt_shself_c, TPK_D, 9
             .byte       vxt_shself_p2 - vxt_shself_c, TPK_N, 0
@@ -2721,22 +2725,66 @@ vxt_pcall:  .byte       vxt_pcall_e - vxt_pcall_c, 0, 2
             .byte       vxt_pcall_p0 - vxt_pcall_c, TPK_W, 12
             .byte       vxt_pcall_p1 - vxt_pcall_c, TPK_U, 13
 vxt_pcall_c:
-            lda         #0
+            lda         sp
+            sec
+            sbc         #0
 vxt_pcall_p0 = * - 1
+            sta         vm_s
+            lda         sp + 1
+            sbc         #0
+            sta         vm_s + 1
             ldy         #0
 vxt_pcall_p1 = * - 1
-            jsr         vm_pad
+            sty         vm_rb
+            iny
+            iny
+            lda         (vm_s),y
+            lsr
+            bcc         :+
+            iny
+            iny
+:
+            iny
+            lda         (vm_s),y
+            cmp         #IMM_PAGES
+            lda         #0
+            bcc         :+
+            lda         #$80
+:
+            sta         vm_mat
 vxt_pcall_e:
 
 vxt_pself:  .byte       vxt_pself_e - vxt_pself_c, 0, 2
             .byte       vxt_pself_p0 - vxt_pself_c, TPK_W, 6
             .byte       vxt_pself_p1 - vxt_pself_c, TPK_U, 7
 vxt_pself_c:
-            lda         #0
+            lda         sp
+            sec
+            sbc         #0
 vxt_pself_p0 = * - 1
+            sta         vm_s
+            lda         sp + 1
+            sbc         #0
+            sta         vm_s + 1
             ldy         #0
 vxt_pself_p1 = * - 1
-            jsr         vm_pad
+            sty         vm_rb
+            iny
+            iny
+            lda         (vm_s),y
+            lsr
+            bcc         :+
+            iny
+            iny
+:
+            iny
+            lda         (vm_s),y
+            cmp         #IMM_PAGES
+            lda         #0
+            bcc         :+
+            lda         #$80
+:
+            sta         vm_mat
 vxt_pself_e:
 
 vxt_locals: .byte       vxt_locals_e - vxt_locals_c, TF_STUB, 4
@@ -2921,7 +2969,7 @@ vxt_setblb_e:
 
 .assert vxt_setblb_e - vxt_setblb_c + VX_STUB + 48 < 256, error, "vxt_setblb: an op's code is at most 255 bytes"
 
-vxt_localh: .byte       vxt_localh_e - vxt_localh_c, TF_STUB | TF_MAT, 2
+vxt_localh: .byte       vxt_localh_e - vxt_localh_c, TF_STUB, 2
             .byte       vxt_localh_p0 - vxt_localh_c, TPK_B, 1
             .byte       vxt_localh_p1 - vxt_localh_c, TPK_N, 0
 vxt_localh_c:
@@ -2946,7 +2994,7 @@ vxt_localh_e:
 
 .assert vxt_localh_e - vxt_localh_c + VX_STUB + 48 < 256, error, "vxt_localh: an op's code is at most 255 bytes"
 
-vxt_setbl:  .byte       vxt_setbl_e - vxt_setbl_c, TF_STUB | TF_MAT, 3
+vxt_setbl:  .byte       vxt_setbl_e - vxt_setbl_c, TF_STUB, 3
             .byte       vxt_setbl_p0 - vxt_setbl_c, TPK_B, 1
             .byte       vxt_setbl_p1 - vxt_setbl_c, TPK_B, 1
             .byte       vxt_setbl_p2 - vxt_setbl_c, TPK_N, 0
@@ -3292,199 +3340,6 @@ vxt_q_eq_e:
 
 .assert vxt_q_eq_e - vxt_q_eq_c + VX_STUB + 48 < 256, error, "vxt_q_eq: an op's code is at most 255 bytes"
 
-vxt_getb:   .byte       vxt_getb_e - vxt_getb_c, TF_STUB | TF_MAT, 8
-            .byte       vxt_getb_p0 - vxt_getb_c, TPK_D, 7
-            .byte       vxt_getb_p1 - vxt_getb_c, TPK_D, 8
-            .byte       vxt_getb_p2 - vxt_getb_c, TPK_D, 12
-            .byte       vxt_getb_p3 - vxt_getb_c, TPK_D, 13
-            .byte       vxt_getb_p4 - vxt_getb_c, TPK_D, 9
-            .byte       vxt_getb_p5 - vxt_getb_c, TPK_D, 10
-            .byte       vxt_getb_p6 - vxt_getb_c, TPK_D, 11
-            .byte       vxt_getb_p7 - vxt_getb_c, TPK_T, 3
-vxt_getb_c:
-            bit         vm_mat
-            bmi         vxt_getb_s
-            lda         a:$0000
-vxt_getb_p0 = * - 2
-            cmp         vm_ep
-            bne         vxt_getb_s
-            lda         a:$0000
-vxt_getb_p1 = * - 2
-            cmp         vm_ep + 1
-            bne         vxt_getb_s
-            lda         ex + 1
-            lsr
-            tax
-            lda         ex
-            ror
-            bcc         vxt_getb_s
-            sta         ht
-            cmp         a:$0000
-vxt_getb_p2 = * - 2
-            txa
-            sbc         a:$0000
-vxt_getb_p3 = * - 2
-            bcs         vxt_getb_s
-            lda         ht
-            adc         a:$0000
-vxt_getb_p4 = * - 2
-            sta         ht
-            txa
-            adc         a:$0000
-vxt_getb_p5 = * - 2
-            sta         ht + 1
-            lda         a:$0000
-vxt_getb_p6 = * - 2
-            jsr         vm_bfetch
-            jmp         $0000
-vxt_getb_p7 = * - 2
-vxt_getb_s:
-vxt_getb_e:
-
-.assert vxt_getb_e - vxt_getb_c + VX_STUB + 48 < 256, error, "vxt_getb: an op's code is at most 255 bytes"
-
-vxt_putb:   .byte       vxt_putb_e - vxt_putb_c, TF_STUB | TF_MAT, 8
-            .byte       vxt_putb_p0 - vxt_putb_c, TPK_D, 7
-            .byte       vxt_putb_p1 - vxt_putb_c, TPK_D, 8
-            .byte       vxt_putb_p2 - vxt_putb_c, TPK_D, 12
-            .byte       vxt_putb_p3 - vxt_putb_c, TPK_D, 13
-            .byte       vxt_putb_p4 - vxt_putb_c, TPK_D, 9
-            .byte       vxt_putb_p5 - vxt_putb_c, TPK_D, 10
-            .byte       vxt_putb_p6 - vxt_putb_c, TPK_D, 11
-            .byte       vxt_putb_p7 - vxt_putb_c, TPK_T, 3
-vxt_putb_c:
-            bit         vm_mat
-            bmi         vxt_putb_s
-            lda         a:$0000
-vxt_putb_p0 = * - 2
-            cmp         vm_ep
-            bne         vxt_putb_s
-            lda         a:$0000
-vxt_putb_p1 = * - 2
-            cmp         vm_ep + 1
-            bne         vxt_putb_s
-            lda         ex + 1
-            lsr
-            bne         vxt_putb_s
-            lda         ex
-            ror
-            bcc         vxt_putb_s
-            sta         hn
-            lda         sp
-            beq         vxt_putb_s
-            sec
-            sbc         #2
-            sta         ht
-            lda         sp + 1
-            sta         ht + 1
-            ldy         #1
-            lda         (ht),y
-            lsr
-            tax
-            lda         (ht)
-            ror
-            bcc         vxt_putb_s
-            tay
-            cmp         a:$0000
-vxt_putb_p2 = * - 2
-            txa
-            sbc         a:$0000
-vxt_putb_p3 = * - 2
-            bcs         vxt_putb_s
-            lda         ht
-            sta         sp
-            tya
-            adc         a:$0000
-vxt_putb_p4 = * - 2
-            sta         ht
-            txa
-            adc         a:$0000
-vxt_putb_p5 = * - 2
-            sta         ht + 1
-            lda         a:$0000
-vxt_putb_p6 = * - 2
-            jsr         vm_bstore
-            jmp         $0000
-vxt_putb_p7 = * - 2
-vxt_putb_s:
-vxt_putb_e:
-
-.assert vxt_putb_e - vxt_putb_c + VX_STUB + 48 < 256, error, "vxt_putb: an op's code is at most 255 bytes"
-
-vxt_andc:   .byte       vxt_andc_e - vxt_andc_c, TF_STUB, 3
-            .byte       vxt_andc_p0 - vxt_andc_c, TPK_B, 5
-            .byte       vxt_andc_p1 - vxt_andc_c, TPK_B, 6
-            .byte       vxt_andc_p2 - vxt_andc_c, TPK_T, 3
-vxt_andc_c:
-            lda         ex
-            bit         #1
-            beq         vxt_andc_s
-            and         #0
-vxt_andc_p0 = * - 1
-            sta         ex
-            lda         ex + 1
-            and         #0
-vxt_andc_p1 = * - 1
-            sta         ex + 1
-            jmp         $0000
-vxt_andc_p2 = * - 2
-vxt_andc_s:
-vxt_andc_e:
-
-.assert vxt_andc_e - vxt_andc_c + VX_STUB + 48 < 256, error, "vxt_andc: an op's code is at most 255 bytes"
-
-vxt_orac:   .byte       vxt_orac_e - vxt_orac_c, TF_STUB, 3
-            .byte       vxt_orac_p0 - vxt_orac_c, TPK_B, 5
-            .byte       vxt_orac_p1 - vxt_orac_c, TPK_B, 6
-            .byte       vxt_orac_p2 - vxt_orac_c, TPK_T, 3
-vxt_orac_c:
-            lda         ex
-            bit         #1
-            beq         vxt_orac_s
-            ora         #0
-vxt_orac_p0 = * - 1
-            sta         ex
-            lda         ex + 1
-            ora         #0
-vxt_orac_p1 = * - 1
-            sta         ex + 1
-            jmp         $0000
-vxt_orac_p2 = * - 2
-vxt_orac_s:
-vxt_orac_e:
-
-.assert vxt_orac_e - vxt_orac_c + VX_STUB + 48 < 256, error, "vxt_orac: an op's code is at most 255 bytes"
-
-vxt_shlc:   .byte       vxt_shlc_e - vxt_shlc_c, TF_STUB, 2
-            .byte       vxt_shlc_p0 - vxt_shlc_c, TPK_B, 5
-            .byte       vxt_shlc_p1 - vxt_shlc_c, TPK_T, 3
-vxt_shlc_c:
-            ldx         #0
-vxt_shlc_p0 = * - 1
-            jsr         vm_shlc
-            bcs         vxt_shlc_s
-            jmp         $0000
-vxt_shlc_p1 = * - 2
-vxt_shlc_s:
-vxt_shlc_e:
-
-.assert vxt_shlc_e - vxt_shlc_c + VX_STUB + 48 < 256, error, "vxt_shlc: an op's code is at most 255 bytes"
-
-vxt_shrc:   .byte       vxt_shrc_e - vxt_shrc_c, TF_STUB, 2
-            .byte       vxt_shrc_p0 - vxt_shrc_c, TPK_B, 5
-            .byte       vxt_shrc_p1 - vxt_shrc_c, TPK_T, 3
-vxt_shrc_c:
-            ldx         #0
-vxt_shrc_p0 = * - 1
-            jsr         vm_shrc
-            bcs         vxt_shrc_s
-            jmp         $0000
-vxt_shrc_p1 = * - 2
-vxt_shrc_s:
-vxt_shrc_e:
-
-.assert vxt_shrc_e - vxt_shrc_c + VX_STUB + 48 < 256, error, "vxt_shrc: an op's code is at most 255 bytes"
-
 ; A return pad's length (CALL's and CSELF's the same: VXK_Q's)
 VXT_PADL        = vxt_pcall_e - vxt_pcall_c
 .assert vxt_pself_e - vxt_pself_c = VXT_PADL, error, "the return pads are of a length"
@@ -3493,10 +3348,10 @@ VXT_PADL        = vxt_pcall_e - vxt_pcall_c
 
 ; Each op's template (0: its stub alone; the fused ones: by s, below; TSELF's by its count, vx_ttself)
 vx_tmain:   .word       vxt_ret, vxt_const, vxt_local, 0, 0, vxt_push, vxt_jf, vxt_jt
-            .word       vxt_jmp, vxt_je, vxt_head, 0, 0, 0, 0, 0
+            .word       vxt_jmp, vxt_je, vxt_head, vxt_call, 0, 0, 0, 0
             .word       0, vxt_add, vxt_sub, vxt_q_lt, vxt_q_gt, vxt_q_le, vxt_q_ge, vxt_q_eq
             .word       0, 0, 0, 0, 0, 0, 0, 0
-            .word       0, 0, 0, vxt_lpush, vxt_cpush, 0, vxt_cself, vxt_tself
+            .word       0, 0, 0, vxt_lpush, vxt_cpush, vxt_shead, vxt_cself, vxt_tself
             .word       vxt_locals, vxt_localh, vxt_setl, vxt_setbl, 0, 0, vxt_stt, vxt_popx
             .word       vxt_loop, vxt_block, vxt_localb, vxt_setlb, vxt_setblb, 0, vxt_doti, vxt_dotinc
             .word       0, vxt_eachi, vxt_drop, vxt_trye, 0, 0, 0, 0
@@ -3530,9 +3385,6 @@ vx_ttselfh: .word       vxt_tselfh0, vxt_tselfh1, vxt_tselfh2, vxt_tselfh3, vxt_
 
 ; TSELF's, of 0 to 4 arguments (more: vx_tmain's)
 vx_ttself:  .word       vxt_tself0, vxt_tself1, vxt_tself2, vxt_tself3, vxt_tself4
-
-; The rare ops' with templates (EXT's: VX_GETB on)
-vx_txt:     .word       vxt_getb, vxt_putb, vxt_andc, vxt_orac, vxt_shlc, vxt_shrc
 
 ; BLOCK's template's length (0: none): its data is past it and its stub (the blocks' table's, a block's parent's)
 VXT_BLOCK_D     = vxt_block_e - vxt_block_c

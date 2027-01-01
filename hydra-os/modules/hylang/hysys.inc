@@ -1126,8 +1126,139 @@ sk_io:
 ; stat: a hash (stat's: :name, :mode, :length, :mtime) made a stat record; what isn't in it, all $FF (an empty name):
 ; left as it is
 sk_stat:
-            sec
+            lda         #SR_SIZE
+            sta         hn
+            stz         hn + 1
+            jsr         sy_take
+            MOVW        sy_buf, hq
+            lda         hq
+            ldx         hq + 1
+            jsr         sy_preg
+            lda         #$FF
+            jsr         sy_fill
+            MOVW        hq, sy_buf
+            lda         #0
+            ldy         #SR_NAME
+            sta         (hq),y
+            jsr         sy_arg
+            sta         sy_l
+            stx         sy_l + 1
+            jsr         kind_of
+            cmp         #PK_HASH
+            beq         :+
+            jmp         @not
+:
+            lda         sy_l                                ; (Its entries: each a list, key and value; its tags
+            ldx         sy_l + 1                            ;   after them)
+            ldy         #H_ITEMS
+            jsr         cell_get
+@item:
+            sta         sy_l
+            stx         sy_l + 1
+            ora         sy_l + 1
+            beq         @rts
+            lda         sy_l
+            ldx         sy_l + 1
+            ldy         #0
+            jsr         cell_get
+            sta         sy_e
+            stx         sy_e + 1
+            jsr         list_kind
+            cmp         #PK_QCONS
+            bne         @rts
+            lda         sy_e                                ; (Its key)
+            ldx         sy_e + 1
+            ldy         #0
+            jsr         cell_get
+            sta         sy_t
+            stx         sy_t + 1
+            lda         sy_e                                ; (Its value)
+            ldx         sy_e + 1
+            ldy         #1
+            jsr         cell_get
+            ldy         #0
+            jsr         cell_get
+            sta         sy_e
+            stx         sy_e + 1
+            lda         sy_t                                ; (Its key an atom, one of them?)
+            ldx         sy_t + 1
+            jsr         kind_of
+            cmp         #PK_ATOM
+            bne         @next
+            lda         sy_t
+            jsr         sy_name
+            stz         sy_c
+@key:
+            lda         sy_c
+            asl
+            tay
+            lda         sk_keys,y
+            ldx         sk_keys + 1,y
+            jsr         sy_is
+            bcc         @field
+            inc         sy_c
+            lda         sy_c
+            cmp         #4
+            bcc         @key
+@next:
+            lda         sy_l
+            ldx         sy_l + 1
+            ldy         #1
+            jsr         cell_get
+            jmp         @item
+@rts:
             rts
+@field:
+            lda         sy_c
+            bne         @number
+            lda         sy_e                                ; (:name, a string: 31 bytes at most)
+            ldx         sy_e + 1
+            jsr         kind_of
+            cmp         #PK_STRING
+            bne         @not
+            lda         sy_e
+            ldx         sy_e + 1
+            jsr         sy_name
+            lda         hn + 1
+            bne         @not
+            lda         hn
+            cmp         #32
+            bcs         @not
+            MOVW        hq, sy_buf
+            ldy         hn
+            lda         #0
+            sta         (hq),y
+            jsr         sy_copy
+            bra         @next
+@number:
+            lda         sy_e                                ; (:mode, :length, :mtime: a whole number)
+            ldx         sy_e + 1
+            FARN        3, n_to_u32
+            bcs         @not
+            ldx         sy_c
+            lda         sk_at - 1,x
+            clc
+            adc         sy_buf
+            sta         hq
+            lda         sy_buf + 1
+            adc         #0
+            sta         hq + 1
+            ldy         #3
+            cpx         #1
+            bne         :+
+            lda         n_w32 + 2                           ; (A mode: 16 bits)
+            ora         n_w32 + 3
+            bne         @not
+            ldy         #1
+:
+            lda         n_w32,y
+            sta         (hq),y
+            dey
+            bpl         :-
+            jmp         @next
+@not:
+            LDAX        s_sstat
+            jmp         sy_fail
 
 ; Whether hp, hn's bytes are the zero-terminated text at .A, .X (in this bank).  OUT: C = 0 if they are
 sy_is:

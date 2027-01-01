@@ -89,8 +89,12 @@ tpl('je', STUB, `
   lda ex
   lsr
   bcs @n
-  jsr vm_iserr
-  bcs @s
+  ldx ex + 1
+  cpx #IMM_PAGES
+  bcc @n
+  lda pk,x
+  cmp #PK_ERROR
+  beq @s
 @n:
   jmp {N}
 @s:`);
@@ -635,9 +639,31 @@ tpl('ret', '0', `
 // top is where the call's function was, and the frame what the machine found already, if it did: the same again.
 // (Its error's check: RET's, the machine's, the evaluator's resume's)
 const PAD = (h, r) => `
-  lda #{W ${h}}
+  lda sp
+  sec
+  sbc #{W ${h}}
+  sta vm_s
+  lda sp + 1
+  sbc #0
+  sta vm_s + 1
   ldy #{U ${r}}
-  jsr vm_pad`;
+  sty vm_rb
+  iny
+  iny
+  lda (vm_s),y
+  lsr
+  bcc :+
+  iny
+  iny
+:
+  iny
+  lda (vm_s),y
+  cmp #IMM_PAGES
+  lda #0
+  bcc :+
+  lda #$80
+:
+  sta vm_mat`;
 tpl('pcall', '0', PAD(12, 13));
 tpl('pself', '0', PAD(6, 7));
 
@@ -830,96 +856,6 @@ for (const k of ['lt', 'gt', 'le', 'ge', 'eq'])
   stz ex + 1
   jmp {N}` + UNPOP);
 
-// GETB, PUTB (EXT's: x e t sym ep base bank size h r): a global buffer's byte, its place in the op's cache at this epoch;
-// ANDC ... (x e t c h r).  Past the JE after them, to t
-const CACHED = `
-  bit vm_mat
-  bmi @s
-  lda {D 7}
-  cmp vm_ep
-  bne @s
-  lda {D 8}
-  cmp vm_ep + 1
-  bne @s`;
-tpl('getb', STUB, CACHED + `
-  lda ex + 1
-  lsr
-  tax
-  lda ex
-  ror
-  bcc @s
-  sta ht
-  cmp {D 12}
-  txa
-  sbc {D 13}
-  bcs @s
-  lda ht
-  adc {D 9}
-  sta ht
-  txa
-  adc {D 10}
-  sta ht + 1
-  lda {D 11}
-  jsr vm_bfetch
-  jmp {T 3}
-@s:`);
-tpl('putb', STUB, CACHED + `
-  lda ex + 1
-  lsr
-  bne @s
-  lda ex
-  ror
-  bcc @s
-  sta hn
-  lda sp
-  beq @s
-  sec
-  sbc #2
-  sta ht
-  lda sp + 1
-  sta ht + 1
-  ldy #1
-  lda (ht),y
-  lsr
-  tax
-  lda (ht)
-  ror
-  bcc @s
-  tay
-  cmp {D 12}
-  txa
-  sbc {D 13}
-  bcs @s
-  lda ht
-  sta sp
-  tya
-  adc {D 9}
-  sta ht
-  txa
-  adc {D 10}
-  sta ht + 1
-  lda {D 11}
-  jsr vm_bstore
-  jmp {T 3}
-@s:`);
-for (const k of ['and', 'ora']) tpl(k + 'c', STUB, `
-  lda ex
-  bit #1
-  beq @s
-  ${k} #{B 5}
-  sta ex
-  lda ex + 1
-  ${k} #{B 6}
-  sta ex + 1
-  jmp {T 3}
-@s:`);
-for (const k of ['shlc', 'shrc']) tpl(k, STUB, `
-  ldx #{B 5}
-  jsr vm_${k}
-  bcs @s
-  jmp {T 3}
-@s:`);
-
 // ---- The source
 const lines = ['; ****************************************************************************',
   '; vmxt.inc - the native code\'s templates (vmx.inc\'s), made by tools/hyvmxt.js: each its length, its flags (TF_STUB: its',
@@ -950,8 +886,6 @@ for (const t of T) {
       patches.push(`            .byte       ${p} - ${n}_c, ${kinds[k]}, ${arg}`);
     } else code.push(l.endsWith(':') ? l : '            ' + l.replace(/^(\w+)\s+/, (a, op) => op.padEnd(12)));
   }
-  // (Its scope's check first: left out in a function that never makes one; and nothing but that in its stub's way)
-  if (/^\s*bit vm_mat\s+bmi @s\s/.test(t.code)) t.flags += /^(local|lpush|setl)$/.test(t.name) ? ' | TF_MAT | TF_MATS' : ' | TF_MAT';
   lines.push(`${n}:`.padEnd(12) + `.byte       ${n}_e - ${n}_c, ${t.flags}, ${patches.length}`);
   lines.push(...patches, `${n}_c:`, ...code, `${n}_e:`, '');
   if (!/^p(call|self)$/.test(t.name)) lines.push(`.assert ${n}_e - ${n}_c + VX_STUB + 48 < 256, error, "${n}: an op's code is at most 255 bytes"`, '');
@@ -1000,8 +934,6 @@ lines.push('', '; A flagged SHEAD\'s (0: none, the machine\'s way), the TSELF af
   'vx_ttselfh: .word       ' + [0, 1, 2, 3, 4].map(m => 'vxt_tselfh' + m).join(', '));
 lines.push('', '; TSELF\'s, of 0 to 4 arguments (more: vx_tmain\'s)',
   'vx_ttself:  .word       ' + [0, 1, 2, 3, 4].map(m => main[OPI.TSELF] === '0' ? '0' : 'vxt_tself' + m).join(', '));
-lines.push('', '; The rare ops\' with templates (EXT\'s: VX_GETB on)',
-  'vx_txt:     .word       ' + ['getb', 'putb', 'andc', 'orac', 'shlc', 'shrc'].map(n => 'vxt_' + n).join(', '));
 lines.push('', '; BLOCK\'s template\'s length (0: none): its data is past it and its stub (the blocks\' table\'s, a block\'s parent\'s)',
   'VXT_BLOCK_D     = ' + (main[OPI.BLOCK] === '0' ? '0' : 'vxt_block_e - vxt_block_c'));
 fs.writeFileSync(out, lines.join('\r\n') + '\r\n');
