@@ -279,14 +279,12 @@ nv_num:
 @rts:
             rts
 
-; Out of the middle of it: Ctrl-C (the evaluator sees it), or a check's message in the bank, a number after it if it ends in a
-; space
+; Out of the middle of it: Ctrl-C (the error interrupted, its value, so a try round it has it), or a check's message in the bank, a
+; number after it if it ends in a space
 nv_out:
             cmp         #129
             beq         @failed
-            stz         ex
-            stz         ex + 1
-            clc
+            FARN        2, l_stop
             rts
 @failed:
             lda         $00
