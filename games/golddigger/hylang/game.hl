@@ -1,0 +1,64 @@
+; game.hl - Gold Digger in hylang: the rest of the game, loaded while the title's on the screen (title.hl); then the title's keys, a game
+; played, its score put in the ten best (scores.hl), and the title again, till Esc.
+;   What's done 60 times a second is the native functions' (play.hl: play-game, called here once a game); hylang's the rest.
+(def {art-read} (line-at))                               ; (Where the art's second part begins: these functions have that, and new ones are coming)
+(native-load {"hl/rules.hl" "hl/search.hl" "hl/start.hl" "hl/level.hl" "hl/files.hl" "hl/screen.hl" "hl/draw.hl"
+  "hl/sound.hl" "hl/levels.hl" "hl/play.hl"} "hl/game.nat")
+(loading 2)
+(from-byte art art-read)
+(read-art art)
+(sys-close art)
+
+; ---- What draw.hl shows over and under the mine, 32 letters each
+(fun {put-sayings l at} {if l (do (buffer-copy sayings at (buffer (fst l))) (put-sayings (tail l) (+ at 32))) NIL})
+(put-sayings {"SCORE" "CAUGHT!" "ALL THE GOLD!  LEVEL DONE" "GAME OVER" "THE MINE IS EMPTIED - WELL DUG!" "GET READY" "PAUSED" "LIVES" "LEVEL"} 0)
+
+; ---- The devices that the native functions read and write each frame, by their open files' numbers
+(buffer-put keys-fd 0 keys)
+(buffer-put frame-fd 0 (sys-open "/dev/vid/frame" 0))
+(fun {claim-sound} {do                                   ; All 8 channels of the YM2151; 0: there's no sound, and the game goes on without
+  =(fd (try (sys-open "/dev/snd" 1) 0))
+  =(ctl (try (sys-open "/dev/sndctl" 1) 0))
+  (if (> ctl 0) (do (try (sys-write ctl "claim 255") NIL) (sys-close ctl)))
+  fd})
+(def {sound-file} (claim-sound))
+(sound-begins sound-file (try (sys-open "music.dat" 0) -1))
+(count-levels (sys-open (path-of levels-file) 0))
+(loading 3)
+(load "hl/scores.hl")
+
+; ---- The title's keys
+(def {left-key right-key esc-key} 131 130 27)            ; (/dev/vid/keys's codes; a letter's is its character's, a small one)
+(def {h-key m-key space-key} 104 109 32)
+(fun {show-level} {text (+ "START AT LEVEL " (two-digits first-level)) 11 22 in-stone})
+; (The spaces: over the bar that was there as the rest was loaded)
+(fun {ready} {do (show-level) (centre "     SPACE TO START     " 24 in-gold)})
+; T: a game's wanted; NIL: the player's done
+(fun {title-keys} {do (ready) (play-tune 1) (let-go) (title-goes (menu-key))})
+(fun {title-goes key} {
+  if (== key space-key) T
+  (if (== key esc-key) NIL (do
+    (if (== key left-key) (start-at (- first-level 1)))
+    (if (== key right-key) (start-at (+ first-level 1)))
+    (if (== key m-key) (flip-music))
+    (if (== key h-key) (do (show-scores NIL) (draw-title) (ready)))
+    (title-goes (menu-key))))})
+(fun {start-at n} {do (def {first-level} (max 1 (min n (levels 0)))) (show-level)})
+
+(fun {play-games} {
+  if (title-keys) (do
+    (play-from first-level)
+    (enter-score)
+    (draw-title)
+    (play-games))
+  NIL})
+
+; ---- The end: the sound stopped, the screen given back, and the keys typed meanwhile taken, so the shell doesn't get them
+(fun {finish} {do
+  (sound-ends)
+  (if (> sound-file 0) (sys-close sound-file))
+  (sys-close screen)
+  (while (key?) (key))})
+(print)                                                  ; (The line of dots on the terminal ended)
+(play-games)
+(finish)

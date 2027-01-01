@@ -103,9 +103,8 @@
     (buffer-put still o (bit-or (still o) 16))
     (set! j (+ j 2))))})
 
-; ---- A level as levels.hl reads it: plan, its tiles' kinds; start-row and start-col, its actors', start-n its gloomers;
-; and how many levels there are
-(native-buffer {plan} 576 7) (native-buffer {start-row} 7) (native-buffer {start-col} 7) (native-buffer {start-n} 1) (native-buffer {levels} 1)
+; ---- A level as levels.hl reads it: plan, its tiles' kinds; start-row and start-col, its actors', start-n its gloomers
+(native-buffer {plan} 576 7) (native-buffer {start-row} 7) (native-buffer {start-col} 7) (native-buffer {start-n} 1)
 
 (native-buffer {pattern} 256)                          ; The gloomers' beats, for each sum: 16 bytes from 16 * the sum
 (native {pace-row at s p} {do (byte {at s p k a})                              ; 16 beats in pattern from at, for a sum s as now & 15 is 0

@@ -1,0 +1,103 @@
+; sound.hl - Gold Digger in hylang: the YM2151, a frame at a time: the music on its channels 0 to 3, the effects on 4 to 7.  The chip has been
+; claimed for the game (game.hl).  What's written to it in a frame is gathered in pairs, a register and its value, and goes out as one write
+; to /dev/snd.  After draw.hl, in the same bank; and the music in a bank of its own, which it nearly fills.
+
+(native-buffer {snd-fd} 1)                               ; /dev/snd, open (0: there's no sound)
+(native-buffer {pairs} 240) (native-buffer {pairs-n} 1)   ; The registers and values to go, and how many bytes of them
+(native {note-down reg value} {do (byte {reg value i})
+  =(i (pairs-n 0))
+  (buffer-put pairs i reg) (buffer-put pairs (+ i 1) value) (buffer-put pairs-n 0 (+ i 2))})
+(native {send} {do
+  (if (> (pairs-n 0) 0) (if (> (snd-fd 0) 0) (do =(r (fd-write (snd-fd 0) pairs 0 (pairs-n 0))))))
+  (buffer-put pairs-n 0 0)})
+(native {key-off c} {do (byte {c}) (note-down 8 c)})
+(native {hush from to} {do (byte {from to}) (while (<= from to) (do (key-off from) (set! from (+ from 1)))) (send)})
+
+; ---- The effects: each some notes (a key's code and its ticks), 0 after the last; notes-at, where each one's begin
+(native-buffer {notes} 80 {0  22 4 0  100 4 109 4 116 10 0
+  94 5 93 5 92 5 90 5 89 5 88 5 86 5 85 5 84 5 78 5 77 5 76 5 74 5 73 5 72 5 70 30 0
+  72 4 68 10 0  88 6 94 6 100 6 104 6 110 14 0  94 10 90 10 86 10 78 24 0  78 6 84 6 88 6 94 6 100 16 0})
+(native-buffer {notes-at} 8 {1 4 11 0 44 49 60 69})      ; In the order of rules.hl's sounds: dig, gold, fall, (land), trapped, ladders, caught, done
+(native-buffer {notes-on} 8 {3 0 2 0 1 0 1 1})           ; Their channels, less 4 (3: the noise's)
+(native-buffer {effect} 4) (native-buffer {effect-wait} 4)   ; What channels 4 to 7 are at (0: nothing), and its ticks left
+(native {begin-effects wanted} {do (byte {wanted i c})
+  (dotimes {i 8} (if (== (bit-and (shr wanted i) 1) 1) (if (> (notes-at i) 0) (do
+    =(c (notes-on i))
+    (buffer-put effect c (notes-at i)) (buffer-put effect-wait c 0)))))
+  (if (> (bit-and wanted 8) 0) (do (buffer-put effect 2 0) (key-off 6)))})   ; (Landed: the fall's stopped)
+(native {step-effects} {do (byte {i at})
+  (dotimes {i 4} (do
+    =(at (effect i))
+    (if (> at 0)
+      (if (> (effect-wait i) 0) (buffer-put effect-wait i (- (effect-wait i) 1)) (do
+        (key-off (+ i 4))
+        (if (== (notes at) 0) (buffer-put effect i 0) (do
+          (if (== i 3) (note-down 15 (+ (notes at) 128)) (note-down (+ i 44) (notes at)))
+          (note-down 8 (+ i 124))
+          (buffer-put effect-wait i (- (notes (+ at 1)) 1))
+          (buffer-put effect i (+ at 2)))))))))})
+
+; A frame's sound: the music's steps for the frames gone, the effects the rules want
+(native {sound-frame} {do (byte {k wanted})
+  =(k (owed 0)) =(wanted (sounds 0))
+  (buffer-put owed 0 0) (buffer-put sounds 0 0)
+  (if (> (snd-fd 0) 0) (do
+    (while (> k 0) (do (step-music) (set! k (- k 1))))
+    (if (> wanted 0) (begin-effects wanted))
+    (step-effects)
+    (send)))})
+
+; ---- The sound begun, fd /dev/snd's (0: none), with music.dat in music-fd (-1: none).  The effects' instruments: a bell on 4 to 6, noise on 7.  An operator
+; (0 to 3 of a channel's): how its pitch goes with the key's, its level, its attack, two decays and its release
+(native {operator c k mul tl ar d1 d2 rr} {do (byte {c k mul tl ar d1 d2 rr r})
+  =(r (+ (* k 8) c))
+  (note-down (+ r 64) mul) (note-down (+ r 96) tl) (note-down (+ r 128) ar) (note-down (+ r 160) d1) (note-down (+ r 192) d2) (note-down (+ r 224) rr)})
+(native {sound-begins fd music-fd} {do (byte {fd c})
+  (buffer-put snd-fd 0 fd)
+  (buffer-fill effect 0) (buffer-put pairs-n 0 0)
+  (dotimes {c 3} (do
+    (note-down (+ c 36) 196)
+    (operator (+ c 4) 0 2 30 31 10 4 56) (operator (+ c 4) 1 1 6 31 9 3 54)
+    (operator (+ c 4) 2 6 44 31 12 4 56) (operator (+ c 4) 3 2 18 31 9 3 54)))
+  (note-down 39 199)
+  (operator 7 0 0 127 31 0 0 15) (operator 7 1 0 127 31 0 0 15) (operator 7 2 0 127 31 0 0 15) (operator 7 3 0 0 31 14 6 41)
+  (note-down 15 148)
+  (send)
+  (buffer-put music-here 0 (read-music music-fd))
+  =(was (music-on 0))
+  (buffer-put music-on 0 1)
+  (play-tune 0)
+  (while (or (> (step-at 0) 0) (> (step-at 1) 0)) (do (step-music) (send)))
+  (buffer-put music-on 0 (lo was)) (buffer-put tune 0 255)})
+(native {sound-ends} {do (buffer-put pairs-n 0 0) (play-tune 255) (hush 4 7)})
+
+; ---- The music: music.dat, made from the scores in music/*.mml (../music.js says how it's laid out).  Tune 0 sets the instruments; 1 is the title's, 2
+; a level's start, 3 to 5 under play, 6 the game over's, 7 the mine emptied.  A step of a tune: the frames to wait for it, how many pairs, the pairs
+(native-bank)
+(native-buffer {music} 6880)
+(native-buffer {tune} 1 255)                             ; The tune to play (255: none)
+(native-buffer {step-at} 2) (native-buffer {step-wait} 1)   ; Its next step's place (0: there's none), and the frames till it
+(native-buffer {owed} 1)                                 ; The frames gone since the last of its steps
+(native-buffer {music-on} 1 1) (native-buffer {music-here} 1)   ; The player's choice, key M; and whether there's a music.dat
+(native {music-word at} {+ (* (music (+ at 1)) 256) (music at)})
+; On to the step at at.  One of 0 frames is the tune's end, and then comes where it goes on, or 0
+(native {to-step at} {do
+  (if (== (music at) 0) (set! at (music-word (+ at 1))))
+  (if (== at 0) (buffer-fill step-at 0) (do
+    (buffer-put step-wait 0 (music at))
+    (set! at (+ at 1))
+    (buffer-put step-at 0 (lo at)) (buffer-put step-at 1 (hi at))))})
+(native {step-music} {do (byte {n})
+  =(at (+ (* (step-at 1) 256) (step-at 0)))
+  (if (> at 0) (if (> (step-wait 0) 1) (buffer-put step-wait 0 (- (step-wait 0) 1)) (do
+    =(n (music at))
+    (set! at (+ at 1))
+    (while (> n 0) (do (note-down (music at) (music (+ at 1))) (set! at (+ at 2)) (set! n (- n 1))))
+    (to-step at))))})
+(native {play-tune n} {do (byte {n})
+  (buffer-fill step-at 0) (hush 0 3) (buffer-put tune 0 n)
+  (if (< n 255) (if (== (music-on 0) 1) (if (== (music-here 0) 1) (to-step (music-word (* n 2))))))})
+(native {flip-music} {do (buffer-put music-on 0 (- 1 (music-on 0))) (play-tune (tune 0))})
+(native {read-music fd} {if (< fd 0) 0 (if (> (fd-read fd music) 15) 1 0)})
+
+(native-export {sound-begins sound-ends play-tune flip-music})

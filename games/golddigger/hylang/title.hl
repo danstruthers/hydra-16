@@ -1,0 +1,65 @@
+; title.hl - Gold Digger in hylang: what the game begins with: the player's arguments, the Vera X claimed, and the title drawn as soon as it
+; can be.  The rest (game.hl) is loaded while the title's looked at.  Loaded by the golddigger-hl script, in the game's folder.
+;   Ordinary hylang here, which has the time to be easy to read, and in game.hl and scores.hl; the other files are native functions (rules.hl
+; says what those are).  The title needs only two of them, so those are compiled by themselves too, and are soon loaded.
+(use "native")
+(fun {part-done} {sys-write 1 "."})
+(part-done)
+(native-load {"hl/files.hl" "hl/screen.hl"} "hl/title.nat")
+(part-done)
+
+; ---- The levels' file: levels.txt, or the player's.  One named with no folder is in the game's; one with a . first, where the player was
+(def {levels-file first-level} "levels.txt" 1)
+(fun {path-of name} {
+  if (== (char-at name 0) \.) (+ came-from "/" name) name})
+(fun {number-in s} {try (val s) 0})
+; T, or NIL if the player's file has no levels, or can't be read
+(fun {take-arguments words} {
+  if (not words) T (do
+    (def {levels-file} (fst words))
+    =(n (try (count-levels (sys-open (path-of levels-file) 0)) 0))
+    (if (> (len words) 1) (def {first-level} (max 1 (min n (number-in (snd words))))))
+    (> n 0))})
+
+; ---- Words on the screen: s from column x of row y (40 by 30), or in the row's middle; in gold or in stone
+(def {in-gold in-stone} 4 5)
+(fun {text s x y colour} {do (buffer-copy words 0 (buffer s)) (show (len s) x y colour)})
+(fun {centre s y colour} {text s (quot (- 40 (len s)) 2) y colour})
+(fun {two-digits n} {+ (if (< n 10) "0" "") n})
+
+(fun {draw-title} {do
+  (bare-screen)
+  (centre "GOLD  DIGGER" 7 in-gold)
+  (centre "DIG, TRAP, AND FIND THE GOLD" 9 in-stone)
+  (title-key "ARROWS" "RUN AND CLIMB" 11)
+  (title-key "Z  X" "DIG LEFT, RIGHT" 12)
+  (title-key "R" "GIVE UP THE LEVEL" 13)
+  (title-key "P" "PAUSE" 14)
+  (title-key "H" "THE TEN BEST" 16)
+  (title-key "M" "MUSIC ON, OFF" 17)
+  (title-key "ESC" "QUIT" 19)
+  (if (!= levels-file "levels.txt") (centre (substring levels-file (max 0 (- (len levels-file) 28))) 18 in-stone))})
+; How far the loading is, in parts of 4: a bar where SPACE TO START will be
+(fun {loading n} {do (text "LOADING" 11 24 in-stone) (text (str-repeat "-" (* n 2)) 19 24 in-gold)})
+(fun {title-key key what y} {do (text key 8 y in-gold) (text what 16 y in-stone)})
+
+; ---- The Vera X: the keys held on its keyboard, and its screen, this program's alone for as long as the file ctl is open.  (So however the
+; program ends, the console has the screen back)
+(fun {open-screen} {do
+  (def {keys} (sys-open "/dev/vid/keys" 0))
+  (def {screen} (sys-open "/dev/vid/ctl" 1))
+  (sys-write screen "claim")
+  T})
+(fun {begin-title} {do
+  (screen-setup)
+  (def {art} (sys-open "art.txt" 0))
+  (from-byte art 0)
+  (read-art art)
+  (make-letters)
+  (draw-title)
+  (loading 1)
+  (load "hl/game.hl")})
+
+(fun {no-levels} {print (+ "\n" levels-file ": no levels to play in it")})
+(fun {no-screen} {print "\ngolddigger-hl: it needs a Vera X, and there isn't one here (/dev/vid)"})
+(if (take-arguments (tail args)) (if (try (open-screen) NIL) (begin-title) (no-screen)) (no-levels))

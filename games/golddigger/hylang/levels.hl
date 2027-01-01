@@ -2,27 +2,7 @@
 ; tick as the game calls it.  Loaded after files.hl (the lines of a file).  In a bank of its own.
 (native-bank)
 
-(native-buffer {places} 200)                             ; Where each level's "level" line is in the file, two bytes each
 (native-buffer {level-name} 32) (native-buffer {level-name-n} 1)   ; The name of the level in play
-(native-buffer {levels-fd} 1)                            ; The file: it stays open
-
-; Does the line begin with the letters of these codes?
-(native {begins a b c d} {do (byte {a b c d}) (if (> (letters-n 0) 3)
-  (if (== (letters 0) a) (if (== (letters 1) b) (if (== (letters 2) c) (== (letters 3) d) NIL) NIL) NIL) NIL)})
-(native {level-line?} {if (begins 108 101 118 101) (if (> (letters-n 0) 5) (if (== (letters 4) 108) (== (letters 5) 32) NIL) NIL) NIL})   ; "level "
-
-; How many levels file fd has (99 at most), each one's place noted
-(native {count-levels fd} {do (byte {n})
-  (buffer-put levels-fd 0 fd)
-  (from-byte fd 0)
-  =(n 0) =(at 0)
-  (while (next-line fd) (do
-    (if (level-line?) (if (< n 99) (do
-      (buffer-put places (* n 2) (lo at)) (buffer-put places (+ (* n 2) 1) (hi at))
-      (set! n (+ n 1)))))
-    (set! at (line-at))))
-  (buffer-put levels 0 n)
-  n})
 
 ; Level n read into start.hl's plan, start-row, start-col and start-n, and its pace: T, or NIL if it hasn't 16 rows
 (native {read-level n} {do (byte {n i r})
@@ -75,4 +55,4 @@
   (buffer-put clock 0 (bit-and (+ (clock 0) 1) 255))
   (if (step act) (next-level))})
 
-(native-export {count-levels new-game tick})
+(native-export {new-game tick})
