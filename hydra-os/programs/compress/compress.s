@@ -1,7 +1,8 @@
 ; ****************************************************************************
 ; compress [-d] name ... - each file made a compressed one, which every program reads and writes as it did (HydraFS's:
 ; docs/design/plans/COMPRESS.md); each directory, all that's in it, and it's marked, so what's made in it from now on is too.  -d: plain files, and directories without the mark.  One that's so already is left as it is.  A file is
-; copied to compress.tmp beside it, which then takes its name and its mode; what can't be is said, and the file's as it was.
+; copied to compress.tmp beside it, which then takes its name, its mode and its place in one request (with the power cut, it's the one or
+; the other, whole); what can't be is said, and the file's as it was.
 ;
 ; compress [-d] - fd 0 to fd 1, packed: a compressed stream (docs/design/plans/COMPRESS.md), which compress -d, an fd
 ; opened with O_COMPRESS and the PC's compress.js unpack.  Packing, what comes on fd 0 is gathered a moment (GAP ticks
@@ -344,15 +345,9 @@ change:
             pla
             jmp         say
 :
-            LDR         r0, path
-            jsr         REMOVE
-            bcc         :+
-            pha
-            jsr         drop
-            pla
-            jmp         say
-:
             jsr         blank
+            lda         #WSTAT_REPLACE
+            sta         st2 + SR_QTYPE
             LDR         r0, path
             jsr         tl_base
             ldy         #$FF
@@ -366,7 +361,10 @@ change:
             LDR         r1, st2
             jsr         WSTAT
             bcc         :+
-            jmp         sayt
+            pha
+            jsr         drop
+            pla
+            jmp         say
 :
             jmp         tl_gone                             ; (It's elsewhere in its directory now: the walk's to know)
 

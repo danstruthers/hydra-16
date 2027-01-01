@@ -4,6 +4,7 @@
 ; sparse files), and so is the code, ported from os_rom/fs/hfs_*.s: hfs/srv.s (the requests, walking, reading),
 ; hfs/names.s (looking through directories, and the names' index of a big one),
 ; hfs/write.s (the metadata buffer, the free map, growing and freeing, writing, create, remove, wstat),
+; hfs/onto.s (a file that takes another's name and its place: in the first bank, for room),
 ; hfs/packed.s (compressed files), hfs/sparse.s (holes), hfs/format.s (format, label, partitions: in the first bank, for
 ; room), hfs/check.s (the check, and the ctl file's lines).  Its state is here.  What it changed reaches the disk by the end of each request (HFS_FINISH).
 ;
@@ -244,7 +245,7 @@ HFS_FREEP:  .res        4                                   ; The first free ent
 HFS_LREC:   .res        2                                   ; A listing's: the record its read starts at
 HFS_LASTB:  .res        4                                   ; A file's last extent: the extent block it's in (0: the
 HFS_LASTO:  .res        2                                   ;   entry), and its offset there (0: the file has none)
-HFS_DLOC:   .res        5                                   ; Create: the directory's place (block, index) ...
+HFS_DLOC:   .res        5                                   ; Create: the directory's place (block, index) (onto.s: the old one's) ...
 HFS_NLOC:   .res        5                                   ;   the new entry's (and where a directory scan found one)
 HFS_PLOC:   .res        5                                   ; The place of the directory an entry being opened is in
 HFS_LOC:    .res        5                                   ; Where an entry is: its block, then its index in it (0-7)
@@ -413,6 +414,7 @@ hfs_init:
 .include "hfs/packed.s"
 .include "hfs/names.s"
 .include "hfs/write.s"
+.include "hfs/onto.s"
 .include "hfs/sparse.s"
 .include "hfs/format.s"
 .include "hfs/check.s"

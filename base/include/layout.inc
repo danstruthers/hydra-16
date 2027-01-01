@@ -438,6 +438,7 @@ SR_MTIME        = 44            ; (4) its time (seconds since 2000) ...
 SR_DEV          = 48            ;   its device letter ...
 SR_INST         = 49            ;   and instance (the spec's first character)
 SR_SIZE         = 64
+WSTAT_REPLACE   = $01           ; In a WSTAT's SR_QTYPE, with a new name: a file that has it already is replaced
 QT_DIR          = $80           ; Qid types
 QT_COMPRESS     = $20           ;   a compressed file, its server placing its pieces (RF_PACKED)
 QT_EITHER       = $10           ;   with QT_COMPRESS: its server takes plain READs and WRITEs too

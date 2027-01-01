@@ -2,8 +2,9 @@
 ** sed.c - sed [-in] [-e script] [-f file] [script] [file ...]: the stream editor (Plan 9's and Unix's).  Each line of the
 ** files (none: fd 0) is taken in turn, the script's commands are done to it, and it's written (-n: only what a command
 ** writes).  -i: each file is changed itself, on its own (its lines counted from 1, $ its last): what would be written goes
-** into a new file (sed.tmp, where it is), which takes its name at the end; nothing goes to fd 1.  The script is the first argument, unless it's given by -e (a piece of it: several are joined as lines) or
-** by -f (a file of it); its commands are apart by new lines or ;s.
+** into a new file (sed.tmp, where it is), which takes its name and its place at the end, in one request: if the power goes,
+** the file's the old one or the new, whole.  Nothing goes to fd 1.  The script is the first argument, unless it's given by -e
+** (a piece of it: several are joined as lines) or by -f (a file of it); its commands are apart by new lines or ;s.
 **   A command has an address or two before it, or none (every line): N, line N (the files' lines counted on); $, the
 ** last line; /re/, those that match (\cREc: with c for the /s); a,b from a line that a is to the next that b is.  A !
 ** after it: the other lines.  re: lib/regexp's, as grep's; an empty one is the last that was used.
@@ -813,6 +814,22 @@ dropped:
     }
 }
 
+/* temp takes name's place, in the same folder: the file there goes only as this one has its name (WSTAT_REPLACE), so if the
+   power goes, name is the one or the other, whole.  0, or the error */
+static unsigned char become (const char* temp, const char* name)
+{
+    static unsigned char rec[HY_SR_SIZE];
+    static struct hy_regs r;
+    const char* p = strrchr (name, '/');
+
+    memset (rec, 0xFF, sizeof rec);
+    strcpy ((char*) rec + HY_SR_NAME, p ? p + 1 : name);
+    rec[HY_SR_QTYPE] = HY_WSTAT_REPLACE;
+    r.r[0] = (unsigned) temp;
+    r.r[1] = (unsigned) rec;
+    return hy_call (HY_WSTAT, &r);
+}
+
 /* -i: a file changed itself */
 static void inplace (char* name)
 {
@@ -829,7 +846,7 @@ static void inplace (char* name)
         return;
     }
     memcpy (temp, name, n);
-    strcpy (temp + n, "sed.tmp");
+    strcpy (temp + n, strcmp (name + n, "sed.tmp") ? "sed.tmp" : "sed.tm2");
     if (stat (name, &st) == 0 && S_ISDIR (st.st_mode)) {
         say (name, "a directory");
         failed = 1;
@@ -868,10 +885,16 @@ static void inplace (char* name)
         cant (temp);
     }
     freopen ("#n/null", "w", stdout);                   /* (Open still, for the next file's freopen) */
-    if (!failed && (remove (name) || rename (temp, name))) {
-        cant (name);
-        i = 1;
-    } else if (failed) {                                /* (The file as it was) */
+    if (!failed && (_oserror = become (temp, name)) != 0) {
+        if (_oserror != HY_E_EXIST || remove (name)) {  /* (E_EXIST: a server that can't: the old one goes first) */
+            cant (name);
+        } else if (rename (temp, name)) {
+            cant (temp);
+            i = 1;
+            failed = 0;                                 /* (All there is of it) */
+        }
+    }
+    if (failed) {                                       /* (The file as it was) */
         remove (temp);
     }
     failed |= i;
