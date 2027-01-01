@@ -2,13 +2,15 @@
 // ****************************************************************************
 // prove.js - the rules in hylang (rules.hl, search.hl, start.hl, level.hl, levels.hl) proved against the PC's model of them (../tools/model.js,
 // itself proved the same as the HyForth game: ../tools/prove.js), tick by tick in the emulator, and timed:
-//   node games/golddigger/hylang/prove.js [--board 1.8D|2.0A] [--from N] [--native] [RUN...]       (built first: hydra-os/build.js)
-// The rules run as ordinary hylang ((native-mode :plain)); --native: compiled, as the game has them (/lib/hylang/native.hl).
+//   node games/golddigger/hylang/prove.js [--board 1.8D|2.0A] [--from N] [--native|--check] [RUN...]       (built first: hydra-os/build.js)
+// The rules run as ordinary hylang ((native-mode :plain)); --native: compiled, as the game has them (/lib/hylang/native.hl); --check:
+// compiled the checking way, every index, byte and number looked at as they run, its mistake said (the code's bigger, so its banks begin elsewhere).
 // RUN: log1, log3    the HyForth game's recorded runs (../tests/golddigger.js), log7 its made-up one on level 7
 //      winL          the winning run of level L (../tests/wins.txt: the miner not safe), its gloomers trapped and dug in
 //      scenes        the HyForth game's tests of the rules one by one, on levels made for them (../tests/rules.txt)
 //      wL[:TICKS]    level L with the miner wandering and never caught: the run ../tools/timing.js times (3000 ticks)
 //      mL:S:T[:safe] T ticks of ../tests/mklog.js's made-up keys from seed S, on level L
+//      levels[:T]    ... 400 (or T) of them on each level of levels.txt
 // With none: log1 log3 log7 m8:45:2000:safe win8 scenes (between them, all that can happen in the mine).  After each tick the emulator stops and the whole state (the actors, the tiles, the holes, the
 // game's variables) is read out of hylang's buffers and compared with the model's.  For each run: whether they were the
 // same, and the cycles of a tick, hylang's task's alone: the mean, the 99th of 100 and the three worst (--from N: of the ticks from
@@ -48,6 +50,8 @@ function scenes() {                                        // (Each a line for H
 function runOf(name) {
   if (name === 'scenes') return scenes();
   if (name === 'log1' || name === 'log3') return { name, level: +name[3], seed: 77, safe: 1, log: recorded(name.toUpperCase()) };
+  const all = /^levels(?::(\d+))?$/.exec(name);
+  if (all) return M.parse(fs.readFileSync(path.join(GAME, 'levels.txt'), 'latin1')).map((_, i) => runOf(`m${i + 1}:${45 + i}:${all[1] || 400}`));
   if (name === 'log7') return { name, level: 7, seed: 77, safe: 0, log: [...makeLog(7, 2000)] };
   let m = /^win(\d+)$/.exec(name);
   if (m) {
@@ -147,7 +151,7 @@ function differences(B, model, clock) {
 // begins, 2 it's done, 3 a run begins, 4 it's done; $A5 (with $5A and $C3 before it) that it's our program at all
 const MARK = 0x7FFF;
 // (settle 0: the miner's steps to go, worked out while it couldn't be caught, are worked out again)
-const program = (runs, native) => `(use "native")${native ? '' : ' (native-mode :plain)'}
+const program = (runs, mode) => `(use "native") (native-mode :${mode})
 (native-load {${[...FILES, 'settle.hl'].map(f => '"' + f + '"').join(' ')}})
 (load "levels.hl")
 (fun {replay name} {do
@@ -175,13 +179,20 @@ function card(files) {
   return { dev: 0, blocks: 16384, read: n => written.get(n) || Buffer.concat([base.subarray(n * 512, n * 512 + 512)], 512), write: (n, b) => written.set(n, Buffer.from(b)) };
 }
 
-function prove(runs, board, from, native) {
+// The files for the checking way: their code is nearly twice as big, so their banks begin elsewhere, each before one of these
+const CHECKED = ['miner-goes', 'gloomer-on', 'left-to', 'tables-column', 'begin-actor', 'digging', 'climb-off'];
+const begins = name => new RegExp('\\(native(-buffer)? \\{' + name + '[ }]');
+const roomy = text => CHECKED.reduce((s, name) => s.replace(begins(name), m => '(native-bank) ' + m), text.replace(/^\(native-bank\)/gm, ''));
+
+// Runs to play, mode 'plain', 'fast' or 'check' (native.hl's).  OUT: { opt: the emulator's options for it (its card, what's typed, its watch);
+// watch(m): its machine; ended(m); faults(m): how many runs differed, or weren't played }.  say(line) is given each run's report
+function player(runs, mode, from = 0, say = console.log) {
   const files = { 'levels.txt': fs.readFileSync(path.join(GAME, 'levels.txt')), 'rules.txt': fs.readFileSync(path.join(GAME, 'tests', 'rules.txt')) };
   const at = labels();
-  const text = f => fs.readFileSync(path.join(__dirname, f));
+  const text = f => { const t = fs.readFileSync(path.join(__dirname, f), 'latin1'); return Buffer.from(mode === 'check' ? roomy(t) : t, 'latin1'); };
   for (const f of [...FILES, 'levels.hl']) files[f] = text(f);
   files['settle.hl'] = '(native-export {settle})\n';       // (What the program above calls, and the game doesn't)
-  files['a.hl'] = program(runs, native);
+  files['a.hl'] = program(runs, mode);
   runs.forEach((r, i) => { files['run' + i] = Buffer.from(r.log); });
   let m = null, prog = -1, own = 0, last = 0, t0 = 0, n = -1, model = null, acts = null, times = null, fault = '', faults = 0, clock = 0;
   const mark = (k, task) => {
@@ -201,7 +212,7 @@ function prove(runs, board, from, native) {
       for (let i = 0; i < r.log.length; i += 2) for (let j = 0; j < r.log[i]; j++) acts.push(r.log[i + 1]);
     } else if (k === 4) {
       const t = times.slice(from < times.length ? from : 0).sort((a, b) => a - b);
-      console.log(runs[n].name.padEnd(16) + times.length + ' ticks ' + (fault ? 'DIFFER' : 'the same') + '; cycles a tick: mean ' + Math.round(t.reduce((a, b) => a + b, 0) / t.length) +
+      say(runs[n].name.padEnd(16) + times.length + ' ticks ' + (fault ? 'DIFFER' : 'the same') + '; cycles a tick: mean ' + Math.round(t.reduce((a, b) => a + b, 0) / t.length) +
         ', 99th ' + t[Math.floor(t.length * 0.99)] + ', worst ' + t.slice(-3).reverse().join(' ') + '; ' + model.line() + (fault ? '\n  ' + fault : ''));
       if (fault) faults++;
     }
@@ -215,17 +226,29 @@ function prove(runs, board, from, native) {
     last = k;
     mark(k, task);
   };
-  m = boot(Object.assign({ seed: 1, sd: [card(files)], log() {}, pcWatches: [], profile: 0, profileStep: step,
-    input: ['cd /sd/0', 'hylang a.hl', "echo %%E''ND%%"].map(l => '\u0101' + l + '\r').join('') }, board ? { board } : {}));
-  const ended = () => /^%%END%%/m.test(m.out.replace(/\r/g, ''));
-  while (!ended()) m.run(m.cpu.cyc + 2e6);
-  if (n + 1 < runs.length || !/^played/m.test(m.out.replace(/\r/g, ''))) { console.log(m.out.replace(/\r/g, '').slice(-800)); faults++; }
-  return faults;
+  const out = () => m.out.replace(/\r/g, '');
+  return {
+    opt: { sd: [card(files)], profile: 0, profileStep: step, input: ['cd /sd/0', 'hylang a.hl', "echo %%E''ND%%"].map(l => '\u0101' + l + '\r').join('') },
+    watch: its => { m = its; },
+    ended: () => /^%%END%%/m.test(out()),
+    faults() {
+      if (n + 1 === runs.length && /^played/m.test(out())) return faults;
+      say(out().slice(-800));
+      return faults + 1;
+    },
+  };
+}
+function prove(runs, board, from, mode) {
+  const p = player(runs, mode, from), m = boot(Object.assign({ seed: 1, log() {}, pcWatches: [] }, p.opt, board ? { board } : {}));
+  p.watch(m);
+  while (!p.ended()) m.run(m.cpu.cyc + 2e6);
+  return p.faults();
 }
 
 if (require.main === module) {
   const args = process.argv.slice(2), take = k => { const i = args.indexOf(k); return i < 0 ? undefined : args.splice(i, 2)[1]; };
-  const board = take('--board'), from = +(take('--from') || 0), i = args.indexOf('--native'), native = i >= 0 && !!args.splice(i, 1);
-  process.exitCode = prove((args.length ? args : ['log1', 'log3', 'log7', 'm8:45:2000:safe', 'win8', 'scenes']).flatMap(runOf), board, from, native) ? 1 : 0;
+  const board = take('--board'), from = +(take('--from') || 0), has = k => { const i = args.indexOf(k); return i >= 0 && !!args.splice(i, 1); };
+  const mode = has('--native') ? 'fast' : has('--check') ? 'check' : 'plain';
+  process.exitCode = prove((args.length ? args : ['log1', 'log3', 'log7', 'm8:45:2000:safe', 'win8', 'scenes']).flatMap(runOf), board, from, mode) ? 1 : 0;
 }
-module.exports = { prove, runOf, differences, NAMES };
+module.exports = { prove, player, runOf, differences, NAMES };
