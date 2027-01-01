@@ -25,6 +25,8 @@ VXK_Q           = 6             ; HEAD's and SHEAD's t, the evaluator's resume: 
 TF_STUB         = 1             ; Its op's stub after it (its slow way)
 TF_NOR          = 2             ; Not for an op with VM_R (its stub alone)
 TF_MISS         = 4             ; Its stub to the op's code past its cache's look, which it's made (CALL's: op_callm)
+TF_MAT          = 8             ; Its first 5 bytes look for a scope made: left out in a function that never makes one ...
+TF_MATS         = 16            ;   and then there's no stub, nor the jmp past it
 TPK_B           = 1             ; The op's data byte
 TPK_U           = 2             ;   untagged (bit 0 clear)
 TPK_T           = 3             ; A jump's target in the data: its native place
@@ -40,6 +42,7 @@ TPK_DH          = 12            ;   its high
 TPK_W           = 13            ; 2 * the data byte (a call's h: its caller's frame's words, in bytes)
 
 .bss
+vx_small:   .res        1                                   ; <> 0: no templates
 vx_end:     .res        2                                   ; The bytecode's end (its blocks' table there ...
 vx_ntbl:    .res        1                                   ;   if it has one: its blocks)
 vx_place:   .res        2                                   ; OUT: the native code's place (a fixnum: word 4's)
@@ -55,7 +58,9 @@ vx_h:       .res        2                                   ;   its code ...
 vx_a:       .res        2                                   ;   its address operands ...
 vx_k:       .res        1                                   ;   (scratch)
 vx_d:       .res        2                                   ;   its data's place)
-vx_buf:     .res        48
+vx_lean:    .res        1                                   ; <> 0: the function never makes a scope
+vx_skip:    .res        1                                   ;   (a template's first bytes left out)
+vx_buf:     .res        44
 vx_tp:      .res        2                                   ; (An op's template: its header, 0 if none ...
 vx_tln:     .res        1                                   ;   its code's length ...
 vx_tfl:     .res        1                                   ;   its flags ...
@@ -79,6 +84,7 @@ vx_dd:      .res        2                                   ;   its stub's data'
 ; made native code in the arena, at its top (the next bank, from its start, if it isn't room).  OUT: C = 0, vx_place
 ; its place; C = 1 if it can't be: .A = 0, the arena's full (vm_full); .A = 1, it's too big for a bank
 vm_xlate:
+            jsr         vx_leanq
             lda         ar_cur                              ; (The arena from its start: its trampoline first, h 0, r 2,
             ora         ar_top                              ;   jmp vm_wret: the machine's walks' calls' return,
             bne         @try                                ;   VM_WRET)
@@ -450,6 +456,24 @@ vx_tpl:
             sta         $00
             lda         (hq)
             sta         vx_op
+            ldx         vx_small                            ; (A function kept small: its ops' stubs alone)
+            beq         :+
+            and         #$7F                                ; (RET has its template, and BLOCK: VXT_BLOCK_D)
+            beq         :+
+            cmp         #VO_BLOCK
+            beq         :+
+            cmp         #VO_EXT
+            bne         @none
+            ldy         #1
+            lda         (hq),y
+            and         #$7F
+            cmp         #VX_ANDC
+            bcs         :+
+@none:
+            stz         vx_selfh
+            rts
+:
+            lda         vx_op
             and         #$7F
             ldx         #<vx_tlq
             ldy         #>vx_tlq
@@ -553,7 +577,8 @@ vx_tsel:
             ldy         #1
             lda         (hq),y
             cmp         #1
-            bne         @none
+            beq         *+5
+            jmp         @none
             lda         #VO_HEAD
             clc
             rts
@@ -604,6 +629,22 @@ vx_tsel:
 @tsn:
             lda         #VO_TSELF
 @op:
+            cmp         #VO_EXT                             ; (The rare ops with templates: vx_txt)
+            bne         @main
+            ldy         #1
+            lda         (hq),y
+            and         #$7F
+            sec
+            sbc         #VX_GETB
+            bcc         @none
+            tax
+            lda         vx_txt,x
+            sta         vx_tp
+            lda         vx_txt + 1,x
+            sta         vx_tp + 1
+            sec
+            rts
+@main:
             clc
             rts
 @tsh:
@@ -631,6 +672,58 @@ vx_tsel:
             sec
             rts
 
+; vx_lean: does nothing in the function need its scope?  (No Q-expression with names, block or call of the evaluator, and no
+; built-in but those with templates)
+vx_leanq:
+            stz         hq
+            lda         #$80
+            sta         hq + 1
+            stz         vx_lean
+@lop:
+            jsr         vx_atend
+            bcs         @lyes
+            jsr         vx_oplen
+            lda         vm_sb
+            sta         $00
+            lda         (hq)
+            and         #$7F
+            ldx         #VX_NLEAN - 1
+:
+            cmp         vx_nlean,x
+            beq         @lno
+            dex
+            bpl         :-
+            cmp         #VO_EXT
+            bne         :+
+            ldy         #1
+            lda         (hq),y
+            and         #$7F
+            cmp         #VX_GETB
+            bcc         @lno
+            bra         @lnext
+:
+            cmp         #VO_BCALL
+            bne         @lnext
+            ldy         #1
+            lda         (hq),y
+            ldx         #VX_NBC - 1
+:
+            cmp         vx_bcb,x
+            beq         @lnext
+            dex
+            bpl         :-
+            bra         @lno
+@lnext:
+            lda         vx_len
+            jsr         vx_hqadd
+            bra         @lop
+@lyes:
+            inc         vx_lean
+@lno:
+            rts
+vx_nlean:   .byte       VO_LOOKUP, VO_QUOTE, VO_BLOCK, VO_LOCALB, VO_SETLB, VO_SETBLB, VO_DOTN, VO_EACHL, VO_TRYE
+VX_NLEAN        = * - vx_nlean
+
 ; hb = a template: its header read (vx_tln, vx_tnp, vx_tpp, vx_tcode)
 vx_thdr:
             lda         (hb)
@@ -654,6 +747,35 @@ vx_thdr:
             lda         vx_tpp + 1
             adc         #0
             sta         vx_tcode + 1
+            stz         vx_skip
+            lda         vx_lean
+            beq         @thr
+            ldy         #1
+            lda         (hb),y
+            and         #TF_MAT
+            beq         @thr
+            lda         #5
+            sta         vx_skip
+            clc
+            adc         vx_tcode
+            sta         vx_tcode
+            bcc         :+
+            inc         vx_tcode + 1
+:
+            lda         vx_tln
+            sec
+            sbc         #5
+            sta         vx_tln
+            lda         (hb),y
+            and         #TF_MATS
+            beq         @thr
+            dec         vx_tnp
+            lda         vx_tln
+            sec
+            sbc         #3
+            sta         vx_tln
+            stz         vx_tfl
+@thr:
             rts
 
 ; The op's return pad (vx_pt) at ht, its patches made (of the op's data)
@@ -845,6 +967,8 @@ vx_pb:
             lda         vx_bank
             sta         $00
             lda         (hb)
+            sec
+            sbc         vx_skip
             tay
             pla
             sta         (ht),y
@@ -1152,7 +1276,7 @@ vx_patch:
 ; native code calls with it in place (bankcheck: far VM_OPS)
 vx_ops:
             VM_OPS
-vx_xops:    .word       op_eval, op_setbg, op_defg, op_tryv, op_tryh, op_tryf
+vx_xops:    .word       op_eval, op_setbg, op_defg, op_tryv, op_tryh, op_tryf, op_getb, op_putb, op_andc, op_andc, op_andc, op_andc
 
 ; Each op (by its number / 2): its length (0: LOCALS, BLOCK: from its count), its address operands (vx_patch's)
 .define VXA(o, k) ((o) * 8 + (k))
@@ -1181,8 +1305,9 @@ vx_ta2:     .byte       0, 0, 0, 0, 0, 0, 0, 0
             .byte       VXA(4, VXK_T), 0, 0, 0, 0, 0, 0, 0
             .byte       0, 0, 0, 0, 0, 0, 0, 0
 ; The rare ones (by their number / 2: EVAL SETBG DEFG TRYV TRYH TRYF): their data's length, address operand
-vx_xlen:    .byte       5, 3, 3, 3, 3, 1
-vx_xa1:     .byte       0, 0, 0, 0, VXA(1, VXK_T), 0
+vx_xlen:    .byte       5, 3, 3, 3, 3, 1, 16, 16, 9, 9, 9, 9
+vx_xa1:     .byte       0, 0, 0, 0, VXA(1, VXK_T), 0, VXA(3, VXK_T), VXA(3, VXK_T), VXA(3, VXK_T), VXA(3, VXK_T)
+            .byte       VXA(3, VXK_T), VXA(3, VXK_T)
 
 .include "vmxt.inc"
 .assert     VO_COUNT = 128, error, "vmx.inc: vx_tlen ... are for 64 ops"

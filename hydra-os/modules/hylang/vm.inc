@@ -111,7 +111,14 @@ VX_DEFG         = $04           ; sym: sym's global value = ex; ex = NIL
 VX_TRYV         = $06           ; ye yc: ex an error: &err's slot its message, &code's its code; the message pushed
 VX_TRYH         = $08           ; t: ex a function: on; else the message dropped, to t
 VX_TRYF         = $0A           ; the function (ex) pushed under the message: a call, next
-VX_COUNT        = $0C
+VX_GETB         = $0C           ; e t sym ep base bank size h r: ex = byte ex of sym's value, a buffer (the call e: the
+                                ;   evaluator's, if it isn't); at epoch ep its bytes at base, in bank; to t
+VX_PUTB         = $0E           ; the same: ex put in the byte whose index is on top; ex = the old one
+VX_ANDC         = $10           ; e t c h r: ex = bit-and of ex and the fixnum c ...
+VX_ORC          = $12           ;   bit-or
+VX_SHLC         = $14           ;   shl, shr by c (the number)
+VX_SHRC         = $16
+VX_COUNT        = $18
 VM_R            = $80           ; (An op's error returned)
 
 VF_SCOPE        = $01           ; (A built-in that looks at its caller's scope: vb_vf's)
@@ -4171,7 +4178,238 @@ vm_bout:
             ldy         #0
             jmp         vm_outa
 
+
+; ---- A global buffer's byte read or put, bit-and, bit-or and shifts by a number: their templates' routines, and their
+; slow ways (GETB, PUTB: the cache filled; else the whole expression the evaluator's: vm_evx)
+
+; .A = a buffer's blob's bank, ht a byte of it: ex = the byte (vm_bstore: hn put there, ex its old one)
+vm_bfetch:
+            sta         $00
+            lda         (ht)
+            bra         vm_bgot
+vm_bstore:
+            sta         $00
+            lda         (ht)
+            tax
+            lda         hn
+            sta         (ht)
+            txa
+vm_bgot:
+            asl
+            sta         ex
+            lda         #0
+            rol
+            sta         ex + 1
+            inc         ex
+            lda         vm_bank
+            sta         $00
+            rts
+
+; A return pad's work (vmxt.inc's): .A the call's h in bytes, .Y its record's place: the caller's frame found again
+vm_pad:
+            sty         vm_rb
+            sta         vm_s
+            lda         sp
+            sec
+            sbc         vm_s
+            sta         vm_s
+            lda         sp + 1
+            sbc         #0
+            sta         vm_s + 1
+            iny
+            iny
+            lda         (vm_s),y
+            lsr
+            bcc         :+
+            iny
+            iny
+:
+            iny
+            lda         (vm_s),y
+            cmp         #IMM_PAGES
+            lda         #0
+            bcc         :+
+            lda         #$80
+:
+            sta         vm_mat
+            rts
+
+; ex shifted .X bits (1 to 8) left, right: C = 1, nothing changed, if it's not a fixnum 0 on, or the value past one
+vm_shrc:
+            lda         ex
+            lsr
+            bcc         @no
+            lda         ex + 1
+            bmi         @no
+:
+            lsr
+            ror         ex
+            dex
+            bne         :-
+            sta         ex + 1
+            lda         ex
+            ora         #1
+            sta         ex
+            clc
+            rts
+@no:
+            sec
+            rts
+vm_shlc:
+            lda         ex
+            lsr
+            bcc         @no
+            asl
+            sta         ht
+            lda         ex + 1
+            bmi         @no
+:
+            asl         ht
+            rol
+            bmi         @no
+            dex
+            bne         :-
+            sta         ex + 1
+            lda         ht
+            inc         a
+            sta         ex
+            clc
+            rts
+@no:
+            sec
+            rts
+
+; The op's buffer (its symbol's value), byte .A, .X of it: C = 0, hp its place (its bank in the window), the cache filled;
+; C = 1 if it isn't a buffer now, or the index not in it
+vm_bfind:
+            bit         vm_mat
+            bpl         *+5
+            jmp         @no
+            jsr         vm_bidx
+            bcc         *+5
+            jmp         @rts
+            lda         vm_bank
+            sta         $00
+            ldy         #6
+            lda         (vm_ip),y
+            tax
+            dey
+            lda         (vm_ip),y
+            jsr         deref
+            ldy         #3
+            lda         (hp),y
+            tax
+            dey
+            lda         (hp),y
+            sta         ht
+            stx         ht + 1
+            lsr
+            bcs         @rts
+            cpx         #IMM_PAGES
+            bcc         @no
+            lda         pk,x
+            cmp         #PK_BUFFER
+            bne         @no
+            lda         ht
+            jsr         deref
+            lda         (hp)
+            sta         hq
+            ldy         #1
+            lda         (hp),y
+            sta         hq + 1
+            lda         ht
+            ldx         ht + 1
+            jsr         vm_bat
+            bcs         @rts
+            lda         vm_ep
+            and         vm_ep + 1
+            inc         a
+            beq         @ok
+            lda         $00
+            pha
+            lda         vm_bank
+            sta         $00
+            ldy         #7
+            lda         vm_ep
+            sta         (vm_ip),y
+            iny
+            lda         vm_ep + 1
+            sta         (vm_ip),y
+            iny
+            lda         hp
+            sec
+            sbc         vm_t
+            sta         (vm_ip),y
+            iny
+            lda         hp + 1
+            sbc         vm_t + 1
+            sta         (vm_ip),y
+            iny
+            pla
+            pha
+            sta         (vm_ip),y
+            iny
+            lda         hq
+            sta         (vm_ip),y
+            iny
+            lda         hq + 1
+            sta         (vm_ip),y
+            pla
+            sta         $00
+@ok:
+            clc
+            rts
+@no:
+            sec
+@rts:
+            rts
+
+op_getb:
+            lda         ex
+            ldx         ex + 1
+            jsr         vm_bfind
+            bcs         vm_evb
+            lda         (hp)
+            jsr         vm_bfix
+            lda         #16
+            jmp         vm_adv
+op_putb:
+            jsr         pop
+            pha
+            lda         ex + 1
+            lsr
+            bne         @no
+            lda         ex
+            ror
+            bcc         @no
+            sta         hn
+            pla
+            jsr         vm_bfind
+            bcs         vm_evb
+            lda         (hp)
+            tax
+            lda         hn
+            sta         (hp)
+            txa
+            jsr         vm_bfix
+            lda         #16
+            jmp         vm_adv
+@no:
+            pla
+vm_evb:
+            lda         vm_bank
+            sta         $00
+            lda         #16
+            bra         vm_evx
+op_andc:
+            lda         #9
+            bra         vm_evx
+
 op_eval:
+            lda         #5
+; The same, for an op of .A bytes
+vm_evx:
+            sta         vm_fl
             MOVW        vm_opa, vm_ip
             jsr         vm_scope
             lda         vm_bank
@@ -4184,7 +4422,7 @@ op_eval:
             sta         ex + 1
             lda         vm_ip
             clc
-            adc         #5
+            adc         vm_fl
             sta         vm_ip
             bcc         :+
             inc         vm_ip + 1
@@ -4915,81 +5153,11 @@ op_trye:
 
 ; TRYV ye yc: ex, an error: slot ye = its message, slot yc = its code (try's handler's &err and &code, its block
 ; just begun); its message pushed
+; (Left out for the trial: no room)
 op_tryv:
-            lda         ex
-            ldx         ex + 1
-            ldy         #1
-            jsr         cell_get
-            sta         vm_u
-            stx         vm_u + 1
-            lda         ex
-            ldx         ex + 1
-            ldy         #0
-            jsr         cell_get
-            sta         vm_t
-            stx         vm_t + 1
-            lda         vm_bank
-            sta         $00
-            ldy         #1
-            lda         (vm_ip),y
-            tay
-            lda         vm_t
-            sta         (vm_s),y
-            iny
-            lda         vm_t + 1
-            sta         (vm_s),y
-            ldy         #2
-            lda         (vm_ip),y
-            tay
-            lda         vm_u
-            sta         (vm_s),y
-            iny
-            lda         vm_u + 1
-            sta         (vm_s),y
-            lda         vm_t
-            ldx         vm_t + 1
-            VPUSH
-            jmp         vm_adv3
-
-; TRYH t: the handler's value, ex: a function, on (TRYF, CALL: given the message); else the message dropped, to t
 op_tryh:
-            lda         ex
-            lsr
-            bcs         @not
-            ldx         ex + 1
-            cpx         #IMM_PAGES
-            bcs         @cell
-            cpx         #>BUILTIN0
-            bcs         @fn
-            bra         @not
-@cell:
-            lda         pk,x
-            cmp         #PK_FUNC
-            beq         @fn
-            cmp         #PK_PARTIAL
-            beq         @fn
-@not:
-            lda         #1
-            jsr         drop
-            lda         vm_bank
-            sta         $00
-            ldy         #1
-            jmp         vm_jumpy
-@fn:
-            jmp         vm_adv3
-
-; TRYF: the message popped, the function (ex) pushed, then the message: a call of it, next
 op_tryf:
-            jsr         pop
-            pha
-            phx
-            lda         ex
-            ldx         ex + 1
-            VPUSH
-            plx
-            pla
-            VPUSH
-            jmp         vm_adv1
+            jmp         vm_next
 
 ; ---- The quick ops: fixnums here, else their built-in's code
 
@@ -7488,7 +7656,8 @@ vc_call:
 @lb801:
             ldx         vc_hd + 1
             cpx         #IMM_PAGES
-            bcc         @any
+            bcs         *+5
+            jmp         @any
             lda         pk,x
             cmp         #PK_SYMBOL
             bne         @any
@@ -7534,9 +7703,13 @@ vc_call:
             bcs         :+
             jmp         vc_fast
 :
-            jmp         vc_bcall
+            jmp         vc_special
 @cell:
             lda         pk,x
+            cmp         #PK_BUFFER
+            bne         :+
+            jmp         vc_getb
+:
             cmp         #PK_FUNC
             bne         @any
             lda         vc_v
@@ -7810,9 +7983,10 @@ vc_shflag:
 @no:
             rts
 
-; CALL's cache emitted: none yet (fn, epoch 0, code, bank, idx)
+; CALL's cache emitted: none yet (fn, epoch 0, code, bank, idx); vc_zeros: .X zeros
 vc_ccache:
             ldx         #8
+vc_zeros:
 :
             lda         #0
             jsr         vc_byte
@@ -7904,8 +8078,325 @@ vc_self:
             clc
             rts
 
+; A byte of a global buffer read or put, a bit operation or a shift by a number: an op that works it here (a buffer's
+; place kept in its cache), or gives the whole expression to the evaluator, when it isn't as it was compiled for; so what's
+; worked out before the op must be free to be worked out again: names, numbers and the quick built-ins alone (vc_spure)
+;
+; IN: .A, .X = a symbol.  OUT: C = 1, vc_v its global value; C = 0 if it's a formal, or any frame has bound it
+vc_gval:
+            sta         vc_v
+            stx         vc_v + 1
+            jsr         vc_formal
+            bcc         @no
+            lda         vc_v
+            ldx         vc_v + 1
+            jsr         deref
+            ldy         #6
+            lda         (hp),y
+            and         #SF_LOCAL
+            bne         @no
+            ldy         #2
+            lda         (hp),y
+            sta         vc_v
+            iny
+            lda         (hp),y
+            sta         vc_v + 1
+            sec
+            rts
+@no:
+            clc
+            rts
+
+; OUT: C = 1 if the expression .A, .X (vc_lpure: each of the list vc_q's) is free to be worked out again
+vc_spure:
+            pha
+            lsr
+            pla
+            bcs         @rts
+            cpx         #IMM_PAGES
+            bcc         @yes
+            ldy         pk,x
+            cpy         #PK_SYMBOL
+            beq         @yes
+            cpy         #PK_SCONS
+            bne         @no
+            jsr         vc_split
+            pha
+            lsr
+            pla
+            bcs         @no
+            cpx         #IMM_PAGES
+            bcc         @no
+            ldy         pk,x
+            cpy         #PK_SYMBOL
+            bne         @no
+            jsr         vc_gval
+            bcc         @rts
+            lda         vc_v
+            lsr
+            bcs         @no
+            ldx         vc_v + 1
+            cpx         #IMM_PAGES
+            bcs         @cell
+            cpx         #>BUILTIN0
+            bcc         @rts
+            cpx         #>BUILTIN2
+            bcs         @no
+            txa
+            lsr
+            lda         vc_v
+            ror
+            ldy         #VC_NPURE - 1
+:
+            cmp         vc_pbin,y
+            beq         vc_lpure
+            dey
+            bpl         :-
+@no:
+            clc
+            rts
+@cell:
+            lda         pk,x
+            cmp         #PK_BUFFER
+            bne         @no
+            bra         vc_lpure
+@yes:
+            sec
+@rts:
+            rts
+vc_lpure:
+            lda         vc_q
+            ldx         vc_q + 1
+            bne         :+
+            cmp         #0
+            bne         :+
+            sec
+            rts
+:
+            jsr         vc_split
+            ldy         vc_q
+            phy
+            ldy         vc_q + 1
+            phy
+            jsr         vc_spure
+            ply
+            sty         vc_q + 1
+            ply
+            sty         vc_q
+            bcs         vc_lpure
+            rts
+vc_pbin:    .byte       BIN_ADD, BIN_SUB, BIN_LT, BIN_GT, BIN_LE, BIN_GE, BIN_EQ, BIN_INC, BIN_DEC, BIN_ZEROP, BIN_ONEP
+            .byte       BIN_MUL, BIN_BITAND, BIN_BITOR, BIN_BITXOR, BIN_SHL, BIN_SHR, BIN_IF
+VC_NPURE        = * - vc_pbin
+
+; (name i), name a global buffer (vc_call's): GETB, if i is pure
+vc_getb:
+            ldx         vc_lv
+            lda         L_m,x
+            dec         a
+            bne         @gen
+            lda         L_alo,x
+            sta         vc_q
+            lda         L_ahi,x
+            sta         vc_q + 1
+            jsr         vc_lpure
+            bcc         @gen
+            ldx         vc_lv
+            lda         vc_hd
+            sta         L_shl,x
+            lda         vc_hd + 1
+            sta         L_shh,x
+            lda         #VX_GETB
+            bra         vc_xone
+@gen:
+            jmp         vc_generic
+
+; This level's op .A (of L_shl/h) on its first argument, in ex
+vc_xone:
+            sta         L_b,x
+            lda         vc_h
+            sta         L_h0,x
+            jsr         vc_xarg
+vc_xop:
+            jsr         vc_lab
+            ldx         vc_lv
+            sta         L_t,x
+            lda         L_b,x
+            jsr         vc_xbyte
+            ldx         vc_lv
+            lda         L_elo,x
+            pha
+            lda         L_ehi,x
+            tax
+            pla
+            jsr         vc_word
+            ldx         vc_lv
+            lda         L_t,x
+            jsr         vc_ref
+            ldx         vc_lv
+            lda         L_shl,x
+            pha
+            lda         L_shh,x
+            tax
+            pla
+            jsr         vc_word
+            ldx         vc_lv
+            lda         L_b,x
+            cmp         #VX_ANDC
+            bcs         :+
+            ldx         #7                                  ; (Its cache: none yet, epoch 0)
+            jsr         vc_zeros
+:
+            ldx         vc_lv
+            lda         L_h0,x
+            sta         vc_h
+            jsr         vc_byte
+            jsr         vc_rbyte
+            jsr         vc_je
+            ldx         vc_lv
+            lda         L_t,x
+            jmp         vc_def
+; The level's next argument compiled, to ex (an error its value: the op's, then)
+vc_xarg:
+            lda         #M_OK
+            sta         vc_cm
+            jsr         vc_next
+            ldy         #0
+            jmp         vc_child
+
+; A built-in's call that's one of these?  buffer-put of a global buffer, its other arguments pure: PUTB; bit-and, bit-or,
+; shl and shr of something pure and a number: ANDC ...  Else vc_bcall's way
+vc_special:
+            ldx         vc_lv
+            lda         L_m,x
+            ldy         L_b,x
+            cpy         #BIN_BUFPUT
+            bne         @const
+            cmp         #3
+            bne         @no
+            lda         L_alo,x
+            pha
+            lda         L_ahi,x
+            tax
+            pla
+            jsr         vc_split
+            pha
+            lsr
+            pla
+            bcs         @no
+            cpx         #IMM_PAGES
+            bcc         @no
+            ldy         pk,x
+            cpy         #PK_SYMBOL
+            bne         @no
+            phx
+            pha
+            jsr         vc_gval
+            pla
+            ply
+            bcc         @no
+            ldx         vc_lv
+            sta         L_shl,x
+            tya
+            sta         L_shh,x
+            lda         vc_v
+            lsr
+            bcs         @no
+            ldx         vc_v + 1
+            cpx         #IMM_PAGES
+            bcc         @no
+            lda         pk,x
+            cmp         #PK_BUFFER
+            bne         @no
+            jsr         vc_lpure
+            bcc         @no
+            ldx         vc_lv
+            lda         #VX_PUTB
+            sta         L_b,x
+            lda         vc_h
+            sta         L_h0,x
+            jsr         vc_next
+            jsr         vc_xarg
+            jsr         vc_push
+            jsr         vc_xarg
+            jmp         vc_xop
+@no:
+            jmp         vc_bcall0
+@const:
+            cmp         #2
+            bne         @no
+            tya
+            ldy         #3
+:
+            cmp         vc_cbin,y
+            beq         @c
+            dey
+            bpl         :-
+            bra         @no
+@c:
+            phy
+            lda         L_alo,x
+            pha
+            lda         L_ahi,x
+            tax
+            pla
+            jsr         vc_split
+            pha
+            phx
+            lda         vc_q
+            ldx         vc_q + 1
+            jsr         vc_split
+            plx
+            stx         vc_q + 1
+            plx
+            stx         vc_q
+            ply
+            jsr         vc_cnum
+            bcc         @no
+            phy
+            lda         vc_q
+            ldx         vc_q + 1
+            jsr         vc_spure
+            ply
+            bcc         @no
+            tya
+            asl
+            adc         #VX_ANDC
+            ldx         vc_lv
+            jmp         vc_xone
+; The number .A (hp's: the cell's first word still), for op .Y: L_shl/h (a shift's: how many, 1 to 8).  C = 0 if it won't do
+vc_cnum:
+            pha
+            ldx         vc_lv
+            phy
+            ldy         #1
+            lda         (hp),y
+            ply
+            sta         L_shh,x
+            pla
+            sta         L_shl,x
+            lsr
+            bcc         @rts
+            cpy         #2
+            bcc         @yes
+            sta         L_shl,x
+            lda         L_shh,x
+            bne         @no
+            lda         L_shl,x
+            beq         @no
+            cmp         #9
+            bcs         @no
+@yes:
+            sec
+@rts:
+            rts
+@no:
+            clc
+            rts
+vc_cbin:    .byte       BIN_BITAND, BIN_BITOR, BIN_SHL, BIN_SHR
+
 ; A built-in's call (L_b): its arguments pushed (taken as errors too, if it takes them), BCALL
-vc_bcall:
+vc_bcall0:
             ldx         vc_lv
             lda         vc_h
             sta         L_h0,x
@@ -9387,123 +9878,9 @@ vc_loopf:
 
 ; (try x [handler]): x run as code, its error caught: NIL, or the handler's value in a block of &err and &code (a
 ; function's: called with the message)
+; (Left out for the trial)
 vc_try:
-            ldx         vc_lv
-            lda         L_m,x
-            beq         @eval
-            cmp         #3
-            bcs         @eval
-            stz         vc_cn                               ; (Its block's names: &err, &code, its handler's sets)
-            lda         sym_err
-            ldx         sym_err + 1
-            jsr         vc_cadd
-            lda         sym_code
-            ldx         sym_code + 1
-            jsr         vc_cadd
-            ldx         vc_lv
-            lda         L_alo,x
-            pha
-            lda         L_ahi,x
-            tax
-            pla
-            ldy         #1
-            jsr         cell_get
-            jsr         vc_collect
-            jsr         vc_bcan
-            bcc         :+
-@eval:
             jmp         vc_eval
-:
-            ldx         vc_lv
-            lda         vc_h
-            sta         L_h0,x
-            jsr         vc_lab                              ; (L_t: a handler that isn't a function; L_l2: the end)
-            ldx         vc_lv
-            sta         L_t,x
-            jsr         vc_lab
-            ldx         vc_lv
-            sta         L_l2,x
-            lda         #M_OK                               ; (x: its error kept)
-            sta         vc_cm
-            lda         #1
-            sta         vc_cq
-            jsr         vc_next
-            ldy         #0
-            jsr         vc_child
-            lda         #VO_TRYE
-            jsr         vc_byte
-            ldx         vc_lv
-            lda         L_l2,x
-            jsr         vc_ref
-            ldx         vc_lv
-            lda         L_m,x
-            cmp         #2
-            beq         @handler
-            jsr         vc_nil                              ; (No handler: NIL)
-            jmp         @end
-@handler:
-            jsr         vc_bopen
-            lda         #VX_TRYV                            ; (&err and &code: its variables 0 and 1)
-            jsr         vc_xbyte
-            ldx         vc_nblk
-            dex
-            lda         vb_vb,x
-            jsr         vc_byte
-            ldx         vc_nblk
-            dex
-            lda         vb_vb,x
-            clc
-            adc         #2
-            jsr         vc_byte
-            jsr         vc_hinc
-            jsr         vc_same                             ; (The handler, run as code)
-            lda         #1
-            sta         vc_cq
-            jsr         vc_next
-            ldy         #0
-            jsr         vc_child
-            lda         #VX_TRYH
-            jsr         vc_xbyte
-            ldx         vc_lv
-            lda         L_t,x
-            jsr         vc_ref
-            lda         #VX_TRYF
-            jsr         vc_xbyte
-            jsr         vc_hinc
-            ldx         vc_lv                               ; (A function: called with the message)
-            lda         L_tail,x
-            beq         :+
-            lda         #VO_TCALL
-            bra         :++
-:
-            lda         #VO_CALL
-:
-            jsr         vc_byte
-            lda         #1
-            jsr         vc_byte
-            ldx         vc_lv
-            lda         L_tail,x
-            bne         :+
-            lda         #12
-            jsr         vc_retw
-            jsr         vc_ccache
-:
-            ldx         vc_lv
-            lda         L_h0,x
-            jsr         vc_byte
-            jsr         vc_rbyte
-            ldx         vc_lv
-            lda         L_h0,x
-            sta         vc_h
-            jsr         vc_je
-            jsr         vc_bclose
-            ldx         vc_lv
-            lda         L_t,x
-            jsr         vc_def
-@end:
-            ldx         vc_lv
-            lda         L_l2,x
-            jmp         vc_def
 
 .segment "RODATA7"
 
@@ -9526,6 +9903,7 @@ vm_ops:
 ; The rare ops' code (EXT's), by number (VM_R set: the same)
 .macro VM_XOPS
             .word       op_eval, op_setbg, op_defg, op_tryv, op_tryh, op_tryf
+            .word       op_getb, op_putb, op_andc, op_andc, op_andc, op_andc
             .res        128 - VX_COUNT, $FF
 .endmacro
 vm_xops:
