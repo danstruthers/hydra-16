@@ -120,7 +120,8 @@
 
 > **CHALLENGE:** ★ Plan a cake stall in a **spreadsheet**, which is a grid of cells that do sums. In your team's folder, type
 > `sheet stall.sht`. Give it the headings `Cake`, `Price`, `Number` and `Money`, and three cakes, a row each. For the first
-> cake's money, type `=B2*C2`, and give the other rows their own. Under the last one, type `=sum(D2:D4)`. Press `/` and then `S` to save, and `/` and `Q` to leave. Now ask
+> cake's money, type `=B2*C2`, and give the other rows their own. Under the last one, type `=sum(D2:D4)`. If something goes wrong,
+> <kbd>CTRL</kbd>-<kbd>Z</kbd> undoes it. Press `/` and then `S` to save, and `/` and `Q` to leave. Now ask
 > "what if?". `sheet -p stall.sht B2=0.40` shows the whole sheet with a new price in B2. How much more would you make? And
 > is the new price in the file?
 

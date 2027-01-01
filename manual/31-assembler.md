@@ -766,8 +766,8 @@ rc
 ```session
 % {echo one; sleep 1; echo two} | /sd/0/sample/c/stamp
    0.0  one
-   1.1  two
-2 lines in 1.1 seconds
+   1.0  two
+2 lines in 1.0 seconds
 ```
 
 ## 31.17 as's options and the labels file
@@ -1046,7 +1046,7 @@ over, and `timed` says how many milliseconds it took (`sys-ticks` counts in step
 0:/> lib native
 0:/> : fill-up 200 0 do 256 0 do i buf i + c! loop loop ;
 0:/> ' fill-up timed
-440
+445
 ```
 
 The second `fill-up` is the same Forth, compiled another way. Load `lib native` at the start of a program, because words defined before it

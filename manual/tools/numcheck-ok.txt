@@ -78,3 +78,4 @@ t12-lab-answers-2.md Lab 15 Challenge 0.50  a price as typed: sheet shows 0.5
 t12-lab-answers-2.md Lab 15 Challenge 1.20  28.6 less 27.4
 t12-lab-answers-2.md Lab 15 Challenge 0.05  0.40 less 0.35
 t15-projects.md Project 7 intro 0.03  the machine code's time on the project sheet
+t15-projects.md Project 7 intro 0.02  the same, as it is on some runs

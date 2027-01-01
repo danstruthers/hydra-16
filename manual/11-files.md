@@ -103,8 +103,8 @@ isn't round! Each disk is part of the tree:
 ```session
 0:/> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    12836 KB    HYDRA-16
-x     rom    575 KB      2 KB        ROM
+0     sdhc   16380 KB    12668 KB    HYDRA-16
+x     rom    591 KB      12 KB       ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -317,15 +317,16 @@ bind -a '#fx/bin' /bin
 bind -a '#m/bin' /bin
 bind -c '#fr/1/lib' /lib
 bind -a '#fs/lib' /lib
+bind -a '#f/0/lib' /lib
 bind -a '#fx/lib' /lib
 bind '#P' /pc
 mount '#P' /grid grid
 ```
 
 It looks a little different from the namespace file, because `ns` shows each part of the tree by its device's own
-name. For example, `'#fr/1/bin'` is directory `1/bin` of HydraFS disk `r`. `'#f/0/bin'` is the SD card's `bin`. There's no such
-line for `/lib`, because this card has no `lib` directory. And the `/dev` directory starts with `#/dev`, which gives it its
-subdirectories: `ask`, `gpio`, `i2c`, `mod`, `sd`, `seg`, `spi` and `vid`.
+name. For example, `'#fr/1/bin'` is directory `1/bin` of HydraFS disk `r`. `'#f/0/bin'` is the SD card's `bin`, and `'#f/0/lib'` is its
+`lib`. A card that doesn't have one of those directories doesn't have its line. And the `/dev` directory starts with `#/dev`, which
+gives it its subdirectories: `ask`, `gpio`, `i2c`, `mod`, `sd`, `seg`, `spi` and `vid`.
 
 `ns 5` shows the namespace of task 5.
 
