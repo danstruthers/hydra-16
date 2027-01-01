@@ -441,7 +441,7 @@ Found on the way:
 * **A Ctrl-C just before a fetch was forgotten**, also since step 5.
 
 **Step 7 as built** (`surf`): both programs are now modules in the paged ROM, two banks each, from one set of sources, `reborn/surfer`
-(`modules/textsurf`, `modules/surf`).  What only `surf` has is in `vera.inc` (the screen, the mouse) and `pic.inc` (pictures);
+(`modules/textsurf`, `modules/surf`; since 31 December 2026 one program, [ROMSPACE.md](ROMSPACE.md)).  What only `surf` has is in `vera.inc` (the screen, the mouse) and `pic.inc` (pictures);
 `glyphs.inc` (blinking, struck-out and underlined letters, in the font) is both's, for the Vera X's screen.
 
 * **`surf [SURF]`** wants the Vera X's screen.  Without it, it says so and its status is 1.  It has no script mode.  `m` goes between

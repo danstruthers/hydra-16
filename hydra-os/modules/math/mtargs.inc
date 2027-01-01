@@ -1,12 +1,11 @@
 ; ****************************************************************************
-; mtargs.inc - the math entries' argument and result (both banks': mtfun.inc's and mttrig.inc's)
+; mtargs.inc - the math entries' argument and result (both banks': mtfun.inc's, mttrig.inc's and mtcplx.inc's)
 
             NM_CODE
-; ---- The argument (the first and second banks': the third has its own way, mtcplx.inc's)
-.ifndef CPX_BANK
+; ---- The argument
 
 ; r0 read (.Y the entry: mtcplx.inc's c_go's function): n_x its copy, XN / XD its fraction (n_kv its kind).  A complex
-; one: the call the third bank's (mt_tocpx)
+; one: the call mtcplx.inc's (mt_tocpx)
 mt_arg:
             sty         mt_cfn
             jsr         nm_in1
@@ -21,7 +20,7 @@ mt_arg:
             ldy         #XN
             jmp         n_load
 
-; A complex argument (or RPOW's x or y complex, or x below 0: .Y 5): the call made in the third bank, by mtcplx.inc's
+; A complex argument (or RPOW's x or y complex, or x below 0: .Y 5): the call made in the second bank, by mtcplx.inc's
 ; c_go, the stack as the entry had it (n_x, n_y its operands, mt_cfn .Y)
 mt_tocpx:
             sty         mt_cfn
@@ -29,12 +28,10 @@ mt_tocpx:
             txs
             ldy         mt_cfn
 .ifdef NM_COPY
-            NMFAR       mt_cgo, 2 - NM_COPY
+            jmp         c_go
 .else
-            NMFAR       mt_cgo, 2
-.endif
+            NMFAR2      mt_cgo
             rts
-
 .endif
 
 ; The integer .A (0 or 1) the result, the call's end

@@ -142,7 +142,7 @@ function buildModule(dir, objdir, defines, ram = false, libs = {}, includes = IN
   const dbg = path.join(od, name + '.dbg');
   run(LD65, ['-C', cfg, '-o', bin, '-m', path.join(od, name + '.map'), '-Ln', path.join(od, name + '.lbl'), ...(ram ? [] : ['--dbgfile', dbg]), ...objs]);
   const data = fs.readFileSync(bin);
-  check.checkModule(name, data, ram ? 0x0800 : 0xA000);       // (Only the kernel writes T, V and W)
+  check.checkModule(name, data, ram ? 0x0800 : data.readUInt16LE(8));       // (Only the kernel writes T, V and W)
   if (!ram) {                                                   // (A module of banks: none uses another's directly)
     const bad = bankcheck.check(fs.readFileSync(dbg, 'latin1'), { root: ROOT });   // (Its sources named from here: run's)
     if (bad.length) throw new Error(name + ': an instruction in one bank uses a label in another (tools/bankcheck.js):\n' +
@@ -158,9 +158,12 @@ function buildModule(dir, objdir, defines, ram = false, libs = {}, includes = IN
 }
 
 // May the module in dir move (be packed in a bank with others: romimg.js's plan)?  A program or a driver of a bank,
-// linked by modules/module.cfg (not a library, nor one with a link of its own)
+// linked by modules/module.cfg; or one whose own link says so (a line "# packable": a library whose callers look for it at
+// its page, ME_PAGE; the others are called at $A030)
 function packable(dir, data) {
-  return data[33] === 1 && (data[5] === 1 || data[5] === 2) && !fs.existsSync(path.join(dir, path.basename(dir) + '.cfg'));
+  if (data[33] !== 1) return false;
+  const own = path.join(dir, path.basename(dir) + '.cfg');
+  return fs.existsSync(own) ? /^# packable\b/m.test(fs.readFileSync(own, 'latin1')) : data[5] === 1 || data[5] === 2;
 }
 
 // The module in dir (buildModule's objects in objdir) linked again at page `page` of its bank ($A000 + 256 * page:
@@ -170,10 +173,11 @@ function relinkModule(dir, objdir, outdir, page, length) {
   const name = path.basename(dir), od = path.join(objdir, name), out = path.join(outdir, name);
   const objs = sources(dir).map(f => path.join(od, path.basename(f).replace(/\.s$/, '.o')));
   mkdir(out);
-  const base = fs.readFileSync(moduleCfg(1), 'latin1'), start = 0xA000 + page * 256;
+  const own = path.join(dir, name + '.cfg'), from = fs.existsSync(own) ? own : moduleCfg(1);
+  const base = fs.readFileSync(from, 'latin1'), start = 0xA000 + page * 256;
   const text = base.replace(/(ROM:\s+start = )\$A000, size = \$4000/, '$1$' + start.toString(16).toUpperCase() + ', size = $' +
     (0x4000 - page * 256).toString(16).toUpperCase());
-  if (page && text === base) throw new Error('modules/module.cfg: no ROM at $A000 to move');
+  if (page && text === base) throw new Error(from + ': no ROM at $A000 to move');
   const cfg = path.join(out, name + '.cfg'), bin = path.join(outdir, name + '.bin'), dbg = path.join(out, name + '.dbg');
   fs.writeFileSync(cfg, text);
   run(LD65, ['-C', cfg, '-o', bin, '-m', path.join(out, name + '.map'), '-Ln', path.join(out, name + '.lbl'), '--dbgfile', dbg, ...objs]);

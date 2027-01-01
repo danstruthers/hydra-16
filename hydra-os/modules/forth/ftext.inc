@@ -1208,16 +1208,7 @@ one:
 
 ; ( c-addr u -- 0 0 c-addr u ): two zeros under the text (an ud for >NUMBER)
 twotor_call:
-            dex
-            dex
-            lda         dlo + 2,x
-            sta         dlo,x
-            lda         dhi + 2,x
-            sta         dhi,x
-            lda         dlo + 3,x
-            sta         dlo + 1,x
-            lda         dhi + 3,x
-            sta         dhi + 1,x
+            jsr         twodup
             stz         dlo + 2,x
             stz         dhi + 2,x
             stz         dlo + 3,x

@@ -14,8 +14,9 @@
 .include "numbers.inc"
 .include "numbers/nmbank.inc"
 
-            HYX2_LIBRARY "math", "HEADER", "ROM3", 3
+            HYX2_LIBRARY "math", "HEADER", "ROM2", 2
 .include "math_jt.inc"
+MATH            = 1                                         ; (What only numbers uses: not assembled)
 
 .code
 .include "numbers/nmcall.inc"
@@ -27,17 +28,21 @@
 .include "mtargs.inc"
 .include "mtfun.inc"
 
-; ---- TRIG and ATAN, in the second bank (docs/design/plans/NUMSPEED.md, step 4: the first's room), with their own
-; copies of what they use (their variables the first's: NM_COPY)
+; ---- TRIG and ATAN (docs/design/plans/NUMSPEED.md, step 4) and every function of a complex argument (mtcplx.inc), in the
+; second bank, with their own copies of the registers' code (their variables the first's: NM_COPY); the tower and the
+; rounding they call in the first (NM_FAR: mtfar.inc)
 .segment "CODE2"
 .scope b2
 NM_COPY         = 1
+NM_FAR          = 1
+.include "mtfar.inc"
 .include "numbers/nmcall.inc"
 .include "numbers/nmreg.inc"
 .include "numbers/nmval.inc"
 .include "mtcore.inc"
 .include "mtargs.inc"
 .include "mttrig.inc"
+.include "mtcplx.inc"
 .endscope
 
 ; Their entries, from the first bank: NMFAR2 into the second
@@ -49,25 +54,10 @@ mt_atan:
             NMFAR2      b2::mt_atan
             rts
 
-; ---- The complex arguments' functions (mtcplx.inc), in the third bank, with their own copies of what they use, as the
-; second's; the cores they work with called in the first and second banks (NMFAR)
-.segment "CODE3"
-.scope b3
-NM_COPY         = 2
-CPX_BANK        = 1
-.include "numbers/nmcall.inc"
-.include "numbers/nmreg.inc"
-.include "numbers/nmval.inc"
-.include "mtcore.inc"
-.include "mtargs.inc"
-.include "mtcplx.inc"
-.endscope
-mt_cgo          = b3::c_go                                  ; (The third bank's, from the others: NMFAR)
-
-; ABS, in the third bank
-.code
+; A complex argument's function, and ABS
+mt_cgo          = b2::c_go
 mt_abs:
-            NMFAR       b3::c_abs, 2
+            NMFAR2      b2::c_abs
             rts
 
 ; ---- The arena: the rest of the bank (each call's own: math's variables aren't numbers')

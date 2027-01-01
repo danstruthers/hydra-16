@@ -9,10 +9,8 @@ instead:
             stz         at_own
             lda         vera
             beq         @for
-.if DRAWN
             lda         at_edge
             bne         @edge
-.endif
             lda         gl_full
             bne         @for
             lda         at
@@ -23,12 +21,10 @@ instead:
 :
             sta         at_own
             trb         at
-.if DRAWN
             bra         @for
 @edge:
             lda         #AT_BLINK | AT_STRIKE
             trb         at
-.endif
 @for:
             lda         at
             and         #AT_STRIKE

@@ -97,6 +97,7 @@ main:
 
 ; The options, but for a number below 0: tl_start's, and tl_arg at the first number
 begin:
+            TL_OPEN
             MOVR        tl_arg, r0                          ; (-5: a number, not options)
             stz         tl_flags
             stz         tl_code

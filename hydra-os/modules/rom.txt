@@ -7,6 +7,7 @@
 init        init
 module      init
 module      clib        ; (the C library: sdk/c/clib.def; second, as every C program linked with it looks for it as it starts)
+module      toollib     ; (what the tools of /rom/bin share: ../base/sdk/asm/toollib.s; third, as each looks for it as it starts)
 module      cons
 module      storage
 module      kdev

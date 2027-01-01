@@ -58,7 +58,8 @@ mt_cm:      .res        2
 mt_s6:      .res        2                                   ; (m_round's: the power of 10 R6 holds (m_sig's 10^|s|),
 mt_s6ok:    .res        1                                   ;   if it holds one, and whether R31 is 2^(b - 1))
 mt_b31ok:   .res        1
-mt_cfn:     .res        1                                   ; (The entry, for a complex argument: mtcplx.inc's c_go)
+mt_cfn:     .res        1                                   ; (The entry, for a complex argument: mtcplx.inc's c_go,
+                                                            ;   which adds $80)
 
 .endif
             NM_CODE
@@ -90,16 +91,6 @@ m_shrw:
             sta         nrc
             MOVR        n_k, mt_w
             jmp         r_shr
-
-; Register .A: Z = 1 if it's 0, N = 1 if it's below 0 (r_neg's)
-m_sign:
-            tax
-            lda         r_len,x
-            beq         :+
-            lda         r_neg,x
-            ora         #1                                  ; (Z = 0; N its sign)
-:
-            rts
 
 ; .A, .X = register .A's bits (its magnitude's: 0 for 0)
 m_bitlen:
@@ -301,11 +292,14 @@ m_guard:
 m_pi:
             lda         #0
             bra         m_const
+.ifndef NM_FAR
 m_ln2:
             lda         #1
             bra         m_const
 m_ln10:
             lda         #2
+.endif
+
 m_const:
             sta         mt_cid
             asl
@@ -467,6 +461,7 @@ m_tob:
             SUBVV       n_k, mt_w, mt_b
             jmp         r_shr
 
+.ifndef NM_FAR                                              ; (The rounding: the second bank calls the first's)
 ; mt_e = floor(.A, .X * 77 / 256) (.A, .X signed: log10 2's 0.30078; near enough, as m_sig moves on from it)
 m_log10x:
             sta         mt_u
@@ -791,6 +786,7 @@ r_usub_safe:
             stz         r_neg,x
             clc
             rts
+.endif
 
 ; ---- The loop
 
@@ -827,10 +823,11 @@ m_ziv:
             bcs         :+
             rts
 :
-.ifdef NM_COPY
-.if NM_COPY = 2
-            lda         mt_b + 1                            ; (A complex result's part past 1,024 bits not known from
-            cmp         #>1024                              ;   0: 0, as a part too small to tell from it is)
+.ifdef NM_FAR
+            bit         mt_cfn                              ; (A complex result's part (c_go's $80), past 1,024 bits
+            bpl         :+                                  ;   not known from 0: 0, as a part too small to tell
+            lda         mt_b + 1                            ;   from it is)
+            cmp         #>1024
             bcc         :+
             RUCMP       MA, ME
             cmp         #1
@@ -838,7 +835,6 @@ m_ziv:
             LDR         hv, n_zero
             rts
 :
-.endif
 .endif
             lda         #MA                                 ; (More bits: the more of b / 2, and what A lacks)
             jsr         m_bitlen

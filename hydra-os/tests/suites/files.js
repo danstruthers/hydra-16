@@ -195,7 +195,9 @@ const NSFD_LINES = [
 const RAMD_LINES = [
   ["echo stop >'#d/s/ctl'; echo init >'#d/s/ctl'; cat '#d/s/ctl'", INVAL + 'none'],
   [`echo '(do (use "disk") (disk-start "s"))' | hylang | grep Err`, 'hylang> => Error: invalid argument'],
-  ["echo start 128 >'#d/s/ctl'; echo init >'#d/s/ctl'; grep sram '#d/s/ctl'", 'sram 1024 KB 2048 blocks'],
+  ["echo start 128 >'#d/s/ctl'; cat '#d/s/ctl'", 'echo: write error: out of memory\nnone'],   // (All of the shared RAM: compressed files, /bin/grep say, need a bank)
+  ["echo start 124 >'#d/s/ctl'; echo init >'#d/s/ctl'; grep sram '#d/s/ctl'; echo stop >'#d/s/ctl'", 'sram 992 KB 1984 blocks'],
+  ["echo start 128 0x80-0xFF >'#d/s/ctl'; grep sram '#d/s/ctl'", 'rc: grep: out of memory'],
 ];
 const DATE_LINES = [
   ['echo 2100-02-28 23:59:59 >/dev/time; sleep 2; echo a >/ram/a; ls -lU /ram/a', '--rw-rw-rw- fr        2 2100-03-01 00:00 /ram/a'],

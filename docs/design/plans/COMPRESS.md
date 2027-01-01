@@ -293,7 +293,8 @@ Its 512K take 256K of the card.  So it's for a database that's mostly read.  As 
    `hydrafs.js` writes them (`put -z`, `import -z`, `compress`).
    Of the ROM disk's, the documents, the manual pages, the help and the assembler's include files are compressed (52K saved,
    of the 113K that all of /lib would).  The languages' libraries and what a shell reads as it starts aren't: HyForth's `hydra.fs` took more than its budget
-   of 300 ticks on a 1.8 board.
+   of 300 ticks on a 1.8 board.  (Since 31 December 2026 those that a program asks
+   for are, `hydra.fs` too: [ROMSPACE.md](ROMSPACE.md).)
 3. **Writing to a disk**: pieces written again, folders, `compress` on names, power cuts tried as HyBase's are.  **Built, 29 December
    2026.**  `fsck` counts a compressed file's clusters as any other's, and doesn't look in its pieces: the PC's `hydrafs.js check` does, and
    a damaged one is `E_IO` as it's read.

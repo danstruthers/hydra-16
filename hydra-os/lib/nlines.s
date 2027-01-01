@@ -13,6 +13,7 @@ nl_follow:  .res        1
 
 .code
 nl_args:
+            TL_OPEN
             LDR         nl_lines, 10
             MOVR        tl_arg, r0
 .ifdef NL_TAIL

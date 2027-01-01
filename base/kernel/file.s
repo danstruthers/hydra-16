@@ -103,10 +103,12 @@ f_open:
 :
             jsr         f_chset                             ; The channel: what the server answered
             lda         F_EXACT                             ; A mount point with more members than one: a union
-            beq         :+                                  ;   directory, its members read in turn
-            lda         F_NMEM
+            beq         :+                                  ;   directory, its members read in turn (but not if its
+            lda         F_NMEM                              ;   first is a file: it's that file)
             cmp         #2
             bcc         :+
+            lda         TA_REQ + RQ_PERM
+            bpl         :+
             lda         F_CH
             KCALL_FAR   K_NS_UNION_K
 :
@@ -539,17 +541,17 @@ f_raw:
             FAIL        E_BADF
 
 ; Channel F_CH at the end of what it's reading: if it's a union directory, its next member opened in its place, from
-; its start (a member that isn't there: the one after it).  OUT: C = 0: read on; C = 1: the end
+; its start (a member that isn't there, or isn't a directory, as a card's file called bin: the one after it).  OUT: C = 0:
+; read on; C = 1: the end (the channel still at its last member's, so another READ says so too)
 f_unext:
+            lda         F_SRV                               ; (The member it's at: its server, its fid)
+            pha
+            lda         TA_REQ + RQ_FID
+            pha
+@next:
             lda         F_CH
             KCALL_FAR   K_NS_UNEXT_K                        ; (The next member's name: TA_PATH, RQ_DEV, RQ_SPEC)
             bcs         @end
-            pha                                             ; (Its server)
-            lda         #R_CLUNK                            ; This member's fid forgotten
-            sta         TA_REQ + RQ_TYPE
-            jsr         f_send
-            pla
-@open:
             sta         F_SRV
             lda         #R_OPEN                             ; (In the channel's mode: RQ_MODE, as loaded)
             sta         TA_REQ + RQ_TYPE
@@ -558,26 +560,41 @@ f_unext:
             jsr         f_send
             bcc         @opened
             cmp         #E_NOENT                            ; (Not in that member, or its device gone: the next)
-            beq         :+
+            beq         @next
             cmp         #E_NODEV
-            bne         @dead
-:
-            lda         F_CH
-            KCALL_FAR   K_NS_UNEXT_K
-            bcc         @open
-@dead:                                                      ; (None opens: the channel's dead)
-            lda         #$FF
-            sta         F_SRV
-            jsr         f_chset
-@end:
-            sec
-            rts
+            beq         @next
+            lda         #$FF                                ; (Its server's error: the channel's dead, as the next
+            sta         F_SRV                               ;   READ says)
+            bra         @new
 
 @opened:
+            lda         TA_REQ + RQ_PERM
+            bmi         @new
+            lda         #R_CLUNK                            ; (Not a directory)
+            sta         TA_REQ + RQ_TYPE
+            jsr         f_send
+            bra         @next
+
+@new:
             jsr         f_chset
+            pla                                             ; The one before's fid forgotten
+            sta         TA_REQ + RQ_FID
+            pla
+            sta         F_SRV
+            lda         #R_CLUNK
+            sta         TA_REQ + RQ_TYPE
+            jsr         f_send
+            jsr         f_chload
             lda         #R_READ
             sta         TA_REQ + RQ_TYPE
-            clc
+            ldx         F_SRV
+            cpx         #$FF                                ; (C = 1: dead)
+            rts
+
+@end:
+            pla
+            pla
+            sec
             rts
 
 ; The request's offset and count: 0

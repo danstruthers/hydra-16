@@ -11,7 +11,7 @@
 far_to:     .res        2
 
 .bss
-bank1:      .res        2                                   ; The banks (main)
+bank1:      .res        4                                   ; The banks (main): these two, and the libraries' idml and layout
 far_a:      .res        1
 far_y:      .res        1
 far_p:      .res        1
@@ -64,6 +64,61 @@ far:
             rts
 @go:
             jmp         (far_to)
+
+; The IDML libraries' (idmllib.inc's IDML_* and LAYOUT_*), from either bank: lib_ and the entry's name
+.macro IDMLS entry
+.ident (.concat ("lib_", .string (entry))):
+            jsr         far
+            .addr       entry
+            .byte       2
+.endmacro
+.macro LAYOUTS entry
+.ident (.concat ("lib_", .string (entry))):
+            jsr         far
+            .addr       entry
+            .byte       3
+.endmacro
+            IDMLS       IDML_CODE
+            IDMLS       IDML_FIND
+            IDMLS       IDML_LOOKS_ADD
+            IDMLS       IDML_LOOKS_NEW
+            IDMLS       IDML_LOOKS_WANTED
+            IDMLS       IDML_READ
+            IDMLS       IDML_SAVE
+            LAYOUTS     LAYOUT_ACT
+            LAYOUTS     LAYOUT_ATTR
+            LAYOUTS     LAYOUT_COLOUR
+            LAYOUTS     LAYOUT_DO
+            LAYOUTS     LAYOUT_FIELD
+            LAYOUTS     LAYOUT_FORM
+            LAYOUTS     LAYOUT_ID
+            LAYOUTS     LAYOUT_MORE
+            LAYOUTS     LAYOUT_NEAR
+            LAYOUTS     LAYOUT_NEW
+            LAYOUTS     LAYOUT_NEXT
+            LAYOUTS     LAYOUT_ROW
+            LAYOUTS     LAYOUT_STYLE
+            LAYOUTS     LAYOUT_TITLE
+
+; far, if it's surf; and if it's textsurf.  If not, C = 0, and .A, .X and .Y as they were
+far_drawn:
+            sta         far_a
+            lda         drawn
+            bne         far_do
+            bra         far_not
+far_text:
+            sta         far_a
+            lda         drawn
+            beq         far_do
+far_not:
+            pla
+            pla
+            lda         far_a
+            clc
+            rts
+far_do:
+            lda         far_a
+            jmp         far
 
 .macro CODES name
 name:       jsr         far
@@ -122,35 +177,44 @@ name:       jsr         far
             CODES       keep_to
             CODES       keep_why
             CODES       kept_it
-.if DRAWN
-            CODES       vera_open
-            CODES       vera_start
-            CODES       vera_end
-            CODES       vera_sized
-            CODES       mouse_key
-            CODES       mode_key
-            CODES       pics_before
-            CODES       pics_twice
-            CODES       pics_after
-            CODES       pics_top
-            CODES       pics_back
-            CODES       pics_new
-            CODES       pics_reread
-            CODES       pics_clear
-            CODES       pics_ready
-            CODES       pics_draw
-            CODES       pics_again
-            CODES       pic_step
-            CODES       pic_break
-            CODES       pic_alone
-            CODES       pic_chosen
-.else
-            CODES       glyphs_begin                        ; (surf's are vera.inc's and pic.inc's to call)
-            CODES       glyphs_end
-            CODES       glyphs_draw
-            CODES       glyphs_drawn
-            CODES       glyphs_out
-            CODES       blink_step
-            CODES       blink_show
+; surf's: nothing done for textsurf (C = 0)
+.macro OFSURF name
+name:       jsr         far_drawn
+            .addr       code::name
+            .byte       1
+.endmacro
+; textsurf's: nothing done for surf, whose are vera.inc's and pic.inc's to call
+.macro OFTEXT name
+name:       jsr         far_text
+            .addr       code::name
+            .byte       1
+.endmacro
+            OFSURF       vera_open
+            OFSURF       vera_start
+            OFSURF       vera_end
+            OFSURF       vera_sized
+            OFSURF       mouse_key
+            OFSURF       mode_key
+            OFSURF       pics_before
+            OFSURF       pics_twice
+            OFSURF       pics_after
+            OFSURF       pics_top
+            OFSURF       pics_back
+            OFSURF       pics_new
+            OFSURF       pics_reread
+            OFSURF       pics_clear
+            OFSURF       pics_ready
+            OFSURF       pics_draw
+            OFSURF       pics_again
+            OFSURF       pic_step
+            OFSURF       pic_break
+            OFSURF       pic_alone
+            OFSURF       pic_chosen
+            OFTEXT       glyphs_begin
+            OFTEXT       glyphs_end
+            OFTEXT       glyphs_draw
+            OFTEXT       glyphs_drawn
+            OFTEXT       glyphs_out
+            OFTEXT       blink_step
+            OFTEXT       blink_show
             CODES       keep_line
-.endif

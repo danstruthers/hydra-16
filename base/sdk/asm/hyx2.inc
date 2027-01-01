@@ -112,12 +112,13 @@ HYX2_BANKS      = banks
             HYX2_HEADER name, HT_DRIVER, flags, init, serve, irq, stop, 0, banks
 .endmacro
 
-; A library module's header: its code and read-only data in the memory area mem (its last bank's, at $A000), linked
+; A library module's header: its code and read-only data in the memory area mem (its last bank's, at $A000; or one of a
+; bank or less at a page of one, where its link says), linked
 ; with the program it's part of, which calls it in place; no data, BSS or entries of its own (the program's RAM is
 ; its).  banks: its banks (one if none's given)
 .macro HYX2_LIBRARY name, seg, mem, banks
 .assert     .strlen(name) < HYX2_NAME_LEN, error, "A module's name is 11 characters at most"
-.import     .ident(.sprintf("__%s_LAST__", mem))
+.import     .ident(.sprintf("__%s_LAST__", mem)), .ident(.sprintf("__%s_START__", mem))
 .pushseg
 .segment seg
             .byte       "HYX2"                              ; HX_MAGIC
@@ -125,8 +126,8 @@ HYX2_BANKS      = banks
             .byte       HT_LIBRARY                          ; HX_TYPE
             .byte       HF_INPLACE                          ; HX_FLAGS
             .byte       ABI_VERSION                         ; HX_ABI
-            .word       $A000                               ; HX_LOAD
-            .word       .ident(.sprintf("__%s_LAST__", mem)) - $A000 ; HX_LENGTH
+            .word       .ident(.sprintf("__%s_START__", mem)) ; HX_LOAD
+            .word       .ident(.sprintf("__%s_LAST__", mem)) - .ident(.sprintf("__%s_START__", mem)) ; HX_LENGTH
             .word       0, 0, 0                             ; HX_DATA_LOAD, HX_DATA_RUN, HX_DATA_LEN
             .word       0, 0, 0                             ; HX_BSS, HX_BSS_LEN, HX_TOP
             .word       0, 0, 0, 0                          ; HX_MAIN, HX_SERVE, HX_IRQ, HX_STOP

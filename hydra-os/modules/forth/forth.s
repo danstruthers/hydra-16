@@ -155,6 +155,7 @@ throw_named: .res       1                                   ; <> 0: an OS error 
 inc_named:  .res        1                                   ; <> 0: INCLUDED has named the file to come
 rl_fd:      .res        1                                   ; READ-LINE's: the fd, the bytes read, the line's length
 rl_n:       .res        2
+rl_file:    .res        1                                   ;   an fd known not to be a pipe (0: none), till another file's opened or a pipe's made
 rl_len:     .res        2
 cond_lvl:   .res        1                                   ; [IF]'s skipping: how deep, and whether [ELSE] ends it
 cond_else:  .res        1

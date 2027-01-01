@@ -193,8 +193,10 @@ const { hwtest, readManifest } = base;
 
 // A program's folder built into objdir: a C program, or one in assembly (the base's program: a RAM program, or a bank
 // program if its folder has a file bank).  usual: the C library a C program has if its folder doesn't say (ctarget.js's
-// clibOf): "rom" for the ROM disk's and the samples, which are made with the ROM they run on.  OUT: its image
+// clibOf): "rom" for the ROM disk's and the samples, which are made with the ROM they run on.  A bank program of
+// programs/, HydraOS's tools, uses toollib in the paged ROM (TL_ROM: ../base/sdk/asm/toolrom.inc).  OUT: its image
 function ramProgram(dir, objdir, defines, usual = 'own') {
+  if (path.dirname(dir) === at('programs') && fs.existsSync(path.join(dir, 'bank'))) defines = [...defines, 'TL_ROM'];
   return isC(dir) ? cprog(dir, path.join(objdir, path.basename(dir)), path.join(objdir, path.basename(dir) + '.hyx'), [], C.clibOf(dir, usual))
     : base.program(dir, objdir, defines, [...INCLUDES, at('tests', 'mod')]);
 }

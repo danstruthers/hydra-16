@@ -34,6 +34,7 @@ nm_begin:
             lda         #NE_INIT
             jmp         nm_fail
 
+.ifndef MATH
 ; INIT's: as nm_begin, the zero page always kept, no state yet
 nm_begin0:
             jsr         nm_bank
@@ -45,6 +46,7 @@ nm_begin0:
             lda         v_ax
             ldx         v_ax + 1
             rts
+.endif
 
 ; The library's bank selected, the caller's kept (v_bank), .A, .X kept (v_ax), the arena empty
 nm_bank:
@@ -491,6 +493,7 @@ nm_outl:                                                    ; (Its length v_len 
             lda         #NE_ROOM
             jmp         nm_fail
 
+.ifndef MATH
 ; The call's end with two numbers: n_v2 (a value) copied to the caller's r5 (its room r6; r6 its length after), and
 ; .A, .X to r2 (room r3), whose length .A, .X are.  No room for either: NE_ROOM, neither written
 nm_out2:
@@ -543,7 +546,9 @@ nm_out2:
 @room:
             lda         #NE_ROOM
             jmp         nm_fail
+.endif
 
+.ifndef NM_FAR
 ; n_x = the caller's r0 (its copy), n_y = its r1
 nm_in2:
             lda         r0
@@ -557,6 +562,7 @@ nm_in2:
             sta         n_y
             stx         n_y + 1
             rts
+.endif
 
 ; n_x = the caller's r0 (its copy)
 nm_in1:

@@ -608,27 +608,29 @@ const sfDrawn = (s, r, k, c, font) => {
   return g.equals(a) ? 'plain' : lined(3) ? 'struck' : lined(7) ? 'under' : lined(3, 7) ? 'both' : g.every(b => !b) ? 'blank' : 'another\'s';
 };
 // The styles tests on the Vera X's screen (t: shots, each with its time, sec): turns, when the font's $80-$9F changed, in seconds (a write seen
-// half way is one); those letters lost before the shot lost (as another program's claim of all the chip leaves them); and what's asked of the shots
+// half way is one; and a shot taken in the middle of one, half: its letters as the write leaves them); those letters lost before the shot lost (as another program's claim of all the chip leaves them); and what's asked of the shots
 const sfTurns = (t, lost) => m => {
   sfStart(t)(m);
   const run = m.run, sec = () => m.cpu.cyc / 3579545 / clockOf(m), push = t.shots.push.bind(t.shots);
-  let was = null;
-  t.turns = []; t.shots.push = s => { if (t.shots.length === lost) m.vera.vram.fill(0, 0x1F400, 0x1F500); return push(Object.assign(s, { sec: sec() })); };
-  m.run = to => { while (m.cpu.cyc < to && !m.cpu.halted) { run(Math.min(to, m.cpu.cyc + 20000)); const g = Buffer.from(m.vera.vram.slice(0x1F400, 0x1F500)); if ((!was || !g.equals(was)) && !(sec() - t.turns.at(-1) < 0.05)) t.turns.push(sec()); was = g; } };
+  let was = null, half = null;
+  t.turns = []; t.shots.push = s => { if (t.shots.length === lost) m.vera.vram.fill(0, 0x1F400, 0x1F500); half = { s, g: Buffer.from(m.vera.vram.slice(0x1F400, 0x1F500)) }; return push(Object.assign(s, { sec: sec() })); };
+  m.run = to => { while (m.cpu.cyc < to && !m.cpu.halted) { run(Math.min(to, m.cpu.cyc + 20000)); const g = Buffer.from(m.vera.vram.slice(0x1F400, 0x1F500)); if (half) { const c = !g.equals(half.g); if (c) { g.copy(half.s.font, 0x400); half.g = g; } if (half.on && !c) half = null; else half.on = true; } if ((!was || !g.equals(was)) && !(sec() - t.turns.at(-1) < 0.05)) t.turns.push(sec()); was = g; } };
 };
 function sfStyled(t, f) {
   const s = t.shots, font = s[0].font;
+  // (A shot taken just as the letters that blink change, one after another: some on, some off)
+  const turning = i => t.turns.some(x => Math.abs(x - s[i].sec) < 0.01);
   // The words w at the row r, the column k: how they're drawn (one of how), and their colour
   const is = (i, r, k, w, how, colour) => {
     const got = [...w].map((c, n) => sfDrawn(s[i], r, k + n, c, font)), col = [...w].map((c, n) => s[i].colour(r, k + n));
-    if (new Set(got).size !== 1 || !how.includes(got[0])) f.push('screen ' + i + ', ' + w + ': ' + got.join(' ') + ' (' + how.join(' or ') + ' wanted)');
+    if ((new Set(got).size !== 1 && !(turning(i) && how.includes('blank'))) || got.some(g => !how.includes(g))) f.push('screen ' + i + ', ' + w + ': ' + got.join(' ') + ' (' + how.join(' or ') + ' wanted)');
     if (col.some(c => c !== colour)) f.push('screen ' + i + ', ' + w + '\'s colours: ' + col.map(c => c.toString(16)).join(' ') + ' (' + colour.toString(16) + ' wanted)');
     return got[0];
   };
   const page = (i, found, followed) => {
     const on = is(i, 3, 0, 'blinking', ['plain', 'blank'], 7) === 'plain';
     is(i, 3, 10, 'struck ', ['struck'], 7); is(i, 3, 17, 'out', ['struck'], found ? 0x70 : 7);
-    is(i, 3, 22, 'both', [on ? 'struck' : 'blank'], 7);
+    is(i, 3, 22, 'both', turning(i) ? ['struck', 'blank'] : [on ? 'struck' : 'blank'], 7);
     if (s[i].rows[3].slice(26) !== ':    .') f.push('screen ' + i + ', after them: ' + s[i].rows[3].slice(26));
     is(i, 5, 5, 'bold', ['struck'], 0x0F);
     is(i, 7, 0, 'under', ['under'], 7); is(i, 7, 6, 'slope', ['plain'], 0x0B); is(i, 7, 12, 'link', ['plain'], followed ? 8 : 0x0E); is(i, 7, 17, 'all', ['both'], 7); is(i, 7, 21, 'red', ['under'], 1);
@@ -1224,6 +1226,18 @@ const P9_SETTINGS = [
   [Array.from({ length: 33 }, (_, i) => 'allow anyone read /a' + i).join('\n'), 33, 'too many lines'], ['\n'.repeat(300), 255, 'too many lines'], ['#' + 'x'.repeat(2048), 0, 'too big'],
 ];
 
+// Files of less than 256 bytes, which /pc gives 128 at a time: one with a line longer than that, and one with a CR LF whose CR is the
+// 128th byte (read-line's buffer: 200): each language's lines of them, by their lengths
+const SHORT_LINES = ['x'.repeat(150), 'the last'];
+const SHORT_CR = ['y'.repeat(127), 'after it', ''];
+const SHORT_FILES = {
+  'long.txt': SHORT_LINES.join('\n') + '\n', 'cr.txt': SHORT_CR.join('\r\n'),
+  'rl.fs': 'create b 202 allot\n: lens ( a n -- ) r/o open-file throw begin b 200 2 pick read-line throw while . repeat drop close-file throw cr ;\ns" /pc/long.txt" lens  s" /pc/cr.txt" lens\n'
+    + '256 constant shell-lib\nlib shell\n: out ( a n -- ) sh-open begin b 200 2 pick read-line throw while b swap type [char] | emit\n'
+    + '  repeat drop close-file throw wait cr ;\ns" {echo -n ab; sleep 1; echo cd; seq 1 3; sleep 1; echo -n last}" out\n',
+  'rl.bas': 'SUB lens (f$)\n  OPEN f$ FOR INPUT AS #1\n  WHILE NOT EOF(1)\n    LINE INPUT #1, a$\n    PRINT LEN(a$);\n  WEND\n  CLOSE #1\n  PRINT\nEND SUB\nlens "/pc/long.txt"\nlens "/pc/cr.txt"\n',
+  'rl.hl': '(def {lens} (fn {p} {print (map len (read-lines p))}))\n(lens "/pc/long.txt")\n(lens "/pc/cr.txt")\n(def {f} (open "/pc/long.txt"))\n(def {one} (fn {n} {do =(l (read-line f)) (if l (one (+ n (len l))) (print n))}))\n(one 0)\n',
+};
 module.exports = {
   p9Host, P9_HELLO, p9Walk, p9Clunk, p9Text, p9List, p9Want, N9,
   tests: [
@@ -1317,6 +1331,16 @@ module.exports = {
         for (const [n, b] of Object.entries(PC_Z_COPIED)) if (!at(n + '.b').equals(b())) f.push(n + '.b on the PC isn\'t ' + n);
         this.notes = [m.pc.host.requests + ' requests, ' + m.pc.host.bytes + ' bytes'];
         return f;
+      },
+    },
+    {
+      name: 'pc-short', what: 'a line longer than /pc gives at once near a file\'s end, read whole by HyForth\'s read-line, BASIC\'s LINE INPUT and hylang\'s read-line and read-lines; a CR LF cut between two reads one line\'s end; and a pipe\'s line that comes in pieces, one line',
+      init: 't_rc', cycles: 900e6, pc: { files: SHORT_FILES },
+      machine: { input: typed([['forth /pc/rl.fs'], ['basic /pc/rl.bas'], ['hylang /pc/rl.hl'], ['echo the end']]) },
+      get expect() {
+        const lens = l => l.map(s => s.length), long = lens(SHORT_LINES), cr = lens(SHORT_CR.slice(0, -1)), hl = l => '{' + l.join(' ') + '}', bas = l => l.map(n => ' ' + n + ' ').join('');
+        return ['% forth /pc/rl.fs\n' + long.join(' ') + ' \n' + cr.join(' ') + ' \nabcd|1|2|3|last|\n%', '% basic /pc/rl.bas\n' + bas(long) + '\n' + bas(cr) + '\n%',
+          '% hylang /pc/rl.hl\n' + hl(long) + '\n' + hl(cr) + '\n' + long.reduce((a, n) => a + n) + '\n%', '% echo the end\nthe end\n%'];
       },
     },
     {

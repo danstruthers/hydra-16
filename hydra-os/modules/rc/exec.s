@@ -1345,6 +1345,7 @@ spawn_stage:
 ; The command text xs to xe run as rc -c TEXT (with xf's flags).  OUT: C = 0, .A = the task; or C = 1, .A
 spawn_rc:
             jsr         var_export
+            jsr         text_word
             jsr         arena_mark                          ; Its arguments: -c, the text
             sta         p2
             stx         p2 + 1
@@ -1378,6 +1379,40 @@ spawn_rc:
             lda         xf
             ora         #SPAWN_FDMAP
             jmp         SPAWN
+
+NAME_SAID       = 24            ; Its characters, at most
+
+; xw = one word, the text's first (xs, to a blank, a ; or a line's end): what an error's said of (say_name)
+text_word:
+            jsr         arena_mark
+            sta         xw
+            stx         xw + 1
+            jsr         aput                                ; (Its length: below)
+            MOVR        p0, xs
+            ldy         #0
+@char:
+            lda         p0
+            cmp         xe
+            lda         p0 + 1
+            sbc         xe + 1
+            bcs         @end
+            lda         (p0)
+            cmp         #' ' + 1
+            bcc         @end
+            cmp         #';'
+            beq         @end
+            jsr         aput
+            iny
+            cpy         #NAME_SAID
+            beq         @end
+            inc         p0
+            bne         @char
+            inc         p0 + 1
+            bra         @char
+@end:
+            tya
+            sta         (xw)
+            rts
 
 ; C_PIPE: each stage started (left to right, each's output the next one's input), then each waited for:
 ; $status the last one's (if that one couldn't start, why).  A pipe is made only as the stage that writes it starts,

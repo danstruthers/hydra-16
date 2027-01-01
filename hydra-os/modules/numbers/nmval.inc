@@ -309,6 +309,7 @@ n_load:
             ldx         n_den + 1
             jmp         r_load
 
+.ifndef NM_FAR                                              ; (From here to the end: the tower, in the first bank)
 ; hv = R4 / R5 (R5 positive) in lowest terms: a rational, or an integer if it's whole.  Uses R0-R2, R6: their
 ; greatest common divisor (n_gcd)
 n_rat:
@@ -1053,6 +1054,7 @@ n_op:
             lda         cpx_progs,x
             jmp         n_cpx
 
+.ifndef MATH
 ; hv = -n_x, a number (a complex one's parts each negated)
 n_neg:
             lda         n_x
@@ -1110,6 +1112,7 @@ n_cmp:
             jmp         n_rcmp
 @rts:
             rts
+.endif
 
 ; ---- Complex numbers: their parts worked on a stack
 
@@ -1296,3 +1299,4 @@ CPX_DIV = * - cpx_code                                      ; ((ac + bd)/n + (bc
             .byte       CP_XI, CP_YR, OP_MUL, CP_XR, CP_YI, OP_MUL, OP_SUB, CP_AT, OP_DIV, CP_END
 
             NM_CODE
+.endif

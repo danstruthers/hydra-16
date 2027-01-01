@@ -1402,8 +1402,6 @@ err_code:   .word       -3 & $FFFF, -4 & $FFFF, -5 & $FFFF, -8 & $FFFF, -10 & $F
             .word       -259 & $FFFF, 0
 err_text:   .word       e_3, e_4, e_5, e_8, e_10, e_11, e_14, e_16, e_17, e_21, e_22, e_24, e_28, e_32, e_44, e_45, e_46, e_49
             .word       e_50, e_59, e_60, e_61, e_258, e_259
-e_3:        .byte       "stack overflow", 0
-e_4:        .byte       "stack underflow", 0
 e_5:        .byte       "return stack overflow", 0
 e_8:        .byte       "dictionary full", 0
 e_10:       .byte       "division by zero", 0
@@ -1416,8 +1414,10 @@ e_22:       .byte       "control structure mismatch", 0
 e_24:       .byte       "invalid numeric argument", 0
 e_28:       .byte       "interrupt", 0
 e_32:       .byte       "invalid name argument", 0
-e_44:       .byte       "number stack overflow", 0
-e_45:       .byte       "number stack underflow", 0
+e_44:       .byte       "number "
+e_3:        .byte       "stack overflow", 0
+e_45:       .byte       "number "
+e_4:        .byte       "stack underflow", 0
 e_46:       .byte       "outside the function's domain", 0
 e_49:       .byte       "search order full", 0
 e_50:       .byte       "search order empty", 0

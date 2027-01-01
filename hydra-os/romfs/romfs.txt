@@ -15,9 +15,16 @@ lib/edit/help       lib/edit/help       ; edit's keys (its ^G)
 lib/textsurf/help.idml ../lib/surfer/textsurf.idml ; textsurf's keys (its ?)
 lib/surf/help.idml  ../lib/surfer/surf.idml ; ... and surf's
 ; ".compress" and paths: their files compressed (docs/design/plans/COMPRESS.md), each that takes less room so.  Not
-; programs, the languages' libraries nor what a shell reads as it starts: those are to start soon.  But for the big
-; programs that aren't started often (some 20K less for the five; fat starts 0.1 s later).
+; the tools nor what a shell or a language reads as it starts: those are to start soon.  The big programs are (fat starts
+; 0.1 s later), and the languages' libraries read when a program asks for one (some 10 ms later for each K, at 3.58 MHz); but not
+; hydra.fs, the one asked for most, whose 16K would take 1.8 s to load and not 1.4.
 .compress README doc lib/as lib/man lib/bank lib/edit lib/surf lib/textsurf bin/fat bin/dis bin/db bin/sed bin/setup
+.compress bin/edit bin/more bin/diff bin/grep bin/calc
+.compress lib/forth/gpio.fs lib/forth/i2c.fs lib/forth/spi.fs lib/forth/cons.fs lib/forth/proc.fs
+.compress lib/forth/clock.fs lib/forth/disk.fs lib/forth/video.fs lib/forth/pc.fs lib/forth/hybase.fs lib/basic/hybase.bas
+.compress lib/hylang/dice.hl lib/hylang/events.hl lib/hylang/page.hl lib/hylang/talk.hl lib/hylang/screen.hl
+.compress lib/hylang/video.hl lib/hylang/gpio.hl lib/hylang/i2c.hl lib/hylang/spi.hl lib/hylang/cons.hl lib/hylang/proc.hl
+.compress lib/hylang/clock.hl lib/hylang/disk.hl lib/hylang/pc.hl lib/hylang/snd.hl lib/hylang/hybase.hl
 ; as's include files (/lib/as: .include finds them there): the SDK's ...
 lib/as/hydra.inc    ../../base/sdk/asm/hydra.inc bare /sd/0/sample/as/lib
 lib/as/hyx2.inc     ../../base/sdk/asm/hyx2.inc bare /sd/0/sample/as/lib
