@@ -19,6 +19,9 @@
 //     -->
 //   A book whose book.txt has a line "# class: E" is a class's: its blocks run with the class's SD card, so their shell is
 //   the class's language (the Companion's and the Course Guide's: hybasic).  A block with --class none runs without it.
+//   An edition of a book (companion-hylang) has the book's files but those it has its own of (tools/book.js), and its
+//   blocks are the ones its class reads: companion-hylang checks all its files, and companion-hylang/lab05.md that one,
+//   though the file is companion/lab05.md.  --fix mends a shared file in its one place.
 //   A line "!end TEXT" in the comment ends the block at the line with TEXT in it (the rest isn't the book's).
 //   A block must get back to a prompt, though the book leaves its last one out: a program that never ends, or waits for
 //   something, prints all it should and looks right otherwise.  One that doesn't is "NO PROMPT" (--fix can't mend it);
@@ -33,6 +36,7 @@
 const fs = require('fs');
 const path = require('path');
 const { capture } = require('./capture.js');
+const books = require('./book.js');
 
 const BOOK = path.join(__dirname, '..');
 const PROMPTS = [/^((?:[0-9a-z]:)?\/[^ ]*> )/, /^(% )/, /^(> )/, /^(hylang> )/, /^(\]\s?)/, /^(\* )/, /^(db> )/, /^( {8})(?=\S)/];   // (0:/work> : HyForth's on an SD card; 8 spaces: the tab, HyForth's and rc's second prompt)
@@ -124,12 +128,15 @@ function parts(lines, prompts) {
   return out;
 }
 
-// The class of a file's book (its book.txt's "# class: E"), or ''
-function classOf(file) {
-  const book = path.join(path.dirname(file), 'book.txt');
-  const m = fs.existsSync(book) && /^#\s*class:\s*(\w+)/m.exec(fs.readFileSync(book, 'utf8'));
-  return m ? m[1] : '';
+// A file named on the command line, or by a book's name: { file, edition } (edition: its book's class, or '')
+function fileOf(f) {
+  const m = /^(?:.*[\\/])?([\w-]+)[\\/]([^\\/]+)$/.exec(f), b = m && m[1] !== 'manual' && books.book(m[1]);
+  if (b && b.class) return { file: b.find(m[2]), edition: b.class };
+  return { file: path.isAbsolute(f) ? f : fs.existsSync(f) ? f : path.join(BOOK, f), edition: '' };
 }
+
+// A file's text, as an edition reads it (its lines in the same places)
+const textOf = (file, edition) => edition ? books.read(file, edition, { keep: true }) : fs.readFileSync(file, 'utf8');
 
 // Run a block.  OUT: { got: its lines, stuck: undefined, or the last line of one that didn't get back to a prompt }
 function run(b) {
@@ -192,35 +199,34 @@ async function main() {
   if (j >= 0) J = +argv.splice(j, 2)[1] || 1;
   const fix = argv.includes('--fix'), list = argv.includes('--list');
   let files = argv.filter(a => !a.startsWith('--'));
-  // A book's files, from its book.txt: the manual's ("."), or another book's folder ("companion", "buildlog", "educator")
-  const bookOf = dir => fs.readFileSync(path.join(BOOK, dir, 'book.txt'), 'utf8').split('\n')
-    .map(l => l.trim().replace(/^\+\s+/, '')).filter(l => l && !l.startsWith('#') && l.endsWith('.md')).map(f => (dir === '.' ? f : dir + '/' + f));   // ("+ file": more of the chapter before)
-  if (!files.length) files = bookOf('.');
-  files = [].concat(...files.map(f => (fs.existsSync(path.join(BOOK, f, 'book.txt')) ? bookOf(f) : [f])));
+  // A book's files: the manual's ("."), or another book's folder ("companion", "buildlog", "educator", "companion-hylang")
+  const bookOf = b => b.files.flat().filter(f => f.name.endsWith('.md')).map(f => (b.dir ? b.dir + '/' : '') + f.name);
+  if (!files.length) files = ['.'];
+  files = [].concat(...files.map(f => { const b = (f === '.' || /^[\w-]+[\\/]?$/.test(f)) && books.book(f.replace(/[\\/]$/, '')); return b ? bookOf(b) : [f]; }));
   let bad = 0, n = 0, never = 0;
-  const fileOf = f => path.isAbsolute(f) ? f : fs.existsSync(f) ? f : path.join(BOOK, f);
   const split = spec => { const m = /^(.*?)(?::(\d+))?$/.exec(spec); return [m[1], m[2]]; };
   let ran = new Map();
   if (!list && J > 1) {
     const jobs = [];
     for (const spec of files) {
-      const [f, at] = split(spec), file = fileOf(f);
-      blocks(fs.readFileSync(file, 'utf8')).forEach((b, k) => {
-        if (!at || b.start + 1 <= +at && +at <= b.end + 1) jobs.push(Object.assign({}, b, { key: file + ':' + k, edition: classOf(file), prompts: b.prompts.map(r => r.source) }));
+      const [f, at] = split(spec), { file, edition } = fileOf(f);
+      blocks(textOf(file, edition)).forEach((b, k) => {
+        if (!at || b.start + 1 <= +at && +at <= b.end + 1) jobs.push(Object.assign({}, b, { key: edition + file + ':' + k, edition, prompts: b.prompts.map(r => r.source) }));
       });
     }
     ran = await runAll(jobs, J);
   }
   for (const spec of files) {
     const [f, at] = split(spec);
-    const file = fileOf(f);
-    let text = fs.readFileSync(file, 'utf8');
-    const all = text => blocks(text).map((b, k) => Object.assign(b, { key: file + ':' + k, edition: classOf(file) }));
-    const bs = all(text).filter(b => !at || b.start + 1 <= +at && +at <= b.end + 1);
+    const { file, edition } = fileOf(f);
+    let text = fs.readFileSync(file, 'utf8');                  // (As it is, for --fix; the blocks are the edition's, in the same lines)
+    const mine = () => textOf(file, edition);
+    const all = text => blocks(text).map((b, k) => Object.assign(b, { key: edition + file + ':' + k, edition }));
+    const bs = all(mine()).filter(b => !at || b.start + 1 <= +at && +at <= b.end + 1);
     const fixes = [];
     // Each listing held against its file (--fix: made it), the last first (so a fix leaves the others' lines where
     // they were)
-    for (const g of at ? [] : listings(text).reverse()) {
+    for (const g of at ? [] : listings(mine()).reverse()) {
       n++;
       const where = path.basename(file) + ':' + (g.start + 1);
       if (list) { console.log(where + '  listing ' + g.file); continue; }
@@ -231,7 +237,7 @@ async function main() {
       console.log(where + '  DIFFERS from ' + g.file);
       if (fix) { L.splice(g.start + 1, g.end - g.start - 1, ...want); text = L.join('\n'); fs.writeFileSync(file, text); console.log('fixed the listing'); }
     }
-    for (const b of (at ? bs : all(text))) {
+    for (const b of (at ? bs : all(mine()))) {
       n++;
       const where = path.basename(file) + ':' + (b.start + 1);
       if (list) { console.log(where + '  ' + (b.opts || '') + '\n  ' + (b.script || b.setup.concat(typed(b))).join('\n  ')); continue; }
@@ -249,7 +255,8 @@ async function main() {
     }
     if (fix && fixes.length) {
       const L = text.replace(/\r\n?/g, '\n').split('\n');
-      for (const { b, got } of fixes.reverse()) L.splice(b.start + 1, b.end - b.start - 1, ...got);
+      // (A line that's right stays as it's written: it can have an edition's marks in it)
+      for (const { b, got } of fixes.reverse()) L.splice(b.start + 1, b.end - b.start - 1, ...got.map((l, i) => b.lines[i] === l ? L[b.start + 1 + i] : l));
       fs.writeFileSync(file, L.join('\n'));
       console.log('fixed ' + fixes.length + ' in ' + path.basename(file));
     }

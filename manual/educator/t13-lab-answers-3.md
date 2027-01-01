@@ -249,6 +249,7 @@ from `include` is probably still at `/`. The new shell doesn't know where the ol
 Trying every divisor is slow. `1000 primes` takes a while, and beyond a few thousand it's a wait. Two changes
 each help a great deal: stopping at the square root of *n*, and skipping the even numbers.
 
+<!-- if hybasic -->
 ## Lab 18. hylang: Expressions and Functions
 
 **1.**
@@ -889,6 +890,702 @@ END SUB
 
 A second `SUB` like it writes to `/dev/sndctl`. The student's preference needs a reason. The statements are shorter. The
 text shows what the Hydra is really being told, and works in any language that can write a file.
+<!-- if hylang -->
+## Lab 18. HyBASIC: First Programs
+
+**1.**
+
+```session
+> PRINT 2 + 3 * 4
+ 14
+> PRINT (2 + 3) * 4
+ 20
+> PRINT 10 / 4
+ 5/2
+> PRINT 10 \ 4
+ 2
+> PRINT 10 MOD 4
+ 2
+> PRINT 2 ^ 10
+ 1024
+> PRINT "Hy" + "dra"
+Hydra
+```
+
+**2.** `;` puts the next item straight after the last, and a number brings its own spaces. `,` moves to the next
+column, 14 characters on. `AGE = AGE + 1` means "work out `AGE + 1`, and put the answer in `AGE`". It's a
+command, "becomes", not a statement that two things are equal.
+
+```session
+> AGE = 12
+> NAME$ = "Sam"
+> PRINT NAME$; " is"; AGE
+Sam is 12
+> PRINT NAME$, AGE
+Sam            12
+> AGE = AGE + 1
+> PRINT AGE
+ 13
+```
+
+**3.** Typing a line again replaces it, and a new number adds a line:
+
+```session
+> 10 FOR I = 1 TO 5
+> 20 PRINT I; "times 7 is"; I * 7
+> 30 NEXT I
+> 10 FOR I = 1 TO 12
+> 5 PRINT "The seven times table"
+> LIST
+5 PRINT "The seven times table"
+10 FOR I = 1 TO 12
+20 PRINT I; "times 7 is"; I * 7
+30 NEXT I
+```
+
+**4.** `40 PRINT "Done."`, and something like `25 PRINT "-----"`. Any number from 21 to 29 will do. Numbering in
+tens leaves room for nine new lines between any two.
+
+**5.** The first `LIST` shows nothing, because `NEW` threw the program away. The second shows it all, back from
+the file. The file is in the directory that the prompt shows. That should be the student's own.
+
+**6.** Try 17 and 18, on each side of the line where the price changes. A mistake such as `A <= 18` or `A > 18` shows
+up there, and nowhere else. HyBASIC answers a word with `?Redo from start`, and asks again. `A` is a number variable,
+and a word isn't a number.
+
+```session What's_your_name?_ How_old_are_you?_
+> 10 INPUT "What's your name"; N$
+> 20 INPUT "How old are you"; A
+> 30 IF A < 18 THEN P = 6 ELSE P = 9
+> 40 PRINT N$; ", that's"; P; "dollars, please."
+> RUN
+What's your name? Sam
+How old are you? 17
+Sam, that's 6 dollars, please.
+> RUN
+What's your name? Ann
+How old are you? old
+?Redo from start
+How old are you? 18
+Ann, that's 9 dollars, please.
+```
+
+**7.** For example:
+
+```text
+30 IF A < 18 THEN
+32   P = 6
+34 ELSEIF A < 65 THEN
+35   P = 9
+36 ELSE
+37   P = 7
+38 END IF
+```
+
+**Questions.**
+
+1. With a number, the line is kept as part of the program, to be done when the program is `RUN`. Without one,
+   it's done at once, and not kept.
+2. That the variable holds a string, which is text, not a number.
+3. It's 0, or an empty string. So a mistyped name isn't reported. It's quietly a *new* variable, worth 0, and the
+   program runs on with the wrong answer.
+4. `INPUT`, then the sum, then `PRINT`. BASIC does a program's lines in order, from the top, one at a time. A
+   value has to be fetched before it's used, and worked out before it's printed.
+5. `NEW` throws the program away. `LIST` shows it. `RUN` runs it. `SAVE` keeps it in a file, and `LOAD` brings it
+   back from one.
+
+**Challenge.** Here is one way, as a file:
+
+```text
+DO
+  INPUT "Which table"; T
+  FOR I = 1 TO 12
+    PRINT USING "###"; I;
+    PRINT " times"; T; "is";
+    PRINT USING "#####"; I * T
+  NEXT I
+  INPUT "Another (y or n)"; A$
+LOOP WHILE A$ = "y"
+```
+
+## Lab 19. HyBASIC: Bigger Programs
+
+**1.** Twenty, which is fewer than most people guess. A `FOR` loop needs to know how many times to go round, and
+here that's the very thing the program is finding out. A `DO` loop goes on until its test says stop.
+
+<!-- session
+cd /ram
+!file samples/double.bas
+-->
+
+```session
+/ram> basic double.bas
+ 20 doublings make 1048576
+```
+
+**2.** `38/5`. It's exact, where a calculator would say 7.6. For a decimal, change the `PRINT` to
+`PRINT "The average is"; FIXED(TOTAL / 5, 2)`.
+
+<!-- session
+cd /ram
+!file samples/marks.bas
+-->
+
+```session
+/ram> basic marks.bas
+The average is 38/5
+```
+
+**3.** `ROWS` and `COLS` are the `SUB`'s **parameters**. They're its own names for the two values it's given. In
+the first call they're 3 and 5, and in the second, 2 and 10.
+
+<!-- session
+cd /ram
+!file samples/box.bas
+-->
+
+```session
+/ram> basic box.bas
+*****
+*****
+*****
+
+**********
+**********
+
+```
+
+**4.**
+
+```session
+> A$ = "Hydra-16"
+> PRINT LEN(A$)
+ 8
+> PRINT LEFT$(A$, 5)
+Hydra
+> PRINT RIGHT$(A$, 2)
+16
+> PRINT MID$(A$, 2, 3)
+ydr
+> PRINT UCASE$(A$)
+HYDRA-16
+> PRINT INSTR(A$, "-")
+ 6
+```
+
+**5.** One way:
+
+```session Word?_
+> 10 INPUT "Word"; W$
+> 20 FOR I = LEN(W$) TO 1 STEP -1
+> 30   PRINT MID$(W$, I, 1);
+> 40 NEXT I
+> 50 PRINT
+> RUN
+Word? Hydra
+ardyH
+```
+
+**6.** For example, before the `DATA` line:
+
+```text
+HIGH = MARK(1) : LOW = MARK(1)
+FOR I = 2 TO 5
+  IF MARK(I) > HIGH THEN HIGH = MARK(I)
+  IF MARK(I) < LOW THEN LOW = MARK(I)
+NEXT I
+PRINT "The highest is"; HIGH; "and the lowest is"; LOW
+```
+
+**7.** Add the function, and a `PRINT` after each `BOX`:
+
+```text
+BOX 3, 5
+PRINT "Area:"; AREA(3, 5)
+
+FUNCTION AREA (ROWS, COLS)
+  AREA = ROWS * COLS
+END FUNCTION
+```
+
+**Questions.**
+
+1. Use `FOR` when the number of times is known before the loop starts. Use `DO WHILE` when it isn't, and the loop
+   might need to run no times at all. Use `DO` ... `LOOP UNTIL` when it isn't, and the loop must run at least
+   once, such as asking a question until the answer is acceptable.
+2. Six, from `MARK(0)` to `MARK(5)`.
+3. A `FUNCTION` gives back a value, and is used inside an expression, as in `PRINT AREA(3, 5)`. A `SUB` does
+   something, and is used as a statement, as in `BOX 3, 5`.
+4. Two procedures can each use `I`, or `TOTAL`, without spoiling the other's. Whoever writes one doesn't need to
+   know the names used in the rest of the program.
+5. So that people can see at a glance which lines belong to which loop or procedure. HyBASIC doesn't care.
+
+**Challenge.** Project 1 is this challenge, grown up. Its answers are in Topic 15.
+
+## Lab 20. hylang: First Programs
+
+**1.** The guesses that go wrong are usually the nested ones, until students see that the inner call is worked out first.
+`(/ 10 4)` is exact, so it's a fraction. `T` means true.
+
+```session
+0:/> (+ 1 2 3 4)
+=> 10
+0:/> (* 2 (+ 3 4))
+=> 14
+0:/> (- 10 (* 2 3))
+=> 4
+0:/> (/ 10 4)
+=> 5/2
+0:/> (mod 10 4)
+=> 2
+0:/> (> 5 3)
+=> T
+0:/> (+ "Hy" "dra")
+=> "Hydra"
+```
+
+**2.** `print` puts a space between the things it prints. `+` joins them with nothing between, and makes one string. `(def
+{age} (+ age 1))` works out `(+ age 1)`, and gives the answer the name `age`. So `age` becomes one more than it was.
+
+```session
+0:/> (def {age} 12)
+=> NIL
+0:/> (def {name} "Sam")
+=> NIL
+0:/> (print name "is" age)
+Sam is 12
+=> NIL
+0:/> (print (+ name "is" age))
+Samis12
+=> NIL
+0:/> (def {age} (+ age 1))
+=> NIL
+0:/> (print age)
+13
+=> NIL
+```
+
+**3.** `double` is the name, and `n` is the name that the number goes by inside the function.
+
+```session
+0:/> (fun {square n} {* n n})
+=> NIL
+0:/> (square 9)
+=> 81
+0:/> (square (square 3))
+=> 81
+0:/> (fun {double n} {* n 2})
+=> NIL
+0:/> [(double 21) (double 1/2)]
+=> {42 1}
+```
+
+The library has a `square` already, which does the same. A function that a student makes takes the place of the library's,
+until the shell ends.
+
+**4.** Try 17 and 18, on each side of the line where the price changes. A mistake such as `(<= age 18)` shows up there, and
+nowhere else.
+
+```session
+0:/> (fun {price age} {if (< age 18) 6 9})
+=> NIL
+0:/> (price 12)
+=> 6
+0:/> [(price 17) (price 18)]
+=> {6 9}
+```
+
+**5.** A word isn't a number, so `val` stops the program with an error, which says what was wrong.
+
+<!-- session
+cd /ram
+!file samples/ticket.hl
+-->
+
+```session What's_your_name?_ How_old_are_you?_
+/ram> hylang ticket.hl
+What's your name? Sam
+How old are you? 17
+Sam, that's 6 dollars, please.
+/ram> hylang ticket.hl
+What's your name? Ann
+How old are you? old
+Error: 'val': "old" isn't a number
+```
+
+**6.** For example:
+
+```session
+0:/> (fun {quarter n} {/ n 4})
+=> NIL
+0:/> (fun {average a b} {/ (+ a b) 2})
+=> NIL
+0:/> (fun {greet who} {print (+ "Hello, " who)})
+=> NIL
+0:/> [(quarter 20) (quarter 2) (average 3 4)]
+=> {5 1/2 7/2}
+0:/> (greet "Sam")
+Hello, Sam
+=> NIL
+```
+
+**7.** The last line gives a prompt of spaces, which ends with the `)` that's missing. Typing `)` finishes the expression.
+
+<!-- session
+(fun {square n} {* n n})
+-->
+
+```session
+0:/> (squre 5)
+=> Error: Unbound Symbol 'squre'
+0:/> (square 1 2)
+=> Error: The function takes 1 argument, not 2
+0:/> (square)
+=> <function>(fn {n} {* n n})
+0:/> (+ 1 "a")
+=> Error: '+' adds numbers, or joins values to a string
+```
+
+**8.** For example, with one `if` inside another, or with `cond`:
+
+```text
+(fun {price age} {if (< age 18) 6 (if (< age 65) 9 7)})
+(fun {price age} {cond {(< age 18) 6} {(< age 65) 9} {T 7}})
+```
+
+The ages to try are 17, 18, 64 and 65.
+
+**Questions.**
+
+1. It can take any number of arguments, as in `(+ 1 2 3 4)`. With the sign in the middle, as at school, it can
+   only ever have two.
+2. `(* (+ 4 5) 2)`, which is 18, and `(/ (+ 12 4) (- 9 5))`, which is 4. The part to write first is the sum that's done
+   last.
+3. `{* n n}` is a list of three things, kept as it is, as code for later. `(* n n)` is a call, worked out at once.
+   A function's body is in braces so that it's worked out when the function is *called*, not when it's defined.
+4. True, and false. `NIL` also means "nothing", which is why `def` and `print` give it.
+5. `(to-fixed (/ 10 4) 1)` gives 2.5. `(truncate (/ 10 4))` gives 2, and so does `(div 10 4)`.
+
+**Challenge.** hylang keeps the exact fraction, until `to-fixed` makes a decimal of it:
+
+```session
+0:/> (fun {celsius f} {/ (* (- f 32) 5) 9})
+=> NIL
+0:/> (celsius 98)
+=> 110/3
+0:/> (to-fixed (celsius 98) 1)
+=> 36.6
+0:/> (fun {hypotenuse a b} {sqrt (+ (* a a) (* b b))})
+=> NIL
+0:/> (hypotenuse 3 4)
+=> 5
+0:/> (hypotenuse 1 1)
+=> 1.41421356237
+```
+
+## Lab 21. hylang: Lists, Loops and Bigger Programs
+
+**1.** The guesses that go wrong are usually these three. `(def ...)` is worth `NIL`. `tail` is everything but the first
+item. And `(range 1 11)` stops before 11. `filter` keeps the items that the function is true of.
+
+```session
+0:/> (def {l} {5 3 8 1})
+=> NIL
+0:/> (len l)
+=> 4
+0:/> (fst l)
+=> 5
+0:/> (tail l)
+=> {3 8 1}
+0:/> (sort l)
+=> {1 3 5 8}
+0:/> (sum l)
+=> 17
+0:/> (range 1 11)
+=> {1 2 3 4 5 6 7 8 9 10}
+0:/> (map (fn {n} {* n 2}) l)
+=> {10 6 16 2}
+0:/> (filter (fn {n} {> n 2}) l)
+=> {5 3 8}
+```
+
+**2.** The first time round, `i` is 0. `dotimes` counts from 0, as `nth` does.
+
+```session
+0:/> (dotimes {i 3} (print "Hip!" i))
+Hip! 0
+Hip! 1
+Hip! 2
+=> NIL
+0:/> (each {x {1 2 3}} (print x "times 7 is" (* x 7)))
+1 times 7 is 7
+2 times 7 is 14
+3 times 7 is 21
+=> NIL
+```
+
+For the whole table, `(each {x (range 1 13)} (print x "times 7 is" (* x 7)))`. A student whose table stops at 11 has met the
+commonest surprise of `range`.
+
+**3.** Twenty, which is fewer than most people guess. `marks.hl` says `38/5`. It's exact, where a calculator would say 7.6.
+
+<!-- session
+cd /ram
+!file samples/double.hl
+!file samples/marks.hl
+-->
+
+```session
+/ram> hylang double.hl
+20 doublings make 1048576
+/ram> hylang marks.hl
+The average is 38/5
+```
+
+For a decimal, the last line becomes `(print "The average is" (to-fixed (average marks) 2))`. With seven marks, nothing else
+has to change, because `average` uses `(len l)`, and not a 5.
+
+**4.**
+
+```session
+0:/> (def {s} "Hydra-16")
+=> NIL
+0:/> (len s)
+=> 8
+0:/> (substring s 0 5)
+=> "Hydra"
+0:/> (substring s 6)
+=> "16"
+0:/> (str-upper s)
+=> "HYDRA-16"
+0:/> (index-of s "-")
+=> 5
+0:/> (str-split "one two three" " ")
+=> {"one" "two" "three"}
+0:/> (reverse s)
+=> "61-ardyH"
+```
+
+The places in a string are counted from 0, so the sixth character is at 5. The program needs only `reverse`:
+
+```text
+(write "Word? ")
+(print (reverse (read-line)))
+```
+
+**5.** `rows` and `cols` are `box`'s **formals**. They're its own names for the two values it's given. In the first call
+they're 3 and 5, and in the second, 2 and 10.
+
+<!-- session
+cd /ram
+!file samples/box.hl
+-->
+
+```session
+/ram> hylang box.hl
+*****
+*****
+*****
+
+**********
+**********
+
+```
+
+For the areas, add a function, and a line to the end of `box`, before the `(print "")`:
+
+```text
+(fun {area rows cols} {* rows cols})
+
+  (print "Area:" (area rows cols))
+```
+
+**6.** `(print "The highest is" (maximum marks) "and the lowest is" (minimum marks))`.
+
+**7.** `(fact 3)` is `(* 3 (fact 2))`, and `(fact 2)` is `(* 2 (fact 1))`. `(fact 1)` is 1, because 1 is less than 2. So the
+answer is 3 × 2 × 1, which is 6. Each call is for a smaller number, so one of them has to be below 2, and that call
+doesn't call `fact` again.
+
+```session
+0:/> (fun {fact n} {if (< n 2) 1 (* n (fact (- n 1)))})
+=> NIL
+0:/> (fact 5)
+=> 120
+0:/> (fact 30)
+=> 265252859812191058636308480000000
+```
+
+**8.** `hash-keys` gives the hash's three names. `:name` is an **atom**, which is a name that stands for itself. Here it's
+used as a **key**.
+
+```session
+0:/> (def {pet} #({{:name "Rex"} {:legs 4}}))
+=> NIL
+0:/> (pet :name)
+=> "Rex"
+0:/> (hash-put pet {:colour "brown"})
+=> NIL
+0:/> (hash-keys pet)
+=> {:name :legs :colour}
+```
+
+**Questions.**
+
+1. Use `dotimes` when the number of times is known before the loop starts. Use `each` when there's something to do to every
+   item of a list. Use `while` when nobody knows how many times, and only a test can say when to stop.
+2. Into `sum` and `len`, which go through the list themselves.
+3. `while` can have several things to do, and so `do` isn't needed in this one, but it shows where the loop's body starts and
+   ends. Where hylang takes one thing only, as in each half of an `if`, `do` is the way to give it more. `set!` changes
+   a name that's there already. `def` makes a name for the whole program. Here `def` would have worked too. Inside a
+   function, it wouldn't change the function's own names, and `set!` does.
+4. So that people can see at a glance which lines belong to which function or loop. hylang doesn't care. It counts only
+   the parentheses.
+5. A value can be used again. It can be printed, joined to something, put in a list, or tested. Something that's only
+   been printed is gone. `box` can also decide for itself how many rows to print.
+
+**Challenge.** Project 1 is this challenge, grown up. Its answers are in Topic 15.
+
+## Lab 22. hylang Meets the Hydra
+
+There are many right answers to each job. Here's one for each.
+
+**1 to 8.**
+
+| Step | What it needs | In the manual |
+|---|---|---|
+| 1. Run a command | `sh-out`, and `val` | 24.3 |
+| 2. Write a file | `write-file` | 24.2 |
+| 3. Read it back | `read-lines` | 24.2 |
+| 4. The screen | `(use "screen")`: `cls`, `at`, `color` | 24.5 |
+| 5. Sound | `(use "snd")`: `tune` | 24.6 |
+| 6. Time | `sleep` | 24.4 |
+| 7. Two things at once | `(use "events")`: `every`, `on`, `run-events` | 24.9 |
+| 8. A picture | `(use "video")`: `bitmap`, `pen`, `box`, `circle` | 24.7 |
+
+**Steps 1 to 3, and 6.**
+
+```session
+0:/> (print "There are" (val (sh-out "ls /rom/bin | wc -l")) "programs.")
+There are 73 programs.
+=> NIL
+0:/> (write-file "/ram/log.txt" "one\ntwo\nthree\n")
+=> NIL
+0:/> (def {lines} (read-lines "/ram/log.txt"))
+=> NIL
+0:/> (dotimes {i (len lines)} (print (+ i 1) (nth i lines)))
+1 one
+2 two
+3 three
+=> NIL
+0:/> (do (print "Ready...") (sleep 2) (print "Go!"))
+Ready...
+Go!
+=> NIL
+```
+
+Another way for step 3 keeps a count in a name, and adds 1 to it with `set!`, in an `each` over the lines.
+
+**Step 4.** The three functions are `cls`, `at` and `color`. The guess that goes wrong is usually the names, and not the
+number of them. `at` takes the column first, and then the row.
+
+```text
+(use "screen")
+(cls) (at 34 12) (color :yellow) (print "Sam") (plain)
+```
+
+**Step 5.** `(tune {{"C4" 1} {"E4" 1} {"G4" 1}})`, after `(use "snd")`. Each note has its name and its beats.
+
+**Step 7.**
+
+<!-- session-shown
+---
+(use "events")
+(every 0.5 (fn {} {write "."}))
+(on :keys :press (fn {source key} {do (print "a key!") (stop-events)}))
+!line (run-events)
+!wait 12
+!raw x
+-->
+
+```text
+0:/> (use "events")
+=> NIL
+0:/> (every 0.5 (fn {} {write "."}))
+=> 2
+0:/> (on :keys :press (fn {source key} {do (print "a key!") (stop-events)}))
+=> NIL
+0:/> (run-events)
+........a key!
+=> NIL
+```
+
+Without events, a loop does it: `(while (not (key?)) (do (write ".") (sleep 0.5)))`. That's a good answer too. It's worth
+asking what each one does if the key is pressed just after a dot. The loop leaves the key unread, so it turns up at the
+next prompt. `(key)`, after the loop, takes it away.
+
+**Step 8.**
+
+```text
+(use "video")
+(bitmap 320 8) (clear 0)
+(pen 12) (box 60 40 260 200)
+(pen 14) (circle 160 120 60)
+```
+
+**9.** Any small program will do if it joins three of the jobs and runs from a file in `/sd/0/bob`. Ask the
+student to run it for you, and to say what it does. This one uses time, sound and a file. It counts
+down to a start, plays three notes, and writes a line in a log:
+
+<!-- session
+mkdir /sd/0/bob
+echo '(use "snd")' >/sd/0/bob/go.hl
+echo '(print "Ready...")' >>/sd/0/bob/go.hl
+echo '(sleep 2)' >>/sd/0/bob/go.hl
+echo '(tune {{"C4" 1} {"E4" 1} {"G4" 1}})' >>/sd/0/bob/go.hl
+echo '(print "Go!")' >>/sd/0/bob/go.hl
+echo '(write-file "/ram/log.txt" "We started.\\n")' >>/sd/0/bob/go.hl
+-->
+
+```session
+0:/> cat /sd/0/bob/go.hl
+(use "snd")
+(print "Ready...")
+(sleep 2)
+(tune {{"C4" 1} {"E4" 1} {"G4" 1}})
+(print "Go!")
+(write-file "/ram/log.txt" "We started.\n")
+0:/> hylang /sd/0/bob/go.hl
+Ready...
+Go!
+0:/> cat /ram/log.txt
+We started.
+```
+
+**Questions.**
+
+1. The student's own view, with a reason. Most find the files the easiest, since each is one line, and step 7 the hardest,
+   because two things happen in an order that nobody has written down.
+2. When the file is bigger than the task's memory has room for. Then a program opens the file as a stream, and reads a line
+   at a time with `(read-line s)`, until it gives `NIL` (the manual's section 24.2).
+3. Yes. `write-file` can write to `/dev/sndctl` or `/dev/vid/draw`, with the same lines of text that `echo` sent.
+   Underneath, `tune` and `circle` do just that.
+4. hylang stops with an error, unless the program has a `try` round that part. `(try x y)` gives *y* if *x* fails, and then
+   the program can say something sensible, or try something else. `(exists? p)` asks about a file before it's opened.
+
+**Challenge.** Here's the picture, done with text:
+
+```text
+(sh "echo bitmap 320 8 >/dev/vid/ctl")
+(fun {draw-line text} {write-file "/dev/vid/draw" text "\n"})
+(draw-line "clear 0")
+(draw-line "pen 12")
+(draw-line "box 60 40 260 200")
+(draw-line "circle 160 120 60")
+```
+
+A second function like it writes to `/dev/sndctl`. The student's preference needs a reason. The libraries' calls are shorter.
+The text shows what the Hydra is really being told, and works in any language that can write a file.
+<!-- end if -->
 
 ## Lab 23. Three Languages
 
@@ -903,6 +1600,7 @@ than 100. So seven guesses are always enough.
 
 **3.** The lines come from the manual's section 27.5, in the two languages the student didn't type.
 
+<!-- if hybasic -->
 **4.** In HyBASIC, for example, change the loop's last line, and add these lines after it:
 
 ```text
@@ -913,11 +1611,24 @@ ELSE
   PRINT "No more guesses. It was"; SECRET
 END IF
 ```
+<!-- if hylang -->
+**4.** In hylang, for example, `play` gets a new first case, which comes before the others:
+
+```text
+  (cond
+    {(== guess secret) (print "Right! You took" tries "guesses.")}
+    {(== tries 7) (print "No more guesses. It was" secret)}
+    {(< guess secret) (do (print "Too small.") (play))}
+    {T (do (print "Too big.") (play))})})
+```
+
+`cond` takes the first case whose test is true. So the order matters: a right guess on the seventh turn still wins.
+<!-- end if -->
 
 
-**5 and 6.** On the manual's Hydra, counting to 10,000 takes HyForth 19 ticks, about a tenth of a second. hylang
-takes about 0.4 seconds, and HyBASIC about 0.7 (the manual's section 27.6). So hylang is about 4 times slower than
-HyForth, and HyBASIC about 7 times. A student's own times may differ a little. Counting to 40,000 takes each language
+**5 and 6.** On the manual's Hydra, counting to 10,000 takes HyForth 12 ticks, less than a tenth of a second. hylang
+takes about 0.4 seconds, and HyBASIC about 0.7 (the manual's section 27.6). So hylang is about 7 times slower than
+HyForth, and HyBASIC about 11 times. A student's own times may differ a little. Counting to 40,000 takes each language
 about four times as long. hylang does it as four counts of 10,000, as the sheet says. The surprise is HyForth's answer:
 
 <!-- session --class none
@@ -951,6 +1662,7 @@ about four times as long. hylang does it as four counts of 10,000, as the sheet 
    number, hylang or HyBASIC. The number has 42 digits, far beyond HyForth's cells. For a light a thousand times a
    second, HyForth or machine code. The others can't get round a loop that fast.
 
+<!-- if hybasic -->
 **Challenge.** Here is one way, in HyBASIC:
 
 ```session s,_b_or_r?_
@@ -974,3 +1686,24 @@ Is it 68
 s, b or r? r
 I knew it.
 ```
+<!-- if hylang -->
+**Challenge.** Here is one way, in hylang, as the file `think.hl`:
+
+```text
+; think.hl - the Hydra guesses your number
+(fun {turn lo hi} {do
+  =(g (div (+ lo hi) 2))
+  (print "Is it" g)
+  (write "s, b or r? ")
+  =(a (read-line))
+  (cond
+    {(== a "s") (turn (+ g 1) hi)}
+    {(== a "b") (turn lo (- g 1))}
+    {(== a "r") (print "I knew it.")}
+    {T (turn lo hi)})})
+(turn 1 100)
+```
+
+`lo` and `hi` are the lowest and the highest that it could still be. Each answer calls `turn` again, with one of them
+moved. An answer that isn't one of the three asks the same question again.
+<!-- end if -->

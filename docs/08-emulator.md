@@ -190,8 +190,8 @@ builds **`bin/hydra-16.html`**: one file holding the page, the emulator (in a We
 runs HydraOS in Chrome, Edge, Firefox or Safari with nothing installed and nothing sent anywhere, opened straight from
 the disk.  `build.js` makes it too, after the images, and it's in Git with them (the same images make the same page:
 it names them by their checksum, not the commit), so it's there ready made, with no Node.js.  `--serve` serves it
-at http://localhost:8017.  `--class hybasic` builds a class's page, `bin/hydra-16-hybasic.html`: the same, with the class's
-card (`bin/sdcard-hybasic.img`: HyBASIC for its shell, `/bin/basic -l` in its `/lib/shell`, and no games), and its setup and cards kept
+at http://localhost:8017.  `--class hybasic` and `--class hylang` build a class's page, `bin/hydra-16-hybasic.html` or `bin/hydra-16-hylang.html`: the same, with the class's
+card (`bin/sdcard-hybasic.img`: HyBASIC for its shell, `/bin/basic -l` in its `/lib/shell`, and no games; `bin/sdcard-hylang.img`, the same with hylang), and its setup and cards kept
 in the browser apart from the other page's.  `build.js` makes it too.
 
 * The serial console is a terminal in the page, with the Vera X's screen, a console of its own, beside it.  Click either to
@@ -247,7 +247,7 @@ $ node build.js
 
 builds the base first, then HydraOS: the BIOS ROM, one for each board and serial chip (`bin/bios_rockwell.bin` and
 `bin/bios_wdc.bin` for a 2.0A board, `bin/bios18_rockwell.bin` and `bin/bios18_wdc.bin` for a 1.8D), the paged ROM's chips (`bin/prom0.bin` ..., and the game's `bin/gamerom.bin`: the same for all), the ROM
-disk, the SD card's image (`bin/sdcard.img`) and each class's (`bin/sdcard-hybasic.img`), the SDKs (`bin/sdk`), and a report of each part's size and room left.  It
+disk, the SD card's image (`bin/sdcard.img`) and each class's (`bin/sdcard-hybasic.img`, `bin/sdcard-hylang.img`), the SDKs (`bin/sdk`), and a report of each part's size and room left.  It
 needs cc65's `ca65`, `ld65`, `cc65`, `ar65` and `od65`, found in `$CC65_BIN`, `$CC65_HOME/bin`, on Windows in the
 repository (`base/tools/cc65/win64_hydra`: cc65 with the project's four fixes; its README says how to build it
 elsewhere), or on the PATH.  Rust is needed only to change the emulator's WebAssembly core: with `cargo` and its

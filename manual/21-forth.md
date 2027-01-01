@@ -555,9 +555,9 @@ has six faces, numbered from 1:
 0:/> : die ( -- n ) 6 random 1+ ;
 0:/> : roll ( -- ) die die 2dup . . + ." makes " . cr ;
 0:/> roll
-6 1 makes 7
+4 1 makes 5
 0:/> roll
-5 4 makes 9
+1 2 makes 3
 ```
 
 Yours will fall differently, because the library shakes its dice with the clock as it loads. `roll` throws two dice,

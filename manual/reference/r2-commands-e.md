@@ -1063,7 +1063,7 @@ mv [-iv] from ... dir
 #### Description
 
 **Within one directory**, a move is a rename: the entry's name is changed, and nothing is copied. A file
-already at the new name is removed first.
+already at the new name is replaced in one step. If the power fails, the name has the old file or the new one, whole.
 
 **To another directory**, on the same disk or another, the file is copied there and the original is then removed. A
 directory is copied with all that is in it. Only when the whole of it has been copied is the original removed. If some of it can't be

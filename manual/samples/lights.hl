@@ -1,0 +1,18 @@
+; lights.hl - a traffic light on pins 2 (red), 3 (amber) and 4 (green).
+; An LED lights when its pin is 0
+(use "gpio")
+(def {red} 2)
+(def {amber} 3)
+(def {green} 4)
+
+(fun {light-on pin} {gpio! pin 0})
+(fun {light-off pin} {gpio! pin 1})
+
+(each {pin [red amber green]} (light-off pin))
+(while T
+  (do
+    (light-on red) (sleep 4)
+    (light-on amber) (sleep 1)
+    (light-off red) (light-off amber) (light-on green) (sleep 4)
+    (light-off green) (light-on amber) (sleep 1)
+    (light-off amber)))

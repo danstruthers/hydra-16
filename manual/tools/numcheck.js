@@ -4,7 +4,8 @@
 // transcripts (its ```session blocks).  A number that the prose gives and the transcripts beside it don't show is
 // reported.  Most often it's a figure from an older run: "47 programs" over a transcript that shows 46.
 //
-// Usage: node manual/tools/numcheck.js [FILE.md ...]      (no files: the guide's answers, educator/t10 to t17, and t19)
+// Usage: node manual/tools/numcheck.js [FILE.md ...]      (no files: the guide's answers, educator/t10 to t17, and t19,
+//                                                   in each of its editions)
 //   Only an answer with a transcript of its own is checked, and only its numbers of two digits or more (or with a
 //   decimal point): a single digit is too often a count of words, not a result.  A place's number is left out
 //   ("section 14.3", "Labs 16 and 17", "step 2", "pin 5").  So is a number listed in numcheck-ok.txt, beside this
@@ -15,7 +16,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const BOOK = path.join(__dirname, '..');
+const books = require('./book.js');
 const OK = path.join(__dirname, 'numcheck-ok.txt');
 
 // A place or a name, not a result: the word and its numbers ("sections 9.1 to 9.3", "Labs 16, 17 and 18", "pin 5")
@@ -70,16 +71,20 @@ function numbers(s) {
 
 function main() {
   const args = process.argv.slice(2);
-  const files = args.length ? args : fs.readdirSync(path.join(BOOK, 'educator')).filter(f => /^t(1[0-7]|19)-.*\.md$/.test(f)).map(f => path.join(BOOK, 'educator', f));
+  const files = args.length ? args.map(f => ({ path: f, class: 'hybasic' })) : [].concat(...books.books().filter(b => (b.base || b.dir) === 'educator')
+    .map(b => b.files.flat().filter(f => /^t(1[0-7]|19)-.*\.md$/.test(f.name)).map(f => ({ path: f.path, class: b.class }))));
   const ok = new Set();
   if (fs.existsSync(OK)) for (const l of fs.readFileSync(OK, 'utf8').split(/\r?\n/)) {
     const m = /^(\S+)\s+(.+?)\s+(\S+)(?:\s{2,}.*)?$/.exec(l.trim());
     if (m && !l.startsWith('#')) ok.add(m[1] + '|' + m[2] + '|' + m[3].replace(/,/g, '').replace(/^\$?0+(?=\d)/, '').replace(/^\$/, ''));
   }
   let bad = 0;
-  for (const f of files) {
-    const base = path.basename(f);
-    for (const a of answers(fs.readFileSync(f, 'utf8'))) {
+  const seen = new Set();
+  for (const { path: f, class: E } of files) {
+    const base = path.basename(f), text = books.read(f, E, { keep: true });
+    if (seen.has(f + '\n' + text)) continue;                    // (Shared, and the same in both)
+    seen.add(f + '\n' + text);
+    for (const a of answers(text)) {
       if (!a.sessions) continue;
       for (const p of a.prose) {
         const text = p.text.replace(/\]\([^)]*\)/g, ']').replace(LABEL, (m0, sp, n) => sp + ' '.repeat(n.length))
@@ -87,7 +92,7 @@ function main() {
         for (const n of numbers(text)) {
           if (a.shown.has(n) || (n.length < 2 && !n.includes('.'))) continue;
           if (ok.has(base + '|' + a.name + '|' + n)) continue;
-          console.log(base + ':' + p.line + ': ' + a.name + ': ' + n + " isn't in its transcript: " + p.text.trim().slice(0, 90));
+          console.log(path.relative(books.MANUAL, f).replace(/\\/g, '/') + ' (' + E + '):' + p.line + ': ' + a.name + ': ' + n + " isn't in its transcript: " + p.text.trim().slice(0, 90));
           bad++;
         }
       }

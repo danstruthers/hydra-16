@@ -1,0 +1,56 @@
+; catch.hl - catch the falling stars in a basket: J moves it left, L right; Q stops the game
+(use "screen")
+(def {w} 30)
+(def {h} 14)
+(def {x} 15)
+(def {score} 0)
+(def {lives} 3)
+(def {speed} 0.3)
+
+; The basket, \_/, at column x of row h (the line cleared first)
+(fun {basket} {do
+  (at 1 h) (clear-line)
+  (at (- x 1) h) (write "\\_/")})
+
+; What a key does
+(fun {press k} {cond
+  {(and (elem? k {\j \J}) (> x 2)) (do (set! {x} (- x 1)) (basket))}
+  {(and (elem? k {\l \L}) (< x (- w 1))) (do (set! {x} (+ x 1)) (basket))}
+  {(elem? k {\q \Q}) (set! {lives} 0)}})
+
+; Look at the keys until that many seconds have gone
+(fun {play secs} {do
+  =(from (clock))
+  (while (and (> lives 0) (< (- (clock) from) secs))
+    (if (key?) (press (key))))})
+
+; A star falls down column sx
+(fun {fall sx} {do
+  =(sy 3)
+  (while (and (> lives 0) (< sy h))
+    (do
+      (at sx sy) (write "*")
+      (play speed)
+      (at sx sy) (write " ")
+      (set! {sy} (+ sy 1))))})
+
+; Is the basket under it?
+(fun {catch sx} {
+  if (<= (abs (- sx x)) 1)
+    (do (set! {score} (+ score 1)) (write "\a"))
+    (set! {lives} (- lives 1))})
+
+(fun {show} {do (at 1 (+ h 2)) (write "Score: " score "   Lives: " lives "  ")})
+
+(cls)
+(print "Catch the stars!  J: left   L: right   Q: stop")
+(basket)
+(while (> lives 0)
+  (do
+    =(sx (+ 2 (random (- w 2))))
+    (fall sx)
+    (if (> lives 0) (catch sx))
+    (set! {speed} (* speed 0.9))
+    (show)))
+(at 1 (+ h 4))
+(print "Game over! You caught" score "stars.")

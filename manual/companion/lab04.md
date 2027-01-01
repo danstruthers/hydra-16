@@ -49,7 +49,7 @@
 | | | | |
 | | | | |
 
-3. If there are two tasks called `basic`, one is your shell, and the other belongs to the other seat. ✎ Which one is
+3. If there are two tasks called `{{hybasic: basic ~ hylang: hylang}}`, one is your shell, and the other belongs to the other seat. ✎ Which one is
    yours? How can you tell from its state? `ps` is in its own list too. Which task is its parent? Is `ps` still running
    now? Section 9.5 will help.
 

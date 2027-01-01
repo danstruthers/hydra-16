@@ -1,0 +1,8 @@
+; ticket.hl - what a cinema ticket costs
+(fun {price age} {if (< age 18) 6 9})
+
+(write "What's your name? ")
+(def {name} (read-line))
+(write "How old are you? ")
+(def {age} (val (read-line)))
+(print (+ name ", that's " (price age) " dollars, please."))

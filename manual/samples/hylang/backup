@@ -1,0 +1,7 @@
+#!/bin/hylang
+; backup - copy everything in /sd/0/bob into a directory named after today's date
+(def {d} (+ "/sd/0/backup/" (substring (date) 0 10)))
+(sh (+ "mkdir -p " d))
+(if (== 0 (sh (+ "cp /sd/0/bob/* " d)))
+  (print "copied to" d)
+  (print "not all copied"))

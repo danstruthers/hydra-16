@@ -1,0 +1,5 @@
+# The Hydra-16 Student Companion, hylang edition (node manual/build.js companion-hylang): companion/'s files, in its
+# order, with this folder's in place of those of the same name.  tools/book.js says how an edition is made
+# class: hylang
+#! edition-of: companion
+#! out: hydra-16-companion-hylang

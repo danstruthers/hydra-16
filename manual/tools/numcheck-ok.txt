@@ -79,3 +79,29 @@ t12-lab-answers-2.md Lab 15 Challenge 1.20  28.6 less 27.4
 t12-lab-answers-2.md Lab 15 Challenge 0.05  0.40 less 0.35
 t15-projects.md Project 7 intro 0.03  the machine code's time on the project sheet
 t15-projects.md Project 7 intro 0.02  the same, as it is on some runs
+t13-lab-answers-3.md Lab 23 5 11  0.69 seconds against HyForth's 12 ticks (the manual's section 27.6)
+t13-lab-answers-3.md Lab 18 2 14  HyBASIC's columns, as in Lab 20 of HyBASIC's edition
+t13-lab-answers-3.md Lab 19 2 7.6  38/5, as a decimal
+t13-lab-answers-3.md Lab 19 3 10  the second call's columns
+t13-lab-answers-3.md Lab 21 2 13  range's end for 1 to 12
+t13-lab-answers-3.md Lab 21 2 11  where (range 1 12) stops
+t13-lab-answers-3.md Lab 21 3 7.6  38/5, as a decimal
+t13-lab-answers-3.md Lab 21 5 10  the second call's columns
+t13-lab-answers-3.md Lab 22 1 24.2  a section, in the table of jobs
+t13-lab-answers-3.md Lab 22 1 24.3  a section, in the table of jobs
+t13-lab-answers-3.md Lab 22 1 24.4  a section, in the table of jobs
+t13-lab-answers-3.md Lab 22 1 24.5  a section, in the table of jobs
+t13-lab-answers-3.md Lab 22 1 24.6  a section, in the table of jobs
+t13-lab-answers-3.md Lab 22 1 24.7  a section, in the table of jobs
+t13-lab-answers-3.md Lab 22 1 24.9  a section, in the table of jobs
+t15-projects.md Project 7 intro 2.9  hylang's time on the project sheet
+t15-projects.md Project 7 intro 0.24  the machine code's, there
+t15-projects.md Project 7 intro 0.1  starting the program: one lap less the count (timed in the emulator)
+t15-projects.md Project 7 intro 16  $10
+t15-projects.md Project 7 intro 39  $27
+t15-projects.md Project 7 intro 0.11  one lap, timed in the emulator
+t15-projects.md Project 7 intro 0.22  ten laps
+t15-projects.md Project 7 intro 0.81  fifty laps
+t15-projects.md Project 7 intro 0.015  a lap: (0.81 - 0.11) / 49
+t15-projects.md Project 7 intro 0.3  hylang's time for one lap
+t16-quiz.md Set 7 9 10  twice 5, the inner call

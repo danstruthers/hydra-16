@@ -182,13 +182,13 @@ answer.
 |---|---|
 | Lab 1 | Each hex digit is four bits, so two make one byte. Hex is binary, written short |
 | Lab 2 | On the SD card, in `/sd/0`, never only in `/ram`. On the web emulator, a copy made with **Save card** too |
-| Lab 3, lesson 1 | Any three of a misspelling, a capital letter, a missing path, or a word of HyBASIC's spelled wrong |
+| Lab 3, lesson 1 | Any three of a misspelling, a capital letter, a missing path, or a word of {{language}}'s spelled wrong |
 | Lab 3, lesson 2 | <kbd>CTRL</kbd>-<kbd>C</kbd> to stop it, <kbd>CTRL</kbd>-<kbd>D</kbd> to end the typing, and a look at the prompt, to see which program is listening |
 | Lab 4 | No. One processor runs one task at a time, and the kernel can change tasks on every tick, 200 a second |
 | Lab 5 | `>` sends a program's output to a file, and `|` sends it into another program |
 | Lab 6 | It names the program that runs the rest of the file, so the file can be run by its name |
 | Lab 7 | Yes, in the way that matters. `cat` reads it, though it isn't on any disk |
-| Lab 8 | Two, one in each window. `ps` shows a `basic` task for each |
+| Lab 8 | Two, one in each window. `ps` shows a `{{hybasic: basic ~ hylang: hylang}}` task for each |
 | Lab 9 | A real command, with a real use for it |
 | Lab 10 | The names of its files in `/dev`, and the words its control file understands |
 | Lab 11 | The SD card first, and a copy of it. The RAM disks forget at every start. The ROM disk can't be written |
@@ -198,11 +198,18 @@ answer.
 | Lab 15 | A third, yes, as the fraction 1/3. The square root of two, no, because its decimals never end |
 | Lab 16 | `2 3 + 4 *`. The order of the words is the order things are done in |
 | Lab 17 | `stars` first, because `triangle` is made from it |
+<!-- if hybasic -->
 | Lab 18 | `NIL`. Afterwards, `x` is 5 |
 | Lab 19 | Into `range`, `sum` and `map`, which go through the list themselves |
 | Lab 20 | `PRINT A` prints the variable's value, or 0 if it has none. `PRINT "A"` prints the letter |
 | Lab 21 | A name, values passed in when it's called, and variables of its own |
-| Lab 22 | A real line of HyBASIC that worked |
+<!-- if hylang -->
+| Lab 18 | `PRINT A` prints the variable's value, or 0 if it has none. `PRINT "A"` prints the letter |
+| Lab 19 | A name, values passed in when it's called, and variables of its own |
+| Lab 20 | `(print age)` prints the value named `age`, or an error if there's none. `(print "age")` prints the word |
+| Lab 21 | One place to change it, a name that says what it's for, and values given to it when it's called |
+<!-- end if -->
+| Lab 22 | A real line of {{language}} that worked |
 | Lab 23 | Not one for everything. A job that suits one language, with a reason |
 | Lab 24 | Not really. It multiplies by adding in a loop |
 | Lab 25 | The comments, the names and the layout, which is everything that's there for people |
@@ -218,12 +225,12 @@ answer.
 <tbody>
 <tr><td><p class="lab"><strong>Lab 1</strong> &nbsp; Name ____________</p><p>Why do programmers bother with hex at all, when the computer works in binary?</p></td><td><p class="lab"><strong>Lab 2</strong> &nbsp; Name ____________</p><p>Where will you keep your work, from now on?</p></td><td><p class="lab"><strong>Lab 3, lesson 1</strong> &nbsp; Name ____________</p><p>You type a command, and the Hydra says <code>not found</code>. Give three things that might be wrong.</p></td></tr>
 <tr><td><p class="lab"><strong>Lab 3, lesson 2</strong> &nbsp; Name ____________</p><p>You've typed a command, and nothing happens. What three things do you try?</p></td><td><p class="lab"><strong>Lab 4</strong> &nbsp; Name ____________</p><p>Is the Hydra really doing sixteen things at once? How do you know?</p></td><td><p class="lab"><strong>Lab 5</strong> &nbsp; Name ____________</p><p>What's the difference between <code>&gt;</code> and <code>|</code>?</p></td></tr>
-<tr><td><p class="lab"><strong>Lab 6</strong> &nbsp; Name ____________</p><p>What does the line <code>#!/bin/basic</code> do, at the top of a file?</p></td><td><p class="lab"><strong>Lab 7</strong> &nbsp; Name ____________</p><p>Is <code>/dev/time</code> a file? Why do you think so?</p></td><td><p class="lab"><strong>Lab 8</strong> &nbsp; Name ____________</p><p>You have two windows. How many shells are running? How could you check?</p></td></tr>
+<tr><td><p class="lab"><strong>Lab 6</strong> &nbsp; Name ____________</p><p>What does the line <code>#!/bin/{{hybasic: basic ~ hylang: hylang}}</code> do, at the top of a file?</p></td><td><p class="lab"><strong>Lab 7</strong> &nbsp; Name ____________</p><p>Is <code>/dev/time</code> a file? Why do you think so?</p></td><td><p class="lab"><strong>Lab 8</strong> &nbsp; Name ____________</p><p>You have two windows. How many shells are running? How could you check?</p></td></tr>
 <tr><td><p class="lab"><strong>Lab 9</strong> &nbsp; Name ____________</p><p>Name one command you found today that you didn't know you wanted. What would you use it for?</p></td><td><p class="lab"><strong>Lab 10</strong> &nbsp; Name ____________</p><p>What would you need to know to control a device that nobody has told you about?</p></td><td><p class="lab"><strong>Lab 11</strong> &nbsp; Name ____________</p><p>Which of the Hydra's disks would you trust with your project? Put them in order.</p></td></tr>
 <tr><td><p class="lab"><strong>Lab 12</strong> &nbsp; Name ____________</p><p>What's the difference between writing a tune down and recording it?</p></td><td><p class="lab"><strong>Lab 13</strong> &nbsp; Name ____________</p><p>Your picture was drawn by writing words to a file. Why keep a drawing as a file of commands, when you could keep the picture?</p></td><td><p class="lab"><strong>Lab 14</strong> &nbsp; Name ____________</p><p>The LED's pin is a file. Name two other things on the Hydra that you've used as files.</p></td></tr>
 <tr><td><p class="lab"><strong>Lab 15</strong> &nbsp; Name ____________</p><p>Is a third a number the Hydra can hold exactly? Is the square root of two?</p></td><td><p class="lab"><strong>Lab 16</strong> &nbsp; Name ____________</p><p>Write (2 + 3) × 4 in Forth. Why doesn't Forth need the brackets?</p></td><td><p class="lab"><strong>Lab 17</strong> &nbsp; Name ____________</p><p>You wrote <code>triangle</code> using <code>stars</code>. Which did you test first? Why?</p></td></tr>
-<tr><td><p class="lab"><strong>Lab 18</strong> &nbsp; Name ____________</p><p>What's the value of <code>(def {x} 5)</code>? And what's the value of <code>x</code>, afterwards?</p></td><td><p class="lab"><strong>Lab 19</strong> &nbsp; Name ____________</p><p>In step 3 you wrote no loop. Where did the loop go?</p></td><td><p class="lab"><strong>Lab 20</strong> &nbsp; Name ____________</p><p>What's the difference between <code>PRINT A</code> and <code>PRINT "A"</code>?</p></td></tr>
-<tr><td><p class="lab"><strong>Lab 21</strong> &nbsp; Name ____________</p><p>What does a <code>SUB</code> give you that copying out the same lines each time doesn't?</p></td><td><p class="lab"><strong>Lab 22</strong> &nbsp; Name ____________</p><p>Which of today's jobs did HyBASIC make easy? Write the line that did it.</p></td><td><p class="lab"><strong>Lab 23</strong> &nbsp; Name ____________</p><p>Is there a best programming language? Give a reason.</p></td></tr>
+<tr><td><p class="lab"><strong>Lab 18</strong> &nbsp; Name ____________</p><p>{{hybasic: What's the value of <code>(def {x} 5)</code>? And what's the value of <code>x</code>, afterwards? ~ hylang: What's the difference between <code>PRINT A</code> and <code>PRINT "A"</code>?}}</p></td><td><p class="lab"><strong>Lab 19</strong> &nbsp; Name ____________</p><p>{{hybasic: In step 3 you wrote no loop. Where did the loop go? ~ hylang: What does a <code>SUB</code> give you that copying out the same lines each time doesn't?}}</p></td><td><p class="lab"><strong>Lab 20</strong> &nbsp; Name ____________</p><p>What's the difference between {{hybasic: <code>PRINT A</code> and <code>PRINT "A"</code> ~ hylang: <code>(print age)</code> and <code>(print "age")</code>}}?</p></td></tr>
+<tr><td><p class="lab"><strong>Lab 21</strong> &nbsp; Name ____________</p><p>What does a {{hybasic: <code>SUB</code> ~ hylang: function of your own}} give you that copying out the same lines each time doesn't?</p></td><td><p class="lab"><strong>Lab 22</strong> &nbsp; Name ____________</p><p>Which of today's jobs did {{language}} make easy? Write the line that did it.</p></td><td><p class="lab"><strong>Lab 23</strong> &nbsp; Name ____________</p><p>Is there a best programming language? Give a reason.</p></td></tr>
 <tr><td><p class="lab"><strong>Lab 24</strong> &nbsp; Name ____________</p><p>The 65C02 has no instruction to multiply. Is that a problem? Why not?</p></td><td><p class="lab"><strong>Lab 25</strong> &nbsp; Name ____________</p><p>What's in <code>stars.s</code> that isn't in the program <code>stars</code>?</p></td><td><p class="lab"><strong>Lab 26</strong> &nbsp; Name ____________</p><p>You've seen the same program as its source, as <code>dis</code>'s assembly, as bytes, and running. Which one <em>is</em> the program? Why?</p></td></tr>
 </tbody>
 </table>

@@ -894,6 +894,16 @@ module.exports = {
       },
     },
     {
+      name: 'hyintr', what: 'Ctrl-C in a sleep and in an rc line at hylang -l\'s prompt: one "interrupted", and none left for the next prompt or the next line (with shell-prompt a function, and a string)',
+      init: 't_rc', cycles: 200e6,
+      machine: {
+        input: '\u0101hylang -l\r' + '\u0101(sleep 60)\r\u0100\x03' + '\u0101(+ 1 2)\r' + '\u0101(sh "sleep 60")\r\u0100\x03' + '\u0101(+ 2 2)\r' +
+          '\u0101(def {shell-prompt} "me> ")\r' + '\u0101(sleep 60)\r\u0100\x03' + '\u0101(+ 3 2)\r' + '\u0101(exit)\r',
+      },
+      expect: ['/> (sleep 60)\n=> Error: interrupted\n/> (+ 1 2)\n=> 3\n/> (sh "sleep 60")\n=> Error: sleep 60: interrupted\n/> (+ 2 2)\n=> 4\n/> (def',
+        'me> (sleep 60)\n=> Error: interrupted\nme> (+ 3 2)\n=> 5\nme> (exit)\n'],
+    },
+    {
       name: 'hywin', what: 'hylang as a window\'s shell: a card\'s /lib/shell naming /bin/hylang -l, init\'s in window 0 and in a window made (Ctrl-] c: $window, cons.hl\'s window)',
       init: 'init', cycles: 200e6,
       get machine() {

@@ -1,0 +1,10 @@
+; follow.hl - a square that follows the mouse; press the left button to stop
+(load "square.hl")
+(make-square 2 0 0 2)
+(def {m} (mouse))
+(while (!= (thd m) 1)
+  (do
+    (set! {m} (mouse-wait))
+    (sprite-at 2 (+ (fst m) 8) (+ (snd m) 8))))
+(sprite-off 2)
+(print "Clicked at" (fst m) (snd m))

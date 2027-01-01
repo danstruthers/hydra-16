@@ -1,0 +1,6 @@
+; sing.hl - play frere.zsm in the background, and print its words in time:
+; at #tempo 120, a bar of four beats takes 2 seconds
+(sh "play frere.zsm &")
+(each {line {"Frere Jacques," "Frere Jacques," "Dormez-vous?" "Dormez-vous?"
+             "Sonnez les matines," "Sonnez les matines," "Ding, dang, dong." "Ding, dang, dong."}}
+  (do (print line) (sleep 2)))

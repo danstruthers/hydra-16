@@ -1,0 +1,8 @@
+; box.hl - boxes of stars
+(fun {stars n} {str-repeat "*" n})      ; A row of them, as a string
+(fun {box rows cols} {do
+  (dotimes {r rows} (print (stars cols)))
+  (print "")})
+
+(box 3 5)
+(box 2 10)

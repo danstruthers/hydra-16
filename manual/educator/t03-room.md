@@ -18,11 +18,11 @@ changes how a class sees thirty emulators. They stop being a web page, and becom
 
 ### Getting it onto every computer
 
-The class's web emulator is one file, `hydra-16-hybasic.html`, of about 2.4 megabytes. It needs no installation, no
+The class's web emulator is one file, `hydra-16-{{hybasic: hybasic ~ hylang: hylang}}.html`, of about 2.4 megabytes. It needs no installation, no
 network, no account and no plug-in. Any browser of the last few years will run it straight from a disk.
 
 1. Take it from the project's `hydra-os/bin` folder. On the project's GitHub page, open that folder, then
-   `hydra-16-hybasic.html`, and then choose *Download raw file*. It's made with every build of HydraOS, so it always
+   `hydra-16-{{hybasic: hybasic ~ hylang: hylang}}.html`, and then choose *Download raw file*. It's made with every build of HydraOS, so it always
    matches the ROM images beside it.
 2. Copy it to a shared drive, or onto each computer, or onto a memory stick for each student.
 3. Open it once on a student computer, with the student's login, *before* the first lesson. School filters and
@@ -40,7 +40,7 @@ network, no account and no plug-in. Any browser of the last few years will run i
 
 > **WATCH FOR:** There's another page in the same folder, `hydra-16.html`. It's the same emulator, but its Hydra
 > starts in another language, HyForth. The Companion's examples won't work there as they're printed. Its class
-> edition, `hydra-16-hybasic.html`, starts in HyBASIC, and its SD card has no games on it.
+> edition, `hydra-16-{{hybasic: hybasic ~ hylang: hylang}}.html`, starts in {{language}}, and its SD card has no games on it.
 
 ### Making the students' Hydras match the book
 
@@ -123,14 +123,20 @@ the students can fit the sockets themselves, and the year still works (Topic 2, 
 capacitor value, one of each of the common logic chips, two GALs, a second set of ROM chips, an ATtiny861 and some
 fuses. A whole lesson lost to one bent pin costs more than the spare.
 
-**The class's SD card.** The class has a card of its own, `sdcard-hybasic.img`, in the same folder as the emulator's
+**The class's SD card.** The class has a card of its own, `sdcard-{{hybasic: hybasic ~ hylang: hylang}}.img`, in the same folder as the emulator's
 page. Write it to a card for each team before the first switch-on, with `sdwrite.js` (the manual's section 2.6), and
 try it in your own Hydra. Two things make it the class's card:
 
-* **It starts HyBASIC.** The file `/lib/shell` on the card says which shell the Hydra starts. A real Hydra with no
+* **It starts {{language}}.** The file `/lib/shell` on the card says which shell the Hydra starts. A real Hydra with no
+<!-- if hybasic -->
   card in it, or with some other card, starts HyForth, so its prompt looks right and `PRINT` doesn't work. Type `basic
   -l` there, or put the class's card in and press reset. To make another card start HyBASIC too, put it in and type
   `setup shell basic`.
+<!-- if hylang -->
+  card in it, or with some other card, starts HyForth, so its prompt looks right and `(print 3)` doesn't work. Type `hylang
+  -l` there, or put the class's card in and press reset. To make another card start hylang too, put it in and type
+  `setup shell hylang`.
+<!-- end if -->
 * **It has no games.** The project's other sample card, `sdcard.img`, has some, and they weren't written for a
   classroom.
 

@@ -41,7 +41,7 @@ A task has **16 fds**: 0 is its standard input, 1 its standard output, 2 its sta
 | `SEEK` | An fd's offset (`r0/r1`: 32 bits), from the start, the offset, or the end; not in a compressed stream or a union directory (`E_INVAL`) |
 | `CLOSE`, `DUP`, `DUP2` | As Unix's |
 | `STAT`, `FSTAT` | A file's **stat record**: 64 bytes (`SR_*`): its name, qid, mode, length, time, device |
-| `WSTAT`, `FWSTAT` | Change a file from a stat record: rename it, change its mode or length (fields left all `$FF` stay) |
+| `WSTAT`, `FWSTAT` | Change a file from a stat record: rename it, change its mode or length (fields left all `$FF` stay).  A new name that a file has already is `E_EXIST`, unless the record's `SR_QTYPE` is `WSTAT_REPLACE`: then this file takes that one's place (two files, not directories, the old one not open) |
 | `REMOVE` | A file, or an empty directory |
 | `PIPE` | Two fds, a pipe's ends: `.A` to read, `.X` to write (512 bytes held between them; `FSTAT`'s length, for either: how many are waiting) |
 | `FD2PATH` | The name an fd was opened by, whole and clean |

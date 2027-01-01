@@ -1,0 +1,6 @@
+#!/bin/hylang
+; ticker - write the time into a file every five seconds, until it's stopped
+(while T
+  (do
+    (append-file "/ram/ticker.log" (substring (date) 11 8) "\n")
+    (sleep 5)))

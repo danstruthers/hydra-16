@@ -3971,7 +3971,7 @@ Nothing, but the carry: C = 0 for success.
 
 #### Description
 
-Change a file from a stat record: its name, its mode, its length (what its server allows: HydraFS a file's length, longer with zeros or shorter). What's all $FF in the record (an empty name) is left as it is.
+Change a file from a stat record: its name, its mode, its length (what its server allows: HydraFS a file's length, longer with zeros or shorter). What's all $FF in the record (an empty name) is left as it is. A file there by the new name already is `E_EXIST`, unless the record's `SR_QTYPE` is `WSTAT_REPLACE`: then this one takes its place (HydraFS and `/pc`: both files, the old one not open), and if the power goes, one or the other is there, whole.
 
 #### Errors
 
@@ -4262,6 +4262,7 @@ Every constant that `hydra.inc` defines for programs, by family. A value with a 
 | `SR_DEV` | 48 | Stat: the device letter |
 | `SR_INST` | 49 | Stat: the device's instance (its spec's first character) |
 | `SR_SIZE` | 64 |  |
+| `WSTAT_REPLACE` | $01 | In a `WSTAT`'s `SR_QTYPE`, with a new name: a file that has the name already is replaced (else `E_EXIST`) |
 | `QT_DIR` | $80 | Qid types: a directory |
 | `QT_COMPRESS` | $20 | Qid types: a compressed file (its bytes are read and written as any file's: the kernel unpacks and packs) |
 | `QT_EITHER` | $10 | With `QT_COMPRESS`, in the qid type a server answers an open with: it takes plain READs and WRITEs too (`/pc`'s) |

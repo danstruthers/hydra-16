@@ -255,7 +255,7 @@ it. Section 16.8 says more.
 0:/> cp /rom/doc/api.md /ram/api
 0:/> compress /ram/api
 0:/> ls -l /ram/api
--zrw-rw-rw- fr    56643 2026-10-12 09:41 /ram/api
+-zrw-rw-rw- fr    56879 2026-10-12 09:41 /ram/api
 ```
 
 If the name is a directory, `compress` does everything in it. It also marks the directory, so any file you make there later
@@ -272,9 +272,9 @@ cp /rom/doc/api.md /ram/api
 ```session
 0:/> compress </ram/api >/ram/api.z
 0:/> wc -c /ram/api /ram/api.z
-  56643 /ram/api
-  33473 /ram/api.z
-  90116 total
+  56879 /ram/api
+  33638 /ram/api.z
+  90517 total
 0:/> compress -d </ram/api.z >/ram/back
 0:/> cmp /ram/api /ram/back && echo the same
 the same
@@ -382,7 +382,7 @@ Lists the disks that have started, with each one's kind, size, free space and la
 0:/> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    12668 KB    HYDRA-16
-x     rom    591 KB      12 KB       ROM
+x     rom    591 KB      11 KB       ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -717,7 +717,7 @@ The first letters of the words at the bottom are the keys, as capital or small l
 | <kbd>SPACE</kbd> | Mark the file, and go on to the next. `*` marks all of them, or none |
 | <kbd>C</kbd>, <kbd>M</kbd> | Copy, or move, to the other side's folder |
 | <kbd>D</kbd> | Delete. It asks first |
-| <kbd>P</kbd> | Copy to a PC's card in another slot, as `fat -w` does |
+| <kbd>P</kbd> | Copy to a PC's card in another slot, as `fat -w` does. Its number says which, and `v` is the Vera X's own socket |
 | <kbd>V</kbd>, <kbd>E</kbd>, <kbd>R</kbd> | View, edit or rename the chosen file |
 | <kbd>N</kbd> | Make a new folder |
 | <kbd>G</kbd> | Go to a place: the SD card, `/ram`, `/rom`, `/pc`, or a path that you type |
@@ -1108,7 +1108,7 @@ SD card before you use the card with the Hydra (Chapter 16). The words after the
 0:/> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    12668 KB    HYDRA-16
-x     rom    591 KB      12 KB       ROM
+x     rom    591 KB      11 KB       ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      511 KB
 ```
@@ -1297,10 +1297,10 @@ list.
 0:/> ps -a
 task  state   parent     cpu group  name
    0  ready   -         17.9     0  kernel
-   1  ready   -          0.1     1  forth -l
+   1  ready   -          0.2     1  forth -l
    2  event   -          0.2     2  forth -l
   10  sleep   -          0.3    10  cons screen
-  11  event   -          0.1    11  cons serial
+  11  event   -          0.0    11  cons serial
   12  idle    -          0.2    12  vid
   13  idle    -          0.0    13  snd
   14  sleep   -          0.1    14  kdev
@@ -2190,7 +2190,7 @@ deep:
 
 ```session
 0:/> walk /rom/lib/forth | grep '\.fs$' | xargs wc -l | tail -1
-   1094 total
+   1095 total
 ```
 
 | Option | What it does |

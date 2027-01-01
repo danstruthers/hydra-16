@@ -1,0 +1,20 @@
+#!/bin/hylang
+; jot - a notebook.  jot words ... adds a line; jot alone shows them all;
+; jot -n counts them; jot -l shows the last five; jot -f word finds the ones with a word in
+(def {book} "/sd/0/bob/notebook")
+(def {words} (tail args))
+
+(fun {add-line text} {append-file book (date) " " text "\n"})
+(fun {has? word line} {>= (index-of (str-upper line) (str-upper word)) 0})
+(fun {find-lines word} {
+  each {line (read-lines book)} (if (has? word line) (print line))})
+(fun {usage} {print "usage: jot [-n] [-l] [-f word] [words ...]"})
+
+(def {option} (if words (fst words) ""))
+(cond
+  {(== option "") (sh (+ "cat " book))}
+  {(== option "-n") (print (len (read-lines book)))}
+  {(== option "-l") (sh (+ "tail -5 " book))}
+  {(and (== option "-f") (== (len words) 2)) (find-lines (snd words))}
+  {(== (char-at option 0) \-) (usage)}
+  {T (add-line (str-join words " "))})
