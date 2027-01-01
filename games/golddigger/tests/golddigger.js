@@ -453,13 +453,14 @@ module.exports = {
       init: 't_rc', cycles: 500e6,
       get machine() {
         const rows = n => '..\n'.repeat(n);
-        return { sd: gdCard('gdrefuse', { 'short.txt': 'level 1 A\n' + rows(16) + '\nlevel 2 B\n' + rows(15), 'long.txt': 'level 1 A\n' + rows(17), 'junk.txt': 'a list of things\n', 'good.txt': '; mine\nlevel 1 A\n' + rows(16), 'cut.txt.new': '; cut\nlevel 1 A\n' + rows(16) }),
-          input: typed(['/sd/0/games/gdedit levels.txt', 'forth -l', ': gd-editor ;', LOAD[1],
-            ...['short', 'long', 'junk', 'good', 'none', 'cut'].map(n => 's" /sd/0/' + n + '.txt" gd-levels mine? .'), 'bye',
+        const mine = ': gd-editor ;\n' + LOAD[1] + '\n: mine ( c-addr u -- ) cr 2dup type [char] : emit cr gd-levels mine? . ;\n' +   // (a script: forth -l hasn't room for the editor)
+          ['short', 'long', 'junk', 'good', 'none', 'cut'].map(n => 's" /sd/0/' + n + '.txt" mine\n').join('') + 'bye\n';
+        return { sd: gdCard('gdrefuse', { 'mine.fs': mine, 'short.txt': 'level 1 A\n' + rows(16) + '\nlevel 2 B\n' + rows(15), 'long.txt': 'level 1 A\n' + rows(17), 'junk.txt': 'a list of things\n', 'good.txt': '; mine\nlevel 1 A\n' + rows(16), 'cut.txt.new': '; cut\nlevel 1 A\n' + rows(16) }),
+          input: typed(['/sd/0/games/gdedit levels.txt', 'forth /sd/0/mine.fs',
             '/sd/0/games/golddigger /sd/0/junk.txt', '/sd/0/games/gdedit /sd/0/good.txt', 'cat /sd/0/junk.txt', 'cat /sd/0/cut.txt', 'echo do^ne']) };
       },
       expect: ['\nlevels.txt: the game\'s own levels; yours go in another file (mylevels.txt)\n', '\n/sd/0/short.txt: its level 2 hasn\'t 16 rows\n0 ', '\n/sd/0/long.txt: its level 1 hasn\'t 16 rows\n0 ',
-        '\n/sd/0/junk.txt: not a file of levels\n0 ', 'good.txt" gd-levels mine? .\n-1 ', 'none.txt" gd-levels mine? .\n-1 ', 'cut.txt" gd-levels mine? .\n-1 ', 'cat /sd/0/cut.txt\n; cut\nlevel 1 A\n',
+        '\n/sd/0/junk.txt: not a file of levels\n0 ', '/sd/0/good.txt:\n-1 ', '/sd/0/none.txt:\n-1 ', '/sd/0/cut.txt:\n-1 ', 'cat /sd/0/cut.txt\n; cut\nlevel 1 A\n',
         '\n/sd/0/junk.txt: no levels to play in it\n', '\ngdedit: it needs the Vera X\'s screen\n', '\na list of things\n', '\ndone\n'],
     },
     {
