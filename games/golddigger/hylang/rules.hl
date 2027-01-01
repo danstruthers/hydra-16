@@ -41,6 +41,7 @@
 ; ---- The time: now counts the ticks played in this level, 0 to 239 and round again.  (beat n) is 1 if an actor steps on
 ; this tick: its 16 bytes from 16 * actor are the ticks, now & 15, its pace has it step on (level.hl's pace-row)
 (native-buffer {now} 1)
+(native-buffer {clock} 1)    ; The ticks of the whole game, 0 to 255 and round again (levels.hl's tick): what moves without the rules keeps to it
 (native-buffer {beat} 112)
 (native-buffer {sum} 7)      ; Its pace's sum when now & 15 is 0 (a waiting gloomer's: when it goes on)
 (native-buffer {wake} 7)     ; The tick a trapped or gone gloomer goes on, and the next of them (255 none)
@@ -52,6 +53,7 @@
 (native-buffer {timer} 1)    ; The ticks left of modes 1, 2 and 5
 (native-buffer {gold-left} 1) (native-buffer {lives} 1 5) (native-buffer {level} 1 1)
 (native-buffer {score} 2)    ; In tens, its low byte first
+(native-buffer {shown} 1)    ; 1 once the escape ladders are
 (native-buffer {spare} 1)    ; 1 till a gloomer has searched in this tick
 (native-buffer {safe} 1)     ; 1: the miner can't be caught (a test's)
 (native-buffer {seed} 2)     ; The random numbers', its low byte first
@@ -60,7 +62,8 @@
 (native-buffer {crowd} 1)    ; 1 once two gloomers have been in one tile (vacate)
 (native-buffer {sounds} 1)   ; The sounds to start: 1 dig, 2 gold, 4 fall, 8 land, 16 trapped, 32 ladders, 64 caught, 128 done
 ; The tiles to draw again, two bytes each (the low one first): a ring of 64, in where the next goes, out the next drawn
-(native-buffer {redraw} 128) (native-buffer {redraw-in} 1) (native-buffer {redraw-out} 1)
+; (redraw-all: 1 if the ring has gone round, or it's another mine: all of them)
+(native-buffer {redraw} 128) (native-buffer {redraw-in} 1) (native-buffer {redraw-out} 1) (native-buffer {redraw-all} 1)
 
 ; ---- Small things, seldom called
 (native {sound n} {do (byte {n}) (buffer-put sounds 0 (bit-or (sounds 0) n))})
@@ -68,11 +71,14 @@
   =(i (redraw-in 0))
   (buffer-put redraw i (bit-and o 255))
   (buffer-put redraw (+ i 1) (shr o 8))
-  (buffer-put redraw-in 0 (bit-and (+ i 2) 127))})
+  (set! i (bit-and (+ i 2) 127))
+  (buffer-put redraw-in 0 i)
+  (if (== i (redraw-out 0)) (buffer-put redraw-all 0 1))})
 (native {points n} {do (byte {n})
   =(s (+ (score 0) n))
-  (buffer-put score 0 (bit-and s 255))
-  (if (> s 255) (buffer-put score 1 (+ (score 1) 1)))})
+  (if (> s 255)                                         ; (655,350 is the most there can be)
+    (if (== (score 1) 255) (set! s 255) (buffer-put score 1 (+ (score 1) 1))))
+  (buffer-put score 0 (bit-and s 255))})
 (native {caught} {if (== (mode 0) 0) (if (== (safe 0) 0) (do
   (buffer-put mode 0 1) (buffer-put timer 0 90) (sound 64)))})
 ; An actor stopped where it is, short of where its steps to go would take it
@@ -225,7 +231,7 @@
   (if (== (dirty i) 1) (if (== (spare 0) 1) (do
     (buffer-put spare 0 0)
     (buffer-put dirty i 0)
-    (set! a (search o (row i) (col i) (row 0) (col 0) (state 0)))
+    (set! a (search (if (== (shown 0) 1) (+ o 512) o) (row i) (col i) (row 0) (col 0) (state 0)))
     (buffer-put answer i a))))
   (if (== a 6) (set! a (toward-miner i x)))
   (if (== a 0) NIL
@@ -306,8 +312,9 @@
 ; play, the time of what it is counted.  T if the next level's to be read and begun (levels.hl's tick does)
 (native {step act} {do (byte {act})
   (if (> (mode 0) 0)
-    (if (or (< (mode 0) 3) (== (mode 0) 5))
-      (if (== (timer 0) 1) (mode-over) (do (buffer-put timer 0 (- (timer 0) 1)) NIL))
+    (if (or (< (mode 0) 3) (== (mode 0) 5)) (do
+      (if (== (mode 0) 5) (tables-part))
+      (if (== (timer 0) 1) (mode-over) (do (buffer-put timer 0 (- (timer 0) 1)) NIL)))
       NIL)
     (do (if (== act 7) (caught) (play act)) NIL))})
 (native {play act} {do (byte {act when k i})

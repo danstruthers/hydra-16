@@ -1,0 +1,54 @@
+; files.hl - Gold Digger in hylang: a text file read a line at a time by native functions (the art, the levels, the ten best).
+; It begins the bank that screen.hl goes on with.
+(native-bank)
+(native-buffer {block} 512)                              ; The part of the file that's been read, a card's block ...
+(native-buffer {block-n} 2) (native-buffer {block-at} 2)   ;   how many bytes of it there are, and the next to take, the low byte first
+(native-buffer {passed} 2)                               ; The bytes of the file before this block, so a line can be come back to
+(native-buffer {letters} 80) (native-buffer {letters-n} 1)   ; The line, 80 characters at most ...
+(native-buffer {cursor} 1)                               ;   and the next of them to look at
+
+; The file fd, to be read from its byte at on
+(native {from-byte fd at} {do
+  (buffer-fill block-n 0) (buffer-fill block-at 0)
+  (buffer-put passed 0 (lo at)) (buffer-put passed 1 (hi at))
+  =(r (fd-seek fd at))})
+; Where its next line begins
+(native {line-at} {+ (+ (* (passed 1) 256) (passed 0)) (+ (* (block-at 1) 256) (block-at 0))})
+; The next block
+(native {next-block fd} {do
+  =(at (+ (+ (* (passed 1) 256) (passed 0)) (+ (* (block-n 1) 256) (block-n 0))))
+  (buffer-put passed 0 (lo at)) (buffer-put passed 1 (hi at))
+  =(n (max (fd-read fd block) 0))
+  (buffer-put block-n 0 (lo n)) (buffer-put block-n 1 (hi n))
+  n})
+; The next line of it into letters, without its end (LF, or CR LF): T, or NIL if there are no more
+(native {next-line fd} {do (byte {n c going})
+  =(n 0) =(c 0) =(going 1) =(i (+ (* (block-at 1) 256) (block-at 0))) =(end (+ (* (block-n 1) 256) (block-n 0)))
+  (while (== going 1) (do
+    (if (== i end) (do (set! end (next-block fd)) (set! i 0)))
+    (if (== end 0) (set! going 0)
+      (do
+        (set! c (block i)) (set! i (+ i 1))
+        (if (== c 10) (set! going 2)
+          (if (< n 80) (do (buffer-put letters n c) (set! n (+ n 1)))))))))
+  (buffer-put block-at 0 (lo i)) (buffer-put block-at 1 (hi i))
+  (if (== going 2) (if (> n 0) (if (== (letters (- n 1)) 13) (set! n (- n 1)))))
+  (buffer-put letters-n 0 n) (buffer-put cursor 0 0)
+  (or (== going 2) (> n 0))})
+
+; The line's words, one after another.  The first thing that isn't a space (0 at its end)
+(native {next-letter} {do (byte {i})
+  =(i (cursor 0))
+  (while (if (< i (letters-n 0)) (== (letters i) 32) NIL) (set! i (+ i 1)))
+  (buffer-put cursor 0 i)
+  (if (< i (letters-n 0)) (letters i) 0)})
+; The number there, in tens or (base 16) in hex; what isn't a digit ends it
+(native {next-number base} {do (byte {base d going})
+  =(n 0) =(d (next-letter)) =(going 1)
+  (while (== going 1) (do
+    (set! d (if (< (cursor 0) (letters-n 0)) (digit (letters (cursor 0))) 99))
+    (if (< d base)
+      (do (set! n (+ (* n base) d)) (buffer-put cursor 0 (+ (cursor 0) 1)))
+      (set! going 0))))
+  n})
+(native {digit c} {do (byte {c}) (if (< c 48) 99 (if (< c 58) (- c 48) (if (< c 65) 99 (if (< c 71) (- c 55) 99))))})

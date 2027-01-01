@@ -1,85 +1,107 @@
-; start.hl - Gold Digger's rules in hylang, what's done as a level starts (and, the tables, as the way out is shown): the tables of
-; the gloomers' search (search.hl), worked out from the mine; a level begun from its plan (levels.hl reads that from the file).
+; start.hl - Gold Digger's rules in hylang, what's done as a level starts: the tables of the gloomers' search (search.hl), worked
+; out from the mine; a level begun from its plan (levels.hl reads that from the file).
 ; In a bank of its own.  Loaded after search.hl.
 (native-bank)
 
-; ---- The tables, from the live tiles (no holes yet).  First each column's: tables-column; then each row's, tables-row, from
-; the bottom up (like-down) and then from the top down (the rest)
+; ---- The tables, twice over (half 0, and 2: the mine with its escape ladders, 512 on in each table).  They take half a second,
+; which nobody should wait for: the first are made as a level's read, and the second are work in 57 parts, one a tick while
+; the screen says GET READY (tables-part).  Another life in the same mine has them already.
+;   First each column's: tables-column; then each row's, tables-row, from the bottom up (like-down) and then from the top down (the rest)
+(native-buffer {half} 1)
+(native-buffer {part} 1)                                 ; The next part of the second's work (57: it's all done)
+(native-buffer {still} 576)                              ; The mine they're made from: live, as it is with no holes
 (native-buffer {out} 576)                                ; 1: a way out to the side
 (native-buffer {like-down} 576) (native-buffer {like-up} 576)   ; 1: a tile's ways down (up) are as the one's to its left
-(native-buffer {what} 32)                                ; A row's things: left-to's, 3 nothing
-(native {walk? o} {== (bit-and (live o) 17) 16})
-(native {tables-out} {do
-  (buffer-fill out 0)
-  =(o 33)
-  (while (< o 541) (do
-    (if (walk? o) (if (or (walk? (- o 1)) (walk? (+ o 1))) (buffer-put out o 1)))
+(native-buffer {what} 32)                                ; A row's things: 0 a wall, 1 a way to rate, 2 where the floor ends, 3 nothing
+(native {walk? o} {== (bit-and (still o) 17) 16})
+(native {tables-out from} {do                            ; (Four rows of it, from tile from)
+  =(o from) =(end (+ from 128))
+  (while (< o end) (do
+    (buffer-put out o (if (walk? o) (if (or (walk? (- o 1)) (walk? (+ o 1))) 1 0) 0))
     (set! o (+ o 1))))})
 (native {tables-column c} {do (byte {c r floor next under f})
-  =(r 16) =(o (+ c 512)) =(floor 16) =(next 16) =(under 1) =(f 0)
+  =(r 16) =(o (+ c 512)) =(floor 16) =(next 16) =(under 1) =(f 0) =(h (* (half 0) 256))
   (while (> r 0) (do
-    (set! f (bit-and (live o) 1))
+    (set! f (bit-and (still o) 1))
     (if (== under 1) (set! floor r))
     (if (== (out o) 1) (set! next r))
-    (buffer-put down o (if (== f 1) 0 (if (== under 1) 0 floor)))
-    (buffer-put out-below o next)
+    (buffer-put down (+ o h) (if (== f 1) 0 (if (== under 1) 0 floor)))
+    (buffer-put out-below (+ o h) next)
     (set! under f) (set! r (- r 1)) (set! o (- o 32))))
   (set! r 1) (set! o (+ c 32)) (set! f 1) (set! floor 1) (set! next 1)   ; (f the tile above, floor the ladder's top)
   (while (< r 17) (do
     (set! floor (if (> (bit-and f 1) 0) r (if (> (bit-and f 2) 0) floor (- r 1))))
     (if (== (out o) 1) (set! next r))
-    (set! f (live o))
-    (buffer-put up o (if (== (bit-and f 2) 0) 0 (if (== floor r) 0 floor)))
-    (buffer-put out-above o next)
+    (set! f (still o))
+    (buffer-put up (+ o h) (if (== (bit-and f 2) 0) 0 (if (== floor r) 0 floor)))
+    (buffer-put out-above (+ o h) next)
     (set! r (+ r 1)) (set! o (+ o 32))))})
 (native {tables-like-down r} {do (byte {r f})
-  =(o (+ (* r 32) 1)) =(end (+ o 28)) =(f 0)
+  =(o (+ (* r 32) 1)) =(end (+ o 28)) =(f 0) =(h (* (half 0) 256))
   (while (< o end) (do
-    (set! f (down o))
+    (set! f (down (+ o h)))
     (buffer-put like-down o
-      (if (== f (down (- o 1)))
+      (if (== f (down (- (+ o h) 1)))
         (if (== f 0) 1 (if (== (out (+ o 32)) (out (+ o 31))) (if (== f (+ r 1)) 1 (like-down (+ o 32))) 0)) 0))
     (set! o (+ o 1))))})
 (native {tables-row r} {do (byte {r c f p})
-  =(o (* r 32)) =(c 1) =(f 0) =(p 0)
+  =(o (* r 32)) =(h (* (half 0) 256)) =(c 1) =(f 0) =(p 0)
   (while (< c 29) (do
     (set! o (+ o 1))
-    (buffer-put like-up o (like-up? o r))
-    (buffer-put what c (what-is o))
+    (buffer-put like-up o (like-up? o (+ o h) r))
+    (buffer-put what c (what-is o (+ o h)))
     (set! c (+ c 1))))
   (buffer-put what 0 0) (buffer-put what 29 0)
-  (set! o (- o 28)) (set! c 1)
+  (set! o (- o 28)) (set! h (+ h o)) (set! c 1)
   (while (< c 29) (do                                   ; (p: the last thing to the left; gone past if it's as this one is)
     (set! f (what c))
-    (if (> f 0) (if (< f 3) (if (== p (- c 1)) (if (== (what p) 1) (if (alike? (+ o c)) (set! p (- p (left-n (+ o p)))))))))
-    (buffer-put left-n (+ o c) (- c p))
-    (buffer-put left-to (+ o c) (what p))
+    (if (> f 0) (if (< f 3) (if (== p (- c 1)) (if (== (what p) 1) (if (alike? (+ o c)) (set! p (- p (bit-and (to-left (+ h p)) 31))))))))
+    (buffer-put to-left (+ h c) (+ (- c p) (* (what p) 32)))
     (if (< f 3) (set! p c))
     (set! c (+ c 1))))
-  (tables-right o)})
-(native {tables-right o} {do (byte {c f p})
+  (tables-right o h)})
+(native {tables-right o h} {do (byte {c f p})
   =(c 28) =(f 0) =(p 29)
   (while (> c 0) (do
     (set! f (what c))
-    (if (> f 0) (if (< f 3) (if (== p (+ c 1)) (if (== (what p) 1) (if (alike? (+ o p)) (set! p (+ p (right-n (+ o p)))))))))
-    (buffer-put right-n (+ o c) (- p c))
-    (buffer-put right-to (+ o c) (what p))
+    (if (> f 0) (if (< f 3) (if (== p (+ c 1)) (if (== (what p) 1) (if (alike? (+ o p)) (set! p (+ p (bit-and (to-right (+ h p)) 31))))))))
+    (buffer-put to-right (+ h c) (+ (- p c) (* (what p) 32)))
     (if (< f 3) (set! p c))
     (set! c (- c 1))))})
-(native {like-up? o r} {do (byte {r f})
-  =(f (up o))
-  (if (== f (up (- o 1)))
+(native {like-up? o at r} {do (byte {r f})               ; (at: the tile in the half that's being made)
+  =(f (up at))
+  (if (== f (up (- at 1)))
     (if (== f 0) 1 (if (== (out (- o 32)) (out (- o 33))) (if (== f (- r 1)) 1 (like-up (- o 32))) 0)) 0)})
-(native {what-is o} {do (byte {f})
-  =(f (bit-and (live o) 19))
-  (if (== (bit-and f 1) 1) 0 (if (< f 16) 2 (if (== (bit-and f 2) 2) 1 (if (== (down o) 0) 3 1))))})
+(native {what-is o at} {do (byte {f})
+  =(f (bit-and (still o) 19))
+  (if (== (bit-and f 1) 1) 0 (if (< f 16) 2 (if (== (bit-and f 2) 2) 1 (if (== (down at) 0) 3 1))))})
 (native {alike? o} {if (== (like-down o) 1) (== (like-up o) 1) NIL})
-; All of them, into the ones in use
+; The first half, all at once; and the second's next part: the escape ladders put in, 4 times the ways out of four rows, 28
+; columns, 8 times two rows, 16 rows
 (native {tables} {do (byte {c r})
-  (tables-out)
+  (dotimes {o 576} (buffer-put still o (live o)))
+  (buffer-put half 0 0)
+  (dotimes {r 4} (tables-out (+ (* r 128) 32)))
   (dotimes {c 28} (tables-column (+ c 1)))
   (dotimes {r 16} (tables-like-down (- 16 r)))
-  (dotimes {r 16} (tables-row (+ r 1)))})
+  (dotimes {r 16} (tables-row (+ r 1)))
+  (buffer-put part 0 0)})
+(native {tables-part} {do (byte {p r})
+  =(p (part 0)) =(r 0)
+  (if (== p 0) (do (buffer-put half 0 2) (tables-ladders))
+  (if (< p 5) (tables-out (- (* p 128) 96))
+  (if (< p 33) (tables-column (- p 4))
+  (if (< p 41) (do (set! r (* (- 41 p) 2)) (tables-like-down r) (tables-like-down (- r 1)))
+  (if (< p 57) (tables-row (- p 40)))))))
+  (if (< p 57) (buffer-put part 0 (+ p 1)))})
+(native {tables-ladders} {do
+  =(j 0) =(n (hidden-len)) =(o 0)
+  (while (< j n) (do
+    (set! o (hidden-at j))
+    (buffer-put still o 18)                             ; (A ladder, and it holds up what's on it)
+    (set! o (- o 32))
+    (buffer-put still o (bit-or (still o) 16))
+    (set! j (+ j 2))))})
 
 ; ---- A level as levels.hl reads it: plan, its tiles' kinds; start-row and start-col, its actors', start-n its gloomers;
 ; and how many levels there are
@@ -94,7 +116,9 @@
     (if (> a 15) (set! a (- a 16)))
     (set! k (+ k 1))))})
 
-; ---- A level begun, from its plan: its tiles live, its gold counted, the actors at their places, no holes, GET READY
+; ---- A level begun, from its plan: its tiles live, its gold counted, the actors at their places, no holes, GET READY.  (new-mine
+; the first time; after a life, its tables are as they were)
+(native {new-mine} {do (begin-level) (tables)})
 (native-buffer {kind-live} 9 {128 65 1 2 4 32 0 1 0})
 (native-buffer {pace-was} 1)
 (native {begin-level} {do (byte {i})
@@ -108,8 +132,8 @@
   (pace-row 0 (sum 0) (pace 0)) (beats-from 0 0)
   (dotimes {i 16} (pace-row (* i 16) i (pace 1)))
   (dotimes {i (+ (start-n 0) 1)} (begin-actor i))
-  (buffer-put mode 0 5) (buffer-put timer 0 60)
-  (tables)})
+  (buffer-put shown 0 0) (buffer-put redraw-all 0 1)
+  (buffer-put mode 0 5) (buffer-put timer 0 60)})
 (native {begin-actor i} {do (byte {i})
   (buffer-put row i (start-row i)) (buffer-put col i (start-col i)) (buffer-put state i 0)
   (if (> i 0) (do

@@ -33,6 +33,8 @@
 //              file of the game's changed, so the source again and gd.img made again; that taken; and a second script over
 //              the same files (gd2, with its own image and its own start: gdstart.fs's gd-image and gd-main), both ways
 //   gdsaved    gdreplay's logs, the game started from an image of itself (save-image, load-image): the same states
+//   gdnative   the rules in hylang (../hylang), compiled, beside the model; gdchecked, gdcheckedstart, gdcheckedlevel: their checks on,
+//              in a third of the files each
 // With GD_IMAGE=1 every test that loads the game from its source does so from an image of it, made first.
 'use strict';
 const fs = require('fs');
@@ -311,7 +313,7 @@ const SLOW = '% ' + GOLD + '\nGold Digger: loading ' + '.'.repeat(PARTS) + '\n' 
 // cycles 99 ticks of 100 may take
 const hyRules = (name, runs, mode, most, what) => ({
   name, what, init: 't_rc', cycles: 1800e6, area: 'native',
-  get machine() { this.said = []; this.player = hyprove.player(runs.flatMap(hyprove.runOf), mode, 0, s => this.said.push(s)); return this.player.opt; },
+  get machine() { this.said = []; this.player = hyprove.player(runs.flatMap(hyprove.runOf), mode, 60, s => this.said.push(s)); return this.player.opt; },
   start(m) { this.player.watch(m); },
   expect: ['\n%%END%%\n'],
   check() {
@@ -598,7 +600,9 @@ module.exports = {
       },
     },
     hyRules('gdnative', ['scenes', 'm8:45:300'], 'fast', 12500, 'Gold Digger\'s rules in hylang\'s native functions (hylang/rules.hl ...), compiled on the Hydra: the small scenes and 300 ticks of made-up keys on level 8, the whole state the model\'s after each tick, and a tick\'s cycles'),
-    hyRules('gdchecked', ['m6:50:400', 'm13:57:300'], 'check', 22000, 'the same compiled the checking way, every index, byte and number looked at: levels 6 and 13, with no mistake, the model\'s'),
+    hyRules('gdchecked', ['m6:50:400', 'm13:57:300'], 'check:rules', 33000, 'the same with rules.hl compiled the checking way, every index, byte and number looked at: levels 6 and 13, with no mistake, the model\'s'),
+    hyRules('gdcheckedstart', ['m6:50:400', 'm13:57:300'], 'check:start', 60000, 'the same with search.hl and start.hl checked'),
+    hyRules('gdcheckedlevel', ['m6:50:400', 'm13:57:300'], 'check:level', 33000, 'the same with level.hl, files.hl and levels.hl checked'),
   ],
   states, gdCard, timing, timeStep, stats, BUDGET, MARKS, STARTS, LOAD, typed, wins,
 };
