@@ -109,7 +109,7 @@ function said(lines, opt) {
 
 module.exports = {
   tests: [
-    same('gdhsame', ['w8:600', 'm13:57:500'], 450),
+    same('gdhsame', ['w8:600', 'm15:136:690'], 450),
     same('gdhsame2', ['w20:500', 'm7:52:900'], 450),
     {
       name: 'gdhkeys', what: 'Gold Digger in hylang played at the Vera X\'s keyboard, from the command to the shell again, on a file of two levels made for it: the ten best with nothing in it, the level to start at, P, the first level won by its ladder, each life lost on the second, the game over, initials typed (one rubbed out) and the table\'s file; the HyForth game beside it, given the same keys: the screens that stand still the same dot for dot, the title\'s tune note for note, the file the same',

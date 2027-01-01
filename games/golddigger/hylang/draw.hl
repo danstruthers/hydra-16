@@ -89,6 +89,10 @@
   (+ (+ (* (col i) 16) 72) (if (== w 1) (+ (dx i) (togo i)) (if (== w 2) (- (dx i) (togo i)) (dx i))))})
 (native {y-of i} {do (byte {i w}) =(w (way i))
   (+ (+ (* (row i) 16) 56) (if (== w 3) (+ (dy i) (togo i)) (if (> w 3) (- (dy i) (togo i)) (dy i))))})
+; How many ticks ago play stopped: the miner caught (and the game over), or the level done (and the mine emptied).  now stands still from
+; then on, but a trapped gloomer's time seems to go on running out
+(native {stopped} {do (byte {m}) =(m (mode 0))
+  (if (== m 1) (- 90 (timer 0)) (if (== m 2) (- 120 (timer 0)) (if (== m 3) 90 (if (== m 4) 120 0))))})
 ; Its images: 0 to 2 running, 3 climbing, 4 hanging, 5 falling or trapped, 6 digging; a gloomer's, 7 further on
 (native-buffer {running} 4 {1 0 2 0})
 (native {draw-actor i} {do (byte {i s w f n image turned})
@@ -104,7 +108,7 @@
           (set! image (running (bit-and (shr n 2) 3)))))))
     =(turned (if (or (== image 3) (== image 4)) (shr (bit-and n 4) 2) (bit-and f 1)))
     (if (== i 0) (sprite 0 image x y turned 81) (do
-      (if (== (state i) 3) (if (< (rem (- (+ (wake i) 240) (now 0)) 240) 41)     ; (Shaking, as it's about to get out)
+      (if (== (state i) 3) (if (< (rem (- (+ (wake i) 240) (now 0)) 240) (+ (stopped) 41))     ; (Shaking, as it's about to get out)
         (set! x (if (> (bit-and (clock 0) 2) 0) (+ x 1) (- x 1)))))
       (sprite i (+ image 7) x y turned
         (if (== (lit 0) i) 86 (if (> (gold i) 0) (if (< (gold i) 100) 83 82) 82)))))))})

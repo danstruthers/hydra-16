@@ -6,8 +6,8 @@
 //   What's seen: the whole picture the Vera X makes, 640 by 480 dots in their colours (so the tiles, their colours, the sprites, the score), as the next
 // tick begins, when a tick's drawing is over.  When a frame's late the ticks owed for it are run one after another, and not drawn: those aren't pictures of
 // their own, and are passed over if either game has them so.  How many were compared is said, and the tests say how many it must be.
-//   What's heard: every register the YM2151 is given.  The effects' (channels 4 to 7): each channel's the same, in order, within two ticks of each other
-// (a frame that's late in one of them, as HyForth's is when the last gold's taken, puts off what's heard in it).  The music's (0 to 3): the
+//   What's heard: every register the YM2151 is given.  The effects' (channels 4 to 7): each channel's the same, in order, within three ticks of each other
+// (a frame that's late in one of them, as HyForth's is when the last gold's taken, puts off what's heard in it by the ticks it owes).  The music's (0 to 3): the
 // same tunes, each begun within a tick, the same note for note, but that one may be a few notes longer before the next tune cuts it off: the music keeps the time
 // of the frames, which goes on as a level's drawn, and the two games take a different number of frames for that.
 'use strict';
@@ -94,10 +94,10 @@ const NAMED = ['log', 'log-pairs', 'log-now', 'safe', 'frame-was', 'mode'];     
 const CUT = 12;                                            // (Two steps of a tune's, at most)
 const channel = ([, reg, v]) => reg === 8 ? v & 7 : reg === 15 ? 7 : reg & 7;   // (A write's channel: 15, the noise's, is 7's)
 const music = e => channel(e) < 4;
-// The music's writes cut into tunes: each begins with its four channels' notes off, one after another
+// The music's writes cut into tunes: each begins with its four channels' notes off, one after another at once
 function tunes(heard) {
   const w = heard.filter(music), r = [];
-  w.forEach((e, k) => { if (!r.length || [0, 1, 2, 3].every(c => w[k + c] && w[k + c][1] === 8 && w[k + c][2] === c)) r.push([]); r[r.length - 1].push(e); });
+  w.forEach((e, k) => { if (!r.length || [0, 1, 2, 3].every(c => w[k + c] && w[k + c][1] === 8 && w[k + c][2] === c && w[k + c][0] - e[0] < 2)) r.push([]); r[r.length - 1].push(e); });
   return r;
 }
 function compare(runs, a, b) {
@@ -108,7 +108,7 @@ function compare(runs, a, b) {
     if (differ.length) bad.push(differ.length + ' of ' + both.length + ' pictures differ, the first at tick ' + differ[0]);
     for (let c = 4; c < 8; c++) {
       const fx = w => w.filter(e => channel(e) === c), x = fx(a.heard[i]), y = fx(b.heard[i]), n = Math.max(x.length, y.length);
-      for (let k = 0; k < n; k++) if (!x[k] || !y[k] || x[k][1] !== y[k][1] || x[k][2] !== y[k][2] || Math.abs(x[k][0] - y[k][0]) > 2) {
+      for (let k = 0; k < n; k++) if (!x[k] || !y[k] || x[k][1] !== y[k][1] || x[k][2] !== y[k][2] || Math.abs(x[k][0] - y[k][0]) > 3) {
         bad.push('channel ' + c + '\'s write ' + k + ' of ' + x.length + ' and ' + y.length + ': ' + x[k] + ' in HyForth, ' + y[k] + ' in hylang (tick, register, value)');
         break;
       }
