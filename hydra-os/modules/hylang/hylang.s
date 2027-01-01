@@ -78,7 +78,9 @@ ibuf:       .res        IBUF_SIZE                           ; stdin's bytes read
 ilen:       .res        1
 ipos:       .res        1
 iend:       .res        1                                   ; (Its end read by a look, ready's: the next read's)
+.segment "PINNED0"                                          ; (At the same place in every hylang: hylang.cfg)
 intr:       .res        1                                   ; Ctrl-C ($80), a note for on-note's function ($40): the
+.bss
 nt_f:       .res        2                                   ;   note handler's; on-note's function (NIL: none) ...
 nt_pend:    .res        4                                   ;   the notes for it (a bit each, 0-31) ...
 nt_n:       .res        1                                   ;   and the one it's given

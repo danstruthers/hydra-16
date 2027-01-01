@@ -707,6 +707,23 @@ bi_bank_write:
             ldy         #2
             jmp         hd_write
 
+; (native-part b [at n]): hywire's (freeze.inc)
+bi_native_part:
+            FARN        8, wr_find
+            bcs         y_nomem9
+            FARX        wr_bank, nv_part
+            rts
+y_nomem9:
+            lda         #E_NOMEM
+            jmp         y_syserr0
+; (native-call's: an argument that isn't a number; a value past a fixnum's, n_w32 and .X)
+nv_bad:
+            LDAX        s_hwhole
+            jmp         y_fnerr
+nv_word:
+            lda         n_w32
+            jmp         hd_u16
+
 ; (seg-create banks): a shared segment made of so many banks (1-128); its number
 bi_seg_create:
             jsr         y_enter

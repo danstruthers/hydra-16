@@ -150,7 +150,7 @@ MD_HYWIRE       = * - md_names
             .byte       "hywire", 0
 MD_SHA          = * - md_names
             .byte       "sha", 0
-s_wrnone:   .byte       "freeze, thaw and seal need the ROM's module hywire, made with this hylang", 0
+s_wrnone:   .byte       "no module hywire made with this hylang", 0
 
             HYX2_LIBRARY "hywire", "HEADER9", "ROM9"
 
@@ -172,6 +172,148 @@ wr_check:
             rts
 wire_id:    .word       0
 .assert     wr_check = WR_CHECK, lderror, "freeze.inc: wr_check first in hywire's bank"
+
+; (native-part b at n): a buffer, n bytes of the buffer b, its header at at in b's bank; (native-part b): the number of b's
+; bank, as $00 takes it; (native-part b fd): b, a whole bank's, read from fd: how many bytes
+nv_part:
+            lda         cn
+            cmp         #3
+            bcc         :+
+            jmp         @part
+:
+            jsr         nv_blob
+            lda         blob_bank,x
+            ldx         #0
+            ldy         cn
+            dey
+            bne         @read
+            jsr         fix_ax
+            jmp         @ex
+@read:
+            sta         hd_x
+            ldy         #2
+            lda         (argp),y
+            lsr
+            sta         hd_a
+            LDAX        $8008
+            sta         hd_n
+            stx         hd_n + 1
+@some:
+            lda         hd_x
+            sta         $00
+            lda         hd_n
+            sta         r0
+            ldx         hd_n + 1
+            stx         r0 + 1
+            sec                                             ; (To the bank's end, 4K at most)
+            lda         #0
+            sbc         hd_n
+            sta         r1
+            lda         #$A0
+            sbc         hd_n + 1
+            sta         r1 + 1
+            ora         r1
+            beq         @all
+            lda         r1 + 1
+            cmp         #$10
+            bcc         :+
+            LDR         r1, $1000
+:
+            lda         hd_a
+            jsr         READ
+            bcs         @all
+            sta         hd_w
+            stx         hd_w + 1
+            ora         hd_w + 1
+            beq         @all
+            clc
+            lda         hd_n
+            adc         hd_w
+            sta         hd_n
+            lda         hd_n + 1
+            adc         hd_w + 1
+            sta         hd_n + 1
+            bra         @some
+@all:
+            sec
+            lda         hd_n
+            sbc         #8
+            pha
+            lda         hd_n + 1
+            sbc         #$80
+            tax
+            pla
+            jsr         fix_ax
+            bra         @ex
+@part:
+            stz         hn
+            stz         hn + 1
+            lda         #PK_BUFFER
+            jsr         kind_alloc
+            bcs         @nomem
+            jsr         nv_blob                             ; (Its blob: in b's bank, by its header)
+            ldy         #3
+            lda         (argp),y
+            lsr
+            sta         hd_n + 1
+            dey
+            lda         (argp),y
+            ror
+            lsr         hd_n + 1                            ; (A fixnum's value, halved)
+            ror
+            sta         hd_n
+            lda         hd_x
+            and         #$F0
+            ora         hd_n + 1
+            sta         hd_n + 1
+            ldy         #5
+            lda         (argp),y
+            lsr
+            pha
+            dey
+            lda         (argp),y
+            ror
+            pha
+            lda         hv
+            ldx         hv + 1
+            jsr         deref
+            pla
+            sta         (hp)
+            ldy         #1
+            pla
+            sta         (hp),y
+            iny
+            lda         hd_n
+            sta         (hp),y
+            iny
+            lda         hd_n + 1
+            sta         (hp),y
+            lda         hv
+            ldx         hv + 1
+@ex:
+            sta         ex
+            stx         ex + 1
+            clc
+            rts
+@nomem:
+            FARN        5, y_nomem9
+            rts
+; .X = the number of the blobs' bank b (argument 0) is in, hd_x its blob's high byte
+nv_blob:
+            ldy         #1
+            lda         (argp),y
+            tax
+            lda         (argp)
+            jsr         deref
+            ldy         #3
+            lda         (hp),y
+            sta         hd_x
+            lsr
+            lsr
+            lsr
+            lsr
+            tax
+            rts
 
 ; What's in hylang's banks
 wr_print:
