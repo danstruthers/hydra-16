@@ -1,6 +1,6 @@
 \ gdscreen.fs - Gold Digger on the Vera X (claimed, lib vera's words): its art read from art.txt, its lettering made
-\ from the console's font, the level's tiles and the actors' sprites drawn from the rules' state, and its sound.
-\ Loaded by gd.fs, after gdrules.fs.
+\ from the console's font, the level's tiles and the actors' sprites drawn from the rules' state.  Loaded by
+\ gd.fs, after gdlevel.fs.
 decimal
 
 \ ---- VRAM: layer 0's map at $00000 (64 x 32 cells, 16 x 16 tiles, 4 bits a pixel), its tiles at $01000 (128 bytes
@@ -14,7 +14,8 @@ decimal
   0 0 1 vera-addr  0 4096 vera-fill  4096 0 1 vera-addr  0 128 vera-fill   \ (the map clear; tile 0 blank)
   16 0 do i vera-sprite-off loop ;
 
-\ ---- The art (art.txt: "p N rgb ...", "t N" / "s N" and 16 rows of 16 hex digits)
+\ ---- The art (art.txt: "p N rgb ...", "t N" / "s N" and 16 rows of 16 hex digits; "-" between what the title wants,
+\ which comes first, and the rest)
 \ An art row: its 16 digits made 8 bytes (arow), by tables of the digits' values (hx, and hx16 the values times 16,
 \ by the character's code)
 create hx 128 allot  create hx16 128 allot  create arow 8 allot
@@ -23,10 +24,10 @@ create hx 128 allot  create hx16 128 allot  create arow 8 allot
 hx-fill
 : art-row ( -- ) arow  lbuf 16 + lbuf do  i c@ hx16 + c@  i 1+ c@ hx + c@ or  over c! 1+  2 +loop drop ;
 
-: art-load ( -- )
-  s" art.txt" fopen
+: art-part ( -- )  \ the file's lines (fopen's) to the next "-", or to its end
   begin lline while
     lu @ if lbuf c@ case
+      [char] - of exit endof
       [char] p of lbuf lu @ 1 adv num >r hex begin skip dup while num r@ swap vera-palette! r> 1+ >r repeat
         decimal 2drop r> drop endof
       [char] t of lbuf lu @ 1 adv num nip nip 128 * 4096 + 0 1 vera-addr endof
@@ -34,14 +35,22 @@ hx-fill
       [char] ; of endof
       lu @ 16 < 0= if art-row arow 8 vera-write then
     endcase then
-  repeat lclose ;
-\ The lettering: the console's characters 32-95, each dot 2 x 2, colour 1 above and 2 below
-: font-row ( b c -- ) 17 * swap 8 0 do dup 128 and if over else 0 then vera! 2* loop 2drop ;
+  repeat ;
+: art-open ( -- ) s" art.txt" fopen ;
+: art-load ( -- ) art-open art-part art-part lclose ;
+\ The lettering: the console's characters 32-95, each dot 2 x 2, colour 1 above and 2 below.  A character's tile is made
+\ past HERE and sent whole: its dots four at a time, from a table of the 16 fours (dots4: a byte $FF or 0 a dot) and a
+\ mask (m: $1111 or $2222, the colour)
+create dots4 64 allot
+: dots4-fill ( -- ) 64 0 do  i 2 rshift 3 i 3 and - rshift 1 and negate  dots4 i + c!  loop ;  dots4-fill
+: fdots ( a n m -- a+4 ) >r 2* 2* dots4 +  dup @ r@ and swap 2 + @ r> and  2 pick 2 + !  over !  4 + ;
+: font-row ( a b m -- a+16 )  \ a row's 8 bytes, twice
+  over 15 and over 2>r  swap 4 rshift swap fdots  2r> fdots  dup 8 - over 8 move  8 + ;
 : make-font ( -- )
   96 32 do
     i 8 * 61440 + 1 1 vera-addr  lbuf 8 vera-read
-    i 128 * 4096 + 0 1 vera-addr
-    8 0 do lbuf i + c@ i 4 < if 1 else 2 then 2dup font-row font-row loop
+    here 64 +  8 0 do  lbuf i + c@  i 4 < if 4369 else 8738 then  font-row  loop drop
+    i 128 * 4096 + 0 1 vera-addr  here 64 + 128 vera-write
   loop ;
 
 \ ---- Text in the lettering: tpal its palette (4 gold, 5 stone); lower case shown as capitals
@@ -51,11 +60,53 @@ variable tpal  4 tpal !
 : blank ( n x y -- ) 64 * + 2* 0 1 vera-addr 0 swap 2* vera-fill ;
 : centre ( c-addr u y -- ) >r 40 over - 2/ r> text ;
 
+\ (what's drawn every frame, and the effects, in a bank of their own: their calls to each other near)
+: gd-pad6 [ here negate 40960 + 2047 - 0 max allot ] ;
+
+\ ---- The small animations (only drawing: they read the rules' state): a sprite each, its image, place and attributes
+\ (fsprite); 7 the earth flying as the miner digs, 8 and 9 the puffs as holes close, 10 a star over the miner caught
+\ or done; and a gloomer's eyes alight (glw: which; glt: its frames left) as it catches sight of the miner on its row
+create sbuf 8 allot
+: fsprite ( n img x y attr -- ) sbuf 6 + !  sbuf 4 + !  sbuf 2 + !  2* 2* 512 + sbuf !  sbuf vera-sprite! ;
+: ox ( o -- x ) 992 and 2/ 80 + ;  : oy ( o -- y ) 31 and 16 * 80 + ;   \ (a tile's place on the screen)
+20492 constant plain   \ (in front, 16 x 16, the tiles' palette)
+variable sprayed
+: spray ( -- )
+  dig-o @ ?dup if  7 dig-t @ 3 * 4 rshift 2 min 13 + rot dup ox swap oy 16 - plain fsprite  true sprayed !
+  else sprayed @ if 0 sprayed ! 7 vera-sprite-off then then ;
+create puffo 4 allot  create pufft 4 allot  variable puffs   \ (their tiles, their frames left; puffs: any)
+: puff ( o -- ) pufft @ pufft 2 + @ > 2 and  tuck puffo + !  24 swap pufft + !  true puffs ! ;
+: puff-draw ( -- )
+  puffs @ 0= if exit then  0 puffs !
+  4 0 do i pufft + @ ?dup if
+    1- dup i pufft + !  i 2/ 8 + swap ?dup if   \ ( sprite frames )
+      true puffs !  23 over - 3 rshift 16 + swap 2/ 20 - i puffo + @ tuck oy + swap ox swap plain fsprite
+    else vera-sprite-off then
+  then 2 +loop ;
+variable glw  variable glt  create gseen 8 allot
+: sight? ( o o2 -- f )  \ no wall between two tiles of a row
+  2dup > if swap then 1+ swap ?do i wall? if false unloop exit then 32 +loop true ;
+: glint ( -- )  \ a gloomer a frame looked at: on the miner's row now, facing it with nothing between
+  glt @ ?dup if 1- dup glt ! 0= if 1 sdirt glw @ + c! 0 glw ! then then
+  now @ 7 and dup 0= over npur @ > or if drop exit then
+  dup 2* recs + @  dup 2 + @ actors 2 + @ <> over 4 + @ or if drop gseen + 0 swap c! exit then
+  over gseen + c@ if 2drop exit then
+  dup 6 + @ 1 and 0<> over @ actors @ > <> if 2drop exit then
+  22 + @ mo @ sight? if 1 over gseen + c!  1 over sdirt + c!  glw @ ?dup if 1 swap sdirt + c! then  glw ! 24 glt ! else drop then ;
+\ The miner caught (tumbling, stars about its head) or the level done (jumping for joy)
+create hops 0 c, 3 c, 5 c, 6 c, 6 c, 5 c, 3 c, 0 c,
+create orbit 8 c, 12 c, 16 c, 12 c, 8 c, 4 c, 0 c, 4 c,
+: miner-end ( -- )
+  now @ 2/ 2/ 7 and  >r
+  0  mode @ 1 = if 5 0 else 4 r@ hops + c@ negate then  >r   \ ( 0 img, r: step dy )
+  actors @ 96 +  actors 2 + @ 80 + r> +  20748 r@ 2/ 1 and + fsprite
+  10  r@ 1 and 19 +  actors @ 88 + r@ orbit + c@ +  actors 2 + @ 68 + r> 2 and +  plain fsprite ;
+
 \ ---- The level's tiles: what a tile looks like (dug, filling, or its kind), drawn; the frame round the playfield
 create ktile 0 c, 1 c, 3 c, 4 c, 5 c, 6 c, 0 c, 3 c, 7 c,
 : look ( o -- t )
   dup dig-o @ = if drop dig-t @ 5 / 8 + 10 min exit then
-  dup lv + c@ 8 and if hole-stage ?dup if 11 swap - else 0 then exit then
+  dup lv + c@ 8 and if dup hole-stage ?dup if dup 3 = if over puff then 11 swap - else 0 then nip exit then
   dup kind@ dup 1 = if drop dup 5 rshift + 1 and 1+ exit then nip ktile + c@ ;
 : ptile ( o -- ) dup look over 5 rshift 5 + rot 31 and 5 + 0 vera-tile! ;
 : frame-draw ( -- )
@@ -71,16 +122,15 @@ create ktile 0 c, 1 c, 3 c, 4 c, 5 c, 6 c, 0 c, 3 c, 7 c,
 \ frame drawn; a gloomer's when its record may have changed (gdrules.fs's sdirt, set by put and pfast's steps; all at
 \ the escape ladders shown and the sprites turned off) or while it's trapped (it shakes).
 \ sbytes: actor n's 8 bytes in sbuf (its image from its state, its place, its palette), true; false: not shown (gone,
-\ not in the level, or the miner blinking while it's caught).  A free actor hangs from a rope, climbs (a ladder, or
+\ or not in the level).  A free actor hangs from a rope, climbs (a ladder, or
 \ between rows on a rope or ladder) or runs (runs4: the running images in turn, by its steps' 12 and); its tile's
 \ flags, only wanted on a row, are its record's tile's (o: a step within a tile never changes it; the miner's mo).
 \ Climbing and hanging flip in turn as it moves, the rest face its way.  sn sa sf: the actor, its record, the flip
-create sbuf 8 allot  variable sn  variable sa  variable sf
+variable sn  variable sa  variable sf
 create runs4 1 c, 0 c, 0 c, 0 c, 0 c, 0 c, 0 c, 0 c, 2 c, 0 c, 0 c, 0 c, 0 c,
 : sbytes ( n -- f )
   dup sn ! 2* recs + @ sa !
   sa @ 4 + @  dup 5 < 0= if drop false exit then
-  sn @ 0= mode @ 1 = and if mtimer @ 8 and 0= if drop false exit then then
   ?dup if  dup 2 = if drop 6 else 4 = if 3 else 5 then then
   else
     sa @ 2 + @ 15 and if  sa @ 6 + @ 2 and if 3 else -1 then
@@ -93,13 +143,15 @@ create runs4 1 c, 0 c, 0 c, 0 c, 0 c, 0 c, 0 c, 0 c, 2 c, 0 c, 0 c, 0 c, 0 c,
   sn @ if 7 + then 2* 2* 512 + sbuf !   \ (its image's address: $4000 + 128 an image; a gloomer's after the miner's 7)
   sa @ @ 96 +  sa @ 4 + @ 3 = if sa @ 10 + @ now @ - 40 < if now @ 2 and if 1+ else 1- then then then  sbuf 2 + !
   sa @ 2 + @ 80 + sbuf 4 + !   \ (x: a trapped gloomer shakes as its time runs out; y)
-  sn @ if sa @ 12 + @ 0> if 21260 else 21004 then else 20748 then sf @ + sbuf 6 + !  true ;   \ (in front; palettes 1-3)
+  sn @ if sn @ glw @ = if 22028 else sa @ 12 + @ 0> if 21260 else 21004 then then else 20748 then sf @ + sbuf 6 + !  true ;
+  \ (in front; palettes 1 the miner, 2 a gloomer, 3 with gold, 6 its eyes alight)
 : sprite ( n -- ) dup sbytes if sbuf vera-sprite! else vera-sprite-off then ;
 : draw-sprites ( -- )
-  0 sprite  npur @ 1+ 1 ?do
+  mode @ 1- 2 u< if miner-end else 0 sprite then  glint spray puff-draw  npur @ 1+ 1 ?do
     sdirt i + c@ if 0 sdirt i + c!  i sprite else  i 2* recs + @ 4 + @ 3 = if i sprite then  then
   loop ;
-: sprites-off ( -- ) sdirt 7 1 fill  7 0 do i vera-sprite-off loop ;
+: sprites-off ( -- )
+  sdirt 7 1 fill  11 0 do i vera-sprite-off loop  0 sprayed !  pufft 4 0 fill  0 glw ! 0 glt !  gseen 8 0 fill ;
 
 \ ---- The status: score, lives, level (drawn when one changes), and a message under the playfield
 variable shown  -1 shown !
@@ -115,45 +167,18 @@ variable shown2
     4 of s" THE MINE IS EMPTIED - WELL DUG!" endof 5 of s" GET READY" endof 0 0 rot endcase
   4 tpal ! 2 centre ;
 
-\ ---- Sound: the YM2151's channels 4-7 claimed, a patch each; effects as notes (a key code and its ticks, 0 the end),
-\ stepped a frame at a time, the frame's register writes sent together (snd-writes: one write to /dev/snd)
-variable sfd   create sbat 240 allot  variable sn
-: snd-writes ( c-addr n -- ) ?dup if 2* sfd @ write-file throw else drop then ;
-: sw ( reg val -- ) sbat sn @ 2* + tuck 1+ c! c! 1 sn +! ;
-: sflush ( -- ) sfd @ if sbat sn @ snd-writes then 0 sn ! ;
-: op ( ch slot mul tl ar d1r d2r d1l/rr -- )  \ an operator's registers (slot 0 M1, 1 M2, 2 C1, 3 C2)
-  >r >r >r >r >r >r 8 * +  dup 64 + r> sw  dup 96 + r> sw  dup 128 + r> sw  dup 160 + r> sw  dup 192 + r> sw  224 + r> sw ;
-: bell ( ch -- ) dup 32 + 196 sw
-  dup 0 2 30 31 10 4 56 op  dup 2 1 6 31 9 3 54 op  dup 1 6 44 31 12 4 56 op  3 2 18 31 9 3 54 op ;
-: noise ( ch -- ) dup 32 + 199 sw
-  dup 0 0 127 31 0 0 15 op  dup 1 0 127 31 0 0 15 op  dup 2 0 127 31 0 0 15 op  3 0 6 31 14 6 41 op ;
-: snd-open ( -- )
-  s" /dev/snd" w/o bin open-file if drop 0 sfd ! exit then sfd !
-  s" /dev/sndctl" w/o open-file if drop else >r s" claim 240" r@ write-file drop r> close-file drop then
-  4 bell 5 bell 6 bell 7 noise  15 128 20 + sw  sflush ;
-: snd-close ( -- ) sfd @ if 8 4 sw 8 5 sw 8 6 sw 8 7 sw sflush sfd @ close-file drop 0 sfd ! then ;
-create fx-dig    7 c, 22 c, 4 c, 0 c, 2 c, 18 c, 5 c, 0 c,
-create fx-gold   4 c, 100 c, 4 c, 109 c, 4 c, 116 c, 10 c, 0 c,
-create fx-fall   6 c, 94 c, 5 c, 93 c, 5 c, 92 c, 5 c, 90 c, 5 c, 89 c, 5 c, 88 c, 5 c, 86 c, 5 c, 85 c, 5 c, 84 c, 5 c,
-                 78 c, 5 c, 77 c, 5 c, 76 c, 5 c, 74 c, 5 c, 73 c, 5 c, 72 c, 5 c, 70 c, 30 c, 0 c,
-create fx-trap   5 c, 72 c, 4 c, 68 c, 10 c, 0 c,
-create fx-reveal 4 c, 88 c, 6 c, 94 c, 6 c, 100 c, 6 c, 104 c, 6 c, 110 c, 14 c, 0 c,
-create fx-caught 5 c, 94 c, 10 c, 90 c, 10 c, 86 c, 10 c, 78 c, 24 c, 0 c,
-create fx-done   5 c, 78 c, 6 c, 84 c, 6 c, 88 c, 6 c, 94 c, 6 c, 100 c, 16 c, 0 c,
-create fxs  fx-dig , fx-gold , fx-fall , 0 , fx-trap , fx-reveal , fx-caught , fx-done ,
-create fptr 8 cells allot  create fwait 8 cells allot   \ (each channel 4-7's effect: where it is, its ticks left;
-fptr 8 cells 0 fill  fwait 8 cells 0 fill              \ none at first: allot leaves what was there)
-: koff ( ch -- ) 8 swap sw ;
-: fx-start ( a -- ) dup c@ 4 - cells >r 1+ fptr r@ + ! 0 fwait r> + ! ;
-: fx-step ( -- )
-  4 0 do fptr i cells + @ ?dup if
-    fwait i cells + @ ?dup if 1- fwait i cells + ! drop else
-      dup c@ ?dup 0= if drop 0 fptr i cells + ! i 4 + koff else
-        i 4 + koff  i 3 = if 128 or 15 swap sw else 40 i + 4 + swap sw then  8 i 4 + 120 or sw
-        1+ c@ 1- fwait i cells + !  2 fptr i cells + +!
-      then then then loop ;
-: sound-pass ( -- )
-  sfd @ 0= if 0 sfx ! exit then
-  sfx @ ?dup if 8 0 do dup 1 i lshift and if fxs i cells + @ ?dup if fx-start then then loop
-    8 and if 0 fptr 2 cells + ! 6 koff then 0 sfx ! then
-  fx-step sflush ;
+\ ---- The keys held (/dev/vid/keys: a digit, the modifiers, then the keys in the order they were pressed).  For the
+\ menus: newkey, the key newly pressed since the last look (0: none), or held down a while (20 frames, then every 8)
+variable kfd  create kbuf 16 allot  variable klast  variable krep
+: keys ( -- c-addr u ) kfd @ 0= if s" /dev/vid/keys" r/o bin open-file throw kfd ! then
+  0. kfd @ reposition-file throw  kbuf 16 kfd @ read-file throw  kbuf 1+ swap 1- 0 max ;
+: last-key ( -- c ) keys dup if + 1- c@ else nip then ;
+: newkey ( -- c )
+  last-key dup klast @ <> if dup klast ! 20 krep ! exit then
+  dup if -1 krep +! krep @ if drop 0 else 8 krep ! then then ;
+
+\ ---- The frames (/dev/vid/frame: a read waits for the next, then gives the count); gone: those since the last look
+variable ffd  variable lastf
+: frame ( -- n ) ffd @ 0= if s" /dev/vid/frame" r/o open-file throw ffd ! then
+  kbuf 16 ffd @ read-file throw kbuf swap 0. 2swap >number 2drop drop ;
+: gone ( -- n ) frame dup lastf @ - 1 max 4 min  swap lastf ! ;   \ (1 to 4)

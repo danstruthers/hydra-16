@@ -23,6 +23,10 @@
 //                                                     objs, cfg: the link's config, again(out): ld65's more arguments
 //                                                     to link it once more with, or null }
 //                       modules(kit)                  what its programs' links made for the paged ROM: { NAME: image }
+//                       card(kit, machine, image, say)  what its card's list names that only the built system can make,
+//                                                     run on it in the emulator (machine: boot's bios, prom, acia;
+//                                                     image: the card's image, without it): the card's image is made
+//                                                     again after
 //                       room(kit, names)              its programs' room: { text: said, faults: [each fails the build] }
 //   tests             { files: { path from the repository's top: its tests }, helpers: [paths], areas: tests/areas.js's:
 //                     { rules, areas: [every one of its own], near, areasOf(t), cases, lines, check(tests, of) } }

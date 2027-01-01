@@ -1,6 +1,7 @@
 // ****************************************************************************
 // task.js - the build's steps of the game's own, HydraOS's build.js's (../../hydraos.js's build; hydra-os/tools/addon.js
 // says when each is called; kit: build.js's functions they use).  Until December 2026 they were in build.js itself.
+//   card       what the card has that the built system makes (Gold Digger's image, its quick start)
 //   generate   the generated files, before anything's compiled (dq0build.js's)
 //   task       a program with a link config of its own (NAME.cfg: one of the game's tasks, with its overlays and its
 //              swapped parts): compiled, and checked (overlaysCounted, partsChecked, windowChecked, winargsChecked,
@@ -20,6 +21,7 @@ const DQ0 = path.join(__dirname, '..');
 // (games/golddigger/pack.js: its HyForth without the comments, into obj/games/golddigger)
 function generate(kit, say = () => {}) {
   require('../../golddigger/pack.js').pack(kit.at('obj', 'games', 'golddigger'));   // (Gold Digger's HyForth, packed for the card)
+  require('../../golddigger/image.js').start(kit);   // (Its quick start: none yet)
   const home = kit.cc65Home(), own = d => fs.existsSync(path.join(home, d)) ? ['-I', path.join(home, d)] : [];
   return require('./dq0build.js').generate({ say, cc65: { bin: kit.CC65, flags: ['-t', 'none', '--cpu', '65C02',
     '-I', kit.at('sdk', 'c', 'include'), '-I', path.join(GAMES, 'lib', 'c', 'include'), '-I', kit.atBase('sdk', 'c', 'include'), ...own('include'), '-I', DQ0, '-I', kit.at('obj', 'gen')] } });
@@ -401,4 +403,7 @@ function modules(kit) {
   return out;
 }
 
-module.exports = { generate, task, modules, room };
+// What the card has that only the built system makes: Gold Digger as HyForth keeps it once it's loaded (its quick start)
+const card = (kit, machine, image, say) => require('../../golddigger/image.js').make(kit, machine, image, say);
+
+module.exports = { generate, task, modules, card, room };
