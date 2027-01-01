@@ -229,7 +229,7 @@ task  state   parent     cpu group  name
   12  idle    -          0.2    12  vid
   13  idle    -          0.0    13  snd
   14  sleep   -          0.1    14  kdev
-  15  idle    -          1.2    15  storage
+  15  idle    -          1.1    15  storage
 ```
 <!-- if hylang -->
 ```session
@@ -237,8 +237,8 @@ task  state   parent     cpu group  name
 0:/> ps
 task  state   parent     cpu group  name
    0  ready   -         14.1     0  kernel
-   1  wait    -          4.3     1  hylang
-   2  event   -          4.0     2  hylang
+   1  wait    -          4.4     1  hylang
+   2  event   -          4.1     2  hylang
    3  sleep    1         0.0     3  sleep
    4  ready    1         0.0     1  ps
   10  sleep   -          0.3    10  cons
@@ -246,7 +246,7 @@ task  state   parent     cpu group  name
   12  idle    -          0.2    12  vid
   13  idle    -          0.0    13  snd
   14  sleep   -          0.1    14  kdev
-  15  idle    -          1.7    15  storage
+  15  idle    -          1.6    15  storage
 ```
 
 <!-- end if -->
@@ -276,12 +276,12 @@ task 1: init
 HydraOS 2.0 for the Hydra-16
 init: up in task 01
 T ST FL PA CPU    NAME
-0 01 00 FF 000055 kernel
-1 01 00 FF 000013 init
+0 01 00 FF 000054 kernel
+1 01 00 FF 000012 init
 C 08 01 FF 000019 cons
-D 04 01 FF 000002 snd
-E 06 01 FF 00000E kdev
-F 04 01 FF 00006F storage
+D 04 01 FF 000003 snd
+E 06 01 FF 000010 kdev
+F 04 01 FF 000067 storage
 hello, from init
 init: hello ended: code $07 (bye)
 HyBASIC (QuickBASIC's kind), BYE to end
@@ -305,12 +305,12 @@ task 1: init
 HydraOS 2.0 for the Hydra-16
 init: up in task 01
 T ST FL PA CPU    NAME
-0 01 00 FF 000055 kernel
-1 01 00 FF 000013 init
+0 01 00 FF 000054 kernel
+1 01 00 FF 000012 init
 C 08 01 FF 000019 cons
-D 04 01 FF 000002 snd
-E 06 01 FF 00000E kdev
-F 04 01 FF 00006F storage
+D 04 01 FF 000003 snd
+E 06 01 FF 000010 kdev
+F 04 01 FF 000067 storage
 hello, from init
 init: hello ended: code $07 (bye)
 hylang (danlang on the Hydra-16)
@@ -378,8 +378,8 @@ file? How much less free space is there on the card? Why aren't the two the same
 ```session
 0:/> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14324 KB    HYDRA-16
-x     rom    591 KB      11 KB       ROM
+0     sdhc   16380 KB    14308 KB    HYDRA-16
+x     rom    591 KB      6 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 0:/> echo x >/sd/0/tiny
@@ -387,8 +387,8 @@ s     sram   511 KB      510 KB      SRAM
 --rw-rw-rw- f0        2 2026-10-12 09:41 /sd/0/tiny
 0:/> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14320 KB    HYDRA-16
-x     rom    591 KB      11 KB       ROM
+0     sdhc   16380 KB    14304 KB    HYDRA-16
+x     rom    591 KB      6 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```

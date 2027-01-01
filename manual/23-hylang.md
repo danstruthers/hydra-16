@@ -510,10 +510,10 @@ hylang> (fun {die} {+ 1 (random 6)})
 hylang> (fun {roll} {do =(a (die)) =(b (die)) (print a b "makes" (+ a b))})
 => NIL
 hylang> (roll)
-1 1 makes 2
+3 2 makes 5
 => NIL
 hylang> (roll)
-5 2 makes 7
+3 3 makes 6
 => NIL
 ```
 

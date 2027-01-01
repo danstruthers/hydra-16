@@ -1,0 +1,36 @@
+; sieve.hl - the prime numbers below 6,000, found with a sieve, by native functions: compiled to the processor's own code
+;   0:/> hylang /sd/0/sample/hylang/sieve.hl
+;   0:/> hylang /sd/0/sample/hylang/sieve.hl plain     the same functions as ordinary hylang: how much longer do they take?
+; There's a byte for each number from 0 to 5,999.  All of them start as 1: "it may be a prime".  Then every multiple of 2,
+; of 3, of 5 and so on is crossed out: its byte is 0.  The numbers still 1 at the end are the primes.
+(use "native")
+(if (tail args) (native-mode :plain) NIL)
+
+(native-buffer {maybe} 6000)
+
+; Cross out the multiples of n.  The first is n times n: the smaller ones have been crossed out already, for a smaller number
+(native {cross-out n} {do
+  =(m (* n n))
+  (while (< m 6000) (do
+    (buffer-put maybe m 0)
+    (set! m (+ m n))))})
+
+; How many primes there are
+(native {sieve} {do
+  (buffer-fill maybe 1)
+  =(n 2)
+  (while (< (* n n) 6000) (do
+    (if (== (maybe n) 1) (cross-out n))
+    (set! n (+ n 1))))
+  =(found 0)
+  (dotimes {i 6000} (if (> i 1) (set! found (+ found (maybe i)))))
+  found})
+
+; From here on it's ordinary hylang, which uses them
+(def {start} (ticks))
+(def {found} (sieve))
+(def {took} (mod (- (ticks) start) 32768))        ; (the ticks begin again at 0 after 32767)
+(print (format "{} primes below 6000, in {} hundredths of a second" found (quot (* took 100) (tick-rate))))
+(def {last} 5999)
+(while (zero? (buffer-get maybe last)) (def {last} (- last 1)))
+(print "the last of them:" last)

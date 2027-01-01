@@ -145,4 +145,4 @@ function build({ root, modules, names, rc, hwtest, bios }) {
     blobBytes: snap.blobs.reduce((n, b) => n + b.length, 0), cycles: snap.cycles };
 }
 
-module.exports = { build, crc16 };
+module.exports = { build, crc16, readLabels };

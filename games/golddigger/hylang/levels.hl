@@ -1,0 +1,49 @@
+; levels.hl - Gold Digger's rules in hylang, the ordinary part: the levels' file read (../GD-DESIGN.md, "The level format"), a game
+; and a level begun, and the tick as a program calls it.  Loaded after the native rules (rules.hl, search.hl, level.hl).
+
+; ---- The levels' file, and a level read from it into level.hl's plan, start-row, start-col, start-n and pace
+(def {levels-file} "levels.txt")
+(def {level-name} "")
+(fun {level-line? l} {starts-with? l "level "})
+(fun {count-levels} {do
+  =(s (open levels-file)) =(n 0) =(l (read-line s))
+  (while l (do (if (level-line? l) (set! n (+ n 1))) (set! l (read-line s))))
+  (close s)
+  (buffer-put levels 0 n)})
+(fun {read-level n} {do
+  =(s (open levels-file)) =(l "") =(r 1)
+  (while (> n 0) (do (set! l (read-line s)) (if (level-line? l) (set! n (- n 1)))))
+  (def {level-name} (str-trim (str-join (drop 2 (str-split l " ")) " ")))
+  (buffer-put pace 0 12) (buffer-put pace 1 6)
+  (buffer-put start-n 0 0) (buffer-fill start-row 0)
+  (dotimes {r 16} (buffer-fill plan 0 (+ (* r 32) 33) 28))
+  (while (< r 17) (do
+    (set! l (read-line s))
+    (if (== (len l) 0) NIL (if (eq (char-at l 0) \;) NIL
+      (if (starts-with? l "pace")
+        (do =(w (map val (filter (fn {x} {> (len x) 0}) (tail (str-split l " ")))))
+          (buffer-put pace 0 (fst w)) (buffer-put pace 1 (min 16 (max 1 (snd w)))))
+        (do (read-row l (* r 32) r) (set! r (+ r 1))))))))
+  (close s)})
+; A tile's character to its kind; the actors' (M the miner, G a gloomer) stand on open tiles
+(def {letter} (buffer 128 0))
+(dotimes {i 8} (buffer-put letter (char-code (char-at ".#=H-$^~" i)) (nth i [0 1 2 3 4 5 6 8])))
+(fun {read-row l o r} {do
+  =(n (min 28 (len l))) =(c 0) =(h 0)
+  (while (< c n) (do
+    (set! h (char-code (char-at l c)))
+    (set! c (+ c 1))
+    (buffer-put plan (+ o c) (letter h))
+    (if (== h 77) (do (buffer-put start-row 0 r) (buffer-put start-col 0 c)))
+    (if (== h 71) (if (< (start-n 0) 6) (do
+      (buffer-put start-n 0 (+ (start-n 0) 1))
+      (buffer-put start-row (start-n 0) r) (buffer-put start-col (start-n 0) c))))))})
+
+; ---- A new game from level n, its random numbers from the two bytes lo and hi; the tick, the player's action act (rules.hl's step)
+(fun {new-game n lo hi} {do
+  (buffer-put level 0 n) (buffer-put lives 0 5) (buffer-fill score 0)
+  (buffer-put sum 0 0) (buffer-put now 0 0)
+  (next-level)
+  (buffer-put seed 0 lo) (buffer-put seed 1 hi)})
+(fun {next-level} {do (read-level (level 0)) (begin-level)})
+(fun {tick act} {if (step act) (next-level) NIL})

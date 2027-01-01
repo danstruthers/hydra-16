@@ -109,7 +109,7 @@ as fast.s
 
 ```session
 0:/bob> hylang fast.hl
-hylang counted to 10000 in 2.93 seconds
+hylang counted to 10000 in 2.94 seconds
 Machine code counted to 10000 in 0.24 seconds
 ```
 

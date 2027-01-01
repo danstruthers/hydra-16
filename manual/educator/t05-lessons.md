@@ -299,16 +299,16 @@ new-window
 0:/> ps
 task  state   parent     cpu group  name
    0  ready   -         14.1     0  kernel
-   1  event   -          4.3     1  hylang
-   2  event   -          4.0     2  hylang
+   1  event   -          4.4     1  hylang
+   2  event   -          4.1     2  hylang
    3  ready    4         0.0     4  ps
-   4  wait    -          4.0     4  hylang
+   4  wait    -          4.1     4  hylang
   10  sleep   -          0.3    10  cons
   11  event   -          0.1    11  cons
   12  idle    -          0.2    12  vid
   13  idle    -          0.0    13  snd
   14  sleep   -          0.1    14  kdev
-  15  idle    -          2.1    15  storage
+  15  idle    -          2.0    15  storage
 ```
 
 <!-- end if -->

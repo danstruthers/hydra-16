@@ -24,7 +24,7 @@ lib/surf/help.idml  ../lib/surfer/surf.idml ; ... and surf's
 .compress lib/forth/clock.fs lib/forth/disk.fs lib/forth/video.fs lib/forth/pc.fs lib/forth/hybase.fs lib/basic/hybase.bas
 .compress lib/hylang/dice.hl lib/hylang/events.hl lib/hylang/page.hl lib/hylang/talk.hl lib/hylang/screen.hl
 .compress lib/hylang/video.hl lib/hylang/gpio.hl lib/hylang/i2c.hl lib/hylang/spi.hl lib/hylang/cons.hl lib/hylang/proc.hl
-.compress lib/hylang/clock.hl lib/hylang/disk.hl lib/hylang/pc.hl lib/hylang/snd.hl lib/hylang/hybase.hl
+.compress lib/hylang/clock.hl lib/hylang/disk.hl lib/hylang/pc.hl lib/hylang/snd.hl lib/hylang/hybase.hl lib/hylang/native.hl
 ; as's include files (/lib/as: .include finds them there): the SDK's ...
 lib/as/hydra.inc    ../../base/sdk/asm/hydra.inc bare /sd/0/sample/as/lib
 lib/as/hyx2.inc     ../../base/sdk/asm/hyx2.inc bare /sd/0/sample/as/lib
@@ -83,6 +83,7 @@ lib/font/cp437      lib/font/cp437              ;   and the PC's (both the X16 R
 lib/forth/pc.fs     lib/forth/pc.fs
 lib/forth/hybase.fs lib/forth/hybase.fs         ; HyBase's databases in each language
 lib/hylang/hybase.hl lib/hylang/hybase.hl
+lib/hylang/native.hl lib/hylang/native.hl   ; (Native functions: modules/native compiles them)
 lib/basic/hybase.bas lib/basic/hybase.bas
 lib/hylang/globals.hl lib/hylang/globals.hl ; hylang's library: danlang's (lib/ there), globals loaded as hylang starts
 lib/hylang/hylib.hl lib/hylang/hylib.hl     ;   (hylib.hl loads it, then hylang's own: clock ...)

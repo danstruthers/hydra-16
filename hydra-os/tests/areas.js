@@ -11,6 +11,7 @@
 //   c             those that run a C program: the SD card's, or a .hyx of their own (the C SDK's)
 //   basic, forth, hylang, asm, numbers, sound     those whose entries (and helpers) have the language's or the
 //                 library's words (WORDS)
+//   native        those of hylang's native functions and their compiler (their own area: suites/native.js, Gold Digger's in hylang)
 //   layout        those that see the ROM's layout: its modules, its banks, the ROM disk's files (LAYOUT)
 //   tiers         the selector's own test (tiers)
 //   the games'    theirs (../../games/dq0/tests/areas.js, by tools/addon.js, if they're there: dq0, hmchar, and the finer
@@ -53,6 +54,7 @@ const rules = [
   ['hydra-os/tests/ref/fnumxcheck.js', ['word:FNUMQ']],
   ['hydra-os/tests/ref/fnatcheck.js', ['word:FNAT']],
   ['hydra-os/tests/ref/sheetref.js', ['word:sheet']],
+  [/^hydra-os\/tests\/ref\/native\w*\.js$/, ['native']],
   [/^hydra-os\/tests\/ref\/(callxcheck|danlang|hyxcheck|numxcheck)\.js$/, ['none']],   // (Run by hand)
   ['hydra-os/tests/', ['*']],
   // HydraOS's ROM: the modules every boot runs (init, the shell, the drivers' tasks) every test's; the languages and
@@ -60,7 +62,8 @@ const rules = [
   ['hydra-os/modules/basic/', ['basic', 'layout']],
   ['hydra-os/modules/forth/', ['forth', 'layout']],
   ['hydra-os/forthlib/', ['forth', 'layout']],
-  ['hydra-os/modules/hylang/', ['hylang', 'layout']],
+  ['hydra-os/modules/hylang/', ['hylang', 'native', 'layout']],
+  ['hydra-os/modules/native/', ['native', 'layout']],             // (The compiler of hylang's native functions)
   ['hydra-os/modules/asm/', ['asm', 'basic', 'forth', 'layout']],   // (BASIC's ASM blocks, HyForth's disasm)
   ['hydra-os/modules/math/', ['numbers', 'basic', 'forth', 'hylang', 'c', 'layout']],
   ['hydra-os/modules/numbers/', ['numbers', 'basic', 'forth', 'hylang', 'c', 'layout']],
@@ -86,6 +89,7 @@ const rules = [
   [/^hydra-os\/programs\/([^/.]+)/, ['word:$1', 'layout']],
   [/^hydra-os\/romfs\/bin\/([^/.]+)/, ['word:$1', 'layout']],
   [/^hydra-os\/romfs\/lib\/hylang\/(?:page|events)\.hl$/, ['hylang', 'word:textsurf', 'word:surf', 'layout']],
+  ['hydra-os/romfs/lib/hylang/native.hl', ['native', 'layout']],
   ['hydra-os/romfs/songs/', ['sound', 'layout']],
   ['hydra-os/romfs/README', ['none']],
   ['hydra-os/romfs/', ['*']],                                   // (romfs.txt, lib/: the profile, the namespace ...)
@@ -99,6 +103,7 @@ const rules = [
   // (the tests' ROM is made from obj/, their card is bin/sdcard.img, as the build made them)
   ['hydra-os/sdcard/bench/hybase.fs', ['word:BENCH_LINES', 'sdcard']],   // (HyBase's for a real card: their tests read the sources)
   ['hydra-os/sdcard/bench/hycut.fs', ['word:HYCUT', 'sdcard']],
+  ['hydra-os/sdcard/sample/hylang/', ['native', 'sdcard']],       // (The samples of native functions: suites/native.js reads them)
   ['hydra-os/sdcard/', ['sdcard']],
   ['hydra-os/bin/', ['none']],
   // The emulator and its tools: the PC tool's

@@ -119,11 +119,11 @@ const TOOL_LINES = [
   ["mods", [
     "bank   type     name",
     "  4+11 program  init",
-    " 35    library  clib",
+    " 37    library  clib",
     "  4+30 library  toollib",
     "  2- 4 boot     cons",
     "  5- 6 boot     storage",
-    " 33    boot     kdev",
+    " 35    boot     kdev",
     "  0+0A boot     snd",
     "",
   ].join('\n'), true],

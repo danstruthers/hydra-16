@@ -1,0 +1,23 @@
+; count.hl - the part of letters.hl that's done for every byte of the file, in native functions
+(native-buffer {some} 512)                      ; a part of the file
+(native-buffer {low} 26) (native-buffer {high} 26)          ; how many of each letter: 256 times high, and low
+
+(native {no-letters} {do (buffer-fill low 0) (buffer-fill high 0)})
+
+; One more of letter i (0 for a, 25 for z).  A byte holds 0 to 255: after 255 comes 0, and one more in high
+(native {one-more i} {do (byte {i})
+  (if (== (low i) 255)
+    (do (buffer-put low i 0) (buffer-put high i (+ (high i) 1)))
+    (buffer-put low i (+ (low i) 1)))})
+
+(native {times i} {+ (* (high i) 256) (low i)})
+
+; The next part of the open file fd read and counted.  T until there's no more
+(native {count-some fd} {do (byte {c})
+  =(n (fd-read fd some))
+  (dotimes {i n} (do
+    =(c (bit-or (some i) 32))                   ; a capital's code with 32 in it is the small letter's
+    (if (and (>= c 97) (<= c 122)) (one-more (- c 97)))))
+  (> n 0)})
+
+(native-export {no-letters times count-some})

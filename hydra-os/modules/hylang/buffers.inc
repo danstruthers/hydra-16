@@ -557,25 +557,25 @@ bi_buffer:
             lda         bf_blob
             ldx         bf_blob + 1
             jsr         blob_data
-            MOVW        bf_n, bf_len
+            lda         bf_byte                             ; (A page at a time, then the rest)
+            ldy         #0
+            ldx         bf_len + 1
+            beq         @part
 @fill:
-            lda         bf_n
-            ora         bf_n + 1
-            bne         @lb743
-            jmp         @done
-@lb743:
-            lda         bf_byte
-            sta         (hp)
-            inc         hp
-            bne         :+
+            sta         (hp),y
+            iny
+            bne         @fill
             inc         hp + 1
-:
-            lda         bf_n
-            bne         :+
-            dec         bf_n + 1
-:
-            dec         bf_n
-            bra         @fill
+            dex
+            bne         @fill
+@part:
+            cpy         bf_len
+            beq         @filled
+            sta         (hp),y
+            iny
+            bra         @part
+@filled:
+            jmp         @done
 @size:
             ldy         #0                                  ; (Below 0, or 64K and more: as it is)
             jsr         bf_arg

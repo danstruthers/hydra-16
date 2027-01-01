@@ -707,6 +707,29 @@ bi_bank_write:
             ldy         #2
             jmp         hd_write
 
+; (native-part b [at n], [fd at n]): hywire's (natives.inc)
+bi_native_part:
+            FARN        8, wr_find
+            bcs         @none
+            FARX        wr_bank, nv_part
+            rts
+@none:
+            FARN        8, wr_none
+            rts
+; (Its read's error .A, about its fd)
+nv_ioerr:
+            tay
+            jsr         y_enter
+            phy
+            ldy         #2
+            lda         (argp),y
+            sta         y_name
+            iny
+            lda         (argp),y
+            sta         y_name + 1
+            pla
+            jmp         y_syserr
+
 ; (seg-create banks): a shared segment made of so many banks (1-128); its number
 bi_seg_create:
             jsr         y_enter

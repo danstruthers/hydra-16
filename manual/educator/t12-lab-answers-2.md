@@ -32,7 +32,7 @@ terminal serial
 sdhc 17 MB 34816 blocks
 hydrafs label=HYDRA-16
 partition at block 2048
-free 14324 KB of 16380 KB
+free 14308 KB of 16380 KB
 0:/> cat /dev/time
 2026-10-12 09:41:23
 ```
@@ -55,7 +55,7 @@ terminal serial
 sdhc 17 MB 34816 blocks
 hydrafs label=HYDRA-16
 partition at block 2048
-free 14324 KB of 16380 KB
+free 14308 KB of 16380 KB
 0:/> cat /dev/time
 2026-10-12 09:41:27
 ```
@@ -162,12 +162,12 @@ PRINT E$; "[13;32H"; "m"; BAR$; "j"; E$; "(B"
 sdhc 17 MB 34816 blocks
 hydrafs label=HYDRA-16
 partition at block 2048
-free 14324 KB of 16380 KB
+free 14308 KB of 16380 KB
 0:/> cat /dev/sd/x/ctl
 rom 4 MB 8192 blocks
 hydrafs label=ROM
-partition at block 1344
-free 11 KB of 591 KB
+partition at block 1408
+free 6 KB of 591 KB
 0:/> cat /dev/sd/r/ctl
 ram 256 KB 512 blocks
 hydrafs label=RAM
@@ -201,8 +201,8 @@ file takes one, and a file of 4,097 bytes takes two.
 ```session
 0:/> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14324 KB    HYDRA-16
-x     rom    591 KB      11 KB       ROM
+0     sdhc   16380 KB    14308 KB    HYDRA-16
+x     rom    591 KB      6 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 0:/> echo x >/sd/0/tiny
@@ -210,8 +210,8 @@ s     sram   511 KB      510 KB      SRAM
 --rw-rw-rw- f0        2 2026-10-12 09:41 /sd/0/tiny
 0:/> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14320 KB    HYDRA-16
-x     rom    591 KB      11 KB       ROM
+0     sdhc   16380 KB    14304 KB    HYDRA-16
+x     rom    591 KB      6 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -236,8 +236,8 @@ segment 15
 16      /sd/0/sample/events
 8       /sd/0/sample/hybase
 46      /sd/0/sample/hylang/lib
-46      /sd/0/sample/hylang
-388     /sd/0/sample
+53      /sd/0/sample/hylang
+395     /sd/0/sample
 0:/> du /rom/bin
 236     /rom/bin
 ```
@@ -272,8 +272,8 @@ shared  1024 KB, 0 KB in segments (0), 1024 KB free
 0:/> echo start 16 >/dev/sd/s/ctl
 0:/> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14324 KB    HYDRA-16
-x     rom    591 KB      11 KB       ROM
+0     sdhc   16380 KB    14308 KB    HYDRA-16
+x     rom    591 KB      6 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   127 KB      127 KB      SRAM
 0:/> free
@@ -476,7 +476,7 @@ can give out.
 <!-- if hybasic -->
 ```session
 0:/> cat /proc/1/status
-basic wait - 33 1
+basic wait - 26 1
 0:/> cat /proc/1/fd
 /sd/0
 0 rw #c 102 #c/cons
@@ -486,7 +486,7 @@ basic wait - 33 1
 <!-- if hylang -->
 ```session
 0:/> cat /proc/1/status
-hylang wait - 818 1
+hylang wait - 832 1
 0:/> cat /proc/1/fd
 /sd/0
 0 rw #c 118 #c/cons
@@ -556,16 +556,16 @@ message is thrown away:
 
 ```session
 0:/> FOR T = 0 TO 15 : SHELL "head -1 /proc/" + LTRIM$(STR$(T)) + "/status >[2]/dev/null" : NEXT T
-kernel ready - 3722 0
-basic wait - 38 1
-basic event - 23 2
-rc call 1 4 1
-cons sleep - 73 10
-cons event - 64 11
-vid idle - 41 12
-snd idle - 3 13
-kdev ready - 44 14
-storage idle - 310 15
+kernel ready - 3725 0
+basic wait - 31 1
+basic event - 27 2
+rc call 1 3 1
+cons sleep - 70 10
+cons event - 63 11
+vid idle - 44 12
+snd idle - 2 13
+kdev ready - 40 14
+storage idle - 309 15
 ```
 <!-- if hylang -->
 ```text
@@ -585,16 +585,16 @@ message is thrown away:
 
 ```session
 0:/> (dotimes {n 16} (sh (+ "head -1 /proc/" n "/status >[2]/dev/null")))
-kernel ready - 2813 0
-hylang wait - 820 1
-hylang event - 818 2
-rc call 1 5 1
-cons sleep - 75 10
+kernel ready - 2816 0
+hylang wait - 830 1
+hylang event - 829 2
+rc call 1 3 1
+cons sleep - 70 10
 cons event - 53 11
-vid idle - 42 12
+vid idle - 44 12
 snd idle - 3 13
-kdev ready - 39 14
-storage idle - 413 15
+kdev ready - 46 14
+storage idle - 397 15
 => NIL
 ```
 <!-- end if -->

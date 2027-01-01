@@ -1,0 +1,30 @@
+; sort.hl - 200 test marks put in order by a native function
+;   0:/> hylang /sd/0/sample/hylang/sort.hl
+;   0:/> hylang /sd/0/sample/hylang/sort.hl check     with every index and every number looked at as it runs (slower)
+; It's an insertion sort, as you might sort cards in your hand.  The marks on the left are in order already.  Take the next
+; one, move the bigger ones a place to the right, and put it in the gap.
+(use "native")
+(if (tail args) (native-mode :check) NIL)
+
+(native-buffer {marks} 200)                     ; a mark is 0 to 100, so a byte is enough
+
+(native {sort-marks} {do
+  (byte {mark place})
+  (dotimes {i 200} (do
+    =(mark (marks i))
+    =(place i)
+    (while (and (> place 0) (> (marks (- place 1)) mark)) (do
+      (buffer-put marks place (marks (- place 1)))
+      (set! place (- place 1))))
+    (buffer-put marks place mark)))})
+
+(fun {show} {print (str-join (map to-str (map (fn {i} {buffer-get marks i}) (range 20))) " ") "..."})
+
+(dotimes {i 200} (buffer-put marks i (random 101)))
+(show)
+(def {start} (ticks))
+(sort-marks)
+(def {took} (mod (- (ticks) start) 32768))        ; (the ticks begin again at 0 after 32767)
+(show)
+(print "sorted in" (quot (* took 100) (tick-rate)) "hundredths of a second")
+(print "the lowest" (buffer-get marks 0) "the middle" (buffer-get marks 100) "the highest" (buffer-get marks 199))

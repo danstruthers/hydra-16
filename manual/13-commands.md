@@ -381,8 +381,8 @@ Lists the disks that have started, with each one's kind, size, free space and la
 ```session
 0:/> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    12668 KB    HYDRA-16
-x     rom    591 KB      11 KB       ROM
+0     sdhc   16380 KB    12652 KB    HYDRA-16
+x     rom    591 KB      6 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -464,11 +464,11 @@ the current directory.
 2       /rom/lib/edit
 4       /rom/lib/font
 143     /rom/lib/forth
-119     /rom/lib/hylang
+127     /rom/lib/hylang
 55      /rom/lib/man
 2       /rom/lib/surf
 1       /rom/lib/textsurf
-406     /rom/lib
+414     /rom/lib
 ```
 
 ## echo: print words
@@ -1107,8 +1107,8 @@ SD card before you use the card with the Hydra (Chapter 16). The words after the
 0:/> mkfs s
 0:/> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    12668 KB    HYDRA-16
-x     rom    591 KB      11 KB       ROM
+0     sdhc   16380 KB    12652 KB    HYDRA-16
+x     rom    591 KB      6 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      511 KB
 ```
@@ -1129,29 +1129,30 @@ disk in `/rom/bin`.
 0:/> mods
 bank   type     name
   4+11 program  init
- 35    library  clib
+ 37    library  clib
   4+30 library  toollib
   2- 4 driver   cons
   5- 6 boot     storage
- 33    boot     kdev
+ 35    boot     kdev
   0+0A driver   snd
- 38    driver   vid
- 36    program  rc
+ 40    driver   vid
+ 38    program  rc
   7- 8 program  play
- 32    program  forth
+ 34    program  forth
   9-13 program  basic
  14-21 program  hylang
  22-23 library  hysnap
- 39    library  hywire
- 24-25 library  numbers
- 26-27 library  math
- 34    library  asm
- 40    library  idml
- 37    library  layout
+ 41    library  hywire
+ 24-25 program  native
+ 26-27 library  numbers
+ 28-29 library  math
+ 36    library  asm
+ 42    library  idml
+ 39    library  layout
   0+36 program  textsurf
- 28-29 program  surf
- 41    library  sha
- 30-31 driver   hybase
+ 30-31 program  surf
+ 43    library  sha
+ 32-33 driver   hybase
   0+34 library  unpack
 ```
 
@@ -1300,7 +1301,7 @@ task  state   parent     cpu group  name
    1  ready   -          0.2     1  forth -l
    2  event   -          0.2     2  forth -l
   10  sleep   -          0.3    10  cons screen
-  11  event   -          0.0    11  cons serial
+  11  event   -          0.1    11  cons serial
   12  idle    -          0.2    12  vid
   13  idle    -          0.0    13  snd
   14  sleep   -          0.1    14  kdev

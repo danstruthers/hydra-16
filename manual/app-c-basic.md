@@ -358,7 +358,7 @@ Bob is at the door
 
 ```session
 > PRINT DATE$; " "; TIME$
-2026-10-12 09:41:22
+2026-10-12 09:41:21
 > SHELL "echo hello from the shell"
 hello from the shell
 > PRINT STATUS
