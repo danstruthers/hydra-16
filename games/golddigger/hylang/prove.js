@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 // ****************************************************************************
-// prove.js - the rules in hylang (rules.hl, search.hl, level.hl) proved against the PC's model of them (../tools/model.js,
+// prove.js - the rules in hylang (rules.hl, search.hl, start.hl, level.hl, levels.hl) proved against the PC's model of them (../tools/model.js,
 // itself proved the same as the HyForth game: ../tools/prove.js), tick by tick in the emulator, and timed:
-//   node games/golddigger/hylang/prove.js [--board 1.8D|2.0A] [--from N] [RUN...]       (built first: hydra-os/build.js)
+//   node games/golddigger/hylang/prove.js [--board 1.8D|2.0A] [--from N] [--native LINK.js] [RUN...]       (built first: hydra-os/build.js)
+// The rules run as ordinary hylang (native.hl); --native: compiled first, by LINK.js's link(their texts, hylang's symbols),
+// which gives { glue, nat }: the hylang that loads the code (from rules.nat), and the code.
 // RUN: log1, log3    the HyForth game's recorded runs (../tests/golddigger.js), log7 its made-up one on level 7
 //      winL          the winning run of level L (../tests/wins.txt: the miner not safe), its gloomers trapped and dug in
 //      scenes        the HyForth game's tests of the rules one by one, on levels made for them (../tests/rules.txt)
@@ -10,7 +12,7 @@
 //      mL:S:T[:safe] T ticks of ../tests/mklog.js's made-up keys from seed S, on level L
 // With none: log1 log3 log7 m8:45:2000:safe win8 scenes (between them, all that can happen in the mine).  After each tick the emulator stops and the whole state (the actors, the tiles, the holes, the
 // game's variables) is read out of hylang's buffers and compared with the model's.  For each run: whether they were the
-// same, and the cycles of a tick, hylang's task's alone: the mean, the 99th of 100 and the worst (--from N: of the ticks from
+// same, and the cycles of a tick, hylang's task's alone: the mean, the 99th of 100 and the three worst (--from N: of the ticks from
 // the Nth, when the functions have been compiled).  Its status: 1 if anything differed.
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os');
@@ -20,7 +22,7 @@ const M = require('../tools/model.js');
 const { makeLog } = require('../tests/mklog.js');
 const { boot } = require(path.join(OS, 'sim', 'run.js'));
 const hydrafs = require(path.join(TREE, 'base', 'tools', 'hydrafs.js'));
-const FILES = ['rules.hl', 'search.hl', 'level.hl'];
+const FILES = ['rules.hl', 'search.hl', 'start.hl', 'level.hl'];
 
 // ---- The runs: { name, level, seed, safe, log: [count, action, ...], levels (their file, levels.txt if none), on (the game
 // before it goes on, only safe changed) }; a name's: one run, or the scenes'
@@ -146,7 +148,7 @@ function differences(B, model, clock) {
 // begins, 2 it's done, 3 a run begins, 4 it's done; $A5 (with $5A and $C3 before it) that it's our program at all
 const MARK = 0x7FFF;
 // (settle 0: the miner's steps to go, worked out while it couldn't be caught, are worked out again)
-const program = runs => `(load ${FILES.map(f => '"' + f + '"').join(' ')})
+const program = (runs, rules) => `(load ${[...rules, 'levels.hl'].map(f => '"' + f + '"').join(' ')})
 (fun {replay name} {do
   =(acts (buffer 2000)) =(s (open name)) =(n (read-buffer s acts)) =(k 0) =(c 0) =(a 0)
   (close s)
@@ -172,10 +174,16 @@ function card(files) {
   return { dev: 0, blocks: 16384, read: n => written.get(n) || Buffer.concat([base.subarray(n * 512, n * 512 + 512)], 512), write: (n, b) => written.set(n, Buffer.from(b)) };
 }
 
-function prove(runs, board, from) {
-  const files = { 'levels.txt': fs.readFileSync(path.join(GAME, 'levels.txt')), 'rules.txt': fs.readFileSync(path.join(GAME, 'tests', 'rules.txt')), 'a.hl': program(runs) };
+function prove(runs, board, from, native) {
+  const files = { 'levels.txt': fs.readFileSync(path.join(GAME, 'levels.txt')), 'rules.txt': fs.readFileSync(path.join(GAME, 'tests', 'rules.txt')) };
   const at = labels();
-  for (const f of FILES) files[f] = fs.readFileSync(path.join(__dirname, f));
+  const text = f => fs.readFileSync(path.join(__dirname, f));
+  files['levels.hl'] = text('levels.hl');
+  if (native) {
+    const { glue, nat } = require(path.resolve(native)).link(FILES.map(f => text(f).toString('latin1')), at, ['settle']);
+    files['rules-fast.hl'] = glue; files['rules.nat'] = nat;
+  } else for (const f of ['native.hl', ...FILES]) files[f] = text(f);
+  files['a.hl'] = program(runs, native ? ['rules-fast.hl'] : ['native.hl', ...FILES]);
   runs.forEach((r, i) => { files['run' + i] = Buffer.from(r.log); });
   let m = null, prog = -1, own = 0, last = 0, t0 = 0, n = -1, model = null, acts = null, times = null, fault = '', faults = 0, clock = 0;
   const mark = (k, task) => {
@@ -196,7 +204,7 @@ function prove(runs, board, from) {
     } else if (k === 4) {
       const t = times.slice(from < times.length ? from : 0).sort((a, b) => a - b);
       console.log(runs[n].name.padEnd(16) + times.length + ' ticks ' + (fault ? 'DIFFER' : 'the same') + '; cycles a tick: mean ' + Math.round(t.reduce((a, b) => a + b, 0) / t.length) +
-        ', 99th ' + t[Math.floor(t.length * 0.99)] + ', worst ' + t[t.length - 1] + '; ' + model.line() + (fault ? '\n  ' + fault : ''));
+        ', 99th ' + t[Math.floor(t.length * 0.99)] + ', worst ' + t.slice(-3).reverse().join(' ') + '; ' + model.line() + (fault ? '\n  ' + fault : ''));
       if (fault) faults++;
     }
   };
@@ -219,7 +227,7 @@ function prove(runs, board, from) {
 
 if (require.main === module) {
   const args = process.argv.slice(2), take = k => { const i = args.indexOf(k); return i < 0 ? undefined : args.splice(i, 2)[1]; };
-  const board = take('--board'), from = +(take('--from') || 0);
-  process.exitCode = prove((args.length ? args : ['log1', 'log3', 'log7', 'm8:45:2000:safe', 'win8', 'scenes']).flatMap(runOf), board, from) ? 1 : 0;
+  const board = take('--board'), from = +(take('--from') || 0), native = take('--native');
+  process.exitCode = prove((args.length ? args : ['log1', 'log3', 'log7', 'm8:45:2000:safe', 'win8', 'scenes']).flatMap(runOf), board, from, native) ? 1 : 0;
 }
-module.exports = { prove, runOf };
+module.exports = { prove, runOf, differences, NAMES };

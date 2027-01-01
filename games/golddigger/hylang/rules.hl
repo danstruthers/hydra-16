@@ -1,79 +1,82 @@
 ; rules.hl - Gold Digger's rules in hylang, the part run every tick: the same game as the HyForth one's (../gdrules.fs,
 ; ../GD-DESIGN.md: "The rules as built"), the same random numbers and the same state tick by tick (prove.js here).
-; search.hl is the gloomers' search, level.hl what's seldom run (a level's start, holes, trapping); load rules.hl first.
+; The others, loaded after it in this order: search.hl, the gloomers' search; start.hl, its tables and a level's start;
+; level.hl, what's seldom run (holes, trapping); levels.hl, the levels' file, a new game and the tick as it's called.
 ;
-; How it's made quick, and what to keep to when changing it:
+; All but levels.hl is fast functions: (native {f args} {body}), a kind of function held to what can be compiled to the 65C02's
+; own code.  (native.hl has the same words as ordinary hylang, for running it with no compiler: slower, the same game.)
+;   Only numbers: words of 16 bits, and bytes, the arguments and variables that (byte {names}) names, 0 to 255.  A function's
+; are at places of their own, so none calls itself.  A number of a test's is true, 0 too, as ever: what's tested is a comparison.
 ;   All that changes is a byte in a buffer, each property a buffer of its own, called with what it's of: (row 2) is gloomer
-; 2's row, (live o) what tile o is now.  A variable of the whole game is a buffer of one byte: (mode 0).  No global is bound
-; again while the game runs (that would make every compiled function look its globals up again), and nothing here makes a
-; cell, so the collector never runs.  Numbers stay below 16,384.
-;   Tests are nested ifs on a comparison with a number; what's read twice is read into a local.
+; 2's row, (live o) what tile o is now.  A variable of the whole game is a buffer of one byte: (mode 0).
+;   (native-bank) starts the next bank of 8K, its buffers and its code.  A call or a byte in another bank costs a little more, so
+; what's run every tick has its buffers beside it.  Numbers stay below 16,384, which ordinary hylang keeps with no cell made.
 
 ; ---- The mine: 18 rows of 32 bytes, the level's in rows 1 to 16 and columns 1 to 28, a border round it.  Tile o is at
 ; row * 32 + column, so the tile below it is o + 32 and the one to the right o + 1.
 ; kind: what levels.txt says: 0 open, 1 earth, 2 rock, 3 ladder, 4 rope, 5 gold, 6 an escape ladder not shown yet, 7 the
 ; border, 8 loose earth (looks like earth, but it's fallen through)
-(def {kind} (buffer 576 7))
+(native-buffer {kind} 576 7)
 ; live: what a tile is for an actor now: 1 a wall (earth or rock, not a hole), 2 a ladder, 4 a rope, 8 a hole dug,
 ; 16 it holds an actor up (a ladder or a rope here, a wall or a ladder below), 32 gold, 64 earth (can be dug), 128 open
-(def {live} (buffer 576 1))
+(native-buffer {live} 576 1)
 ; here: the gloomer in a tile (1 to 6, 0 none)
-(def {here} (buffer 576 0))
+(native-buffer {here} 576)
 
 ; ---- The actors: 0 the miner, 1 to 6 the gloomers
-(def {row} (buffer 7 0)) (def {col} (buffer 7 0))       ; Its tile ...
-(def {dx} (buffer 7 8)) (def {dy} (buffer 7 8))         ;   and its place in it, 0 to 15: 8 is the middle
+(native-buffer {row} 7) (native-buffer {col} 7)       ; Its tile ...
+(native-buffer {dx} 7 8) (native-buffer {dy} 7 8)         ;   and its place in it, 0 to 15: 8 is the middle
 ; Most of its steps are straight on inside a tile, with nothing to decide.  So when a step is worked out, those that must follow it
 ; are too: togo counts them, way says which way (1 left, 2 right, 3 up, 4 down, 5 falling, 0 still), and dx, dy and anim
 ; are what they'll be at the end of them.  A step is then one taken from togo.  (settle stops an actor where it is.)
-(def {togo} (buffer 7 0)) (def {way} (buffer 7 0))
-(def {state} (buffer 7 6))    ; 0 free, 1 falling, 2 digging, 3 trapped, 4 climbing out, 5 gone, 6 not in this level
-(def {face} (buffer 7 0))     ; 0 right, 1 left; and 2 on a ladder or falling off a rope
-(def {anim} (buffer 7 0))     ; Its steps, counted (to 255, then 0)
-(def {gold} (buffer 7 0))     ; A gloomer's: 1 to 59 carried, the middles of tiles till it drops it; 101 to 120 just dropped; 0
-(def {answer} (buffer 7 0))   ; Its search's last answer: 0 none, 1 left, 2 right, 3 up, 4 down, 6 the miner's tile
-(def {dirty} (buffer 7 1))    ;   and 1 if it's to search again
-(def {hrow} (buffer 7 0)) (def {hcol} (buffer 7 0))     ; The hole it's in, or climbing out of
+(native-buffer {togo} 7) (native-buffer {way} 7)
+(native-buffer {state} 7 6)    ; 0 free, 1 falling, 2 digging, 3 trapped, 4 climbing out, 5 gone, 6 not in this level
+(native-buffer {face} 7)     ; 0 right, 1 left; and 2 on a ladder or falling off a rope
+(native-buffer {anim} 7)     ; Its steps, counted (to 255, then 0)
+(native-buffer {gold} 7)     ; A gloomer's: 1 to 59 carried, the middles of tiles till it drops it; 101 to 120 just dropped; 0
+(native-buffer {answer} 7)   ; Its search's last answer: 0 none, 1 left, 2 right, 3 up, 4 down, 6 the miner's tile
+(native-buffer {dirty} 7 1)    ;   and 1 if it's to search again
+(native-buffer {hrow} 7) (native-buffer {hcol} 7)     ; The hole it's in, or climbing out of
 
 ; ---- The time: now counts the ticks played in this level, 0 to 239 and round again.  (beat n) is 1 if an actor steps on
 ; this tick: its 16 bytes from 16 * actor are the ticks, now & 15, its pace has it step on (level.hl's pace-row)
-(def {now} (buffer 1 0))
-(def {beat} (buffer 112 0))
-(def {sum} (buffer 7 0))      ; Its pace's sum when now & 15 is 0 (a waiting gloomer's: when it goes on)
-(def {wake} (buffer 7 0))     ; The tick a trapped or gone gloomer goes on, and the next of them (255 none)
-(def {wake-next} (buffer 1 255))
-(def {hole-next} (buffer 1 255))                        ; The tick a hole changes next (255 none)
+(native-buffer {now} 1)
+(native-buffer {beat} 112)
+(native-buffer {sum} 7)      ; Its pace's sum when now & 15 is 0 (a waiting gloomer's: when it goes on)
+(native-buffer {wake} 7)     ; The tick a trapped or gone gloomer goes on, and the next of them (255 none)
+(native-buffer {wake-next} 1 255)
+(native-buffer {hole-next} 1 255)                        ; The tick a hole changes next (255 none)
 
 ; ---- The game's
-(def {mode} (buffer 1 5))     ; 0 play, 1 caught, 2 the level done, 3 the game over, 4 won, 5 getting ready
-(def {timer} (buffer 1 0))    ; The ticks left of modes 1, 2 and 5
-(def {gold-left} (buffer 1 0)) (def {lives} (buffer 1 5)) (def {level} (buffer 1 1))
-(def {score} (buffer 2 0))    ; In tens, its low byte first
-(def {spare} (buffer 1 0))    ; 1 till a gloomer has searched in this tick
-(def {safe} (buffer 1 0))     ; 1: the miner can't be caught (a test's)
-(def {seed} (buffer 2 0))     ; The random numbers', its low byte first
-(def {acted} (buffer 1 0))    ; The miner's action when its steps to go were worked out
-(def {digs} (buffer 1 0))     ; Its digging: the moves it's had (16: done)
-(def {crowd} (buffer 1 0))    ; 1 once two gloomers have been in one tile (vacate)
-(def {sounds} (buffer 1 0))   ; The sounds to start: 1 dig, 2 gold, 4 fall, 8 land, 16 trapped, 32 ladders, 64 caught, 128 done
+(native-buffer {mode} 1 5)     ; 0 play, 1 caught, 2 the level done, 3 the game over, 4 won, 5 getting ready
+(native-buffer {timer} 1)    ; The ticks left of modes 1, 2 and 5
+(native-buffer {gold-left} 1) (native-buffer {lives} 1 5) (native-buffer {level} 1 1)
+(native-buffer {score} 2)    ; In tens, its low byte first
+(native-buffer {spare} 1)    ; 1 till a gloomer has searched in this tick
+(native-buffer {safe} 1)     ; 1: the miner can't be caught (a test's)
+(native-buffer {seed} 2)     ; The random numbers', its low byte first
+(native-buffer {acted} 1)    ; The miner's action when its steps to go were worked out
+(native-buffer {digs} 1)     ; Its digging: the moves it's had (16: done)
+(native-buffer {crowd} 1)    ; 1 once two gloomers have been in one tile (vacate)
+(native-buffer {sounds} 1)   ; The sounds to start: 1 dig, 2 gold, 4 fall, 8 land, 16 trapped, 32 ladders, 64 caught, 128 done
 ; The tiles to draw again, two bytes each (the low one first): a ring of 64, in where the next goes, out the next drawn
-(def {redraw} (buffer 128 0)) (def {redraw-in} (buffer 1 0)) (def {redraw-out} (buffer 1 0))
+(native-buffer {redraw} 128) (native-buffer {redraw-in} 1) (native-buffer {redraw-out} 1)
 
 ; ---- Small things, seldom called
-(fun {sound n} {buffer-put sounds 0 (bit-or (sounds 0) n)})
-(fun {changed o} {do
+(native {sound n} {do (byte {n}) (buffer-put sounds 0 (bit-or (sounds 0) n))})
+(native {changed o} {do (byte {i})
   =(i (redraw-in 0))
   (buffer-put redraw i (bit-and o 255))
   (buffer-put redraw (+ i 1) (shr o 8))
   (buffer-put redraw-in 0 (bit-and (+ i 2) 127))})
-(fun {points n} {do
+(native {points n} {do (byte {n})
   =(s (+ (score 0) n))
   (buffer-put score 0 (bit-and s 255))
   (if (> s 255) (buffer-put score 1 (+ (score 1) 1)))})
-(fun {caught} {if (== (mode 0) 0) (if (== (safe 0) 0) (do
+(native {caught} {if (== (mode 0) 0) (if (== (safe 0) 0) (do
   (buffer-put mode 0 1) (buffer-put timer 0 90) (sound 64)))})
 ; An actor stopped where it is, short of where its steps to go would take it
-(fun {settle i} {do
+(native {settle i} {do (byte {i n w})
   =(n (togo i)) =(w (way i))
   (if (> n 0) (do
     (buffer-put togo i 0)
@@ -83,7 +86,7 @@
     (if (> w 3) (buffer-put dy i (- (dy i) n))))))
     (if (> w 0) (if (< w 5) (buffer-put anim i (bit-and (- (anim i) n) 255))))))})
 ; The gloomers in row r (0: all) to search again: the miner's moved, and their answers depended on it
-(fun {marks r} {do
+(native {marks r} {do (byte {i r})
   =(i 1)
   (while (< i 7) (do
     (if (if (== r 0) 1 (== (row i) r)) (do
@@ -91,11 +94,31 @@
       (if (> (togo i) 0) (if (< (way i) 5) (settle i)))))
     (set! i (+ i 1))))})
 
+; ---- Gold taken from a tile, and put in one.  What stands there looks again
+(native {take-gold o} {do (buffer-put kind o 0) (buffer-put live o (+ (live o) 96)) (changed o)})
+(native {put-gold o} {do
+  (buffer-put kind o 5) (buffer-put live o (- (live o) 96)) (changed o)
+  (dotimes {i 7} (if (== (+ (* (row i) 32) (col i)) o) (settle i)))})
+; ---- Whether tile o holds an actor up, worked out again: a ladder or a rope here, or a wall or a ladder below
+(native {holds o} {do (byte {f})
+  =(f (live o))
+  (buffer-put live o (+ (- f (bit-and f 16)) (if (> (bit-and f 6) 0) 16 (if (> (bit-and (live (+ o 32)) 3) 0) 16 0))))})
+
+; ---- The beats of actor i: none, or the 16 for a pace's sum of s (level.hl's pattern); and the actors as a level begins
+(native {no-beats i} {do (byte {i}) (buffer-fill beat 0 (* i 16) 16)})
+(native {beats-from i s} {do (byte {i s})
+  =(o (* i 16)) =(p (* s 16))
+  (dotimes {k 16} (do (byte {k}) (buffer-put beat (+ o k) (pattern (+ p k)))))})
+(native {begin-actors} {do
+  (buffer-fill togo 0) (buffer-fill way 0) (buffer-fill face 0) (buffer-fill anim 0) (buffer-fill gold 0) (buffer-fill answer 0)
+  (buffer-fill dx 8) (buffer-fill dy 8) (buffer-fill state 6) (buffer-fill dirty 1) (buffer-fill beat 0)
+  (buffer-fill here 0)})
+
 ; ---- The miner's step, its action act: 0 none, 1 left, 2 right, 3 up, 4 down, 5 dig left, 6 dig right.
 ; It comes to its tile's middle the other way first, then steps, unless something's in the way.  (Each of the functions below
 ; does a part and calls the next as its last thing: a function's code can only be so long)
-(fun {inward n} {if (== n 8) 8 (if (> n 8) (- n 1) (+ n 1))})            ; A step to the middle
-(fun {miner act} {do
+(native {inward n} {do (byte {n}) (if (== n 8) 8 (if (> n 8) (- n 1) (+ n 1)))})            ; A step to the middle
+(native {miner act} {do (byte {act s x y f falls})
   (if (> (togo 0) 0) (settle 0))
   (buffer-put acted 0 act)
   =(s (state 0)) =(x (dx 0)) =(y (dy 0)) =(o (+ (* (row 0) 32) (col 0))) =(f (live o)) =(falls 0)
@@ -112,13 +135,13 @@
     (if (== act 0) (miner-came act o x y 0 0 0)
       (miner-goes act o x y f))))))})
 ; It's free to go: act's step.  (w: its way, 0 if it hasn't stepped; new: its state after)
-(fun {miner-goes act o x y f} {do
+(native {miner-goes act o x y f} {do (byte {act x y f w new})
   =(w 0) =(new 0)
   (if (< act 3)
     (do                                                 ; Left or right
       (if (== y 8)
         (if (if (== x 8) (== (bit-and (live (if (== act 1) (- o 1) (+ o 1))) 1) 0) 1)
-          (do (set! w act) (set! x (if (== act 1) (- x 1) (+ x 1)))))
+          (do (set! w act) (set! x (if (== act 1) (bit-and (- x 1) 255) (+ x 1)))))
         (set! y (inward y)))
       (buffer-put face 0 (if (== act 1) 1 0)))
   (if (> act 4)                                         ; Dig
@@ -128,19 +151,19 @@
   (if (== x 8)
     (if (== act 3)
       (if (if (== y 8) (if (== (bit-and f 2) 0) NIL (== (bit-and (live (- o 32)) 1) 0)) 1)   ; Up a ladder
-        (do (set! w 3) (set! y (- y 1)) (buffer-put face 0 (bit-or (face 0) 2))))
+        (do (set! w 3) (set! y (bit-and (- y 1) 255)) (buffer-put face 0 (bit-or (face 0) 2))))
       (if (if (== y 8) (== (bit-and (live (+ o 32)) 1) 0) 1)                                 ; Down one, or off a rope: a fall
         (do
           (if (== y 8) (if (== (bit-and (bit-or f (live (+ o 32))) 2) 0) (do (set! new 1) (sound 4))))
           (set! w 4) (set! y (+ y 1)) (buffer-put face 0 (bit-or (face 0) 2)))))
     (set! x (inward x)))))
   (miner-came act o x y w 0 new)})
-; What the miner's step came to, x and y its place in the tile now (past its edge: the next tile): o the tile it was in, w its
+; What the miner's step came to, x and y its place in the tile now (past its edge, 16 or 255: the next tile): o the tile it was in, w its
 ; way, s its state then and new now.  The gloomers told if it's changed tile, gold taken near its middle, a gloomer met, the
 ; way out
-(fun {miner-came act o x y w s new} {do
+(native {miner-came act o x y w s new} {do (byte {act x y w s new f})
   (buffer-put state 0 new)
-  (if (if (== w 1) (< x 0) (if (== w 2) (> x 15) (if (== w 3) (< y 0) (> y 15))))
+  (if (if (> x 15) 1 (> y 15))
     (do
       (set! o (miner-into w o))
       (if (< w 3) (set! x (if (== w 1) 15 0)) (set! y (if (== w 3) 15 0))))
@@ -153,8 +176,7 @@
     (buffer-put mode 0 2) (buffer-put timer 0 120) (points 100) (sound 128))))))
   (miner-on act o x y w (if (> f 0) 9 (+ s new)) new)})
 ; The miner into the next tile, its way w from tile o: the tile
-(fun {miner-into w o} {
-  if (< w 3)
+(native {miner-into w o} {do (byte {w}) (if (< w 3)
     (do
       (buffer-put col 0 (if (== w 1) (- (col 0) 1) (+ (col 0) 1)))
       (marks (row 0))
@@ -162,10 +184,10 @@
     (do
       (buffer-put row 0 (if (== w 3) (- (row 0) 1) (+ (row 0) 1)))
       (marks 0)
-      (if (== w 3) (- o 32) (+ o 32)))})
+      (if (== w 3) (- o 32) (+ o 32))))})
 ; Then the steps that must follow are counted, to the tile's middle or its edge, and it's put at their end.  None by gold (why
 ; 9), or on a gloomer's head; and where it has nothing to do (why 0: it was free, and still is), a long rest
-(fun {miner-on act o x y w why new} {do
+(native {miner-on act o x y w why new} {do (byte {act x y w why new n f})
   =(n 0) =(f (bit-and (live o) 16))
   (if (== why 9) NIL
   (if (== w 0)
@@ -184,7 +206,7 @@
   (buffer-put togo 0 n)})
 
 ; ---- A gloomer's step: does anything hold it up, is it in a hole?
-(fun {gloomer i} {do
+(native {gloomer i} {do (byte {i s x y f})
   =(s (state i)) =(x (dx i)) =(y (dy i)) =(o (+ (* (row i) 32) (col i))) =(f (live o))
   (if (> s 1) (if (== s 4) (climb-out i o x y) (wake-up i))
   (do
@@ -198,38 +220,43 @@
     (if (== s 1) (gloomer-came i o x (+ y 1) 5 1)
       (gloomer-goes i o x y f)))))})
 ; It's free to go: the way its last answer says, or its search's if it's to search again and no other has this tick
-(fun {gloomer-goes i o x y f} {do
-  =(a (if (== (dirty i) 0) (answer i) (if (== (spare 0) 0) (answer i) (search i o)))) =(w 0) =(s 0)
+(native {gloomer-goes i o x y f} {do (byte {i x y f a w s})
+  =(a (answer i)) =(w 0) =(s 0)
+  (if (== (dirty i) 1) (if (== (spare 0) 1) (do
+    (buffer-put spare 0 0)
+    (buffer-put dirty i 0)
+    (set! a (search o (row i) (col i) (row 0) (col 0) (state 0)))
+    (buffer-put answer i a))))
   (if (== a 6) (set! a (toward-miner i x)))
   (if (== a 0) NIL
   (if (< a 3)
     (do                                                 ; Left or right
       (if (== y 8)
-        (if (if (== x 8) (open-to i (if (== a 1) (- o 1) (+ o 1))) 1)
-          (do (set! w a) (set! x (if (== a 1) (- x 1) (+ x 1)))))
+        (if (if (== x 8) (open-to (if (== a 1) (- o 1) (+ o 1))) 1)
+          (do (set! w a) (set! x (if (== a 1) (bit-and (- x 1) 255) (+ x 1)))))
         (set! y (inward y)))
       (buffer-put face i (if (== a 1) 1 0)))
   (if (== x 8)
     (if (== a 3)
-      (if (if (== y 8) (if (== (bit-and f 2) 0) NIL (open-to i (- o 32))) 1)
-        (do (set! w 3) (set! y (- y 1)) (buffer-put face i (bit-or (face i) 2))))
-      (if (if (== y 8) (open-to i (+ o 32)) 1)
+      (if (if (== y 8) (if (== (bit-and f 2) 0) NIL (open-to (- o 32))) 1)
+        (do (set! w 3) (set! y (bit-and (- y 1) 255)) (buffer-put face i (bit-or (face i) 2))))
+      (if (if (== y 8) (open-to (+ o 32)) 1)
         (do
           (if (== y 8) (if (== (bit-and (bit-or f (live (+ o 32))) 2) 0) (set! s 1)))
           (set! w 4) (set! y (+ y 1)) (buffer-put face i (bit-or (face i) 2)))))
     (set! x (inward x)))))
   (gloomer-came i o x y w s)})
-(fun {open-to i o} {if (== (bit-and (live o) 1) 0) (== (here o) 0) NIL})   ; Nothing there stops a gloomer
+(native {open-to o} {if (== (bit-and (live o) 1) 0) (== (here o) 0) NIL})   ; Nothing there stops a gloomer
 ; What a gloomer's step came to, as the miner's: its new tile (a search wanted there, the miner caught), its gold at a tile's middle
-(fun {gloomer-came i o x y w s} {do
+(native {gloomer-came i o x y w s} {do (byte {i x y w s})
   (buffer-put state i s)
-  (if (if (== w 1) (< x 0) (if (== w 2) (> x 15) (if (== w 3) (< y 0) (> y 15))))
+  (if (if (> x 15) 1 (> y 15))
     (do
       (set! o (gloomer-into i w o))
       (if (< w 3) (set! x (if (== w 1) 15 0)) (set! y (if (== w 3) 15 0))))
     (if (== s 0) (if (== x 8) (if (== y 8) (carry i o)))))
   (gloomer-on i o x y w s)})
-(fun {gloomer-into i w o} {do
+(native {gloomer-into i w o} {do (byte {i w})
   =(to (if (== w 1) (- o 1) (if (== w 2) (+ o 1) (if (== w 3) (- o 32) (+ o 32)))))
   (if (< w 3)
     (buffer-put col i (if (== w 1) (- (col i) 1) (+ (col i) 1)))
@@ -237,7 +264,7 @@
   (enter i o to)
   to})
 ; Then the steps that must follow, to just short of the tile's middle or to its edge, and it's put at their end
-(fun {gloomer-on i o x y w s} {do
+(native {gloomer-on i o x y w s} {do (byte {i x y w s n})
   =(n 0)
   (if (> s 1) NIL
   (if (== s 1) (if (== x 8) (if (== y 8) NIL (set! n (if (< y 8) (- 8 y) (- 15 y)))))
@@ -255,19 +282,19 @@
   (buffer-put way i (if (== s 1) 5 w))
   (buffer-put togo i n)})
 ; A gloomer out of tile from and into tile o.  (here keeps one of them, if there are two: the loop, seldom wanted, finds another)
-(fun {enter i from o} {do
+(native {enter i from o} {do (byte {i})
   (if (== (crowd 0) 0) (buffer-put here from 0) (vacate i from))
   (if (> (here o) 0) (buffer-put crowd 0 1))
   (buffer-put here o i)
   (buffer-put dirty i 1)
   (if (== (row i) (row 0)) (if (== (col i) (col 0)) (caught)))})
 ; The step to the miner's own pixels, in its tile: 1 or 2, or 0 there
-(fun {toward-miner i x} {do
+(native {toward-miner i x} {do (byte {i x})
   =(d (- (col 0) (col i)))
   (if (== d 0) (set! d (- (if (== (way 0) 1) (+ (dx 0) (togo 0)) (if (== (way 0) 2) (- (dx 0) (togo 0)) (dx 0))) x)))
   (if (== d 0) 0 (if (< d 0) 1 2))})
 ; A gloomer's gold, at a tile's middle: picked up, carried for a count of them, dropped on the first open floor after
-(fun {carry i o} {do
+(native {carry i o} {do (byte {i g})
   =(g (gold i))
   (if (== g 0) (if (> (bit-and (live o) 32) 0) (do (take-gold o) (buffer-put gold i (+ 20 (random-n 40)))))
   (if (> g 100) (buffer-put gold i (if (== g 101) 0 (- g 1)))
@@ -276,12 +303,14 @@
       (do (put-gold o) (buffer-put gold i 120)))))))})
 
 ; ---- The tick: the miner on its pace, its action act (7: the level given up), the gloomers on theirs, the holes; or, when it isn't
-; play, the time of what it is counted (level.hl's mode-over)
-(fun {tick act} {
-  if (> (mode 0) 0) (if (if (< (mode 0) 3) 1 (== (mode 0) 5))
-                      (if (== (timer 0) 1) (mode-over) (buffer-put timer 0 (- (timer 0) 1))))
-  (if (== act 7) (caught) (play act))})
-(fun {play act} {do
+; play, the time of what it is counted.  T if the next level's to be read and begun (levels.hl's tick does)
+(native {step act} {do (byte {act})
+  (if (> (mode 0) 0)
+    (if (if (< (mode 0) 3) 1 (== (mode 0) 5))
+      (if (== (timer 0) 1) (mode-over) (do (buffer-put timer 0 (- (timer 0) 1)) NIL))
+      NIL)
+    (do (if (== act 7) (caught) (play act)) NIL))})
+(native {play act} {do (byte {act when k i})
   =(when (+ (now 0) 1))
   (if (== when 240) (set! when 0))
   (buffer-put now 0 when)

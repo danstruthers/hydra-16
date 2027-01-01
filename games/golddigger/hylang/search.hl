@@ -1,39 +1,28 @@
 ; search.hl - the gloomers' search in hylang, and its tables (../gdsearch.fs; ../GD-DESIGN.md, "The gloomers' search": the same
-; answers).  A gloomer on the miner's row goes straight at it, if there's floor all the way.  Otherwise each ladder and each way
-; down that it can walk to is rated by the row it leads to: the miner's own, else the fewest rows above the miner, else the
-; fewest below; the nearest of the best is where it goes.
-;   All that doesn't depend on the miner is worked out as a level starts, twice: before the escape ladders are shown, and with
-; them (the names ending .1, .2).  A tile's row, in the tables, is 1 to 16; 0, there's no such way.
+; answers), in a bank of their own.  A gloomer on the miner's row goes straight at it, if there's floor all the way.  Otherwise
+; each ladder and each way down that it can walk to is rated by the row it leads to: the miner's own, else the fewest rows above
+; the miner, else the fewest below; the nearest of the best is where it goes.
+;   All that doesn't depend on the miner is worked out as a level starts, and again as the escape ladders are shown.  A tile's row,
+; in the tables, is 1 to 16; 0, there's no such way.
+(native-bank)
 
 ; down: the floor a way down from a tile ends on.  up: the row a ladder from it ends on.  out-below, out-above: the first row
 ; at or below it, at or above it, with a way out to the side, where a climb can stop (16 or 1, if there's none)
-(def {down.1} (buffer 576)) (def {down.2} (buffer 576)) (def {up.1} (buffer 576)) (def {up.2} (buffer 576))
-(def {out-below.1} (buffer 576)) (def {out-below.2} (buffer 576)) (def {out-above.1} (buffer 576)) (def {out-above.2} (buffer 576))
+(native-buffer {down} 576) (native-buffer {up} 576) (native-buffer {out-below} 576) (native-buffer {out-above} 576)
 ; left-n, left-to: walking left from a tile, how many columns to the next thing, and what it is: 0 a wall (stop before it), 1
 ; a way up or down to rate, 2 the same where the floor ends (rate it, and stop).  right-n, right-to: to the right
-(def {left-n.1} (buffer 576)) (def {left-n.2} (buffer 576)) (def {left-to.1} (buffer 576)) (def {left-to.2} (buffer 576))
-(def {right-n.1} (buffer 576)) (def {right-n.2} (buffer 576)) (def {right-to.1} (buffer 576)) (def {right-to.2} (buffer 576))
-; The ones in use
-(fun {tables-before} {do (def {down up out-below out-above} down.1 up.1 out-below.1 out-above.1)
-  (def {left-n left-to right-n right-to} left-n.1 left-to.1 right-n.1 right-to.1)})
-(fun {tables-after} {do (def {down up out-below out-above} down.2 up.2 out-below.2 out-above.2)
-  (def {left-n left-to right-n right-to} left-n.2 left-to.2 right-n.2 right-to.2)})
-(tables-before)
+(native-buffer {left-n} 576) (native-buffer {left-to} 576) (native-buffer {right-n} 576) (native-buffer {right-to} 576)
 ; rank: how good a row is, by the row less the miner's, and 16: 0 the miner's, 1 to 15 so many above, 17 to 31 below
-(def {rank} (buffer 32))
-(dotimes {i 32} (buffer-put rank i (if (< i 16) (- 16 i) (if (== i 16) 0 i))))
+(native-buffer {rank} 32 {16 15 14 13 12 11 10 9 8 7 6 5 4 3 2 1 0 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31})
 
-; ---- The search of gloomer i, in tile o: its answer, kept: 0 no way, 1 left, 2 right, 3 up, 4 down, 6 the miner's own tile
-(fun {search i o} {do
-  (buffer-put spare 0 0)
-  (buffer-put dirty i 0)
+; ---- The search of a gloomer in tile o, row r and column c, for the miner in row to and column mc (falling 1, if it's falling):
+; 0 no way, 1 left, 2 right, 3 up, 4 down, 6 the miner's own tile
+(native {search o r c to mc falling} {do (byte {r c to mc falling a})
   =(a 0)
-  (if (== (row i) (row 0)) (if (== (state 0) 1) NIL (set! a (straight o (- (col 0) (col i))))))
-  (if (== a 0) (set! a (around o (row i) (row 0))))
-  (buffer-put answer i a)
-  a})
+  (if (== r to) (if (== falling 1) NIL (set! a (straight o (- mc c)))))
+  (if (== a 0) (around o r to) a)})
 ; Straight along the row to the miner, d columns off: the way, or 0 if there's a wall or a gap between
-(fun {straight o d} {do
+(native {straight o d} {do (byte {a s w})
   =(n (if (< d 0) (- 0 d) d)) =(a (if (< d 0) 1 (if (== d 0) 6 2))) =(s 0) =(w 1)
   (while (> n 0) (do
     (if (== a 1)
@@ -44,7 +33,7 @@
   a})
 ; The best way up or down from row r, to the miner's row to: its own column's first, then those to the left and to the right, each
 ; as far as the floor goes (and no further than one that leads to the miner's row)
-(fun {around o r to} {do
+(native {around o r to} {do (byte {r to best far a q w s v})
   =(below (* (- (if (> to r) to (+ r 1)) r) 32))        ; From a tile to where a way down can first be left ...
   =(above (* (- (if (< to r) to (- r 1)) r) 32))        ;   and a way up
   =(best (rate o below above to)) =(far 0) =(a (if (== best 99) 0 5)) =(p o) =(q 0) =(w 1) =(s 0) =(v 0)
@@ -63,93 +52,15 @@
         (if (if (== v best) (< q far) (< v best)) (do (set! best v) (set! a 2) (set! far q) (if (== v 0) (set! w 0))))))))))
   (if (== a 5) (own-way o below above to) a)})
 ; Its own column is the best: down (4), or up if that's better (3)
-(fun {own-way o below above to} {if (> (down o) 0)
-  (if (> (up o) 0) (if (< (rate-up o above to) (rate-down o below to)) 3 4) 4) 3})
+(native {own-way o below above to} {do (byte {to}) (if (> (down o) 0)
+  (if (> (up o) 0) (if (< (rate-up o above to) (rate-down o below to)) 3 4) 4) 3)})
 ; How good a column is at tile p: the better of its ways down and up (99: neither)
-(fun {rate p below above to} {if (> (up p) 0)
+(native {rate p below above to} {do (byte {to}) (if (> (up p) 0)
   (if (> (down p) 0) (min (rate-up p above to) (rate-down p below to)) (rate-up p above to))
-  (if (> (down p) 0) (rate-down p below to) 99)})
-(fun {rate-down p below to} {do
+  (if (> (down p) 0) (rate-down p below to) 99))})
+(native {rate-down p below to} {do (byte {to v e})
   =(v (down p)) =(e (out-below (+ p below)))
-  (rank (+ (- (if (< e v) e v) to) 16))})
-(fun {rate-up p above to} {do
+  (rank (bit-and (+ (- (if (< e v) e v) to) 16) 31))})
+(native {rate-up p above to} {do (byte {to v e})
   =(v (up p)) =(e (out-above (+ p above)))
-  (rank (+ (- (if (> e v) e v) to) 16))})
-
-; ---- The tables, from the live tiles (no holes yet).  First each column's: tables-column; then each row's, tables-row, from
-; the bottom up (like-down) and then from the top down (the rest)
-(def {out} (buffer 576))                                ; 1: a way out to the side
-(def {like-down} (buffer 576)) (def {like-up} (buffer 576))   ; 1: a tile's ways down (up) are as the one's to its left
-(def {what} (buffer 32))                                ; A row's things: left-to's, 3 nothing
-(fun {walk? o} {== (bit-and (live o) 17) 16})
-(fun {tables-out} {do
-  (buffer-fill out 0)
-  =(o 33)
-  (while (< o 541) (do
-    (if (walk? o) (if (if (walk? (- o 1)) 1 (walk? (+ o 1))) (buffer-put out o 1)))
-    (set! o (+ o 1))))})
-(fun {tables-column c} {do
-  =(r 16) =(o (+ c 512)) =(floor 16) =(next 16) =(under 1) =(f 0)
-  (while (> r 0) (do
-    (set! f (bit-and (live o) 1))
-    (if (== under 1) (set! floor r))
-    (if (== (out o) 1) (set! next r))
-    (buffer-put down o (if (== f 1) 0 (if (== under 1) 0 floor)))
-    (buffer-put out-below o next)
-    (set! under f) (set! r (- r 1)) (set! o (- o 32))))
-  (set! r 1) (set! o (+ c 32)) (set! f 1) (set! floor 1) (set! next 1)   ; (f the tile above, floor the ladder's top)
-  (while (< r 17) (do
-    (set! floor (if (> (bit-and f 1) 0) r (if (> (bit-and f 2) 0) floor (- r 1))))
-    (if (== (out o) 1) (set! next r))
-    (set! f (live o))
-    (buffer-put up o (if (== (bit-and f 2) 0) 0 (if (== floor r) 0 floor)))
-    (buffer-put out-above o next)
-    (set! r (+ r 1)) (set! o (+ o 32))))})
-(fun {tables-like-down r} {do
-  =(o (+ (* r 32) 1)) =(end (+ o 28)) =(f 0)
-  (while (< o end) (do
-    (set! f (down o))
-    (buffer-put like-down o
-      (if (== f (down (- o 1)))
-        (if (== f 0) 1 (if (== (out (+ o 32)) (out (+ o 31))) (if (== f (+ r 1)) 1 (like-down (+ o 32))) 0)) 0))
-    (set! o (+ o 1))))})
-(fun {tables-row r} {do
-  =(o (* r 32)) =(c 1) =(f 0) =(p 0)
-  (while (< c 29) (do
-    (set! o (+ o 1))
-    (buffer-put like-up o (like-up? o r))
-    (buffer-put what c (what-is o))
-    (set! c (+ c 1))))
-  (buffer-put what 0 0) (buffer-put what 29 0)
-  (set! o (- o 28)) (set! c 1)
-  (while (< c 29) (do                                   ; (p: the last thing to the left; gone past if it's as this one is)
-    (set! f (what c))
-    (if (> f 0) (if (< f 3) (if (== p (- c 1)) (if (== (what p) 1) (if (alike? (+ o c)) (set! p (- p (left-n (+ o p)))))))))
-    (buffer-put left-n (+ o c) (- c p))
-    (buffer-put left-to (+ o c) (what p))
-    (if (< f 3) (set! p c))
-    (set! c (+ c 1))))
-  (tables-right o)})
-(fun {tables-right o} {do
-  =(c 28) =(f 0) =(p 29)
-  (while (> c 0) (do
-    (set! f (what c))
-    (if (> f 0) (if (< f 3) (if (== p (+ c 1)) (if (== (what p) 1) (if (alike? (+ o p)) (set! p (+ p (right-n (+ o p)))))))))
-    (buffer-put right-n (+ o c) (- p c))
-    (buffer-put right-to (+ o c) (what p))
-    (if (< f 3) (set! p c))
-    (set! c (- c 1))))})
-(fun {like-up? o r} {do
-  =(f (up o))
-  (if (== f (up (- o 1)))
-    (if (== f 0) 1 (if (== (out (- o 32)) (out (- o 33))) (if (== f (- r 1)) 1 (like-up (- o 32))) 0)) 0)})
-(fun {what-is o} {do
-  =(f (bit-and (live o) 19))
-  (if (== (bit-and f 1) 1) 0 (if (< f 16) 2 (if (== (bit-and f 2) 2) 1 (if (== (down o) 0) 3 1))))})
-(fun {alike? o} {if (== (like-down o) 1) (== (like-up o) 1) NIL})
-; All of them, into the ones in use
-(fun {tables} {do
-  (tables-out)
-  (dotimes {c 28} (tables-column (+ c 1)))
-  (dotimes {r 16} (tables-like-down (- 16 r)))
-  (dotimes {r 16} (tables-row (+ r 1)))})
+  (rank (bit-and (+ (- (if (> e v) e v) to) 16) 31))})

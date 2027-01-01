@@ -1,0 +1,129 @@
+; start.hl - Gold Digger's rules in hylang, what's done as a level starts (and, the tables, as the way out is shown): the tables of
+; the gloomers' search (search.hl), worked out from the mine; a level begun from its plan (levels.hl reads that from the file).
+; In a bank of its own.  Loaded after search.hl.
+(native-bank)
+
+; ---- The tables, from the live tiles (no holes yet).  First each column's: tables-column; then each row's, tables-row, from
+; the bottom up (like-down) and then from the top down (the rest)
+(native-buffer {out} 576)                                ; 1: a way out to the side
+(native-buffer {like-down} 576) (native-buffer {like-up} 576)   ; 1: a tile's ways down (up) are as the one's to its left
+(native-buffer {what} 32)                                ; A row's things: left-to's, 3 nothing
+(native {walk? o} {== (bit-and (live o) 17) 16})
+(native {tables-out} {do
+  (buffer-fill out 0)
+  =(o 33)
+  (while (< o 541) (do
+    (if (walk? o) (if (if (walk? (- o 1)) 1 (walk? (+ o 1))) (buffer-put out o 1)))
+    (set! o (+ o 1))))})
+(native {tables-column c} {do (byte {c r floor next under f})
+  =(r 16) =(o (+ c 512)) =(floor 16) =(next 16) =(under 1) =(f 0)
+  (while (> r 0) (do
+    (set! f (bit-and (live o) 1))
+    (if (== under 1) (set! floor r))
+    (if (== (out o) 1) (set! next r))
+    (buffer-put down o (if (== f 1) 0 (if (== under 1) 0 floor)))
+    (buffer-put out-below o next)
+    (set! under f) (set! r (- r 1)) (set! o (- o 32))))
+  (set! r 1) (set! o (+ c 32)) (set! f 1) (set! floor 1) (set! next 1)   ; (f the tile above, floor the ladder's top)
+  (while (< r 17) (do
+    (set! floor (if (> (bit-and f 1) 0) r (if (> (bit-and f 2) 0) floor (- r 1))))
+    (if (== (out o) 1) (set! next r))
+    (set! f (live o))
+    (buffer-put up o (if (== (bit-and f 2) 0) 0 (if (== floor r) 0 floor)))
+    (buffer-put out-above o next)
+    (set! r (+ r 1)) (set! o (+ o 32))))})
+(native {tables-like-down r} {do (byte {r f})
+  =(o (+ (* r 32) 1)) =(end (+ o 28)) =(f 0)
+  (while (< o end) (do
+    (set! f (down o))
+    (buffer-put like-down o
+      (if (== f (down (- o 1)))
+        (if (== f 0) 1 (if (== (out (+ o 32)) (out (+ o 31))) (if (== f (+ r 1)) 1 (like-down (+ o 32))) 0)) 0))
+    (set! o (+ o 1))))})
+(native {tables-row r} {do (byte {r c f p})
+  =(o (* r 32)) =(c 1) =(f 0) =(p 0)
+  (while (< c 29) (do
+    (set! o (+ o 1))
+    (buffer-put like-up o (like-up? o r))
+    (buffer-put what c (what-is o))
+    (set! c (+ c 1))))
+  (buffer-put what 0 0) (buffer-put what 29 0)
+  (set! o (- o 28)) (set! c 1)
+  (while (< c 29) (do                                   ; (p: the last thing to the left; gone past if it's as this one is)
+    (set! f (what c))
+    (if (> f 0) (if (< f 3) (if (== p (- c 1)) (if (== (what p) 1) (if (alike? (+ o c)) (set! p (- p (left-n (+ o p)))))))))
+    (buffer-put left-n (+ o c) (- c p))
+    (buffer-put left-to (+ o c) (what p))
+    (if (< f 3) (set! p c))
+    (set! c (+ c 1))))
+  (tables-right o)})
+(native {tables-right o} {do (byte {c f p})
+  =(c 28) =(f 0) =(p 29)
+  (while (> c 0) (do
+    (set! f (what c))
+    (if (> f 0) (if (< f 3) (if (== p (+ c 1)) (if (== (what p) 1) (if (alike? (+ o p)) (set! p (+ p (right-n (+ o p)))))))))
+    (buffer-put right-n (+ o c) (- p c))
+    (buffer-put right-to (+ o c) (what p))
+    (if (< f 3) (set! p c))
+    (set! c (- c 1))))})
+(native {like-up? o r} {do (byte {r f})
+  =(f (up o))
+  (if (== f (up (- o 1)))
+    (if (== f 0) 1 (if (== (out (- o 32)) (out (- o 33))) (if (== f (- r 1)) 1 (like-up (- o 32))) 0)) 0)})
+(native {what-is o} {do (byte {f})
+  =(f (bit-and (live o) 19))
+  (if (== (bit-and f 1) 1) 0 (if (< f 16) 2 (if (== (bit-and f 2) 2) 1 (if (== (down o) 0) 3 1))))})
+(native {alike? o} {if (== (like-down o) 1) (== (like-up o) 1) NIL})
+; All of them, into the ones in use
+(native {tables} {do (byte {c r})
+  (tables-out)
+  (dotimes {c 28} (tables-column (+ c 1)))
+  (dotimes {r 16} (tables-like-down (- 16 r)))
+  (dotimes {r 16} (tables-row (+ r 1)))})
+
+; ---- A level as levels.hl reads it: plan, its tiles' kinds; start-row and start-col, its actors', start-n its gloomers;
+; and how many levels there are
+(native-buffer {plan} 576 7) (native-buffer {start-row} 7) (native-buffer {start-col} 7) (native-buffer {start-n} 1) (native-buffer {levels} 1)
+
+(native-buffer {pattern} 256)                          ; The gloomers' beats, for each sum: 16 bytes from 16 * the sum
+(native {pace-row at s p} {do (byte {at s p k a})                              ; 16 beats in pattern from at, for a sum s as now & 15 is 0
+  =(k 1) =(a s)
+  (while (< k 17) (do
+    (set! a (+ a p))
+    (buffer-put pattern (+ at (bit-and k 15)) (if (> a 15) 1 0))
+    (if (> a 15) (set! a (- a 16)))
+    (set! k (+ k 1))))})
+
+; ---- A level begun, from its plan: its tiles live, its gold counted, the actors at their places, no holes, GET READY
+(native-buffer {kind-live} 9 {128 65 1 2 4 32 0 1 0})
+(native-buffer {pace-was} 1)
+(native {begin-level} {do (byte {i})
+  (buffer-put sum 0 (sum-now 0 (pace-was 0)))
+  (buffer-put pace-was 0 (pace 0))
+  (begin-map)
+  (begin-actors)
+  (no-holes)
+  (buffer-put hole-next 0 255) (buffer-put wake-next 0 255) (buffer-put crowd 0 0)
+  (buffer-put now 0 0)
+  (pace-row 0 (sum 0) (pace 0)) (beats-from 0 0)
+  (dotimes {i 16} (pace-row (* i 16) i (pace 1)))
+  (dotimes {i (+ (start-n 0) 1)} (begin-actor i))
+  (buffer-put mode 0 5) (buffer-put timer 0 60)
+  (tables)})
+(native {begin-actor i} {do (byte {i})
+  (buffer-put row i (start-row i)) (buffer-put col i (start-col i)) (buffer-put state i 0)
+  (if (> i 0) (do
+    (buffer-put here (+ (* (row i) 32) (col i)) i)
+    (buffer-put sum i (quot (* (- i 1) 16) (start-n 0)))
+    (beats-from i (sum i))))})
+(native {begin-map} {do (byte {k g})
+  =(o 575) =(k 0) =(j 0) =(g 0)
+  (while (>= o 0) (do
+    (set! k (plan o)) (buffer-put kind o k)
+    (buffer-put live o (kind-live k))
+    (if (< o 544) (holds o))
+    (if (== k 5) (set! g (+ g 1)) (if (== k 6) (do
+      (buffer-put hidden j (bit-and o 255)) (buffer-put hidden (+ j 1) (shr o 8)) (set! j (+ j 2)))))
+    (set! o (- o 1))))
+  (buffer-put hidden-n 0 (bit-and j 127)) (buffer-put hidden-n 1 (shr j 7))
+  (buffer-put gold-left 0 g)})
