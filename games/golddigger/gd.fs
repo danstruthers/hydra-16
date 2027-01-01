@@ -4,6 +4,7 @@
 \   gdsearch.fs  the pursuers' search (in Forth, on tables made when a level starts)
 \   gdlevel.fs   the rules seldom run: a level read and started, the flags built, the next life or level
 \   gdscreen.fs  the Vera X claimed: the art (art.txt), the tiles and sprites drawn, the sound
+\   gdedit.fs    the level editor, in gdplay.fs's place (the gdedit script's)
 \   gdplay.fs    the keys, the title, the game's loop; the replays and checks the tests use
 require vera.fl
 lib native   \ (the byte and address words compiled as 65C02 code: the rules' speed)
@@ -11,7 +12,8 @@ decimal
 
 \ The game's folder: the first of these with its levels.txt
 create gd-home 40 allot   create fname 80 allot
-: path ( c-addr u -- c-addr2 u2 )  \ a file of the game's folder
+: path ( c-addr u -- c-addr2 u2 )  \ a file of the game's folder (one that starts with / or . is as it is)
+  over c@ dup [char] / = swap [char] . = or if exit then
   gd-home count fname swap move  gd-home c@ fname + swap dup >r move  fname gd-home c@ r> + ;
 : gd-try ( c-addr u -- f ) dup gd-home c! gd-home 1+ swap move
   s" levels.txt" path r/o open-file if drop false else close-file throw true then ;
@@ -22,4 +24,7 @@ create gd-home 40 allot   create fname 80 allot
   cr ." golddigger: its folder (games/lib/golddigger) isn't on a card" cr -38 throw ;
 gd-find
 : gd-part ( c-addr u -- ) path included [char] . emit ;   \ (a dot as each is loaded)
-s" gdrules.fs" gd-part  s" gdsearch.fs" gd-part  s" gdlevel.fs" gd-part  s" gdscreen.fs" gd-part  s" gdplay.fs" gd-part cr
+s" gdrules.fs" gd-part  s" gdsearch.fs" gd-part  s" gdlevel.fs" gd-part  s" gdscreen.fs" gd-part
+\ The rest: the game's; or, if its script says so first (: gd-editor ;), the level editor's
+: gd-rest ( f -- ) if s" gdedit.fs" gd-part else s" gdplay.fs" gd-part then cr ;
+bl word gd-editor find nip gd-rest

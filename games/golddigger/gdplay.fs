@@ -61,14 +61,15 @@ variable demo
   until status sound-pass 180 frames ;
 
 \ ---- The title: the name, the keys, a level to start at (left and right), space to begin
-variable start-level  1 start-level !
+variable start-level  1 start-level !  variable own   \ (own: a levels' file was given, gd-args)
 : title-draw ( -- )
   0 0 1 vera-addr 0 4096 vera-fill  frame-draw  sprites-off
   4 tpal ! s" GOLD  DIGGER" 7 centre  5 tpal !
   s" DIG, TRAP, AND FIND THE GOLD" 10 centre
   s" ARROWS" 8 13 text  s" RUN AND CLIMB" 16 13 text  s" Z  X" 8 15 text  s" DIG LEFT, RIGHT" 16 15 text
   s" R" 8 17 text  s" GIVE UP THE LEVEL" 16 17 text  s" ESC" 8 19 text  s" QUIT" 16 19 text
-  4 tpal ! s" SPACE TO START" 24 centre ;
+  4 tpal ! s" SPACE TO START" 24 centre
+  own @ if lfile count 20 centre then ;   \ (another levels' file: named)
 : title ( -- f )  \ true: play; false: Esc
   title-draw
   begin 27 held while frame drop repeat
@@ -92,7 +93,13 @@ variable start-level  1 start-level !
   r> close-file drop ;
 : gd-end ( -- ) snd-close vera-release
   kfd @ ?dup if close-file drop 0 kfd ! then  ffd @ ?dup if close-file drop 0 ffd ! then  gd-drain ;
-: gd-play ( -- ) ['] gd-run catch gd-end throw ;
+\ golddigger FILE [LEVEL]: another levels' file to play (gdedit's mylevels.txt, say), and the level to start at.  False,
+\ and said: there are no levels in it
+: gd-args ( -- f )
+  gd-argv 0= if drop true exit then
+  true own !  ['] count-levels catch if 0 nlev ! then  1 max nlev @ min start-level !
+  nlev @ dup 0= if lfile count type ." : no levels to play in it" cr then ;
+: gd-play ( -- ) gd-args if ['] gd-run catch gd-end throw then ;
 \ A game recorded: played as gd-play's first game, its ticks' actions written to the file (for gd-replay and gd-show,
 \ with the level and seed it says)
 : gd-rec-run ( -- )
@@ -115,7 +122,6 @@ variable start-level  1 start-level !
 : gd-replay ( c-addr u level seed -- )  \ the log's ticks from level's start, the seed set; then the state
   2swap log-load  count-levels  >r new-game r> seed !
   begin log-act dup 0< 0= while tick1 repeat drop  .gd ;
-: gd-levels ( c-addr u -- ) dup lfile c! lfile 1+ swap move ;   \ (another levels' file: the tests' scenes)
 : gd-ticks ( n act -- ) swap 0 ?do dup tick1 loop drop ;
 variable wseed  variable wact
 : gd-wander ( n -- )  \ n ticks, the miner's action changed every 40 (a run of its own numbers: the timing test's)

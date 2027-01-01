@@ -85,8 +85,9 @@ variable 'reveal   \ (reveal, below)
 \ a pixel a tick), then 16 rows of 28 letters; ; a comment) into lv, its flags built, the actors put at their places
 \ The text files are read 512 bytes at a time (fbuf: fpos the next byte, flen the bytes read, an LF after them) and
 \ cut into lines here (read-line, a line at a time, takes far longer): a line in lbuf, lu its length (at most 80, the
-\ CR of a CR LF left out)
-variable nlev
+\ CR of a CR LF left out).  nlev the levels in it (99 at most), lpos where each one's line starts, and the file ends
+\ (count-levels's), so that a level far down is read without the ones before it; fbase where the buffer starts in the file
+variable nlev  create lpos 200 allot  variable fbase
 create lbuf 82 allot  variable lfid  variable lu  create fbuf 513 allot  variable fpos  variable flen
 : lscan ( -- f )  \ the buffer's bytes up to an LF added to the line: true at its end (the LF), false with the buffer used
   fpos @ flen @ = if false exit then
@@ -94,22 +95,34 @@ create lbuf 82 allot  variable lfid  variable lu  create fbuf 513 allot  variabl
   2dup swap - 80 lu @ - min 0 max >r swap lbuf lu @ + r@ move r> lu +!
   fbuf - dup flen @ = if fpos ! false exit then  1+ fpos !
   lu @ if lbuf lu @ + 1- c@ 13 = if -1 lu +! then then true ;
-: fopen ( c-addr u -- ) path r/o open-file throw lfid !  0 fpos ! 0 flen ! ;
-create lfile 16 allot  s" levels.txt" lfile c! lfile 1+ 10 move   \ (the levels' file: the tests' scenes are another)
+: fopen ( c-addr u -- ) path r/o open-file throw lfid !  0 fpos ! 0 flen ! 0 fbase ! ;
+create lfile 50 allot   \ (the levels' file)
+: gd-levels ( c-addr u -- )
+  dup 48 > abort" Gold Digger: a file's name of more than 48 letters"  dup lfile c! lfile 1+ swap move ;
+s" levels.txt" gd-levels
 : lopen ( -- ) lfile count fopen ;
-: lclose ( -- ) lfid @ close-file throw ;
+: lclose ( -- ) lfid @ 0 lfid ! close-file throw ;
 : lline ( -- flag )  \ the next line in lbuf (lu its length, at most 80); false at the file's end
   0 lu ! begin lscan if true exit then
-    fbuf 512 lfid @ read-file throw dup flen ! 0 fpos !  10 over fbuf + c!  0= if lu @ 0<> exit then again ;
+    flen @ fbase +!  fbuf 512 lfid @ read-file throw dup flen ! 0 fpos !  10 over fbuf + c!  0= if lu @ 0<> exit then again ;
 : word? ( c-addr u -- f )  \ the line starts with it
   dup lu @ > if 2drop false exit then  over c@ lbuf c@ <> if 2drop false exit then
   0 ?do dup i + c@ lbuf i + c@ <> if drop false unloop exit then loop drop true ;
 : adv ( a u n -- a+n u-n ) tuck - >r + r> ;
 : skip ( a u -- a' u' ) begin dup if over c@ bl = else false then while 1 adv repeat ;
 : num ( a u -- a' u' n ) skip 0. 2swap >number 2swap drop ;
-: count-levels ( -- ) 0 lopen begin lline while s" level " word? if 1+ then repeat lclose nlev ! ;
+: fhere ( -- u ) fbase @ fpos @ + ;   \ (where the next line starts)
+: count-levels ( -- ) 0 lopen begin fhere over 2* lpos + ! lline while
+    s" level " word? if dup 99 < if 1+ then then
+  repeat lclose nlev ! ;
+: lseek ( n -- ) lopen  1- 2* lpos + @ dup fbase !  0 lfid @ reposition-file throw  lline drop ;   \ (level n's line read)
 : kind-of ( c -- k ) case [char] # of 1 endof [char] = of 2 endof [char] H of 3 endof [char] - of 4 endof
   [char] $ of 5 endof [char] ^ of 6 endof [char] ~ of 8 endof 0 swap endcase ;
+\ The script's arguments, FILE [LEVEL]: the file's the levels' file now, if one was given (f: a name alone is in the game's
+\ folder); n the level, 0 if none was.  (Lib args is read, used and forgotten: nothing of it stays.)
+: gd-argv ( -- n f )
+  s" marker gd-none  require args.fl  1 arg 2 arg  gd-none" evaluate  num >r 2drop
+  dup if gd-levels true else 2drop false then  r> swap ;
 variable starts   \ (the next pursuer's number as they're read)
 : start-actor ( x y -- )  \ pursuer number starts at tile x y
   starts @ rec >r  r@ 24 0 fill  16 * r@ 2 + !  16 * r@ !  -1 r> 20 + !  1 starts +! ;
@@ -120,27 +133,31 @@ variable starts   \ (the next pursuer's number as they're read)
     dup [char] G = if drop starts @ 7 < if i 2 pick start-actor then 0 else kind-of then then
     over kind!  32 +
   loop 2drop ;
+variable 'row  ' lrow 'row !   \ (what a row's read by: ( u y ): the editor's another)
 : read-level ( n -- )
-  lopen 0 begin lline 0= if lclose -24 throw then  s" level " word? if 1+ then 2dup = until 2drop
+  lseek
   lbuf lu @ 6 adv num drop skip 31 min dup lname c! lname 1+ swap move
   12 mpace ! 6 ppace !
-  0 begin lline 0= if lclose -24 throw then
+  0 begin lline 0= if lclose true abort" Gold Digger: a level without its 16 rows" then
     lu @ 0= lbuf c@ [char] ; = or 0= if
-      s" pace" word? if lbuf lu @ 4 adv num mpace ! num ppace ! 2drop else lu @ over lrow 1+ then
+      s" pace" word? if lbuf lu @ 4 adv num mpace ! num ppace ! 2drop else lu @ over 'row @ execute 1+ then
     then
   dup 16 = until drop lclose ;
 \ The pursuers' pace tables (gdrules.fs's pk and pnx: from each sum, the ticks to the next step and the sum then),
 \ for the level's pace (1 to 16)
 : pace-tables ( -- ) ppace @ 1 max 16 min  16 0 do  i 0 begin 1+ swap 2 pick + swap over 15 > until  pk i + c!  16 - pnx i + c!  loop drop ;
-: load-level ( n -- )  \ level n: its tiles, flags, actors and gold; the holes and the dig gone
-  lv 960 112 fill  928 32 do 0 lv i + c!  i 31 and 15 = if 17 else 1 then +loop
-  actors 168 0 fill  7 1 do 6 i rec 4 + ! loop  1 starts !
-  read-level  pace-tables  true resched? !  build  0 tnext !
+\ A level started: no tiles and no actors (no-level), its rows read (lrow), then its flags, actors and gold; the holes and
+\ the dig gone (begin-level)
+: no-level ( -- ) lv 960 112 fill  928 32 do 0 lv i + c!  i 31 and 15 = if 17 else 1 then +loop
+  actors 168 0 fill  7 1 do 6 i rec 4 + ! loop  1 starts ! ;
+: begin-level ( -- )
+  pace-tables  true resched? !  build  0 tnext !
   0 gold-left !  928 32 do i kind@ 5 = if 1 gold-left +! then loop
   starts @ 1- npur !  hole-o 32 0 fill  0 dig-o !  hnext!  5 mode ! 60 mtimer !  0 sbud !
   npur @ 1+ 1 ?do i get i 1- 16 * npur @ / acc ! tile@ go @ o ! go @ occupy put loop
   0 get tile@ go @ mo ! gx @ rx ! gy @ ry ! 0 rf ! put  0 who !
   true redraw ! ;
+: load-level ( n -- ) no-level read-level begin-level ;
 
 \ ---- A mode's time up: the next life (or the game over), the next level (or the game won), or play begun
 : next-life ( -- ) -1 lives +! lives @ 0= if 3 mode ! else level @ load-level then ;
