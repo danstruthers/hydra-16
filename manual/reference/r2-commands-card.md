@@ -59,3 +59,98 @@ A directory of more than 4,080 entries is shown as far as that, or less if the t
 #### See also
 
 `cp`, `mv`, `rm`, `fat`, `more`, `edit`.
+
+### sheet
+
+A program: a spreadsheet, on the screen or printed.
+
+#### Syntax
+
+```text
+sheet [file]
+sheet -p file [cell=text ...]
+```
+
+#### Arguments
+
+*file*
+: The sheet. Without `-p`, one that doesn't exist starts empty, and is made when it is saved.
+
+`-p`
+: Print what the cells come to, a row to a line with a tab between two cells, and open no screen.
+
+*cell*`=`*text*
+: With `-p`: put *text* in the cell first, as if it had been typed there. With no text, empty the cell. The file is not changed.
+  There can be several, some 500 characters in all.
+
+#### Description
+
+A sheet has 52 columns, `A` to `AZ`, and 999 rows. A cell holds text, a number (`4.99`, `-3`, `2/3`) or a formula, which starts
+with `=`. Text that begins with `'` is text whatever follows. What is typed in a cell can be 200 characters long.
+
+| Key | What it does |
+|---|---|
+| The arrows, Page Up, Page Down | Move |
+| Home; End | The row's first cell, then A1; the last column used, then the last row used |
+| Any other character | Starts a new text for the cell. Return, Tab, Up and Down keep it and move; Escape leaves the cell as it was |
+| Return, F2 | Change the cell's text |
+| Delete, Backspace | Empties the cell |
+| `/` | The menu: `s` saves, `g` goes to a cell, `q` quits |
+| <kbd>CTRL</kbd>-<kbd>S</kbd>, <kbd>CTRL</kbd>-<kbd>O</kbd> | Saves; saves under another name |
+| <kbd>CTRL</kbd>-<kbd>X</kbd> | Quits, after asking about changes that aren't saved |
+| `?`, F1 | Shows the keys and the formulas |
+| <kbd>CTRL</kbd>-<kbd>L</kbd> | Draws the screen again |
+
+Return after a run of Tabs goes to the next row, in the column where the run began.
+
+**A formula** is an expression of `calc`'s, with its operators, functions and constants, and these besides:
+
+| Part | Is |
+|---|---|
+| `B2`, `$B$2` | A cell's value. An empty cell is 0, or empty text where it is compared with text |
+| `sum(`*block*`)`, `average`, `min`, `max`, `count` | Of the numbers in a block such as `B2:B9`. Text and empty cells are passed over |
+| `=`, `<>`, `<`, `>`, `<=`, `>=` | 1 if it is so, or 0. Text is compared without regard to capitals, and any number is below any text |
+| `and(`*a*`,` *b* ...`)`, `or(`*a*`,` *b* ...`)`, `not(`*a*`)` | 1 if all are so, if any is, if *a* isn't; or 0 |
+| `if(`*test*`,` *a*`,` *b*`)` | *a* if the test isn't 0, or *b* |
+| `"`*text*`"` | Text |
+
+Names can be in capitals or small letters. The numbers are exact, as `calc`'s are. A number is shown to 12 digits, or with its
+column's decimals, but is kept whole.
+
+**What a cell shows when it can't be worked out:**
+
+| It shows | Cause |
+|---|---|
+| `#div0` | Division by 0, or the average of no numbers |
+| `#circle` | The cell depends on itself |
+| `#name` | There is no function of the name |
+| `#text` | A sum with text |
+| `#num` | A function with no answer, such as the log of 0 |
+| `#big` | A number of more than 255 bytes, which is some 600 digits |
+| `#formula` | It can't be read |
+
+A row of `#` is a number too wide for its column.
+
+**The file** is text, with a line for each cell: its name, a space, and what was typed. Two other lines set up a column: `width A 14` its
+width, 3 to 99 characters (10 without it), and `format B 2` the decimals shown, 0 to 9. A line that starts with `#` is passed
+over, and isn't kept when the sheet is saved. A sheet is saved to a new file first, which then takes the old one's name.
+
+#### Exit status
+
+Empty. `usage` for a bad command line. Otherwise the message, such as `budget.sht: not found`.
+
+#### Errors
+
+| Message | Cause |
+|---|---|
+| *file*`: line `*n*`: not a cell` | A line of the file isn't a cell, a width or a format |
+| *file*`: line `*n*`: no room for any more` | The task's RAM banks are full. 384K holds some 7,800 cells |
+| *text*`: not a cell and its text` | With `-p`: a change that isn't *cell*`=`*text* |
+
+#### Notes
+
+There is no undo, and no way yet to copy cells, or to add or remove rows and columns.
+
+#### See also
+
+`calc`, `edit`.

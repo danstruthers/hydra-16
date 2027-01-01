@@ -144,7 +144,8 @@ have hundreds of digits, numbers can be written in any base, and the functions t
 
 * the operators `+` `-` `*` `/`, `%` (the remainder after dividing whole numbers), `^` (a power), and parentheses;
 * the functions `sqrt` `exp` `log` `sin` `cos` `tan` `atan` `abs` `floor` `round` `truncate` `fib` `numerator`
-  `denominator` `re` `im` `rational` `random`, and, with two numbers in parentheses, `gcd` `pow` `complex` `fixed`;
+  `denominator` `re` `im` `rational` `random`, and, with two numbers in parentheses, `gcd` `pow` `complex` `fixed`
+  `round` (the second number says how many decimal places to keep);
 * the constants `pi`, `e` and `i`.
 
 ```session
@@ -168,6 +169,8 @@ FF
 6
 0:/> calc 'abs(3-4i)'
 5
+0:/> calc 'round(2.345, 2)'
+2.35
 0:/> calc 1/0
 calc: division by zero
 ```
@@ -378,8 +381,8 @@ Lists the disks that have started, with each one's kind, size, free space and la
 ```session
 0:/> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    12868 KB    HYDRA-16
-x     rom    783 KB      0 KB        ROM
+0     sdhc   16380 KB    12836 KB    HYDRA-16
+x     rom    575 KB      2 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -455,17 +458,17 @@ the current directory.
 
 ```session
 0:/> du /rom/lib
-56      /rom/lib/as
+59      /rom/lib/as
 7       /rom/lib/bank
 6       /rom/lib/basic
 2       /rom/lib/edit
 4       /rom/lib/font
-130     /rom/lib/forth
+137     /rom/lib/forth
 119     /rom/lib/hylang
 55      /rom/lib/man
 2       /rom/lib/surf
 1       /rom/lib/textsurf
-390     /rom/lib
+400     /rom/lib
 ```
 
 ## echo: print words
@@ -1104,8 +1107,8 @@ SD card before you use the card with the Hydra (Chapter 16). The words after the
 0:/> mkfs s
 0:/> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    12868 KB    HYDRA-16
-x     rom    783 KB      0 KB        ROM
+0     sdhc   16380 KB    12836 KB    HYDRA-16
+x     rom    575 KB      2 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      511 KB
 ```
@@ -1126,33 +1129,34 @@ disk in `/rom/bin`.
 0:/> mods
 bank   type     name
   4+11 program  init
- 38    library  clib
+ 35    library  clib
+  4+30 library  toollib
   2- 4 driver   cons
   5- 6 boot     storage
- 35    boot     kdev
+ 33    boot     kdev
   0+0A driver   snd
- 41    driver   vid
- 39    program  rc
+ 38    driver   vid
+ 36    program  rc
   7- 8 program  play
- 36    program  forth
+ 32    program  forth
   9-13 program  basic
  14-21 program  hylang
  22-23 library  hysnap
- 42    library  hywire
+ 39    library  hywire
  24-25 library  numbers
- 26-28 library  math
- 37    library  asm
- 43    library  idml
- 40    library  layout
- 29-30 program  textsurf
- 31-32 program  surf
- 44    library  sha
- 33-34 driver   hybase
- 45    library  unpack
+ 26-27 library  math
+ 34    library  asm
+ 40    library  idml
+ 37    library  layout
+  0+36 program  textsurf
+ 28-29 program  surf
+ 41    library  sha
+ 30-31 driver   hybase
+  0+34 library  unpack
 ```
 
-`clib` is a library for programs written in the language C, as some of the tools and samples are. The last one is a
-library too. `unpack` unpacks code that a program keeps packed in a file, straight into the
+`clib` is a library for programs written in the language C, as some of the tools and samples are. `toollib` is what the tools in
+`/rom/bin` share. The last one is a library too. `unpack` unpacks code that a program keeps packed in a file, straight into the
 program's RAM banks. `hybase` is the driver for databases (Chapter 29). It isn't started until you ask for it, with
 `hybase` or `start hybase`. A game's own code isn't listed. It's on the game ROM chip, in banks 96 and up (section
 4.4), and that chip keeps its own list of it. This book doesn't cover it.
@@ -1294,13 +1298,13 @@ list.
 task  state   parent     cpu group  name
    0  ready   -         17.9     0  kernel
    1  ready   -          0.2     1  forth -l
-   2  event   -          0.2     2  forth -l
-  10  sleep   -          0.3    10  cons screen
+   2  event   -          0.1     2  forth -l
+  10  sleep   -          0.4    10  cons screen
   11  event   -          0.0    11  cons serial
-  12  idle    -          0.2    12  vid
+  12  idle    -          0.1    12  vid
   13  idle    -          0.0    13  snd
   14  sleep   -          0.1    14  kdev
-  15  idle    -          1.7    15  storage
+  15  idle    -          1.6    15  storage
 ```
 
 | State | Means |
@@ -1548,6 +1552,121 @@ With no card in the Hydra, the settings last until it's reset, and `setup` says 
 
 **If you can't read anything after a reset**, set your terminal program to 9600 baud and hold <kbd>S</kbd> down on its
 keyboard while the Hydra starts. The settings file isn't run, and you can put right what's in it with `setup`.
+
+## sheet: a small spreadsheet
+
+```text
+sheet [file]
+sheet -p file [cell=text ...]
+```
+
+A **spreadsheet** is a grid of boxes, called **cells**. You put text and numbers in some of them, and **formulas** in others.
+A formula works something out from other cells. When you change a number, every formula that depends on it is worked out again.
+
+Each column has a letter and each row a number, so the cell at the top left is `A1`. There are 52 columns, `A` to `AZ`,
+and 999 rows. Like `fm`, `sheet` is on the sample SD card, as `/sd/0/bin/sheet`, and not in the ROM.
+
+<figure>
+<img src="figures/cmd-sheet.svg" alt="A grid with a list of things to buy, their prices and how many, and the cost of each. The last cell, the total, is chosen, and its formula is at the top">
+<figcaption>Figure 13-6. <code>sheet budget.sht</code>. The chosen cell shows 31.88, and the top line shows the formula in it.</figcaption>
+</figure>
+
+To fill in a cell, choose it with the arrow keys and type. What you type appears on the top line until you finish it:
+
+| Key | What it does |
+|---|---|
+| <kbd>RETURN</kbd> | Keep what you typed, and go down. After <kbd>TAB</kbd>s, go to the next row, in the column where you began |
+| <kbd>TAB</kbd> | Keep it, and go right |
+| <kbd>ESC</kbd> | Leave the cell as it was |
+| <kbd>RETURN</kbd> or <kbd>F2</kbd>, before you type | Change what's in the cell |
+| <kbd>DELETE</kbd> | Empty the cell |
+| The arrows, <kbd>PAGE UP</kbd>, <kbd>PAGE DOWN</kbd>, <kbd>HOME</kbd>, <kbd>END</kbd> | Move around |
+| <kbd>/</kbd> | The menu: <kbd>S</kbd> saves, <kbd>G</kbd> goes to a cell that you name, and <kbd>Q</kbd> quits |
+| <kbd>CTRL</kbd>-<kbd>O</kbd> | Save under another name |
+| <kbd>CTRL</kbd>-<kbd>X</kbd> | Quit. If you've changed something, it asks whether to save it first |
+| <kbd>?</kbd> | Show the keys and the formulas, on one screen |
+
+**A formula starts with `=`.** It's an expression like `calc`'s, with cells in it: `=B2*C2`. `calc`'s functions work too, and
+these are for sheets:
+
+| Formula | What it comes to |
+|---|---|
+| `=sum(D2:D4)` | The sum of a **block** of cells, from D2 to D4 |
+| `=average(B2:B9)`, `=min(B2:B9)`, `=max(B2:B9)`, `=count(B2:B9)` | The average, the smallest, the biggest, and how many numbers there are |
+| `=if(B2 > 10, "many", "few")` | One answer or the other. `=` `<>` `<` `>` `<=` `>=` compare. `and(B2 > 1, C2 > 1)`, `or(...)` and `not(...)` join comparisons |
+| `=round(B2*1.05, 2)` | B2 and 5% more, rounded to two places |
+
+To have text that looks like a number or a formula, put a `'` in front: `'2026`.
+
+When a formula can't be worked out, the cell says why: `#div0` if it divides by 0, `#circle` if it depends on itself, `#text` if
+it does a sum with text, `#name` if there's no such function, `#formula` if it can't be read, `#num` if there's no answer, and `#big`
+if the number is too long.
+
+**The numbers are exact**, as they are everywhere on the Hydra (Chapter 20). A cell may show `0.333333333333`, but it holds a third,
+and three of them make exactly 1.
+
+**A sheet's file is plain text**, with one cell to a line, so `edit`, `grep` or a program of your own can read it or make one.
+A line like `width A 14` makes a column 14 letters wide. `format B 2` shows its numbers with two decimals, so that prices line up. For
+now, a text editor is the way to put those two lines in, and `sheet` keeps them when it saves. This is
+the file of the sheet in the picture:
+
+<!-- listing samples/budget.sht -->
+
+```text
+# sheet 1
+width A 14
+format B 2
+format D 2
+A1 Item
+B1 Price
+C1 Number
+D1 Cost
+A2 Pencils
+B2 0.25
+C2 30
+D2 =B2*C2
+A3 Paper
+B3 4.99
+C3 2
+D3 =B3*C3
+A4 Card
+B4 1.20
+C4 12
+D4 =B4*C4
+A5 Total
+D5 =sum(D2:D4)
+```
+
+**`sheet -p`** doesn't open the grid. It prints what the cells come to, with a tab between two cells, so a script or a pipe can
+use them. You can change cells after the file's name, to ask "what if?". The file itself isn't changed:
+
+<!-- session
+mkdir /sd/0/team
+cd /sd/0/team
+!file samples/budget.sht
+-->
+
+```session
+0:/team> sheet -p budget.sht
+Item    Price   Number  Cost
+Pencils 0.25    30      7.50
+Paper   4.99    2       9.98
+Card    1.20    12      14.40
+Total                   31.88
+0:/team> sheet -p budget.sht B2=0.30
+Item    Price   Number  Cost
+Pencils 0.30    30      9.00
+Paper   4.99    2       9.98
+Card    1.20    12      14.40
+Total                   33.38
+0:/team> sheet -p budget.sht B2=0.30 | tail -1
+Total                   33.38
+```
+
+If a change has spaces or any of the shell's own characters in it, put quotes around it: `'D5==sum(D2:D3)'`.
+
+> **NOTE:** `sheet` can't undo, copy cells or add rows yet. Save before you try something big, and press <kbd>Q</kbd> and then
+> <kbd>N</kbd> if it goes wrong.
 
 ## slay: stop a program by its name
 
@@ -1860,7 +1979,7 @@ Runs the command, and then says how many seconds it took, from asking for it to 
 
 ```session
 0:/> time sleep 0.5
-0.57 s
+0.54 s
 ```
 
 It times a program or a script. The shell's own commands, such as `cd`, aren't programs, so `time cd` says `not found`. To time
@@ -1877,7 +1996,7 @@ Shows the tasks every second, with how much of the processor each one used in th
 
 <figure>
 <img src="figures/cmd-top.svg" alt="top's list of the tasks, with each one's share of the processor">
-<figcaption>Figure 13-6. <code>top</code>. The kernel's share is mostly the idle task: time when nothing needed the processor.</figcaption>
+<figcaption>Figure 13-7. <code>top</code>. The kernel's share is mostly the idle task: time when nothing needed the processor.</figcaption>
 </figure>
 
 ## touch: make a file, or change its time

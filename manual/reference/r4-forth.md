@@ -3072,12 +3072,12 @@ code bank, the token's address holds only the call that leads there.
 0:/> lib disasm
 0:/> see dup
 code dup
- A2A7  CA        dex
- A2A8  B5 23     lda $23,x
- A2AA  95 22     sta $22,x
- A2AC  B5 43     lda $43,x
- A2AE  95 42     sta $42,x
- A2B0  60        rts
+ A2AA  CA        dex
+ A2AB  B5 23     lda $23,x
+ A2AD  95 22     sta $22,x
+ A2AF  B5 43     lda $43,x
+ A2B1  95 42     sta $42,x
+ A2B3  60        rts
 end-code
 ```
 
@@ -3118,8 +3118,8 @@ The commands `df`, `fsck` and `label`; Chapter 16.
 0:/> char x disk-ctl type
 rom 4 MB 8192 blocks
 hydrafs label=ROM
-partition at block 1472
-free 0 KB of 783 KB
+partition at block 1344
+free 2 KB of 575 KB
 0:/> cards .
 1
 ```
@@ -3286,8 +3286,8 @@ bytes in hex, and then the same bytes as characters, with a dot for any that can
 ```session
 0:/> create msg  char H c, char y c, char d c, char r c, char a c, 0 c, 1 c, 255 c, 16 c,
 0:/> msg 9 dump
-3F1E: 48 79 64 72 61 00 01 FF  Hydra...
-3F26: 10                       .
+3F24: 48 79 64 72 61 00 01 FF  Hydra...
+3F2C: 10                       .
 ```
 
 ## ?dup
@@ -6718,6 +6718,10 @@ variable and `@`, a number and `+`, a comparison and the `if` after it. The word
 from then on are plain calls, one after another.
 
 There is seldom a reason to turn it off, except to see how much it helps.
+
+The `native` library goes further. It has no words of its own. Once `lib native` is loaded, words defined after it that fetch, store, add, compare or move
+bytes and cells are compiled as machine code. They do the same as before. Loops over bytes take about half the time, and `see` shows
+the machine code as numbers. `false optimizing` turns this off too. The library uses one of the task's RAM banks.
 
 #### See also
 

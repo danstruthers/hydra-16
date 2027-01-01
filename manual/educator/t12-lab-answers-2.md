@@ -31,7 +31,7 @@ terminal serial
 sdhc 17 MB 34816 blocks
 hydrafs label=HYDRA-16
 partition at block 2048
-free 14400 KB of 16380 KB
+free 14368 KB of 16380 KB
 0:/> cat /dev/time
 2026-10-12 09:41:23
 ```
@@ -117,12 +117,12 @@ PRINT E$; "[13;32H"; "m"; BAR$; "j"; E$; "(B"
 sdhc 17 MB 34816 blocks
 hydrafs label=HYDRA-16
 partition at block 2048
-free 14400 KB of 16380 KB
+free 14368 KB of 16380 KB
 0:/> cat /dev/sd/x/ctl
 rom 4 MB 8192 blocks
 hydrafs label=ROM
-partition at block 1472
-free 0 KB of 783 KB
+partition at block 1344
+free 2 KB of 575 KB
 0:/> cat /dev/sd/r/ctl
 ram 256 KB 512 blocks
 hydrafs label=RAM
@@ -138,7 +138,7 @@ segment 15
 | Disk | What kind | Its size | Seen at |
 |---|---|---|---|
 | `0` | An SD card (`sdhc`) | 17 MB, on the manual's Hydra | `/sd/0` |
-| `x` | The ROM disk | 783 KB, nearly full, in the 4 MB of paged ROM | `/rom` |
+| `x` | The ROM disk | 575 KB, nearly full, in the 4 MB of paged ROM | `/rom` |
 | `r` | A RAM disk, in RAM banks | 256 KB | `/ram` |
 | `s` | A RAM disk, in a shared segment | 512 KB | `/sram` |
 
@@ -156,8 +156,8 @@ file takes one, and a file of 4,097 bytes takes two.
 ```session
 0:/> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14400 KB    HYDRA-16
-x     rom    783 KB      0 KB        ROM
+0     sdhc   16380 KB    14368 KB    HYDRA-16
+x     rom    575 KB      2 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 0:/> echo x >/sd/0/tiny
@@ -165,8 +165,8 @@ s     sram   511 KB      510 KB      SRAM
 --rw-rw-rw- f0        2 2026-10-12 09:41 /sd/0/tiny
 0:/> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14396 KB    HYDRA-16
-x     rom    783 KB      0 KB        ROM
+0     sdhc   16380 KB    14364 KB    HYDRA-16
+x     rom    575 KB      2 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -185,16 +185,16 @@ segment 15
 
 ```session
 0:/> du /sd/0/sample
-210     /sd/0/sample/as/lib
-227     /sd/0/sample/as
+217     /sd/0/sample/as/lib
+234     /sd/0/sample/as
 79      /sd/0/sample/c
 16      /sd/0/sample/events
 8       /sd/0/sample/hybase
 46      /sd/0/sample/hylang/lib
 46      /sd/0/sample/hylang
-383     /sd/0/sample
+388     /sd/0/sample
 0:/> du /rom/bin
-387     /rom/bin
+236     /rom/bin
 ```
 
 **6.** `HYDRA-16`, on the sample card.
@@ -227,8 +227,8 @@ shared  1024 KB, 0 KB in segments (0), 1024 KB free
 0:/> echo start 16 >/dev/sd/s/ctl
 0:/> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14400 KB    HYDRA-16
-x     rom    783 KB      0 KB        ROM
+0     sdhc   16380 KB    14368 KB    HYDRA-16
+x     rom    575 KB      2 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   127 KB      127 KB      SRAM
 0:/> free
@@ -408,7 +408,7 @@ can give out.
 
 ```session
 0:/> cat /proc/1/status
-basic wait - 25 1
+basic wait - 23 1
 0:/> cat /proc/1/fd
 /sd/0
 0 rw #c 102 #c/cons
@@ -440,7 +440,7 @@ tomorrow.
 ```session
 0:/> echo 2026-10-12 09:41:00 >/dev/time
 0:/> date
-2026-10-12 09:41:00
+2026-10-12 09:41:01
 0:/> cat /dev/rtc
 running
 ```
@@ -476,16 +476,16 @@ message is thrown away:
 
 ```session
 0:/> FOR T = 0 TO 15 : SHELL "head -1 /proc/" + LTRIM$(STR$(T)) + "/status >[2]/dev/null" : NEXT T
-kernel ready - 3725 0
-basic wait - 33 1
-basic event - 28 2
-rc call 1 6 1
-cons sleep - 71 10
-cons event - 61 11
-vid idle - 48 12
-snd idle - 4 13
-kdev ready - 49 14
-storage idle - 405 15
+kernel ready - 3727 0
+basic wait - 28 1
+basic event - 20 2
+rc call 1 4 1
+cons sleep - 75 10
+cons event - 58 11
+vid idle - 41 12
+snd idle - 3 13
+kdev ready - 40 14
+storage idle - 318 15
 ```
 
 ## Lab 15. Numbers and Bases
@@ -604,3 +604,36 @@ Balanced ternary is written least digit first.
 0:/> calc -b c 7
 +-+
 ```
+
+**The second challenge.** Every stall is different. Here's one with the cakes at 0.35, 0.25 and 0.50:
+
+<!-- session
+mkdir /sd/0/team
+cd /sd/0/team
+!file samples/stall.sht
+-->
+
+```session
+0:/team> sheet -p stall.sht
+Cake    Price   Number  Money
+Scones  0.35    24      8.4
+Biscuit 0.25    40      10
+Brownie 0.5     18      9
+Total                   27.4
+0:/team> sheet -p stall.sht B2=0.40
+Cake    Price   Number  Money
+Scones  0.4     24      9.6
+Biscuit 0.25    40      10
+Brownie 0.5     18      9
+Total                   28.6
+0:/team> grep '2' stall.sht
+A2 Scones
+B2 0.35
+C2 24
+D2 =B2*C2
+B3 0.25
+D5 =sum(D2:D4)
+```
+
+They'd make 1.20 more, which is 24 scones at 0.05 each. The new price isn't in the file: `-p` only asks. The formulas went in with `=`, and a
+cell that shows `#text` has a formula that points at a word, usually the headings in row 1.

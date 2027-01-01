@@ -498,6 +498,7 @@ The SDK's macros, in `macros.inc`, make the commonest jobs shorter:
 |---|---|
 | `.if` *expr* | *expr* isn't 0 |
 | `.ifdef` *name*, `.ifndef` *name* | *name* is defined, or isn't |
+| `.ifref` *name*, `.ifnref` *name* | *name* has been used in a line before this one, or hasn't. A file of routines can leave out the ones that nothing calls |
 | `.ifblank` ..., `.ifnblank` ... | Nothing follows it on the line, or something does (for a macro's parameters) |
 | `.elseif` *expr* | The ones before weren't, and *expr* isn't 0 |
 | `.else` | The ones before weren't |
@@ -995,11 +996,11 @@ made with `c,` right in the dictionary, a byte at a time, and `disasm` (Chapter 
 Hi48 0 0 105
 0:/> lib disasm
 0:/> hi 5 disasm
- 4E8E  A9 48     lda #$48
- 4E90  20 50 F9  jsr $F950
- 4E93  A9 69     lda #$69
- 4E95  20 50 F9  jsr $F950
- 4E98  60        rts
+ 4E94  A9 48     lda #$48
+ 4E96  20 50 F9  jsr $F950
+ 4E99  A9 69     lda #$69
+ 4E9B  20 50 F9  jsr $F950
+ 4E9E  60        rts
 ```
 
 The bytes are `lda #'H'`, `jsr PUTC`, `lda #'i'`, `jsr PUTC` and `rts`. After the code ran, `.` printed the flags
@@ -1029,9 +1030,31 @@ Twice 200 is 400, which is $190. So A is $90 (144), and X is 1. The flags, 49, h
 top. The routine uses only a relative branch, so it works wherever it's loaded. Code with `jmp`s or `jsr`s to its own
 labels has to be assembled, with `.org`, for the address it will run at.
 
+### Let HyForth do it
+
+First, see whether you need any assembly language. `lib native` has no words of its own, but the words you define after it are compiled as
+machine code wherever they fetch, store, add, compare or move bytes and cells. `fill-up` here puts a number in each of 256 bytes, 200 times
+over, and `timed` says how many milliseconds it took (`sys-ticks` counts in steps of 5):
+
+```session
+0:/> lib hydra
+0:/> create buf 256 allot
+0:/> : timed ( xt -- ) sys-ticks >r execute sys-ticks r> - 5 * . ;
+0:/> : fill-up 200 0 do 256 0 do i buf i + c! loop loop ;
+0:/> ' fill-up timed
+1010
+0:/> lib native
+0:/> : fill-up 200 0 do 256 0 do i buf i + c! loop loop ;
+0:/> ' fill-up timed
+440
+```
+
+The second `fill-up` is the same Forth, compiled another way. Load `lib native` at the start of a program, because words defined before it
+stay as they were.
+
 ### Forth words in assembly language
 
-There's a much better way, if you want a word of your own to be fast. `lib asm` lets you write the word itself in assembly language, between
+When that isn't fast enough, `lib asm` lets you write a word itself in assembly language, between
 `code` and `end-code`. The lines are the same as in a file for `as`:
 
 ```session

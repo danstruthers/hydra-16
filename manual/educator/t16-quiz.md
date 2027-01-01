@@ -89,7 +89,7 @@ The set has 23 marks.
 | 7 | In HyBASIC, what does `A = A + 1` mean? | 2 | Work out `A + 1` (1), and put the answer back in `A` (1). "Add one to `A`" gets both. "A equals A plus one", read as algebra, gets nothing. That's the point of the question. |
 | 8 | What's the difference between a `FOR` loop and a `DO` loop? | 2 | `FOR` counts a known number of times (1). `DO` goes on while, or until, a test is true (1). |
 | 9 | A variable, a loop and a decision: write one line of each, in HyBASIC. | 3 | One mark for each line that would really run. For example, `N = 5`, then `FOR I = 1 TO 10 : PRINT I : NEXT`, then `IF N > 3 THEN PRINT "big"`. |
-| 10 | Machine code counts to ten thousand about twenty-seven times faster than HyBASIC. Why, and what does it cost? | 3 | On the scale. The processor runs machine code directly. HyBASIC is a program itself, which has to read each statement and see what kind of number it has, because its numbers can be any size, or fractions. The cost is that machine code is longer, harder to write and easier to get wrong, and its numbers are only one or two bytes unless the program does more. A 3 needs both the reason and the cost. |
+| 10 | Machine code counts to ten thousand more than twenty times faster than HyBASIC. Why, and what does it cost? | 3 | On the scale. The processor runs machine code directly. HyBASIC is a program itself, which has to read each statement and see what kind of number it has, because its numbers can be any size, or fractions. The cost is that machine code is longer, harder to write and easier to get wrong, and its numbers are only one or two bytes unless the program does more. A 3 needs both the reason and the cost. |
 | 11 | An egg timer has to count the seconds and watch the keys. Why can't it just wait for a key? What does it do instead? | 3 | While it waits for the key, it can't count (1). It asks for both as events, and waits for whichever comes first (1). Then it calls that one's handler (1). |
 
 The set has 25 marks.
@@ -170,7 +170,7 @@ Which task is `sleep`, and what would you type to stop it? Why wouldn't <kbd>CTR
 0:/> sleep 60 &
 0:/> ps
 task  state   parent     cpu group  name
-   0  ready   -         18.8     0  kernel
+   0  ready   -         18.9     0  kernel
    1  wait    -          0.1     1  basic
    2  event   -          0.1     2  basic
    3  sleep    1         0.0     3  sleep
@@ -180,7 +180,7 @@ task  state   parent     cpu group  name
   12  idle    -          0.2    12  vid
   13  idle    -          0.0    13  snd
   14  sleep   -          0.1    14  kdev
-  15  idle    -          1.3    15  storage
+  15  idle    -          1.2    15  storage
 ```
 
 *Answer.* `ps`, which lists the tasks (1). Task 3, and `kill 3` stops it (1). Both halves are needed for the mark.
@@ -207,12 +207,12 @@ task 1: init
 HydraOS 2.0 for the Hydra-16
 init: up in task 01
 T ST FL PA CPU    NAME
-0 01 00 FF 000050 kernel
-1 01 00 FF 000013 init
-C 08 01 FF 00001C cons
-D 04 01 FF 000003 snd
-E 06 01 FF 00000F kdev
-F 04 01 FF 000078 storage
+0 01 00 FF 000052 kernel
+1 01 00 FF 000014 init
+C 08 01 FF 000018 cons
+D 04 01 FF 000002 snd
+E 06 01 FF 00000E kdev
+F 04 01 FF 000070 storage
 hello, from init
 init: hello ended: code $07 (bye)
 HyBASIC (QuickBASIC's kind), BYE to end
@@ -276,8 +276,8 @@ file? How much less free space is there on the card? Why aren't the two the same
 ```session
 0:/> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14400 KB    HYDRA-16
-x     rom    783 KB      0 KB        ROM
+0     sdhc   16380 KB    14368 KB    HYDRA-16
+x     rom    575 KB      2 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 0:/> echo x >/sd/0/tiny
@@ -285,8 +285,8 @@ s     sram   511 KB      510 KB      SRAM
 --rw-rw-rw- f0        2 2026-10-12 09:41 /sd/0/tiny
 0:/> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14396 KB    HYDRA-16
-x     rom    783 KB      0 KB        ROM
+0     sdhc   16380 KB    14364 KB    HYDRA-16
+x     rom    575 KB      2 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```

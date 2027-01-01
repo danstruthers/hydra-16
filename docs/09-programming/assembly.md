@@ -207,7 +207,7 @@ handler in RAM: the kernel calls it with whatever bank is at `$A000`.
 ## The tools' library
 
 `toollib` is what the system's tools share, so a tool of your own behaves as theirs do.  Include `toollib.inc` at the top
-(its zero page) and `toollib.s` at the end; define `tl_name` (the tool's name), `tl_flagset` (the flag letters it takes)
+(its zero page) and `toollib.s` at the end, which assembles only the routines the tool calls (each is under `.ifref`); define `tl_name` (the tool's name), `tl_flagset` (the flag letters it takes)
 and `tl_usage`.
 
 | Routine | What it does |
@@ -223,6 +223,9 @@ and `tl_usage`.
 | `tl_atoi`, `tl_div`, `tl_date`, `tl_field` | Numbers, dates, columns |
 
 `samples/upper` is a filter on it: each input's text in capitals.
+
+HydraOS's own tools don't have a copy each: they're built with `TL_ROM`, and call the one in the paged ROM, the module `toollib`, which
+`tl_start` finds ([ROMSPACE.md](../design/plans/ROMSPACE.md)).
 
 ---
 
@@ -270,7 +273,7 @@ A module bigger than a bank (16K) spans two to eight, one after another:
   A comment `bankcheck: far NAME` names a macro of the module's own that only takes an address or calls far, and
   `bankcheck: copied` marks a file whose code is copied to RAM and run with another bank in place.
 
-`play`, `surf`, `textsurf`, `hybase` and the storage driver are two banks each, the console driver three, HyBASIC five and
+`play`, `surf`, `hybase`, `math` and the storage driver are two banks each (`textsurf` is `surf`'s program started under its own name), the console driver three, HyBASIC five and
 hylang eight (rc was
 two, its lexer and parser the second, till they fit in one).
 

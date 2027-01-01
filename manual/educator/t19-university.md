@@ -51,17 +51,18 @@ half of the question to divide the class. It's the most important thing this ses
 ```session
 0:/> sleep 60 &
 0:/> cat /proc/3/status
-sleep sleep 1 4 3
+sleep sleep 1 5 3
 0:/> cat /proc/3/regs
-PC=F672 A=06 X=3F Y=03 S=F9 P=34 W=01 U=00 RAM=00 ROM=00
+PC=F672 A=06 X=3F Y=03 S=F9 P=34 W=01 U=00 RAM=00 ROM=04
 0:/> xd /proc/3/mem | head -3
-0000000  00 00 00 3c e0 2e 00 00 50 03 ce da 38 d8 bd 9b  ...<....P...8...
+0000000  00 04 00 3c e0 2e 00 00 50 03 ce da 38 d8 bd 9b  ...<....P...8...
 0000010  03 d8 3e 86 e0 c7 b1 8f a3 0d e3 8f fe bc 2a fe  ..>...........*.
-0000020  ef ee 50 03 00 00 00 00 00 00 00 00 00 00 00 00  ..P.............
+0000020  ef ee 50 03 00 00 00 00 00 00 65 81 6b 81 6c 81  ..P.......e.k.l.
 ```
 
 The first two bytes of `mem` are the task's bank registers, at $00 and $01. They agree with `regs`'s `RAM=00` and
-`ROM=00`. Bytes $02 to $21 are its call registers, r0 to r15. The map the report should reach is Appendix F's:
+`ROM=04`. Bank 4 of the paged ROM is where `toollib` is, the code that `sleep` and the other tools share (`mods` lists it).
+Bytes $02 to $21 are its call registers, r0 to r15. The map the report should reach is Appendix F's:
 
 | Addresses | What's there |
 |---|---|

@@ -1,0 +1,22 @@
+# sheet 1
+width A 14
+format B 2
+format D 2
+A1 Item
+B1 Price
+C1 Number
+D1 Cost
+A2 Pencils
+B2 0.25
+C2 30
+D2 =B2*C2
+A3 Paper
+B3 4.99
+C3 2
+D3 =B3*C3
+A4 Card
+B4 1.20
+C4 12
+D4 =B4*C4
+A5 Total
+D5 =sum(D2:D4)
