@@ -48,54 +48,33 @@ bi_native_call:
             rts
 
 .segment "CODE9"
-; ---- (native-call banks entry arg ...): the function whose entry is at entry in the first of banks, a list of its
-; program's whole-bank buffers (the first its own, the rest so that they're kept), given the args.  What it gives, or an error
+nv_nobank:
+            jmp         nv_e_bank
+; ---- (native-call bank keep entry arg ...): the function whose entry is at entry in bank, a whole-bank buffer, given the
+; args.  What it gives, or an error.  keep isn't looked at: it's there to be kept with the call (its program's other banks)
 nv_call:
             ldy         #0
             jsr         th_arg
-@list:
-            pha
-            phx
-            jsr         kind_of
-            plx
-            tay
-            pla
-            cpy         #PK_QCONS
-            beq         :+
-            cpy         #PK_SCOPED                          ; (One made in a function: it, and the function's scope)
-            beq         :+
-@nobank:
-            jmp         nv_e_bank
-:
-            phy
-            jsr         deref
-            ldy         #1
-            lda         (hp),y
-            tax
-            lda         (hp)
-            ply
-            cpy         #PK_SCOPED
-            beq         @list
             jsr         nv_whole
-            bcs         @nobank
+            bcs         nv_nobank
             sta         $00
             tay
             lda         NV_HEAD
             cmp         #'N'
-            bne         @nobank
+            bne         nv_nobank
             lda         NV_HEAD + 1
             cmp         #'V'
-            bne         @nobank
+            bne         nv_nobank
             lda         NV_HEAD + 2
             cmp         #NV_FORM
-            bne         @nobank
+            bne         nv_nobank
             ldx         NV_HEAD + 3
             cpx         #8
-            bcs         @nobank
+            bcs         nv_nobank
             tya
             cmp         NV_BANKS,x                          ; (Its own number there: not a copy, nor one never finished)
-            bne         @nobank
-            ldy         #2
+            bne         nv_nobank
+            ldy         #4
             jsr         nv_small
             bcs         @noentry
             adc         #<NV_HEAD
@@ -128,12 +107,12 @@ nv_call:
             lda         (q_pa),y
             cmp         #13
             bcs         @noentry
-            adc         #2                                  ;   as many arguments as it's given ...
+            adc         #3                                  ;   as many arguments as it's given ...
             cmp         cn
             bne         @count
             asl
             sta         nv_end
-            cmp         #4
+            cmp         #6
             beq         @noargs
             ldy         #NE_FRAME + 1                       ;   and their places among the variables)
             lda         (q_pa),y
@@ -166,7 +145,7 @@ nv_given:
             lda         (q_pa),y
             stx         q_pa
             sta         q_pa + 1
-            ldy         #4
+            ldy         #6
 @arg:
             cpy         nv_end
             bne         :+
@@ -396,7 +375,7 @@ nv_e_count:
             jsr         out_dec
             lda         cn
             sec
-            sbc         #2
+            sbc         #3
             pha
             LDAX        s_nvgiven
             jsr         out_text
@@ -715,7 +694,7 @@ nv_say:
 .segment "RODATA9"
 s_nvcall:   .byte       "'native-call': ", 0
 s_nvpart:   .byte       "'native-part': ", 0
-s_nvbank:   .byte       "a list of a native program's banks is wanted first", 0
+s_nvbank:   .byte       "a native program's bank is wanted first", 0
 s_nventry:  .byte       "no native function is there", 0
 s_nvcolon:  .byte       "': ", 0
 s_nvtakes:  .byte       "its arguments are ", 0

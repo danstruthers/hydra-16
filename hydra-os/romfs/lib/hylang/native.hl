@@ -93,7 +93,7 @@
   =(all (map native-part native.banks))
   (each {b native.banks} (dotimes {i (len all)} (buffer-put b (+ i 4) (nth i all))))})
 (fun {native.buf name b at n} {native.def! name (native-part (nth b native.banks) at n)})
-(fun {native.fun head b at} {fun head (join {native-call} (list (list (nth b native.banks) native.all) at) (tail head))})
+(fun {native.fun head b at} {fun head (join {native-call} (list (nth b native.banks) native.all at) (tail head))})
 (fun {native.def! name v} {eval (join {def} (list name) (list v))})
 (fun {native.state n} {def {native.know} (join native.know (list (native.get n)))})
 (fun {native.nils names} {def {native.know native.none} {} names})
