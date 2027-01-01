@@ -20,6 +20,13 @@ and hands the chip and the console back when the player presses Esc, or after an
 are read before the shell gets them. Loading takes about 13 seconds on a 1.8C/1.8D board (3.58 MHz) and starting
 the game about 4 more. From HyForth, `include /sd/0/games/lib/golddigger/gd.fs` then `gd-play` does the same.
 
+    /sd/0/games/golddigger FILE [LEVEL] (another levels' file, and the level to start at)
+    /sd/0/games/gdedit [FILE] [LEVEL]   (the level editor: "The level editor", below)
+
+A FILE's name alone is in the game's folder (`mylevels.txt`, the editor's); one that starts with `/` or `.` is taken as it
+is. The title shows its name. A file with no levels, or none there: `FILE: no levels to play in it`. The name is at most
+48 letters.
+
 ## The look
 
 - **Colours**: warm earth tones on a near-black cave (palette 0-15: deep browns, ochre, rust, timber gold, grey
@@ -176,7 +183,9 @@ Plain text, editable by hand. Lines starting with `;` are notes. Each level is:
 
 The bottom row stands on bedrock. A level's start must be fair (the gdstart test): the miner, reacting within half a
 second, must reach the first way up before the nearest gloomer, and standing still it mustn't be caught in 2 s. A new
-level wants its opening in that test. `count-levels` counts the `level` lines, so levels can be added at the end.
+level wants a winning log in `tests/wins.txt` (`tools/check.js --wins`: "The PC's tools", below). `count-levels` counts the
+`level` lines and keeps where each starts (`lpos`, 99 at most), so levels can be added at the end, and a level far down
+the file is read as quickly as the first.
 The file is read 512 bytes at a time and cut into lines by `lscan` (plain Forth since 2026-12-30: it looks for the LF,
 an LF put after the bytes read stopping it, then `move`s the line; the CR of a CR LF is left out). `read-line` took
 far longer.
@@ -193,6 +202,78 @@ far longer.
 | 6 | Deep Shaft | 4 | 10 | 12 7 | a long central shaft; faster gloomers |
 | 7 | The Warren | 5 | 16 | 12 7 | tunnels and pockets; digging under pressure |
 | 8 | Mother Lode | 6 | 16 | 12 7 | the busiest: six gloomers, ropes, rock and loose earth |
+| 9 | Over the Chasm | 2 | 9 | 12 5 | the ropes are the only floor: let go above each ledge |
+| 10 | Trapdoors | 3 | 9 | 12 6 | loose patches lead into the pockets; the pockets' own earth leads out |
+| 11 | Ladder Maze | 3 | 12 | 12 6 | short ladders, each to another floor: find the way |
+| 12 | Layer Cake | 3 | 9 | 12 5 | tunnels entered through the roof and left through the floor |
+| 13 | Grand Staircase | 2 | 10 | 12 5 | a breather: down the steps, into the burrows, a long ladder and a rope back |
+| 14 | Stepping Stones | 4 | 7 | 12 6 | gloomers in rock pits never get out: walk over their heads |
+| 15 | The Long Way Home | 2 | 10 | 12 6 | the way out is at the far end from the only way to it |
+| 16 | Split Seam | 3 | 10 | 12 6 | a wall down the middle: over it or under it |
+| 17 | The Web | 3 | 9 | 12 6 | no floors, only planks: fall from rope to rope |
+| 18 | Switchback | 3 | 11 | 12 6 | one long road with no way past a gloomer but to trap it and walk over it |
+| 19 | Light Fingers | 5 | 10 | 12 6 | the gloomers pick the gold up: trap them to get it back |
+| 20 | Heart of the Mine | 6 | 11 | 12 7 | a vault in the middle, and six gloomers |
+
+Level 5 had a nugget that can't be got (phase 1's row 10, the left of two over loose earth reached only from the left: the
+miner falls past it, a pixel short). Its pair is one tile further left since.
+
+What the rules mean for a level's maker, found while making these:
+
+- The miner can't dig beside a tile that's earth, even one just dug, so a floor two tiles thick can't be dug through.
+- A hole traps a gloomer even with nothing under it, and a gloomer in a rock pit never gets out: its head is a floor.
+- Gold over loose earth is caught from the right and missed from the left.
+
+## The PC's tools (tools/, plain Node)
+
+- **`model.js`**: the rules again in JavaScript, tick for tick the same as the game (the random numbers, the search, the
+  holes). The Forth is right where they differ. `prove.js [RUNS] [TICKS] [FILE]` plays made-up games on both, the game's in the
+  emulator, and compares the whole state after every tick; the gdmodel test does it for every level and the rules' scenes.
+- **`check.js [FILE] [LEVEL]`** is the level checker. It says whether a level's form is right, whether it can be won and
+  whether its start is fair. A bot (`bot.js`) plays it on the model, the miner not safe, its first key 45 ticks (3/4 s) after GO
+  and no change of key needing to be right within 6 ticks, on six seeds; then with unsteady hands (each key up to 6 ticks
+  late, one life), which says how hard the level is. All 20 in two minutes. `--log` prints the winning keys, `--wins FILE`
+  writes them for the tests.
+- **`timing.js [LEVELS] [--board 1.8D]`** times the tick on each level as gdtime does on level 8, and over its winning log.
+
+A new level: put it in a levels file, `node games/golddigger/tools/check.js FILE N`, then, once it's in levels.txt, the same
+with `--wins games/golddigger/tests/wins.txt`, and `timing.js N`.
+
+## The level editor (gdedit, gdedit.fs)
+
+A program of its own, so it takes nothing of the game's room: the script defines `gd-editor` and loads `gd.fs`, which then
+loads `gdedit.fs` in `gdplay.fs`'s place. It shares the rules, the level reader and the art. It edits `mylevels.txt` beside
+`levels.txt` (or the FILE named; the game's own `levels.txt` is refused).
+
+| key | what |
+|---|---|
+| arrows, Enter | move the cursor; Enter goes to the next row's start |
+| `. # = ~ H - $ ^ M G` | put that tile (L is ~ too; capitals or not) and go on the way the cursor last went; from a row's end to the next, so rows can be typed as they are in the file |
+| space | put the tile in hand again |
+| Backspace | make the tile before cave |
+| U | undo, a change at a time (the last 128 tiles) |
+| T | try the level: Esc comes back |
+| S | save |
+| N, P | the name; the pace (left and right the miner's, up and down the gloomers') |
+| [ ], PgUp PgDn | the level before, the next |
+| A, C, D | add a level, copy this one as a new one (both at the end), delete it (asks) |
+| Esc | leave (asks, if something's changed) |
+
+The mouse's left button puts the tile in hand, a line of them while it's held, or takes one from those at the right; the
+right button makes cave. Everything can be done without it. A second miner takes the first one's place, and a seventh
+gloomer is refused. Under the level is what's wrong with it as it stands: NO MINER, NO GOLD, NO WAY OUT, G OVER 6
+(`check.js`'s rules of form; whether it can be won is for `check.js`, or a try, to say).
+
+- **Keys**: `/dev/cons` raw and read without waiting, so it works at either console. Trying a level needs the Vera X's keyboard
+  (held keys).
+- **Saving**: the whole file is written again as `FILE.new`, the other levels' bytes as they are (only their numbers put right),
+  this level's notes kept. Only when that's all written is `FILE` deleted and the new one renamed. A full or read-only card: NOT
+  SAVED, the work still on the screen and the file as it was. `FILE.new` alone on the card (the power gone between the two) is
+  taken as `FILE` at the next start.
+- **Files it won't touch**, said plainly: `levels.txt`, one with a level that hasn't 16 rows, one with other text in it, more
+  than 99 levels.
+- Notes after a level's rows count as that level's, so they go with it if it's deleted.
+
 
 ## The files
 
@@ -206,9 +287,11 @@ far longer.
 | `gdscreen.fs` | the Vera X: its setup, the art read (`art.txt`), the font, tiles and sprites drawn (only what changed: a ring of changed tiles; an actor's sprite bytes (`sbytes`, plain Forth) made and sent again only when its record may have changed, `sdirt`), the status line, the sound |
 | `gdplay.fs` | the keys, the frame loop, the title, the game, a replay (`gd-show`, `gd-replay`), a recording (`gd-record`), the tests' words |
 | `art.txt` | the palette, 14 tiles and 13 sprite images as hex digits |
-| `levels.txt` | the 8 levels |
+| `gdedit`, `gdedit.fs` | the level editor: its one-word start, and the rest of it |
+| `levels.txt` | the 20 levels |
+| `tools/` | the PC's tools: the rules' model, the level checker, the tick's times by level |
 | `pack.js` | the build step that packs the .fs files for the card (comments, stack comments and indentation out, short lines joined, at most 120 characters). The build calls it from `games/dq0/tools/task.js` (generate), into `hydra-os/obj/games/golddigger` |
-| `tests/` | the tests (`golddigger.js`), the rules' scenes (`rules.txt`), the made-up key logs (`mklog.js`) |
+| `tests/` | the tests (`golddigger.js`), the rules' scenes (`rules.txt`), the made-up key logs (`mklog.js`), the levels' winning logs (`wins.txt`) |
 
 There is no assembly: lib native compiles every word after it as 65C02 code of its own where it can. The busy
 words, `tile@` to `tick`, share one 8K code bank (bank 2), so their calls to each other are near (a call to a word
@@ -331,6 +414,10 @@ ladders shown (`reveal`) cost about 0.48M on level 8 with the tables made again 
 
 ## Room used
 
+- With 20 levels, a levels' file to choose and the editor's hooks (December 2026): 5,100 bytes free under the start script
+  (553 less than before, 200 of them the levels' places in their file), 938 under `forth -l` (only the tests run it so). The
+  editor: 4,146 under its own script. `lib args` (argc and arg without the rest of lib hydra, which takes 3,987) is read,
+  used and forgotten again. As it was before:
 - HyForth's dictionary: 20,665 bytes free at start, 5,796 after the game is loaded (lib native's 37 bytes and lib
   vera included; the search's tables take about 2,000), 5,653 under the start script (its own words), and
   1,494 under `forth -l`. The brief asks for at least
@@ -345,8 +432,8 @@ ladders shown (`reveal`) cost about 0.48M on level 8 with the tables made again 
 
 ## The tests (games/golddigger/tests/golddigger.js, run with the games' tests)
 
-`node sim/test.js gdreplay gdrules gdtime gdshow gdstart gdcard` from hydra-os/ (all six run in the whole suite; their area is
-`golddigger`).
+`node sim/test.js gdreplay gdrules gdmodel gdtime gdshow gdstart gdwin1 gdwin2 gdwin3 gdwin4 gdwin5 gdedit gdmine gdrefuse
+gdfull gdcard` from hydra-os/ (all run in the whole suite; their area is `golddigger`).
 
 - **gdreplay**: three key logs replayed with no screen from a fixed seed, each to the exact state it reached when
   it was made (tick, level, positions of the miner and every gloomer, gold left, score, lives, mode).
@@ -372,13 +459,23 @@ ladders shown (`reveal`) cost about 0.48M on level 8 with the tables made again 
   more ticks (3/4 s: a half second to react and a quarter more), then takes the obvious route up the nearest ladder
   (level 8: on along the middle floor to its two nuggets); the miner must get there with its lives unchanged. And a
   miner standing still must not be caught in the first 120 ticks (2 s). The latest starts that still got away when it
-  was made: 145, 300+, 300+, 95, 140, 100, 75, 120 ticks after GO (levels 1-8).
+  was made: 145, 300+, 300+, 95, 140, 100, 75, 120 ticks after GO (levels 1-8). Levels 9-20: the first 300 ticks of their winning
+  logs, which start as late.
+- **gdmodel**: the PC's model against the game, the whole state after every tick, on every level and in the rules' scenes.
+- **gdwin1** to **gdwin5**: every level's winning log (`tests/wins.txt`), the miner not safe, from its start to the next level's,
+  no life lost; four levels each.
+- **gdedit**, **gdmine**, **gdrefuse**, **gdfull**: the editor. A level typed in, undone, tried and saved, the file as it was typed;
+  that file read again, copied, played by the game to its end and named to it; the files it refuses; a full card.
 
 - **gdcard**: the one-word start from the SD card image as built (`bin/sdcard.img`), on a board with no Vera X:
   all five packed files load, the Vera X claim is refused (no /dev/vid), and the shell comes back.
 
 Not in the suite (done by hand in the emulator; screenshots start-title.png and start-esc.png): the one-word start
 typed at the Vera X's keyboard brings up the title, and Esc hands the chip back with the shell's prompt.
+
+The tick by level (`tools/timing.js`, a 1.8D board, gdtime's made-up run), its mean and worst: 9 to 20 from 4,721 (13) to 10,855
+and 19,503 (20), under level 8's 11,693 and the budget's 20,000. Over the winning logs the means are lower, but the single worst
+ticks higher (a pursuer trapped or gone): up to 28,066 on level 8 and 32,516 on level 20, about half a frame.
 
 ## Faults found and fixed while testing
 
@@ -410,11 +507,8 @@ typed at the Vera X's keyboard brings up the title, and Esc hands the chip back 
 
 - **Music**: a short theme for the title and level start, and a quiet loop under play (YM2151 channels 4-7 are
   already claimed; the PSG is free).
-- **More levels**: another 8 to 16, with the format unchanged. Ideas: loose-earth traps, long rope traverses, gold
-  only reachable by trapping a gloomer to stand on its head, timed escapes.
-- **A level editor**: on the Vera X with the mouse (the tiles' palette at the side, a level saved to levels.txt or a
-  file of its own), or a text editor's template. Also a PC-side checker like the one used for these levels
-  (checks sizes, letters, one miner, at most six gloomers, gold reachable).
+- **More levels**: done, 9 to 20.
+- **A level editor** and a PC-side checker: done (`gdedit`, `tools/check.js`). Left out: putting the levels in another order.
 - **Polish**:
   - Animation for digging and filling.
   - A gloomer's "eyes in the dark" glance when it sees the miner.
