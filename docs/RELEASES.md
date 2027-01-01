@@ -63,7 +63,8 @@ What each release of HydraOS brought, the newest first.  A release is a tag in G
 * **More options**: `grep -r`; `tail +N` and `-f`; `sort -k`, `-t`, `-o`; `sed -i`; `uniq -d`, `-u`; `du -s`; `df NAME`; `sleep 0.5`; `play` with several songs.
 * **Held keys**, for games: `/dev/vid/keys`, `KEYS$`, `held?`, `vid_keys`.
 * **HyForth is quicker**: its own benchmarks take three quarters of the time.  It has code words (`lib asm`), and words for the Vera X claimed (`lib vera`).  `lib native` compiles
-  a program's byte and address words as 65C02 code.
+  a program's byte and address words as 65C02 code.  `lib image` saves a loaded program in one file, which starts a big one in less than half
+  the time.
 * **Up and Down** bring back two dozen lines or more.  Before, it was four.
 * **Folders of any size**: `ls`, `walk`, `du`, `cp -r`, `rm -r`, `tar` and `compress` ran out of memory at some 130 files or more.  And the files after the
   first 1,024 of a folder weren't listed, so a command on all of them missed the rest.

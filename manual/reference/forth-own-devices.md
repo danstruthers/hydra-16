@@ -1347,7 +1347,7 @@ The next random number from the library's generator: `rand` 16 bits of it, as an
 all 32, as an unsigned double.
 
 The generator is seeded from the clock and the tick count as the library loads, so each run gives a
-different series, unless `rseed` sets it.
+different series, unless `rseed` sets it. An image that `save-image` made keeps the seed it was saved with.
 
 #### See also
 
