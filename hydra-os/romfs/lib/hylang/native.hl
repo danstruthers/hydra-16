@@ -11,7 +11,7 @@
 ;                                 error; (native-mode :plain): it's made ordinary hylang; (native-mode :fast): as at first
 ;   (fd-read fd b [at n]) (fd-write fd b [at n]) (fd-seek fd n)   an open file's bytes, a buffer's: how many, or -1
 
-(def {native.as native.all native.banks native.know native.none native.fd native.in} :fast NIL {} {} {} NIL NIL)
+(def {native.as native.all native.banks native.know native.new native.none native.fd native.in} :fast NIL {} {} {} {} NIL NIL)
 
 (fun {native-mode} {if (not &_) native.as
   (if (in? (fst &_) {:fast :check :plain}) (do (def {native.as} (fst &_)) native.as)
@@ -23,7 +23,7 @@
 (fun {native-buffer name n} {do
   =(fill (if &_ (fst &_) 0))
   (if native.in NIL (native.form (format "(native-buffer {} {} {})" name n fill)))
-  (if (== native.as :plain) (native.def! name (if (int? fill) (buffer n fill) (native.filled n fill))) NIL)})
+  (if (== native.as :plain) (native.def! name (if (int? fill) (buffer n fill) (native.filled (buffer n) fill))) NIL)})
 (fun {native-bank} {if native.in NIL (native.form "(native-bank)")})
 (fun {native-export names} {NIL})
 (fun {byte names} {NIL})
@@ -53,52 +53,48 @@
 (fun {native.int? native.x} {and (defined? native.x) (int? (eval native.x))})
 (fun {native.def native.x} {format "(def {} {}) " (list native.x) (eval native.x)})
 
-; The compiler run: args its words, in the strings for it to read; what it writes done (native.take)
-(fun {native.run args in} {do
-  =(i (sys-pipe)) =(o (sys-pipe))
-  =(task (try (sys-spawn "/bin/native" args 4 (list (fst i) (snd o) 2)) (do (each {x (join i o)} (sys-close x)) (native.fail &err &code))))
-  (sys-close (fst i)) (sys-close (snd o))
-  (try (do (each {s in} (native.put (snd i) s)) (sys-close (snd i)) =(i {}) (native.take (fst o)))
-    (do (if i (sys-close (snd i)) NIL) (sys-close (fst o)) (try (kill task) NIL) (try (sys-wait task) NIL) (native.fail &err &code)))
-  (sys-close (fst o))
-  (sys-wait task)
+; The compiler run: args its words, in the strings for it to read; what it writes done (native.take).  (Here on, what may fail, or be stopped
+; by Ctrl-C, is an argument, not a variable's: an error in a variable is only a value, and what comes after it goes on)
+(fun {native.run args in} {native.piped args in (sys-pipe) (sys-pipe)})
+(fun {native.piped args in i o} {
+  native.talk (try (sys-spawn "/bin/native" args 4 (list (fst i) (snd o) 2)) (do (native.shut (join i o)) (native.fail &err &code))) in i o})
+(fun {native.talk task in i o} {do
+  (try (do (sys-close (fst i)) (sys-close (snd o)) (each {s in} (native.put (snd i) s)) (sys-close (snd i)) (native.take (fst o)) (sys-close (fst o)) (sys-wait task))
+    (do (native.shut (join i o)) (try (kill task) NIL) (try (sys-wait task) NIL) (native.fail &err &code)))
+  (def {native.know} native.new)
   NIL})
-(fun {native.put fd s} {while (> (len s) 0) (set {s} (substring s (sys-write fd s)))})
+(fun {native.shut l} {each {x l} (try (sys-close x) NIL)})
+(fun {native.put fd s} {if (> (len s) 0) (native.put fd (substring s (sys-write fd s))) NIL})
 
 (fun {native.fail e c} {if c (error e c) (error e)})
 
 ; What it writes: texts of hylang, each after its length (two bytes), to evaluate in turn, and after one, the bytes it reads; to a length of 0
-(fun {native.take fd} {do
-  (def {native.fd} fd)
-  =(more T)
-  (while more
-    =(s (native.get 2))
-    =(n (+ (char-code (char-at s 0)) (* 256 (char-code (char-at s 1)))))
-    (if (zero? n) (set! more NIL) (each {x (read (native.get n))} (eval x))))})
-(fun {native.get n} {do
-  =(s (sys-read native.fd n))                            ; (All of it, as a rule)
-  (while (< (len s) n)
-    =(p (sys-read native.fd (- n (len s))))
-    (if (zero? (len p)) (error "the compiler, native, stopped before its end") NIL)
-    =(s (+ s p)))
-  s})
+(fun {native.take fd} {do (def {native.fd} fd) (native.texts (native.get 2))})
+(fun {native.texts s} {native.text (+ (char-code (char-at s 0)) (* 256 (char-code (char-at s 1))))})
+(fun {native.text n} {if (zero? n) NIL (do (native.eval (read (native.get n))) (native.texts (native.get 2)))})
+(fun {native.eval l} {each {x l} (eval x)})
+(fun {native.get n} {native.got (sys-read native.fd n) n})   ; (All of it, as a rule)
+(fun {native.got s n} {if (< (len s) n) (native.got (+ s (native.some (sys-read native.fd (- n (len s))))) n) s})
+(fun {native.some s} {if (zero? (len s)) (error "the compiler, native, stopped before its end") s})
 
-; A program of k banks begun, or (native.more) gone on with.  Each of its functions keeps them all: native.all, in its code
+; A program of k banks begun, or (native.more) gone on with.  Each of its functions keeps them all: native.all, in its code.  What's known of
+; it is native.know's only once it's all here (native.run): stopped half way, what comes next is a program of its own, and these are as they were
 (fun {native.begin k} {do (def {native.all native.banks} (hash-create) {}) (native.more k)})
 (fun {native.more k} {do
-  (while (< (len native.banks) k) (def {native.banks} (join native.banks (list (buffer 8184)))))
-  (hash-put native.all (list :banks native.banks))
-  (def {native.know} {})})
+  (def {native.know native.new} {} {})
+  (while (< (len native.banks) k) (native.bank (buffer 8184)))
+  (hash-put native.all (list :banks native.banks))})
+(fun {native.bank b} {def {native.banks} (join native.banks (list b))})   ; (An error given to it isn't put there, as def would)
 (fun {native.piece b at n} {if (== (native-part (nth b native.banks) native.fd at n) n) NIL (error "the compiler, native, stopped before its end")})
 (fun {native.fill b at n v} {buffer-fill (nth b native.banks) v at n})
-(fun {native.end} {do                                    ; (Their numbers, in each)
-  =(all (map native-part native.banks))
-  (each {b native.banks} (dotimes {i (len all)} (buffer-put b (+ i 4) (nth i all))))})
+(fun {native.end} {native.each (map native-part native.banks)})   ; (Their numbers, in each)
+(fun {native.each all} {each {b native.banks} (dotimes {i (len all)} (buffer-put b (+ i 4) (nth i all)))})
 (fun {native.buf name b at n} {native.def! name (native-part (nth b native.banks) at n)})
 (fun {native.fun head b at} {fun head (join {native-call} (list (nth b native.banks) native.all at) (tail head))})
 (fun {native.def! name v} {eval (join {def} (list name) (list v))})
-(fun {native.state n} {def {native.know} (join native.know (list (native.get n)))})
-(fun {native.nils names} {def {native.know native.none} {} names})
+(fun {native.state n} {native.news (native.get n)})
+(fun {native.news s} {def {native.new} (join native.new (list s))})
+(fun {native.nils names} {def {native.new native.none} {} names})
 (fun {native.nil names} {def {native.none} (join native.none names)})
 (fun {native.old f} {print (format "{}: the functions compiled before this still call the one it was" (fst f))})
 
@@ -106,7 +102,7 @@
 (fun {native.plain head body} {do
   =(was (str-replace (to-str body) "(set " "=("))
   (fun head (if (in? (fst head) native.none) (fst (read (format "{{do ({}) NIL}}" (substring was 1 (- (len was) 2))))) body))})
-(fun {native.filled n l} {do =(b (buffer n)) (dotimes {i (len l)} (buffer-put b i (nth i l))) b})
+(fun {native.filled b l} {do (dotimes {i (len l)} (buffer-put b i (nth i l))) b})
 
 (fun {fd-read fd b} {native.io (fn {at n} {do
   =(s (sys-read fd n)) (dotimes {i (len s)} (buffer-put b (+ at i) (char-at s i))) (len s)}) b &_})

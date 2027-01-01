@@ -144,7 +144,30 @@ const PROMPT_G = [
   ['(native {put i v} {do (buffer-put b i v) (+ i v)})', 'NIL'],
   ['(list (put 299 5) (b 299) (b 298) (try (put "x" 1) &err))', '{304 5 7 "\'put\': x isn\'t a whole number from -32768 to 32767"}'],
 ];
+const ROOM = [
+  ['(use "native")', 'NIL'],
+  ['(native {f x} {+ x 1})', 'Error: out of memory'],
+  ['(native-buffer {b} 9)', 'Error: out of memory'],
+  ['(len (range 200))', '200'],
+];
 const atHylang = l => '\u0101' + l[0] + '\r' + (l[2] || ''), fromHylang = l => 'hylang> ' + l[0] + '\n=> ' + l[1] + '\n';
+
+// ---- One defined again and stopped by Ctrl-C, at a moment of its own each time: those before it, it among them, are as they were or as
+// they're to be, never in between, and the next one's made.  f again is {+ x N}; STOPS, the cycles after its Enter
+const STOPS = [0, 150e3, 400e3, 700e3, 800e3, 900e3, 1000e3, 1050e3, 1100e3, 1150e3, 1200e3, 1300e3];
+const STOPPED = STOPS.flatMap((_, i) => ['(native {f x} {+ 1 x})', '(native {g x} {f (* x 2)})', `(native {f x} {+ x ${10 + i}})`, '(native {h x} {- x 50})', '(list (f 1) (g 1) (h 1))']);
+function stopAt(m) {
+  const run = m.run;
+  let met = 0, due = 0;
+  m.run = end => {
+    while (m.cpu.cyc < end && !m.cpu.halted) {
+      run.call(m, Math.min(end, m.cpu.cyc + 5000));
+      const n = (m.out.match(/\{\+ x \d+\}\)\r?\n/g) || []).length;
+      if (n > met) { met = n; due = m.cpu.cyc + STOPS[n - 1]; }
+      if (due && m.cpu.cyc >= due) { m.acia.send([3]); due = 0; }
+    }
+  };
+}
 
 // ---- Functions in files, across runs.  Each longer than 4K, so a compile of it is said
 const COMMENT = '; ' + 'something to read '.repeat(5) + '\n';
@@ -154,6 +177,8 @@ const FILES = {
   'lib.hl': lib('+ x 1'), 'lib2.hl': lib('+ x 2'), 'big.hl': big + lib('+ x 5', 1),
   'use.hl': '(use "native")\n(native-load "lib.hl")\n(print "it gives" (f 1))\n',
   'big-use.hl': '(use "native")\n(native-load "big.hl")\n(print "it gives" (f 1))\n',
+  'made.hl': '(use "native")\n(native-mode :check)\n(native-load "lib.hl" "/ram/x.nat")\n(print "it gives" (f 1))\n',
+  'bad.hl': '(native {f x} {+ x 1})\n(native {g x} {+ x nobody})\n',
   'at.hl': '(use "native")\n(native-load (snd args))\n(print "it gives" (f 1))\n',
   'spoil.hl': '(def {s} (read-file "lib.nat"))\n(write-file "lib.nat" (+ (substring s 0 200) (code-char (bit-xor 1 (char-code (char-at s 200)))) (substring s 201)))\n(print "spoilt" (len s))\n',
 };
@@ -164,6 +189,8 @@ const ACROSS = [
   ['cp lib2.hl lib.hl; hylang use.hl', COMPILING('lib.hl') + 'it gives 3'],   // (As long as the one before)
   ['hylang use.hl', 'it gives 3'],
   ['echo \'(native {g} {1})\' >>lib.hl; hylang use.hl', COMPILING('lib.hl') + 'it gives 3'],
+  ['native -c -o /ram/x.nat lib.hl; hylang made.hl', COMPILING('lib.hl') + '/ram/x.nat: functions 2, buffers 0, banks 1\nit gives 3'],   // (By hand)
+  ['native bad.hl; echo $status', COMPILING('bad.hl') + 'bad.hl:2: g: nobody isn\'t a number, an argument, or a variable set before this\na mistake in it'],
   ['echo more >>lib.nat; hylang use.hl', 'it gives 3'],     // (All there; what's past it is nothing)
   ['hylang spoil.hl; hylang use.hl; hylang use.hl', null],
   ['rm lib.nat; hylang use.hl', COMPILING('lib.hl') + 'it gives 3'],
@@ -242,7 +269,28 @@ module.exports = {
       expect: [...PROMPT.map(fromHylang), ...PROMPT_G.map(fromHylang), PROMPT_G.map(fromHylang).join('') + 'hylang> exit\n=> exit\n'],
     },
     {
-      name: 'hynativefiles', what: 'functions in a file (native-load): compiled the first time and only loaded after, compiled again when the file\'s changed (another as long too) or the saved one is damaged or gone; Ctrl-C as they\'re compiled, at the prompt and in a script, and once more whole; on a card with no room and in a folder that\'s only to be read, they\'re compiled each time',
+      name: 'hynativestop', what: 'a native function defined again at hylang\'s prompt and Ctrl-C at twelve moments of it, from its Enter to past its end: it and the one that calls it are as they were or both new, and the next is compiled',
+      init: 't_rc', area: 'native', cycles: 400e6,
+      machine: { input: '\u0101hylang\r\u0101(use "native")\r' + STOPPED.map(l => '\u0101' + l + '\r').join('') + '\u0101exit\r' },
+      start: stopAt,
+      expect: ['hylang> exit\n=> exit\n'],
+      check(m, out) {
+        const got = [...out.matchAll(/^=> \{(-?\d+) (-?\d+) (-?\d+)\}$/gm)].map(g => g.slice(1).map(Number)), stopped = (out.match(/^=> Error: interrupted$/gm) || []).length;
+        const f = got.flatMap((g, i) => g[2] === -49 && (g[0] === 2 && g[1] === 3 || g[0] === 11 + i && g[1] === 12 + i) ? [] : ['stopped after ' + STOPS[i] + ' cycles: ' + g]);
+        if (got.length !== STOPS.length) f.push(got.length + ' of ' + STOPS.length + ' answers');
+        if (stopped < 6) f.push('only ' + stopped + ' were stopped');
+        for (const [l] of out.matchAll(/^=> Error: (?!interrupted).*$/gm)) f.push(l);
+        return f;
+      },
+    },
+    {
+      name: 'hynativeroom', what: 'native functions with one RAM module: hylang has no bank of RAM for them: out of memory, said each time, and it goes on',
+      init: 't_rc', area: 'native', cycles: 400e6,
+      machine: { modules: 1, input: '\u0101hylang\r' + ROOM.map(atHylang).join('') + '\u0101exit\r' },
+      expect: [ROOM.map(fromHylang).join('') + 'hylang> exit\n=> exit\n'],
+    },
+    {
+      name: 'hynativefiles', what: 'functions in a file (native-load): compiled the first time and only loaded after, compiled again when the file\'s changed (another as long too) or the saved one is damaged or gone; Ctrl-C as they\'re compiled, at the prompt and in a script, and once more whole; on a card with no room and in a folder that\'s only to be read, they\'re compiled each time; the command by hand',
       init: 't_rc', area: 'native', cycles: 2500e6, pc: { files: { 'lib.hl': lib('+ x 7') }, readOnly: true },
       get machine() {
         return { rtc: Date.UTC(2026, 9, 5, 12, 0, 0) / 1000, sd: [...hylangCard(this.name, FILES), fullCard('nativefull', { 'lib.hl': lib('+ x 6') })],

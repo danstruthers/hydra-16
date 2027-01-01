@@ -977,19 +977,20 @@ say_made:
             LDR         op, mbuf
             LDAX        outname
             jsr         put_str
-            jsr         put_colon
+            SAY         ": functions "
             lda         nfns
             ldx         #0
             jsr         put_word
-            SAY         " functions, "
+            SAY         ", buffers "
             lda         nbufs
             ldx         #0
             jsr         put_word
-            SAY         " buffers, "
+            SAY         ", banks "
             lda         nbanks
             ldx         #0
             jsr         put_word
-            SAY         {" banks", LF}
+            lda         #LF
+            jsr         putc
             lda         #0
             jsr         putc
             LDR         r0, mbuf

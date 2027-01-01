@@ -88,6 +88,10 @@ after the last form, its *state* (every function's place and kind, every buffer'
 function typed now can call one typed before.  One defined again takes the old one's place by a jump, if it's called the same way; else
 hylang says which functions still call the old one.
 
+Stopped half way, by Ctrl-C or for want of room, the functions made before are as they were, or (the one being defined again) new.  But what the
+compiler knew of them is gone, so the next form begins a program of its own, in banks of its own: it can't call them, and hylang still can.  So
+nothing is ever put where the old program's code might be going.
+
 **The saved file** (`rules.nat`) is the same stream, after a head: the compiler's number (made from its own code at each build), its length,
 a CRC-16, whether it has the checks, and each source's name, length and time.  If all that is as it should be, the sources aren't read at
 all, only looked up, and the stream is sent as it is.  If anything isn't, it's compiled again.  The file is written last and whole; a file cut
@@ -104,7 +108,7 @@ in its tree, forms 40 deep, 4,000 bytes of code.  Past any of them it's refused,
 | | |
 | :-- | :-- |
 | The command | Two ROM banks (16,248 and 16,206 bytes; 136 and 178 free), 4 RAM banks as it works and one for each bank of the program |
-| The ROM disk | `native.hl`, 7.1K |
+| The ROM disk | `native.hl`, 7.8K |
 | A native function called from ordinary hylang | About 2,100 cycles, and some 400 to 1,300 more for the ordinary function round it |
 | ... from another native function | A `jsr` and its arguments stored; some 60 cycles more into another bank |
 
@@ -146,4 +150,5 @@ then says where they differ.
 
 * An array of words: two buffers, or two bytes in one, do for it.
 * A native function can't be frozen, or sent to another task.
+* With one RAM module (128K) hylang has no bank to spare for them: `out of memory`.  Two are enough for a small program.
 * No listing of the code is made on the Hydra; `node tests/ref/native.js -l FILE` prints it on the PC.
