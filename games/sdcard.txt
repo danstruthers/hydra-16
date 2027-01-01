@@ -81,7 +81,10 @@ games/lib/golddigger/gdrules.fs ../hydra-os/obj/games/golddigger/gdrules.fs ;   
 games/lib/golddigger/gdsearch.fs ../hydra-os/obj/games/golddigger/gdsearch.fs ;   comments taken out, so it loads in
 games/lib/golddigger/gdlevel.fs ../hydra-os/obj/games/golddigger/gdlevel.fs ;   less time), its art and its levels (both
 games/lib/golddigger/gdscreen.fs ../hydra-os/obj/games/golddigger/gdscreen.fs ;   text, as they are)
+games/lib/golddigger/gdsound.fs ../hydra-os/obj/games/golddigger/gdsound.fs
+games/lib/golddigger/gdscores.fs ../hydra-os/obj/games/golddigger/gdscores.fs
 games/lib/golddigger/gdplay.fs ../hydra-os/obj/games/golddigger/gdplay.fs
 games/lib/golddigger/art.txt ../hydra-os/obj/games/golddigger/art.txt
 games/lib/golddigger/levels.txt ../hydra-os/obj/games/golddigger/levels.txt
+games/lib/golddigger/music.dat ../hydra-os/obj/games/golddigger/music.dat
 sample/c/harn       ../hydra-os/obj/samples/c/harn.hyx ; A HarnMaster character and dice (harn.h, dice.h): lib/c/samples/harn

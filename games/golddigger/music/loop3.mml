@@ -1,0 +1,29 @@
+; Gold Digger's music, its own: under play, the third of three: the deep dark, slow, something moving in it (12 bars)
+; A score (docs/04-drivers/sound.md: Scores): play plays it on the Hydra, pack.js makes it the game's (music.dat).
+; A-D are the YM2151's channels 0-3 (4-7 are the game's effects).  #rate 60: a tick of it is a frame.
+
+#title The Deep Dark
+#tempo 90
+#rate 60
+
+@bass { alg 4 fb 4  m1 mul 1 tl 30 ar 31 d1r 12 d2r 4 d1l 3 rr 9  c1 mul 1 tl 6 ar 31 d1r 8 d2r 6 d1l 3 rr 9
+  m2 mul 1 tl 44 ar 28 d1r 10 d2r 4 d1l 4 rr 9  c2 mul 1 dt1 1 tl 14 ar 28 d1r 8 d2r 6 d1l 3 rr 9 }
+@wood { alg 4 fb 0  m1 mul 4 tl 46 ar 31 d1r 18 d2r 12 d1l 15 rr 10  c1 mul 1 tl 8 ar 31 d1r 13 d2r 10 d1l 5 rr 10
+  m2 mul 10 tl 62 ar 31 d1r 22 d2r 15 d1l 15 rr 12  c2 mul 1 dt1 5 tl 16 ar 31 d1r 14 d2r 10 d1l 5 rr 10 }
+@reed { alg 4 fb 2  m1 mul 2 tl 36 ar 18 d1r 6 d2r 1 d1l 2 rr 9  c1 mul 1 tl 10 ar 18 d1r 6 d2r 2 d1l 2 rr 10
+  m2 mul 1 tl 42 ar 16 d1r 6 d2r 1 d1l 2 rr 9  c2 mul 1 dt1 2 tl 18 ar 16 d1r 6 d2r 2 d1l 2 rr 10 }
+@pick { alg 4 fb 1  m1 mul 7 dt2 2 tl 36 ar 31 d1r 17 d2r 13 d1l 15 rr 11  c1 mul 4 tl 22 ar 31 d1r 17 d2r 13 d1l 10 rr 11
+  m2 mul 1 tl 127 ar 31 d1r 17 rr 11  c2 mul 1 tl 127 ar 31 d1r 17 rr 11 }
+
+A @bass v64 q7 o2 l4    e2 r8 e8 f            | e2 r                  r | c2 r8 c8 d          | <b2> r r
+A                       e2 r8 e8 g            | a2 r8 g8 f            | e2 r                  r | <b2> r8 b8 b+
+A                       a2 r8 a8 g            | f2 r8 f8 e            | d+2 r8 d+8 f+         | <b r b> r
+B @wood v52 q5 o3 l8    r4 b g r2             | r4 b > c < b g r4     | r4 g e r2             | r4 f+ a f+ d+ r4
+B                       r4 b > e < r2         | r4 a > c e < b r4     | r4 g b g e r4         | r4 d+ f+ r2
+B                       r4 > e c < r2         | r4 a > c < a f r4     | r4 a f+ r2            | r4 b a f+ d+ r4
+C @reed v56 q7 o3 l4    r1                    | r2 e8 f8 e            | r1                    | r2 d+8 e8 d+
+C                       r1                    | r2 e8 d8 c            | <b2> r2               | r1
+C                       e2 r8 f8 e            | c2 r2                 | <a8 b8> c8 <b8 a2>    | <b1>
+D @pick v46 q4 o5 l8    r1                    | r2. r e               | r1                    | r2. r b
+D                       r1                    | r2. e r               | r1                    | r2. r < b >
+D                       r1                    | r2. r c               | r1                    | r2 r b r4

@@ -14,10 +14,10 @@ The game is on the SD card image (`hydra-os/bin/sdcard.img`, through `games/sdca
     /sd/0/games/golddigger              (at rc or HyForth's shell: a #!/bin/forth script)
     forth /sd/0/games/golddigger        (the same, by hand)
 
-The script prints `Gold Digger: loading .....` (a dot for each file), loads `games/lib/golddigger/gd.fs` from the
+The script prints `Gold Digger: loading .......` (a dot for each file), loads `games/lib/golddigger/gd.fs` from the
 first card that has it (/sd/0, 1, 2, then /games), and runs `gd-play`. That claims the Vera X, shows the title, plays,
 and hands the chip and the console back when the player presses Esc, or after an error. The keys typed during play
-are read before the shell gets them. Loading takes about 13 seconds on a 1.8C/1.8D board (3.58 MHz) and starting
+are read before the shell gets them. Loading takes about 17 seconds on a 1.8C/1.8D board (3.58 MHz) and starting
 the game about 4 more. From HyForth, `include /sd/0/games/lib/golddigger/gd.fs` then `gd-play` does the same.
 
 ## The look
@@ -52,9 +52,12 @@ game key pressed most recently among those held.
 | arrows     | run left/right, climb up/down (down also drops off a rope) |
 | Z, X       | dig left, dig right             |
 | R          | give up the level (costs a life) |
-| Esc        | quit to the shell               |
+| P          | pause; P again, or an arrow newly pressed, goes on |
+| M          | the music on and off (title and play; kept till the game's left) |
+| Esc        | the game ended, back to the title; at the title, quit to the shell |
 | left/right | (title) the level to start at   |
 | space      | (title) start                   |
+| H          | (title) the ten best            |
 
 ## The rules as built
 
@@ -198,13 +201,16 @@ far longer.
 
 | file | what |
 |---|---|
+| `gdsound.fs` | the YM2151: the effects, and the music's player (`music.dat`, [below](#the-play-part-phase-2-music-pause-the-ten-best-small-animations)) |
+| `gdscores.fs` | the ten best: the table, its file, the initials typed, the table shown |
+| `music/*.mml`, `music.js` | the scores as text, and what makes `music.dat` of them on the PC (pack.js calls it) |
 | `golddigger` | the one-word start (a #!/bin/forth script) |
 | `gd.fs` | loads lib native (HyForth's native code library: the byte and address words compiled as 65C02 code) and the rest from the game's folder (`gd-home`: the first of /sd/0-3/games/lib/golddigger/, /games/lib/golddigger/, ./ with a levels.txt) |
 | `gdrules.fs` | the rules run every tick: the maps (a flag byte per tile, built at load; a live byte per tile: kind, hole bit, actor), the actors, the holes, the tick; the gloomers' pace and in-tile steps (`pursuers`: each one's next step worked out ahead, `due`, so a tick looks only at those due; the steps that need no search made on the record, `pfast`); the tile lookups, the walls and floors and moving an actor in and out of the work record (`tile@` by tables, `t16` kept in the busy words' code bank). All Forth, compiled by lib native |
 | `gdsearch.fs` | the gloomers' search, in plain Forth, and its tables (`vt`, `ht`: built by `tables` when a level starts, again in part by `retable` when the escape ladders appear) |
 | `gdlevel.fs` | the rules seldom run: trapping, digging begun and ended, holes filling, the flags built, the way out, a lost gloomer back, a level read, the next life or level |
-| `gdscreen.fs` | the Vera X: its setup, the art read (`art.txt`), the font, tiles and sprites drawn (only what changed: a ring of changed tiles; an actor's sprite bytes (`sbytes`, plain Forth) made and sent again only when its record may have changed, `sdirt`), the status line, the sound |
-| `gdplay.fs` | the keys, the frame loop, the title, the game, a replay (`gd-show`, `gd-replay`), a recording (`gd-record`), the tests' words |
+| `gdscreen.fs` | the Vera X: its setup, the art read (`art.txt`), the font, tiles and sprites drawn (only what changed: a ring of changed tiles; an actor's sprite bytes (`sbytes`, plain Forth) made and sent again only when its record may have changed, `sdirt`), the status line, the small animations, the keys held and the frames |
+| `gdplay.fs` | the game's keys, pause, the frame loop, the title, the game, a replay (`gd-show`, `gd-replay`), a recording (`gd-record`), the tests' words |
 | `art.txt` | the palette, 14 tiles and 13 sprite images as hex digits |
 | `levels.txt` | the 8 levels |
 | `pack.js` | the build step that packs the .fs files for the card (comments, stack comments and indentation out, short lines joined, at most 120 characters). The build calls it from `games/dq0/tools/task.js` (generate), into `hydra-os/obj/games/golddigger` |
@@ -219,7 +225,7 @@ left, and `in-bank` checks), so their calls to each other are near.
 ## Sound
 
 The YM2151's channels 4-7 are claimed from the sound driver (`/dev/sndctl`, claim 240): channels 4-6 get a bell
-patch, channel 7 a noise patch. The effects:
+patch, channel 7 a noise patch (claim 255 now: channels 0-3 are the music's). The effects:
 - digging: two short bursts of noise, a scrape;
 - gold: three quick rising bell notes;
 - a fall: a long sliding drop, cut off on landing;
@@ -228,13 +234,13 @@ patch, channel 7 a noise patch. The effects:
 - caught: four slow falling notes;
 - the level done: a brighter five-note rising run.
 
-Each effect is a short list of notes stepped a frame at a time. Each frame's register writes go out together as one `snd-writes` (one write to /dev/snd). No
-music yet.
+Each effect is a short list of notes stepped a frame at a time. Each frame's register writes go out together as one `snd-writes` (one write to /dev/snd). The
+music is below.
 
 ## Recording and replaying
 
 - `gd-record ( c-addr u -- )`: plays one game from the title as `gd-play` does, records every tick's action, and
-  writes the log to the file (pairs of count and action, a run of the same action at most 255). It then prints the
+  writes the log to the file (kept in the last 2K of gdplay.fs's code bank, not the dictionary; pairs of count and action, a run of the same action at most 255). It then prints the
   level, seed and tick count to replay it with. The log holds up to 1,024 runs (2,048 bytes).
 - `gd-replay ( c-addr u level seed -- )`: replays a log with no screen and prints the state (`.gd`).
 - `gd-show ( c-addr u level seed -- )`: replays a log on the screen, a tick a frame (ticks a frame owes run from the
@@ -322,7 +328,7 @@ redraw at a level's start costs about 81,600 (one frame late; its ticks are run 
 **A video frame** while playing level 8, every task's cycles averaged over 1,435 frames: the game's task 27,126,
 the kernel 3,692, the console's 6,436, storage 4,238, the rest under 1,000: about 42,500 of 59,659 (71%).
 
-**Loading** (the packed files): `gd.fs` about 46.3 million cycles on a 1.8D (12.9 s; with code words, 46.7 million,
+**Loading** (the packed files, before the play part): `gd.fs` about 46.3 million cycles on a 1.8D (12.9 s; with code words, 46.7 million,
 mostly `lib asm` assembling their lines; now mostly lib native compiling). Starting the game: claim 0.45M,
 setup 0.35M, art 4.25M, font 2.65M, sound 0.55M, counting the levels 2.05M, a new game 2.85M, the first screen 1.1M:
 about 14M (4 s). The search's tables (about 1.55M: a column's `vcol` about 20,000 cycles, a row's `hrow`
@@ -330,6 +336,8 @@ about 14M (4 s). The search's tables (about 1.55M: a column's `vcol` about 20,00
 ladders shown (`reveal`) cost about 0.48M on level 8 with the tables made again where they changed (0.30M before).
 
 ## Room used
+
+(Before the play part, whose own figures are in its section at the end.)
 
 - HyForth's dictionary: 20,665 bytes free at start, 5,796 after the game is loaded (lib native's 37 bytes and lib
   vera included; the search's tables take about 2,000), 5,653 under the start script (its own words), and
@@ -345,7 +353,7 @@ ladders shown (`reveal`) cost about 0.48M on level 8 with the tables made again 
 
 ## The tests (games/golddigger/tests/golddigger.js, run with the games' tests)
 
-`node sim/test.js gdreplay gdrules gdtime gdshow gdstart gdcard` from hydra-os/ (all six run in the whole suite; their area is
+`node sim/test.js gdreplay gdrules gdtime gdshow gdstart gdcard gdmusic gdpause gdscores` from hydra-os/ (all nine run in the whole suite; their area is
 `golddigger`).
 
 - **gdreplay**: three key logs replayed with no screen from a fixed seed, each to the exact state it reached when
@@ -408,22 +416,16 @@ typed at the Vera X's keyboard brings up the title, and Esc hands the chip back 
 
 ## Phase 2
 
-- **Music**: a short theme for the title and level start, and a quiet loop under play (YM2151 channels 4-7 are
-  already claimed; the PSG is free).
+- **Music, pause, high scores, small animations**: done (2026-12-31), the next section.
 - **More levels**: another 8 to 16, with the format unchanged. Ideas: loose-earth traps, long rope traverses, gold
   only reachable by trapping a gloomer to stand on its head, timed escapes.
 - **A level editor**: on the Vera X with the mouse (the tiles' palette at the side, a level saved to levels.txt or a
   file of its own), or a text editor's template. Also a PC-side checker like the one used for these levels
   (checks sizes, letters, one miner, at most six gloomers, gold reachable).
 - **Polish**:
-  - Animation for digging and filling.
-  - A gloomer's "eyes in the dark" glance when it sees the miner.
-  - A short death and level-done animation.
-  - A high-score table on the card.
-  - A pause key.
   - Joystick or SNES pad support through lib input.
   - The 2.0A board's speed for a "fast" mode.
-- **Faster loading**: about 13 s now, mostly lib native compiling. The compiled code banks could be saved once (a
+- **Faster loading**: about 17 s now, mostly lib native compiling. The compiled code banks could be saved once (a
   code cache: their bytes written to a file and loaded back, with the dictionary) to cut loading to a few seconds.
   This needs a way to read a code bank (hydra.fl or a new word).
 - **Recording from play**: `gd-record` exists. A recorded log of a real player's game could replace the steered
@@ -432,3 +434,102 @@ typed at the Vera X's keyboard brings up the title, and Esc hands the chip back 
   gloomers never work together. A distance map from the miner (a breadth-first walk of the flag map), shared by all
   six, would fix that. In Forth a whole walk is some 200,000 cycles, so it would have to be spread over ticks (or
   kept up as the miner moves); the tables' way of working out the static part once would help.
+
+## The play part (phase 2): music, pause, the ten best, small animations
+
+Drawing, sound and menus only: the rules are as they were (one change in gdrules.fs: `points` stops the score at its
+most). Emulator only so far.
+
+### Music
+
+Composed for this game, in MML (`music/*.mml`, the driver's score language: `play` plays them as they are on the
+Hydra). D minor for the most part, low and swung: a walking bass, wooden bars, a reed, a far-off pick.
+
+| tune | score | where | length |
+|---|---|---|---|
+| 1 | `title.mml`, The Gloomer's Walk | the title | 38 s, round and round |
+| 2 | `start.mml`, Lamps Lit | GET READY | 1 s |
+| 3, 4, 5 | `loop1.mml` Lamplight, `loop2.mml` Timber and Rope, `loop3.mml` The Deep Dark | under play, in turn by the level | 29, 34, 32 s, round and round |
+| 6 | `end.mml`, Lamp Out | the game over | 7 s |
+| 7 | `won.mml`, Daylight | the mine emptied | 8.5 s |
+
+- **The chip**: channels 0-3 of the YM2151 (the effects keep 4-7). One chip, so music and effects are one list of register
+  pairs a frame and one write to /dev/snd; the PSG would have been a second request, and a third inside the driver.
+- **music.js** compiles the scores on the PC (hysong.js, `#rate 60`: a tick is a frame) and packs them into `music.dat`
+  (6.8K): the four instruments (sent once as the game starts), then each tune as steps, "after W frames, these N register pairs",
+  only the registers that change. The file's form is described at the top of music.js. There's room for 6,880 bytes.
+- **The player** (gdsound.fs): `mus-step` counts a frame down and, when a step is due, moves its pairs into the
+  frame's list. music.dat is read into the last 6,880 bytes of the code bank the player's own words are in (as gdrules.fs's
+  `t16` is), so it's read with no bank changed and takes nothing of the dictionary; `in-bank` and `mus-fits` check it at
+  load. With no music.dat the game plays without music.
+- **Frames late**: the steps owed are made with the next drawn frame (`mowed`), so the time holds.
+- **Loudness** (emulator, loudest 0.1 s, RMS of 32,767): the tunes under play 1,430-1,470 (mean 770-860); the effects
+  3,670-4,270, the dig's scrape 1,650 (its noise 4.5 dB up from before).
+- `mus-mode` picks the tune when the rules' mode changes; nothing in the rules knows of it. The music stops while the
+  miner's caught and when the level's done, for their effects.
+
+### Pause
+
+`paused` keys every channel off and waits with no ticks run. As it ends the frame count is taken afresh, so none are
+owed, and a recording has nothing of it. Esc ends the game from it, M turns the music on or off.
+
+### The ten best
+
+- **The file**: text beside the levels' file, a line a score: `ABC 12340 8 1` (the initials, the score, the level
+  reached, the level begun at). It can be edited by hand. Lines that can't be read are passed over, and the rest sorted.
+- **Fairness**: a score is only what was earned from the level begun at, so a later start has fewer points to find and needs no
+  penalty; the table says it (`03-07`: begun at 3, reached 7). Each levels' file has a table of its own, named from
+  it (`levels.txt`: `levels.hi`; `mine.txt`: `mine.hi`), so a player's own levels never mix with the game's.
+  Whatever changes `lfile` calls `hs-read` after. A game ended with Esc counts too. A tie goes below.
+- **Writing**: `levels.hn` is written and closed, `levels.hi` removed, `levels.hn` renamed. The power gone at any
+  point leaves one whole, and `hs-read` takes levels.hn when there's no levels.hi. Can't be written: the table is
+  kept till the game's left, and the table's screen says NOT SAVED: THE CARD CAN'T BE WRITTEN.
+- The card is shipped with no scores file.
+- **The score's size**: kept in tens in 16 bits, so 655,350 is the most. Twenty levels give some 40,000-80,000 played
+  straight through, but trapping gloomers over and over has no end, so it could be reached (an hour and a half or so
+  of nothing else) and would have gone round to 0. `points` now stops there.
+
+### The small animations
+
+A sprite each (7-10), drawn from the rules' state, in gdscreen.fs; their images are at the end of art.txt.
+
+- 7: the earth flying as the miner digs (three images by the dig's progress).
+- 8, 9: dust as a hole closes (from the last stage of its filling, 24 frames, rising; two at once at most).
+- 10: a star round the miner's head, caught (it tumbles: no longer blinks) or the level done (it jumps, arms up).
+- A gloomer's eyes flash white for 24 frames when it's on the miner's row, facing it, with no wall between (`glint`:
+  one gloomer looked at a frame; again only after one of them has left the row). Palette 96-111.
+
+### What it costs (a 1.8D, emulator cycles; a frame is 59,659)
+
+| level 8, six gloomers, the miner safe | before | now, music on |
+|---|---|---|
+| a replay shown, 1,440 play ticks: all tasks a frame | 40,152 | 41,162 |
+| frames dropped | 0 | 0 |
+| played at the keyboard, three runs of some 1,750 ticks: all tasks a frame | 51,239-51,560 | 52,242-52,636 |
+| frames dropped | 5, 2, 2 | 6, 2, 2 |
+
+Of it the music is some 730 a frame (the player and the write 350, the driver 380). The effects' stepping is now
+skipped when none is under way, which pays for part of the rest. What's drawn each frame has a bank of its own (`gd-pad6`): over two
+banks, the far calls dropped frames.
+
+### Room and loading
+
+| a 1.8D | before | now |
+|---|---|---|
+| dictionary free after the load (`forth`, 20,662 at start) | 5,796 | 6,218 |
+| under the start script | 5,652 | 6,075 |
+| `gd.fs` loaded | 46.25M cycles, 12.9 s | 59.55M, 16.6 s |
+| the start script, typed to the game started | 59.35M, 16.6 s | 71.60M, 20.0 s |
+
+(62.20M, 8.7 s, on the 2.0A.) The dictionary has more room though the words are more, as the log of keys (2,048 bytes) is now at the end of
+its words' code bank (`gd-pad7`), as t16 and music.dat are at the ends of theirs: whatever saves the
+compiled banks must save all 8K of each (music.dat's bytes needn't be: `snd-open` reads the file each time the game starts).
+
+### Tests
+
+- **gdmusic**: a replay shown with the music on and off: the same state; notes on channels 0-3 only when it's on; the
+  effects the same; every channel off after, and after a THROW.
+- **gdpause**: a game at the keyboard: paused (silence, no ticks, none owed), M, Esc; its recording replayed to the same
+  state; initials typed, the table written.
+- **gdscores**: a damaged file, sorting, ten and no more, the file written and read, the one a power cut leaves, a folder that can't be
+  written, a levels' file's own table, the score's most.

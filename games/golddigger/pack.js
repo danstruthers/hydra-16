@@ -7,9 +7,11 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
+const { music } = require('./music.js');
 
-const FILES = ['gd.fs', 'gdrules.fs', 'gdsearch.fs', 'gdlevel.fs', 'gdscreen.fs', 'gdplay.fs'];
+const FILES = ['gd.fs', 'gdrules.fs', 'gdsearch.fs', 'gdlevel.fs', 'gdscreen.fs', 'gdsound.fs', 'gdscores.fs', 'gdplay.fs'];
 const COPY = ['art.txt', 'levels.txt', 'golddigger'];
+const MUSIC = 'music.dat';                                   // (made from music/*.mml: music.js)
 const WIDE = 120;
 
 // A Forth line without its comment: a "\" after a space (not in a string) ends it; a stack comment "( ... -- ... )"
@@ -63,7 +65,8 @@ function pack(dir) {
   for (const f of FILES) fs.writeFileSync(path.join(dir, f), packText(fs.readFileSync(path.join(__dirname, f), 'latin1')), 'latin1');
   for (const f of COPY)   // (LF line ends, whatever the checkout's: the card the same on every machine, the script's #! line clean)
     fs.writeFileSync(path.join(dir, f), fs.readFileSync(path.join(__dirname, f), 'latin1').replace(/\r\n/g, '\n'), 'latin1');
-  return FILES.concat(COPY);
+  fs.writeFileSync(path.join(dir, MUSIC), music());
+  return FILES.concat(COPY, MUSIC);
 }
 
 module.exports = { pack, packText, FILES, COPY };
