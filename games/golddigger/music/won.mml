@@ -1,0 +1,21 @@
+; Gold Digger's music, its own: the mine emptied: up into the daylight
+; A score (docs/04-drivers/sound.md: Scores): play plays it on the Hydra, pack.js makes it the game's (music.dat).
+; A-D are the YM2151's channels 0-3 (4-7 are the game's effects).  #rate 60: a tick of it is a frame.
+
+#title Daylight
+#tempo 112.5
+#rate 60
+
+@bass { alg 4 fb 4  m1 mul 1 tl 30 ar 31 d1r 12 d2r 4 d1l 3 rr 9  c1 mul 1 tl 6 ar 31 d1r 8 d2r 6 d1l 3 rr 9
+  m2 mul 1 tl 44 ar 28 d1r 10 d2r 4 d1l 4 rr 9  c2 mul 1 dt1 1 tl 14 ar 28 d1r 8 d2r 6 d1l 3 rr 9 }
+@wood { alg 4 fb 0  m1 mul 4 tl 46 ar 31 d1r 18 d2r 12 d1l 15 rr 10  c1 mul 1 tl 8 ar 31 d1r 13 d2r 10 d1l 5 rr 10
+  m2 mul 10 tl 62 ar 31 d1r 22 d2r 15 d1l 15 rr 12  c2 mul 1 dt1 5 tl 16 ar 31 d1r 14 d2r 10 d1l 5 rr 10 }
+@reed { alg 4 fb 2  m1 mul 2 tl 36 ar 18 d1r 6 d2r 1 d1l 2 rr 9  c1 mul 1 tl 10 ar 18 d1r 6 d2r 2 d1l 2 rr 10
+  m2 mul 1 tl 42 ar 16 d1r 6 d2r 1 d1l 2 rr 9  c2 mul 1 dt1 2 tl 18 ar 16 d1r 6 d2r 2 d1l 2 rr 10 }
+@pick { alg 4 fb 1  m1 mul 7 dt2 2 tl 36 ar 31 d1r 17 d2r 13 d1l 15 rr 11  c1 mul 4 tl 22 ar 31 d1r 17 d2r 13 d1l 10 rr 11
+  m2 mul 1 tl 127 ar 31 d1r 17 rr 11  c2 mul 1 tl 127 ar 31 d1r 17 rr 11 }
+
+A @bass v104 q6 o2 l8   d4 a d f+4 a4         | g4 > d < g b4 g4      | a4 e a > c+4 < a4     | d4 a f+ d2
+B @wood v92 q6 o4 l8    r f+ r a r f+ r d     | r g r b r g r d       | r e r a r g r e       | f+ a > d < a f+2
+C @reed v104 q7 o4 l8   d f+ a4 f+ e f+4      | g a b4 a g b4         | > c+ < b a4 g e c+ e  | d4 f+ a > d2 <
+D @pick v80 q4 o5 l4    r a r a               | r b r b               | r a r a               | r8 a8 a a2

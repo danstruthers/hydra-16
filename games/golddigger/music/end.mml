@@ -1,0 +1,20 @@
+; Gold Digger's music, its own: the game over: the lamp goes out
+; A score (docs/04-drivers/sound.md: Scores): play plays it on the Hydra, pack.js makes it the game's (music.dat).
+; A-D are the YM2151's channels 0-3 (4-7 are the game's effects).  #rate 60: a tick of it is a frame.
+
+#title Lamp Out
+#tempo 100
+#rate 60
+
+@bass { alg 4 fb 4  m1 mul 1 tl 30 ar 31 d1r 12 d2r 4 d1l 3 rr 9  c1 mul 1 tl 6 ar 31 d1r 8 d2r 6 d1l 3 rr 9
+  m2 mul 1 tl 44 ar 28 d1r 10 d2r 4 d1l 4 rr 9  c2 mul 1 dt1 1 tl 14 ar 28 d1r 8 d2r 6 d1l 3 rr 9 }
+@wood { alg 4 fb 0  m1 mul 4 tl 46 ar 31 d1r 18 d2r 12 d1l 15 rr 10  c1 mul 1 tl 8 ar 31 d1r 13 d2r 10 d1l 5 rr 10
+  m2 mul 10 tl 62 ar 31 d1r 22 d2r 15 d1l 15 rr 12  c2 mul 1 dt1 5 tl 16 ar 31 d1r 14 d2r 10 d1l 5 rr 10 }
+@reed { alg 4 fb 2  m1 mul 2 tl 36 ar 18 d1r 6 d2r 1 d1l 2 rr 9  c1 mul 1 tl 10 ar 18 d1r 6 d2r 2 d1l 2 rr 10
+  m2 mul 1 tl 42 ar 16 d1r 6 d2r 1 d1l 2 rr 9  c2 mul 1 dt1 2 tl 18 ar 16 d1r 6 d2r 2 d1l 2 rr 10 }
+@pick { alg 4 fb 1  m1 mul 7 dt2 2 tl 36 ar 31 d1r 17 d2r 13 d1l 15 rr 11  c1 mul 4 tl 22 ar 31 d1r 17 d2r 13 d1l 10 rr 11
+  m2 mul 1 tl 127 ar 31 d1r 17 rr 11  c2 mul 1 tl 127 ar 31 d1r 17 rr 11 }
+
+A @bass v100 q7 o2 l4   d r6 d12 c <b->       | a r6 a12 a <a>        | d1
+B @wood v84 q6 o4 l12   r6 f r6 d r6 e- r6 d  | r6 c+ r6 e r6 g r6 e  | r6 f r6 d r6 <a r6 f>
+C @reed v100 q7 o4      f4 e6 d12 c6 d12 <b-4> | <a6> c+12 e6 d+12 e4 c+4 | d2 <d2>
