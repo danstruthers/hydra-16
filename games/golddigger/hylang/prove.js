@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ****************************************************************************
-// prove.js - the rules in hylang (rules.hl, search.hl, start.hl, level.hl, files.hl, levels.hl) proved against the PC's model of them (../tools/model.js,
+// prove.js - the rules in hylang (rules.hl, search.hl, start.hl, level.hl, levels.hl, files.hl) proved against the PC's model of them (../tools/model.js,
 // itself proved the same as the HyForth game: ../tools/prove.js), tick by tick in the emulator, and timed:
 //   node games/golddigger/hylang/prove.js [--board 1.8D|2.0A] [--from N] [--native|--check] [RUN...]       (built first: hydra-os/build.js)
 // The rules run as ordinary hylang ((native-mode :plain)); --native: compiled, as the game has them (/lib/hylang/native.hl); --check:
@@ -24,7 +24,7 @@ const M = require('../tools/model.js');
 const { makeLog } = require('../tests/mklog.js');
 const { boot } = require(path.join(OS, 'sim', 'run.js'));
 const hydrafs = require(path.join(TREE, 'base', 'tools', 'hydrafs.js'));
-const FILES = ['rules.hl', 'search.hl', 'start.hl', 'level.hl', 'files.hl', 'levels.hl'];
+const FILES = ['rules.hl', 'search.hl', 'start.hl', 'level.hl', 'levels.hl', 'files.hl'];
 
 // ---- The runs: { name, level, seed, safe, log: [count, action, ...], levels (their file, levels.txt if none), on (the game
 // before it goes on, only safe changed) }; a name's: one run, or the scenes'
@@ -183,7 +183,7 @@ function card(files) {
 // The files compiled with the functions of some of them checked: rules.nat, as hylang would have saved it, so it's taken for their code.  It's made
 // here by the PC's own compiler (hydra-os/tests/ref/native.js, which makes the Hydra's very bytes), the one that can check only some.  A bank
 // that's too full is ended sooner, before the function that said so
-const PARTS = { rules: ['rules.hl'], start: ['search.hl', 'start.hl'], level: ['level.hl', 'files.hl', 'levels.hl'] };
+const PARTS = { rules: ['rules.hl'], start: ['search.hl', 'start.hl', 'levels.hl'], level: ['level.hl', 'files.hl'] };
 const WHEN = 0x1000;                                       // (The card's files' time)
 function checked(files, part) {
   const ref = require(path.join(OS, 'tests', 'ref', 'native.js')), { id } = require(path.join(OS, 'tests', 'ref', 'nativeimage.js'));
@@ -191,7 +191,6 @@ function checked(files, part) {
     compile(f) { this.check = part.includes(f.at.file); return super.compile(f); }
   }
   const before = (text, name) => text.replace(new RegExp('\\(native(-buffer)? \\{' + name + '[ }]'), m => '(native-bank) ' + m);
-  files = files.map(f => f.name === 'levels.hl' ? { name: f.name, text: f.text.replace(/^\(native-bank\)/m, ' '.repeat(13)) } : f);   // (In files.hl's, without the screen's: room enough)
   for (const ends = []; ;) {
     const unit = new Some({ check: true });
     try { unit.add(files.map(f => ({ name: f.name, text: ends.reduce(before, f.text) }))); }
@@ -278,4 +277,4 @@ if (require.main === module) {
     if (prove(runs, board, from, mode)) process.exitCode = 1;
   }
 }
-module.exports = { prove, player, runOf, differences, NAMES };
+module.exports = { prove, player, runOf, labels, buffers, differences, NAMES };

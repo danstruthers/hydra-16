@@ -1,6 +1,5 @@
 ; levels.hl - Gold Digger's rules in hylang: the levels' file read (../GD-DESIGN.md, "The level format"), a game and a level begun, and the
-; tick as the game calls it.  Loaded after files.hl (the lines of a file).  In a bank of its own.
-(native-bank)
+; tick as the game calls it.  The lines of a file are files.hl's.  After level.hl, in the same bank.
 
 (native-buffer {level-name} 32) (native-buffer {level-name-n} 1)   ; The name of the level in play
 

@@ -14,13 +14,14 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
+const hylang = require('./hylang/nat.js');                 // (The same game in hylang: its compiled code, made after these)
 const IMAGES = [{ script: 'golddigger', image: 'gd.img' }, { script: 'gdedit', image: 'gdedit.img' }];   // (A script in games/ on the card; its gd-image: gdstart.fs)
 const CYCLES = 400e6;                                      // (Loaded and saved: some 90M)
 const at = (kit, ...p) => kit.at('obj', 'games', ...p);
 const repo = (...p) => path.join(__dirname, '..', '..', ...p);
 
 // No images yet: before the card's first made
-const start = kit => { for (const i of IMAGES) fs.writeFileSync(at(kit, 'golddigger', i.image), ''); };
+const start = kit => { for (const i of IMAGES) fs.writeFileSync(at(kit, 'golddigger', i.image), ''); hylang.start(kit); };
 
 // An image's text (its first two lines), and its stream packed again
 function repacked(img) {
@@ -47,7 +48,7 @@ function run({ script, image: name }, machine, image) {
 function make(kit, machine, image, say = () => {}) {
   const dir = at(kit, 'golddigger'), keep = i => at(kit, i.script + '.img'), keyFile = at(kit, 'golddigger.key');
   const files = [kit.at('obj', 'modules', 'forth.bin'), kit.at('romfs', 'lib', 'forth', 'startup.fs'),
-    ...fs.readdirSync(dir).filter(f => !IMAGES.some(i => i.image === f)).sort().map(f => path.join(dir, f)), __filename, repo('base', 'tools', 'pack.js')];
+    ...fs.readdirSync(dir).filter(f => !IMAGES.some(i => i.image === f) && !/\.(hl|nat)$|-hl$/.test(f)).sort().map(f => path.join(dir, f)), __filename, repo('base', 'tools', 'pack.js')];
   const h = crypto.createHash('sha256');
   for (const f of files) { const b = fs.readFileSync(f); h.update(path.basename(f) + ' ' + b.length + '\n').update(b); }
   const key = h.digest('hex');
@@ -59,6 +60,7 @@ function make(kit, machine, image, say = () => {}) {
     fs.copyFileSync(keep(i), path.join(dir, i.image));
     say('Gold Digger\'s quick start (' + i.image + '): ' + fs.statSync(keep(i)).size + ' bytes');
   }
+  hylang.make(kit, machine, image, say);
 }
 
 module.exports = { start, make, IMAGES };

@@ -1,4 +1,4 @@
-; play.hl - Gold Digger in hylang: the frames, the keys, and a game played, one tick a frame.  After levels.hl, in the same bank.
+; play.hl - Gold Digger in hylang: the frames, the keys, and a game played, one tick a frame.  After screen.hl, in the same bank.
 
 ; ---- The frames, 60 a second (59.5): a read of /dev/vid/frame waits for the next one, and gives its number in tens, with a line end
 (native-buffer {frame-fd} 1) (native-buffer {figures} 16) (native-buffer {frame-was} 2)

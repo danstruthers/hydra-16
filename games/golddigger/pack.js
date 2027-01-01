@@ -12,7 +12,8 @@ const { music } = require('./music.js');
 
 const FILES = ['gdstart.fs', 'gd.fs', 'gdrules.fs', 'gdsearch.fs', 'gdlevel.fs', 'gdscreen.fs', 'gdsound.fs', 'gdscores.fs', 'gdplay.fs',
   'gdedit.fs'];
-const DATA = ['art.txt', 'levels.txt'], COPY = ['golddigger', 'gdedit'];
+const DATA = ['art.txt', 'levels.txt'], COPY = ['golddigger', 'gdedit', 'golddigger-hl'];
+const { PLAIN } = require('./hylang/nat.js');                // (The game in hylang: its ordinary files are packed; the native ones, read only to be compiled, are as they are)
 const MUSIC = 'music.dat';                                   // (made from music/*.mml: music.js)
 const WIDE = 120;
 
@@ -61,6 +62,12 @@ function packText(text) {
   return out.join('\n') + '\n';
 }
 
+// hylang without its comments, its indentation and its blank lines
+function packHylang(text) {
+  const out = text.replace(/\r/g, '').replace(/"(?:\\[^]|[^"\\])*"|\\[^]|;[^\n]*/g, s => s[0] === ';' ? '' : s);   // (A string, or a character as \;, is kept)
+  return out.split('\n').map(l => l.trim()).filter(l => l).join('\n') + '\n';
+}
+
 // The packed files into dir (made if it isn't there); the others copied
 function pack(dir) {
   fs.mkdirSync(dir, { recursive: true });
@@ -70,7 +77,12 @@ function pack(dir) {
   for (const f of COPY)   // (LF line ends, whatever the checkout's: the card the same on every machine, the script's #! line clean)
     fs.writeFileSync(path.join(dir, f), fs.readFileSync(path.join(__dirname, f), 'latin1').replace(/\r\n/g, '\n'), 'latin1');
   fs.writeFileSync(path.join(dir, MUSIC), music());
-  return FILES.concat(DATA, COPY, MUSIC);
+  const hylang = fs.readdirSync(path.join(__dirname, 'hylang')).filter(f => f.endsWith('.hl')).sort();
+  for (const f of hylang) {
+    const text = fs.readFileSync(path.join(__dirname, 'hylang', f), 'latin1');
+    fs.writeFileSync(path.join(dir, f), PLAIN.includes(f) ? packHylang(text) : text.replace(/\r\n/g, '\n'), 'latin1');
+  }
+  return FILES.concat(DATA, COPY, MUSIC, hylang);
 }
 
-module.exports = { pack, packText, FILES, DATA, COPY };
+module.exports = { pack, packText, packHylang, FILES, DATA, COPY };

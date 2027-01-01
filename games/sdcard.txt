@@ -93,4 +93,20 @@ games/lib/golddigger/music.dat ../hydra-os/obj/games/golddigger/music.dat
 games/lib/golddigger/gd.img ../hydra-os/obj/games/golddigger/gd.img ; and the game as HyForth keeps it once loaded, its
                                                          ;   quick start (golddigger/image.js: the build runs the game for it)
 games/lib/golddigger/gdedit.img ../hydra-os/obj/games/golddigger/gdedit.img ;   the editor's
+games/golddigger-hl ../hydra-os/obj/games/golddigger/golddigger-hl ; Gold Digger again, in hylang (golddigger/hylang), over the same levels, art, music and
+games/lib/golddigger/hl/title.hl ../hydra-os/obj/games/golddigger/title.hl ;   ten best: run /sd/0/games/golddigger-hl; its ordinary hylang packed,
+games/lib/golddigger/hl/game.hl ../hydra-os/obj/games/golddigger/game.hl
+games/lib/golddigger/hl/mine.hl ../hydra-os/obj/games/golddigger/mine.hl
+games/lib/golddigger/hl/scores.hl ../hydra-os/obj/games/golddigger/scores.hl
+games/lib/golddigger/hl/rules.hl ../hydra-os/obj/games/golddigger/rules.hl ;   its native functions as they're written,
+games/lib/golddigger/hl/search.hl ../hydra-os/obj/games/golddigger/search.hl
+games/lib/golddigger/hl/start.hl ../hydra-os/obj/games/golddigger/start.hl
+games/lib/golddigger/hl/level.hl ../hydra-os/obj/games/golddigger/level.hl
+games/lib/golddigger/hl/levels.hl ../hydra-os/obj/games/golddigger/levels.hl
+games/lib/golddigger/hl/files.hl ../hydra-os/obj/games/golddigger/files.hl
+games/lib/golddigger/hl/screen.hl ../hydra-os/obj/games/golddigger/screen.hl
+games/lib/golddigger/hl/play.hl ../hydra-os/obj/games/golddigger/play.hl
+games/lib/golddigger/hl/draw.hl ../hydra-os/obj/games/golddigger/draw.hl
+games/lib/golddigger/hl/sound.hl ../hydra-os/obj/games/golddigger/sound.hl
+games/lib/golddigger/hl/game.nat ../hydra-os/obj/games/golddigger/game.nat ;   and as the build compiles them (golddigger/hylang/nat.js)
 sample/c/harn       ../hydra-os/obj/samples/c/harn.hyx ; A HarnMaster character and dice (harn.h, dice.h): lib/c/samples/harn

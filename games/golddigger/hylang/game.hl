@@ -1,64 +1,76 @@
-; game.hl - Gold Digger in hylang: the rest of the game, loaded while the title's on the screen (title.hl); then the title's keys, a game
-; played, its score put in the ten best (scores.hl), and the title again, till Esc.
-;   What's done 60 times a second is the native functions' (play.hl: play-game, called here once a game); hylang's the rest.
-(def {art-read} (line-at))                               ; (Where the art's second part begins: these functions have that, and new ones are coming)
-(native-load {"hl/rules.hl" "hl/search.hl" "hl/start.hl" "hl/level.hl" "hl/files.hl" "hl/screen.hl" "hl/draw.hl"
-  "hl/sound.hl" "hl/levels.hl" "hl/play.hl"} "hl/game.nat")
-(loading 2)
-(from-byte art art-read)
-(read-art art)
-(sys-close art)
+; game.hl - Gold Digger in hylang: the game begun, its parts loaded in the order they're needed; games played, till Esc on the title; and its end.
+; Loaded by the golddigger-hl script, in the game's folder.
+;   What's done 60 times a second is done by native functions (rules.hl says what those are), in ten files: play.hl's play-game plays a whole
+; game, called from here.  Ordinary hylang, which has the time to be easy to read, does the rest: this file, title.hl, mine.hl and scores.hl.
+;   The native functions come compiled already, in game.nat.  If a file of theirs isn't as it was when that was made, they're compiled here,
+; which takes most of a minute, once: the compiler says so, and keeps them in game.nat again.
+(use "natload")
+(fun {part-done} {sys-write 1 "."})
+(part-done)
 
-; ---- What draw.hl shows over and under the mine, 32 letters each
-(fun {put-sayings l at} {if l (do (buffer-copy sayings at (buffer (fst l))) (put-sayings (tail l) (+ at 32))) NIL})
-(put-sayings {"SCORE" "CAUGHT!" "ALL THE GOLD!  LEVEL DONE" "GAME OVER" "THE MINE IS EMPTIED - WELL DUG!" "GET READY" "PAUSED" "LIVES" "LEVEL"} 0)
+; ---- The Vera X: the keys held on its keyboard.  (Opened first, so if there's no Vera X that's said at once)
+(def {keys} (try (sys-open "/dev/vid/keys" 0) NIL))
+(fun {no-screen} {print "\ngolddigger-hl: it needs a Vera X, and there isn't one here (/dev/vid)"})
 
-; ---- The devices that the native functions read and write each frame, by their open files' numbers
-(buffer-put keys-fd 0 keys)
-(buffer-put frame-fd 0 (sys-open "/dev/vid/frame" 0))
-(fun {claim-sound} {do                                   ; All 8 channels of the YM2151; 0: there's no sound, and the game goes on without
+; ---- The levels' file: levels.txt, or the player's.  One named with no folder is in the game's; one with a . first, where the player was
+(def {levels-file first-level} "levels.txt" 1)
+(fun {path-of name} {
+  if (== (char-at name 0) \.) (+ came-from "/" name) name})
+(fun {number-in s} {try (val s) 0})
+; How many levels it has, 0 if it can't be read.  They're counted once, when that's first needed: it takes a second
+(fun {how-many-levels} {do
+  (if (zero? (levels 0)) (try (count-levels (sys-open (path-of levels-file) 0)) 0))
+  (levels 0)})
+; What the player typed after the game's name.  NIL if their file has no levels (levels.txt is taken to have some)
+(fun {take-arguments words} {if (not words) T (do
+  (def {levels-file} (fst words))
+  (if (> (len words) 1) (start-at (number-in (snd words))))
+  (> (how-many-levels) 0))})
+(fun {start-at n} {def {first-level} (max 1 (min n (how-many-levels)))})
+
+; ---- The sound: all 8 channels of the YM2151.  0: there's none, and the game goes on without
+(fun {claim-sound} {do
   =(fd (try (sys-open "/dev/snd" 1) 0))
   =(ctl (try (sys-open "/dev/sndctl" 1) 0))
   (if (> ctl 0) (do (try (sys-write ctl "claim 255") NIL) (sys-close ctl)))
   fd})
-(def {sound-file} (claim-sound))
-(sound-begins sound-file (try (sys-open "music.dat" 0) -1))
-(count-levels (sys-open (path-of levels-file) 0))
-(loading 3)
-(load "hl/scores.hl")
 
-; ---- The title's keys
-(def {left-key right-key esc-key} 131 130 27)            ; (/dev/vid/keys's codes; a letter's is its character's, a small one)
-(def {h-key m-key space-key} 104 109 32)
-(fun {show-level} {text (+ "START AT LEVEL " (two-digits first-level)) 11 22 in-stone})
-; (The spaces: over the bar that was there as the rest was loaded)
-(fun {ready} {do (show-level) (centre "     SPACE TO START     " 24 in-gold)})
-; T: a game's wanted; NIL: the player's done
-(fun {title-keys} {do (ready) (play-tune 1) (let-go) (title-goes (menu-key))})
-(fun {title-goes key} {
-  if (== key space-key) T
-  (if (== key esc-key) NIL (do
-    (if (== key left-key) (start-at (- first-level 1)))
-    (if (== key right-key) (start-at (+ first-level 1)))
-    (if (== key m-key) (flip-music))
-    (if (== key h-key) (do (show-scores NIL) (draw-title) (ready)))
-    (title-goes (menu-key))))})
-(fun {start-at n} {do (def {first-level} (max 1 (min n (levels 0)))) (show-level)})
+(fun {load-native} {try (do
+  (native-load {"hl/rules.hl" "hl/search.hl" "hl/start.hl" "hl/level.hl" "hl/levels.hl" "hl/files.hl" "hl/screen.hl" "hl/play.hl" "hl/draw.hl"
+    "hl/sound.hl"} "hl/game.nat" "\nCompiling the game, as its files have changed: a minute or so")
+  T)
+  (do (print (+ "\ngolddigger-hl: " &err)) NIL)})                ; (With one RAM module: out of memory)
 
+(fun {no-levels} {print (+ "\n" levels-file ": no levels to play in it")})
+(fun {begin-game} {do
+  (part-done)
+  (if (not (take-arguments (tail args))) (no-levels) (do
+    (load "hl/title.hl")
+    (buffer-put keys-fd 0 keys)                          ; (What the native functions read and write each frame, by their open files' numbers)
+    (buffer-put frame-fd 0 (sys-open "/dev/vid/frame" 0))
+    (begin-title)
+    (def {sound-file} (claim-sound))
+    (sound-begins sound-file (try (sys-open "music.dat" 0) -1))
+    (if (eq (play-games) :no-levels) (no-levels))))})
+
+; Games, till Esc on the title
 (fun {play-games} {
-  if (title-keys) (do
+  if (not (title-keys)) (finish) (do
+  (need-mine)
+  (if (zero? (levels 0)) (do (finish) :no-levels) (do
     (play-from first-level)
-    (enter-score)
+    (if (> (+ (score 0) (score 1)) 0) (do (need-scores) (enter-score)))
     (draw-title)
-    (play-games))
-  NIL})
+    (play-games))))})
+; What's only loaded when it's first wanted, so the title's there sooner: the mine's art and levels, and the ten best
+(fun {need-mine} {if (defined? {mine-ready}) NIL (load "hl/mine.hl")})
+(fun {need-scores} {if (defined? {best}) NIL (load "hl/scores.hl")})
 
 ; ---- The end: the sound stopped, the screen given back, and the keys typed meanwhile taken, so the shell doesn't get them
 (fun {finish} {do
   (sound-ends)
   (if (> sound-file 0) (sys-close sound-file))
   (sys-close screen)
-  (while (key?) (key))})
-(print)                                                  ; (The line of dots on the terminal ended)
-(play-games)
-(finish)
+  (while (key?) (key))
+  NIL})
+(if keys (if (load-native) (begin-game)) (no-screen))

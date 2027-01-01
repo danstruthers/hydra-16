@@ -1,32 +1,12 @@
-; title.hl - Gold Digger in hylang: what the game begins with: the player's arguments, the Vera X claimed, and the title drawn as soon as it
-; can be.  The rest (game.hl) is loaded while the title's looked at.  Loaded by the golddigger-hl script, in the game's folder.
-;   Ordinary hylang here, which has the time to be easy to read, and in game.hl and scores.hl; the other files are native functions (rules.hl
-; says what those are).  The title needs only two of them, so those are compiled by themselves too, and are soon loaded.
-(use "native")
-(fun {part-done} {sys-write 1 "."})
-(part-done)
-(native-load {"hl/files.hl" "hl/screen.hl"} "hl/title.nat")
-(part-done)
+; title.hl - Gold Digger in hylang: words on the screen, the title and its keys.  Loaded by game.hl.
 
-; ---- The levels' file: levels.txt, or the player's.  One named with no folder is in the game's; one with a . first, where the player was
-(def {levels-file first-level} "levels.txt" 1)
-(fun {path-of name} {
-  if (== (char-at name 0) \.) (+ came-from "/" name) name})
-(fun {number-in s} {try (val s) 0})
-; T, or NIL if the player's file has no levels, or can't be read
-(fun {take-arguments words} {
-  if (not words) T (do
-    (def {levels-file} (fst words))
-    =(n (try (count-levels (sys-open (path-of levels-file) 0)) 0))
-    (if (> (len words) 1) (def {first-level} (max 1 (min n (number-in (snd words))))))
-    (> n 0))})
-
-; ---- Words on the screen: s from column x of row y (40 by 30), or in the row's middle; in gold or in stone
+; ---- Words: s from column x of row y (40 by 30), or in the row's middle; in gold or in stone
 (def {in-gold in-stone} 4 5)
 (fun {text s x y colour} {do (buffer-copy words 0 (buffer s)) (show (len s) x y colour)})
 (fun {centre s y colour} {text s (quot (- 40 (len s)) 2) y colour})
 (fun {two-digits n} {+ (if (< n 10) "0" "") n})
 
+; ---- The title
 (fun {draw-title} {do
   (bare-screen)
   (centre "GOLD  DIGGER" 7 in-gold)
@@ -39,27 +19,33 @@
   (title-key "M" "MUSIC ON, OFF" 17)
   (title-key "ESC" "QUIT" 19)
   (if (!= levels-file "levels.txt") (centre (substring levels-file (max 0 (- (len levels-file) 28))) 18 in-stone))})
-; How far the loading is, in parts of 4: a bar where SPACE TO START will be
-(fun {loading n} {do (text "LOADING" 11 24 in-stone) (text (str-repeat "-" (* n 2)) 19 24 in-gold)})
 (fun {title-key key what y} {do (text key 8 y in-gold) (text what 16 y in-stone)})
 
-; ---- The Vera X: the keys held on its keyboard, and its screen, this program's alone for as long as the file ctl is open.  (So however the
-; program ends, the console has the screen back)
-(fun {open-screen} {do
-  (def {keys} (sys-open "/dev/vid/keys" 0))
+; The screen this program's alone, for as long as the file ctl is open (so however the program ends, the console has it back), and the title
+; on it.  The art's in two parts: what the letters and the title need, and the mine's (mine.hl)
+(fun {begin-title} {do
   (def {screen} (sys-open "/dev/vid/ctl" 1))
   (sys-write screen "claim")
-  T})
-(fun {begin-title} {do
   (screen-setup)
   (def {art} (sys-open "art.txt" 0))
   (from-byte art 0)
   (read-art art)
+  (def {mine-art} (line-at))                             ; (Where the second part begins: mine.hl reads on)
   (make-letters)
-  (draw-title)
-  (loading 1)
-  (load "hl/game.hl")})
+  (draw-title)})
 
-(fun {no-levels} {print (+ "\n" levels-file ": no levels to play in it")})
-(fun {no-screen} {print "\ngolddigger-hl: it needs a Vera X, and there isn't one here (/dev/vid)"})
-(if (take-arguments (tail args)) (if (try (open-screen) NIL) (begin-title) (no-screen)) (no-levels))
+; ---- Its keys.  (/dev/vid/keys's codes; a letter's is its character's, a small one)
+(def {left-key right-key esc-key} 131 130 27)
+(def {h-key m-key space-key} 104 109 32)
+(fun {show-level} {text (+ "START AT LEVEL " (two-digits first-level)) 11 22 in-stone})
+(fun {ready} {do (show-level) (centre "SPACE TO START" 24 in-gold)})
+; T: a game's wanted; NIL: the player's done
+(fun {title-keys} {do (ready) (play-tune 1) (let-go) (title-goes (menu-key))})
+(fun {title-goes key} {
+  if (== key space-key) T
+  (if (== key esc-key) NIL (do
+    (if (== key left-key) (do (start-at (- first-level 1)) (show-level)))
+    (if (== key right-key) (do (start-at (+ first-level 1)) (show-level)))
+    (if (== key m-key) (flip-music))
+    (if (== key h-key) (do (need-scores) (show-scores NIL) (draw-title) (ready)))
+    (title-goes (menu-key))))})

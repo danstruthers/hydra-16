@@ -1,7 +1,7 @@
 #!/bin/hylang
 ; golddigger-hl - Gold Digger in hylang: the same game as golddigger, which is HyForth, from the same levels, art, music and ten best.
 ;   golddigger-hl [FILE [LEVEL]]     FILE: another levels' file (gdedit's mylevels.txt, say); LEVEL: the one to start at
-; Run it by its name (/sd/0/games/golddigger-hl).  Its parts are in games/lib/golddigger/hl: title.hl first, then game.hl.
+; Run it by its name (/sd/0/games/golddigger-hl).  Its parts are in games/lib/golddigger/hl: game.hl first.
 (sys-write 1 "Gold Digger: loading ")                   ; (At once: write would keep it for the end of the line)
 (fun {begin folders} {
   if (not folders) (print "\ngolddigger-hl: its folder (games/lib/golddigger) isn't on a card")
@@ -9,6 +9,6 @@
 (fun {begin-in folder} {do
   (def {came-from} (cwd))                               ; (Where the player was: FILE may be named from there)
   (cd folder)
-  (load "hl/title.hl")})
+  (load "hl/game.hl")})
 (begin {"/sd/0/games/lib/golddigger/" "/sd/1/games/lib/golddigger/" "/sd/2/games/lib/golddigger/" "/sd/3/games/lib/golddigger/"
   "/games/lib/golddigger/" "./"})

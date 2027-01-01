@@ -1,5 +1,5 @@
 ; draw.hl - Gold Digger in hylang: the mine drawn as the rules have it (rules.hl's state; nothing here changes it), a frame at a time: the
-; tiles that changed, the sprites, the score; and the small animations, which are only for show.  After screen.hl, in a bank of its own.
+; tiles that changed, the sprites, the score; and the small animations, which are only for show.  After play.hl, in a bank of its own.
 (native-bank)
 
 ; ---- A tile as it looks: its number in art.txt.  tile-of: each kind's

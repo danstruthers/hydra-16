@@ -1,5 +1,5 @@
 ; files.hl - Gold Digger in hylang: a text file read a line at a time by native functions (the art, the levels, the ten best).
-; It begins the bank that screen.hl goes on with.
+; It begins the bank that screen.hl and play.hl go on with.
 (native-bank)
 (native-buffer {block} 512)                              ; The part of the file that's been read, a card's block ...
 (native-buffer {block-n} 2) (native-buffer {block-at} 2)   ;   how many bytes of it there are, and the next to take, the low byte first
