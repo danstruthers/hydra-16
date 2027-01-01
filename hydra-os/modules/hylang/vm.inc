@@ -8817,6 +8817,8 @@ vc_bcan:
 ; A block begun: BLOCK fb k vb parent names (its slots after the function's locals and the blocks' before it), a
 ; scope more for the names it binds (vc_formal's), its table entry's start
 vc_bopen:
+            jsr         vc_bcan                             ; (Still room: what it's of may have had blocks)
+            bcs         @full
             lda         vc_k
             clc
             adc         vc_bused
@@ -9269,6 +9271,30 @@ vc_let:
             lda         L_t,x
             jmp         vc_def
 
+; The names of a loop's block collected (.A, .X = its own, then those its body sets), or of a try's handler's (vc_tnames:
+; &err and &code first; before x is made code, those x sets too).  Once to see that it can be compiled, and again as it's
+; begun: a block in its count, its list or x has had the table of them since.  OUT: vc_bcan's
+vc_tnames:
+            stz         vc_cn
+            lda         sym_err
+            ldx         sym_err + 1
+            jsr         vc_cadd
+            lda         sym_code
+            ldx         sym_code + 1
+            bra         vc_cnames
+vc_lnames:
+            stz         vc_cn
+vc_cnames:
+            jsr         vc_cadd
+            ldx         vc_lv
+            lda         L_alo,x
+            pha
+            lda         L_ahi,x
+            tax
+            pla
+            jsr         vc_collect
+            jmp         vc_bcan
+
 ; (dotimes {i n} body...), (each {x list} body...): a loop, its count or list run where the loop is; for each i
 ; (0 to n - 1) or item, a block of the name bound, its body run as code; NIL (an error, the loop's value)
 vc_dotimes:
@@ -9288,22 +9314,14 @@ vc_loopf:
             jsr         vc_next                             ; ({name x}; the body after)
             jsr         vc_spec
             bcs         @eval
-            stz         vc_cn
-            lda         vc_hd
-            ldx         vc_hd + 1
-            jsr         vc_cadd
             ldx         vc_lv
             lda         vc_v
             sta         L_nlo,x
             lda         vc_v + 1
             sta         L_nhi,x
-            lda         L_alo,x
-            pha
-            lda         L_ahi,x
-            tax
-            pla
-            jsr         vc_collect
-            jsr         vc_bcan
+            lda         vc_hd
+            ldx         vc_hd + 1
+            jsr         vc_lnames
             bcs         @eval
             ldx         vc_lv
             lda         vc_h
@@ -9318,12 +9336,17 @@ vc_loopf:
             ldx         vc_lv
             sta         L_l3,x
             jsr         vc_amode
-            jsr         vc_amset                            ; (Its count, its list)
+            jsr         vc_amset                            ; (Its count, its list; L_n its name from here)
             ldx         vc_lv
             lda         L_nlo,x
             pha
             lda         L_nhi,x
-            tax
+            pha
+            lda         vc_cnl
+            sta         L_nlo,x
+            lda         vc_cnh
+            sta         L_nhi,x
+            plx
             pla
             ldy         #0
             jsr         vc_child
@@ -9349,6 +9372,13 @@ vc_loopf:
             ldx         vc_lv
             lda         L_l2,x
             jsr         vc_ref
+            ldx         vc_lv
+            lda         L_nlo,x
+            pha
+            lda         L_nhi,x
+            tax
+            pla
+            jsr         vc_lnames
             jsr         vc_bopen
             lda         #0
             jsr         vc_setb0
@@ -9393,23 +9423,7 @@ vc_try:
             beq         @eval
             cmp         #3
             bcs         @eval
-            stz         vc_cn                               ; (Its block's names: &err, &code, its handler's sets)
-            lda         sym_err
-            ldx         sym_err + 1
-            jsr         vc_cadd
-            lda         sym_code
-            ldx         sym_code + 1
-            jsr         vc_cadd
-            ldx         vc_lv
-            lda         L_alo,x
-            pha
-            lda         L_ahi,x
-            tax
-            pla
-            ldy         #1
-            jsr         cell_get
-            jsr         vc_collect
-            jsr         vc_bcan
+            jsr         vc_tnames                           ; (Its block's names: &err, &code, its handler's sets)
             bcc         :+
 @eval:
             jmp         vc_eval
@@ -9442,6 +9456,7 @@ vc_try:
             jsr         vc_nil                              ; (No handler: NIL)
             jmp         @end
 @handler:
+            jsr         vc_tnames
             jsr         vc_bopen
             lda         #VX_TRYV                            ; (&err and &code: its variables 0 and 1)
             jsr         vc_xbyte

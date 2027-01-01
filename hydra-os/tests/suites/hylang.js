@@ -135,6 +135,8 @@ const HYLANG_LINES = [
   ['(fun {inf} {inf})', 'NIL'],
   ['(filter (fn {x} {> x 1}) {1 2 3})', '{2 3}'], ['(foldr - 0 {1 2 3})', '2'], ['((foldl +) 0 {1 2})', '3'],
   ['(list (any? neg? {1 -1}) (all? pos? {}) (find neg? {1 -2}) (count neg? {-1 2 -3}) (sum {1 2 3}) (product {2 3}))', '{T T -2 2 6 6}'],
+  ['(fun {lt n} {try (do (each {x (let {{a n} {b 2}} (list a b))} (write x)) (dotimes {i (let {{a n}} a)} (write i)) (error "e")) (str &err "!")})', 'NIL'],
+  ['(output-of (write (lt 3)))', '"32012e!"'],   // (A block in a loop\'s list or count, or in what\'s tried: the loop\'s names, and &err, are still its own)
   ['(map 5 {1})', 'Error: S-Expression starts with incorrect type. Got Number, Expected Function.'],
   ['(sort {T {2} :c 1 {1 2} {1} x "s"})', '{1 "s" :c x {1} {1 2} {2} T}'], ['(sort (range 12) >)', '{11 10 9 8 7 6 5 4 3 2 1 0}'],
   ['(sort {{1 :a} {0 :x} {1 :b}} (fn {x y} {< (fst x) (fst y)}))', '{{0 :x} {1 :a} {1 :b}}'], ['(sort {1 2} (fn {x y} {error "cmp"}))', 'Error: cmp'],
