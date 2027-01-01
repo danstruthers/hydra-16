@@ -898,6 +898,15 @@ lib_load:
             sbc         w2 + 1
             sta         r1 + 1
             jsr         lib_read
+            clc                                             ; (All that room filled: there may be more of them)
+            adc         w2
+            bne         :+
+            tya
+            adc         w2 + 1
+            cmp         heap_lo + 1
+            bne         :+
+            jmp         lib_full
+:
             jsr         lib_close
             lda         w                                   ; Its BSS: zeros
             sta         w3

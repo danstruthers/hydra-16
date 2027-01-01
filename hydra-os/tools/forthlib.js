@@ -4,9 +4,10 @@
 // made a library file, obj/forthlib/NAME.fl, which forth loads into its dictionary, relocated to HERE (INCLUDED of a
 // file that starts HYFL: modules/forth/ffile.inc's lib_load).  build.js runs it after the modules.
 //   The core: obj/modules/forth.bin and its labels (forth.lbl).  Its id is a CRC-16 of its image with the id's own
-// two bytes (core_id) 0, patched into it; a library carries the id of the core it was built for, and the loader
-// refuses another's.  obj/gen/forthcore.inc: the core's labels as equates (but its locals, its headers' and the
-// linker's), forth_last (its last header) and CORE_ID, for the libraries.
+// two bytes (core_id) 0, and of the libraries after it, patched into it; a library carries the id of the core it was
+// built with, and the loader refuses another's, as load-image does an image that has other libraries' code in it
+// (forthlib/image.inc).  obj/gen/forthcore.inc: the core's labels as equates (but its locals, its headers' and the
+// linker's) and forth_last (its last header), for the libraries.
 //   A library file (numbers low byte first):
 //     0   "HYFL"
 //     4   1, the format's version
@@ -47,16 +48,20 @@ function readLabels(file) {
   return labels;
 }
 
-// The core: its id (core_id's 2 bytes 0 for the CRC) patched into its image (bin, a Buffer: changed in place), and
-// forthcore.inc's text.  OUT: { id, inc }
-function core(bin, labels) {
+// The id: patched into the core's image (bin, a Buffer) and each library's file (libs: { NAME: bytes }, their ids 0)
+const LH_CORE = 5;
+function patchId(bin, labels, libs) {
   const at = labels.core_id;
   if (at === undefined) throw new Error('forth: no core_id');
   const off = at - 0xA000;
-  bin[off] = bin[off + 1] = 0;
-  const id = crc16(bin.subarray(0, 0x4000)) || 1;
-  bin[off] = id & 0xFF;
-  bin[off + 1] = id >> 8;
+  bin.writeUInt16LE(0, off);
+  const id = crc16(Buffer.concat([bin.subarray(0, 0x4000), ...Object.keys(libs).sort().map(n => libs[n])])) || 1;
+  bin.writeUInt16LE(id, off);
+  for (const n of Object.keys(libs)) libs[n].writeUInt16LE(id, LH_CORE);
+}
+
+// forthcore.inc's text, from the core's labels
+function coreInc(labels) {
   let last = 0, lastN = 0;
   let inc = '; forthcore.inc - the HyForth core\'s labels, for its libraries.  Made by tools/forthlib.js from\r\n' +
     '; obj/modules/forth/forth.lbl: don\'t edit\r\n\r\n';
@@ -67,8 +72,7 @@ function core(bin, labels) {
     inc += name.padEnd(20) + '= $' + v.toString(16).toUpperCase().padStart(4, '0') + '\r\n';
   }
   inc += 'forth_last'.padEnd(20) + '= $' + last.toString(16).toUpperCase().padStart(4, '0') + '\r\n';
-  inc += 'CORE_ID'.padEnd(20) + '= $' + id.toString(16).toUpperCase().padStart(4, '0') + '\r\n';
-  return { id, inc };
+  return inc;
 }
 
 // An o65 file (ld65's: simple mode, small): { image (text and data), bss, relocs: [{ off, kind, low }] }
@@ -116,8 +120,8 @@ function readO65(buf, name) {
   return { image, bss: blen, relocs };
 }
 
-// The library file for o65 file o65 (and its label file lbl), for core id
-function libraryFile(o65, lbl, id, name) {
+// The library file for o65 file o65 (and its label file lbl), its core's id 0 yet
+function libraryFile(o65, lbl, name) {
   const { image, bss, relocs } = readO65(o65, name), labels = readLabels(lbl);
   const off = l => (labels[l] === undefined ? NONE : labels[l]);
   let lastN = 0;                                                  // (Its headers: hdr_1 to hdr_N, as HEADER makes them)
@@ -127,7 +131,7 @@ function libraryFile(o65, lbl, id, name) {
   const head = Buffer.alloc(19);
   head.write(MAGIC, 0, 'latin1');
   head[4] = VERSION;
-  head.writeUInt16LE(id, 5);
+  head.writeUInt16LE(0, LH_CORE);
   head.writeUInt16LE(image.length, 7);
   head.writeUInt16LE(bss, 9);
   head.writeUInt16LE(off('lib_first'), 11);
@@ -143,16 +147,15 @@ function libraryFile(o65, lbl, id, name) {
   return Buffer.concat([head, image, Buffer.from(rel)]);
 }
 
-// The libraries: the core patched (modules.forth, and its file) and forthcore.inc written, then each forthlib/NAME.s
-// assembled, linked and made obj/forthlib/NAME.fl.  IN: root (the hydra-os folder), modules (build.js's: the core's
+// The libraries: forthcore.inc written, then each forthlib/NAME.s assembled, linked and made obj/forthlib/NAME.fl, and
+// the id patched into them and the core (modules.forth, and its file).  IN: root (the hydra-os folder), modules (build.js's: the core's
 // image), assemble(files, objdir, includes) (build.js's: the objects), ld65(args).  OUT: { NAME: the file's bytes }
 function build({ root, modules, assemble, ld65 }) {
   const at = (...p) => path.join(root, ...p);
   const src = at('forthlib');
   if (!modules.forth || !fs.existsSync(src)) return {};
-  const { id, inc } = core(modules.forth, readLabels(at('obj', 'modules', 'forth', 'forth.lbl')));
-  fs.writeFileSync(at('obj', 'modules', 'forth.bin'), modules.forth);
-  fs.writeFileSync(at('obj', 'gen', 'forthcore.inc'), inc);
+  const labels = readLabels(at('obj', 'modules', 'forth', 'forth.lbl'));
+  fs.writeFileSync(at('obj', 'gen', 'forthcore.inc'), coreInc(labels));
   const out = at('obj', 'forthlib'), libs = {};
   fs.mkdirSync(out, { recursive: true });
   const B = (...p) => path.join(root, '..', 'base', ...p);   // (The base's: hydra.inc, the SDK's core, the hardware's)
@@ -162,9 +165,11 @@ function build({ root, modules, assemble, ld65 }) {
     const objs = assemble([path.join(src, f)], od, includes);
     const o65 = path.join(od, name + '.o65'), lbl = path.join(od, name + '.lbl');
     ld65(['-C', path.join(src, 'forthlib.cfg'), '-o', o65, '-m', path.join(od, name + '.map'), '-Ln', lbl, ...objs]);
-    libs[name] = libraryFile(fs.readFileSync(o65), lbl, id, name);
-    fs.writeFileSync(path.join(out, name + '.fl'), libs[name]);
+    libs[name] = libraryFile(fs.readFileSync(o65), lbl, name);
   }
+  patchId(modules.forth, labels, libs);
+  fs.writeFileSync(at('obj', 'modules', 'forth.bin'), modules.forth);
+  for (const name of Object.keys(libs)) fs.writeFileSync(path.join(out, name + '.fl'), libs[name]);
   return libs;
 }
 

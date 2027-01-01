@@ -1,12 +1,16 @@
 #!/bin/forth
 \ golddigger - Gold Digger, a dig-and-trap game for the Vera X and its keyboard (its files: games/lib/golddigger).
 \ Run it by its name (/sd/0/games/golddigger), or "forth /sd/0/games/golddigger".
-.( Gold Digger: loading )
-: gd-load ( -- )  \ gd.fs, from the first card that has it
-  s" /sd/0/games/lib/golddigger/gd.fs" 2dup r/o open-file 0= if close-file drop included exit then drop 2drop
-  s" /sd/1/games/lib/golddigger/gd.fs" 2dup r/o open-file 0= if close-file drop included exit then drop 2drop
-  s" /sd/2/games/lib/golddigger/gd.fs" 2dup r/o open-file 0= if close-file drop included exit then drop 2drop
-  s" /games/lib/golddigger/gd.fs" included ;
-gd-load
-gd-play
-bye
+\ gdstart.fs starts it from gd.img, the game as it was once loaded, if that's good; or from its files, and makes gd.img.
+s" Gold Digger: loading " 1 write-file drop
+: gd-image ( -- c-addr u ) s" gd.img" ;
+: gd-main ( -- c-addr u ) s" gd-play" ;
+\ gdstart.fs, from the first card that has it
+s" /sd/0/games/lib/golddigger/gdstart.fs" 2dup r/o open-file 0= [if] close-file drop included [else] drop 2drop
+: gd-begin ( -- )
+  s" /sd/1/games/lib/golddigger/gdstart.fs" 2dup r/o open-file 0= if close-file drop included exit then drop 2drop
+  s" /sd/2/games/lib/golddigger/gdstart.fs" 2dup r/o open-file 0= if close-file drop included exit then drop 2drop
+  s" /games/lib/golddigger/gdstart.fs" included ;
+gd-begin
+[then]
+gd-start

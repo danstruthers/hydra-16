@@ -471,7 +471,7 @@ do_newns:
             sta         RAM_BANK
             rts
 
-; The core's id (tools/forthlib.js: a CRC of its image, patched in), which a library must have
+; The core's id (tools/forthlib.js: a CRC of its image and the libraries', patched in), which a library must have
 core_id:    .word       0
 
 .include "fcore.inc"
