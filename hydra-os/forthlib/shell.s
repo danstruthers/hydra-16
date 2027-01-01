@@ -961,6 +961,7 @@ pipe_hook:
 
 ; pfd_r and pfd_w: a pipe's ends (PIPE).  A failure: THROW
 make_pipe:
+            stz         rl_file
             stx         xsave
             jsr         PIPE
             stx         pfd_w

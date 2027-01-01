@@ -10,58 +10,34 @@
 ; ---- Lines
 
 ; A line from fd .A into (w2), tmp2 bytes at most (a longer one is cut there: the rest is the next): tmp2 + 2 bytes
-; read, and the fd's offset moved back to the line's end.  OUT: C = 0, .A/.Y = its length, tmp3 = the bytes it took
-; (its end too: LF, CR LF or CR); or C = 1, .A = 0 at the file's end, or the system's error.  Keeps .X
+; read, in as many reads as they come in till there's an end among them (/pc gives fewer than asked with more to come: only
+; none at all is the file's end), and the fd's offset moved back to the line's end.  A pipe's a byte at a time, as nothing
+; read from one can be put back (so only an LF ends its lines, or CR LF).  OUT: C = 0, .A/.Y = its length, tmp3 = the bytes
+; it took (its end too: LF, CR LF or CR); or C = 1, .A = 0 at the file's end, or the system's error.  Keeps .X
 read_line_fd:
             sta         rl_fd
+            cmp         rl_file                             ; A pipe?  (Asked once, not for each of a file's lines)
+            beq         :+
             stx         xsave
-            lda         w2
-            sta         r0
-            lda         w2 + 1
-            sta         r0 + 1
-            clc
-            lda         tmp2
-            adc         #2
-            sta         r1
-            lda         tmp2 + 1
-            adc         #0
-            sta         r1 + 1
+            LDR         r0, pathbuf
             lda         rl_fd
-            jsr         READ
-            bcc         :+
-            ldx         xsave                               ; (An error; Ctrl-C's: THROW -28; another note's: again,
-            cmp         #E_INTR                             ;   the next word taking it)
-            bne         @error
-            jsr         intr_wait
-            lda         rl_fd
-            jmp         read_line_fd
-@error:
-            sec
-            rts
-:
-            sta         rl_n
-            stx         rl_n + 1
+            jsr         FD2PATH
             ldx         xsave
-            ora         rl_n + 1
-            bne         :+
-            sec                                             ; (Nothing: the end)
-            rts
+            lda         pathbuf + 1
+            cmp         #'|'                                ; (#|)
+            beq         :+
+            lda         rl_fd
+            sta         rl_file
 :
-            stz         tmp3                                ; (tmp3: the char looked at)
+            stz         rl_n
+            stz         rl_n + 1
+            stz         tmp3                                ; (tmp3: the char looked at, and w3 its place)
             stz         tmp3 + 1
+            MOVR        w3, w2
 @scan:
-            lda         tmp3                                ; All of it, and no end: the file's last line
-            cmp         rl_n
-            lda         tmp3 + 1
-            sbc         rl_n + 1
-            bcs         @cut
-            clc
-            lda         w2
-            adc         tmp3
-            sta         w3
-            lda         w2 + 1
-            adc         tmp3 + 1
-            sta         w3 + 1
+            jsr         @more
+            bcs         @over
+            beq         @over
             lda         (w3)
             cmp         #LF
             beq         @lf
@@ -74,52 +50,49 @@ read_line_fd:
             cmp         tmp2 + 1
             beq         @cut
 :
-            inc         tmp3
-            bne         @scan
-            inc         tmp3 + 1
+            jsr         @took
             bra         @scan
 
+@over:                                                      ; No more, or an error: the last line, if there's any of it
+            ldy         tmp3
+            bne         @cut
+            ldy         tmp3 + 1
+            bne         @cut
+            sec
+            rts
+
 @cut:
-            lda         tmp3                                ; The line: tmp3 chars, all it took
-            sta         rl_len
-            lda         tmp3 + 1
-            sta         rl_len + 1
+            jsr         @mark                               ; The line: tmp3 chars, all it took
             bra         @back
 
 @cr:
             jsr         @len                                ; A CR: an LF after it, the line's too
-            lda         tmp3
-            cmp         rl_n
-            lda         tmp3 + 1
-            sbc         rl_n + 1
+            jsr         @more
             bcs         @back
-            ldy         #1
-            lda         (w3),y
+            beq         @back
+            lda         (w3)
             cmp         #LF
-            bne         @back
+            beq         @crlf
+            lda         rl_fd                               ; (A pipe's: what's after it is read, so it's the line's)
+            cmp         rl_file
+            bne         @scan
+            bra         @back
+@crlf:
             jsr         @took
             bra         @back
 
 @lf:
             jsr         @len
-
 @back:
             sec                                             ; The rest read: the offset back before it
-            lda         rl_n
-            sbc         tmp3
+            lda         tmp3
+            sbc         rl_n
             sta         r0
-            lda         rl_n + 1
-            sbc         tmp3 + 1
+            lda         tmp3 + 1
+            sbc         rl_n + 1
             sta         r0 + 1
             ora         r0
             beq         @done
-            sec
-            lda         #0
-            sbc         r0
-            sta         r0
-            lda         #0
-            sbc         r0 + 1
-            sta         r0 + 1
             lda         #$FF
             sta         r1
             sta         r1 + 1
@@ -134,17 +107,88 @@ read_line_fd:
             clc
             rts
 
-@len:                                                       ; rl_len = tmp3 (the end's place), and tmp3 past it
+@mark:                                                      ; rl_len = tmp3
             lda         tmp3
             sta         rl_len
             lda         tmp3 + 1
             sta         rl_len + 1
+            rts
+@len:                                                       ; ... (the end's place), and tmp3 past it
+            jsr         @mark
 @took:
+            inc         w3
+            bne         :+
+            inc         w3 + 1
+:
             inc         tmp3
             bne         :+
             inc         tmp3 + 1
 :
             rts
+
+@more:                                                      ; There's a char at tmp3, read if it wasn't.  OUT: C = 0, .Z clear; or
+            lda         tmp3                                ;   .Z set, .A = 0: no more; or C = 1, .A = the error
+            cmp         rl_n
+            lda         tmp3 + 1
+            sbc         rl_n + 1
+            bcc         @rts                                ; (Less than 0: .Z clear)
+@fill:
+            stx         xsave
+            MOVR        r0, w3
+            sec                                             ; tmp2 + 2 bytes in all ...
+            lda         tmp2
+            sbc         rl_n
+            tay
+            lda         tmp2 + 1
+            sbc         rl_n + 1
+            tax
+            lda         rl_fd
+            cmp         rl_file
+            beq         @file
+            tya                                             ; ... or, a pipe's, one if there's room for it
+            stx         r1 + 1
+            ora         r1 + 1
+            beq         :+
+            lda         #1
+:
+            tay
+            ldx         #0
+            bra         @read
+@file:
+            iny
+            bne         :+
+            inx
+:
+            iny
+            bne         @read
+            inx
+@read:
+            sty         r1
+            stx         r1 + 1
+            lda         rl_fd
+            jsr         READ
+            bcs         @error
+            sta         r1
+            stx         r1 + 1
+            adc         rl_n
+            sta         rl_n
+            txa
+            adc         rl_n + 1
+            sta         rl_n + 1
+            ldx         xsave
+            lda         r1
+            ora         r1 + 1
+@rts:
+            rts
+@error:
+            ldx         xsave
+            cmp         #E_INTR                             ; (Ctrl-C's: THROW -28; another note's: again, the next word taking it)
+            beq         :+
+            sec
+            rts
+:
+            jsr         intr_wait
+            bra         @fill
 
 ; REFILL for the file being included: its next line in its buffer (SOURCE), >IN 0, the line's place and number.
 ; OUT: C = 1 at its end (or an error)
@@ -173,6 +217,7 @@ refill_file:
 :
             LDR         tmp2, LINE_MAX
             lda         src_id
+            sta         rl_file                             ; (No pipe)
             jsr         read_line_fd
 :
             bcs         @done
@@ -546,6 +591,7 @@ openfile:
             pla
             stx         xsave
             jsr         OPEN
+            stz         rl_file
             ldx         xsave
             jmp         fid_ior
 

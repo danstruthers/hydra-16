@@ -11,6 +11,18 @@ const said = lines => lines.map(l => '% ' + l[0] + '\n' + (l[1] ? l[1] + '\n' : 
 // (A file made a line at a time: rc's echo, a word of many lines being more than the console's line)
 const file = (name, lines) => lines.map((l, i) => ["echo '" + l.replace(/'/g, "''") + "' " + (i ? '>>' : '>') + name, '']);
 
+// ---- What rc says when there's no task for what it would run as a program of its own: its first word
+const RC_BUSY = [
+  ['fn f {echo in f}; for(i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14) {sleep 200 &} >[2]/dev/null', ''],
+  ['{echo a; echo b} &', 'rc: {echo: no free task'],
+  ['echo hi &', 'rc: echo: no free task'],
+  ['f &', 'rc: f: no free task'],
+  ['sleep 1 &', 'rc: sleep: no free task'],
+  ['echo hi | cat; echo $status', 'rc: echo: no free task\nrc: cat: no free task\nno free task'],
+  ["x=`{echo hi}; echo $#x", 'rc: echo: no free task\n0'],
+  ['if(~ a a) echo in this one', 'in this one'],
+];
+
 // ---- rc's faults of the December 2026 review (docs/design/plans/REVIEW.md, 1.8 and 1.9)
 
 const BAD = 'rc: mismatched lists';             // (What every (a b)^(c d e) says)
@@ -207,6 +219,12 @@ module.exports = {
       init: 't_rc', cycles: 300e6,
       machine: { input: typed(RC_FAULTS) },
       expect: said(RC_FAULTS),
+    },
+    {
+      name: 'rcbusy', what: 'rc with no free task: a block, a built-in, a function and a program in the background, a pipeline and a backquote each an error that says which, and what runs in rc\'s own task still runs',
+      init: 't_rc', cycles: 300e6,
+      machine: { input: typed(RC_BUSY) },
+      expect: said(RC_BUSY),
     },
     {
       name: 'rcns', what: 'bind, mount, unmount and newns, programs that rc runs in its own task: what they change is the shell\'s, from a line, a function, an if and a . file, and a child\'s own in a pipeline, a script or the background; their errors, statuses and usages; newns with no /bin',
