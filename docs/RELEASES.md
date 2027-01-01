@@ -41,8 +41,10 @@ What each release of HydraOS brought, the newest first.  A release is a tag in G
   over gives the console back in the colours and the font it had.
 * **`fm`, a file manager**, on the SD card (`/sd/0/bin/fm`): two folders side by side, and their files copied, moved, renamed, removed,
   looked at and run by a key each.  A card you have already needs it copied there.
-* **`sheet`, a spreadsheet**, on the SD card (`/sd/0/bin/sheet`): text, exact numbers and formulas in 52 columns by 999 rows, its files plain
-  text.  `sheet -p` prints one, and answers "what if" a cell were different.  Copying cells, undo and CSV are still to come.
+* **`sheet`, a spreadsheet**, on the SD card (`/sd/0/bin/sheet`, and its folder `/sd/0/lib/sheet`): text, exact numbers and formulas in 52
+  columns by 999 rows, its files plain text.  Blocks copied and filled, rows and columns put in and taken out with the formulas following,
+  undo back to the sheet's opening, and CSV files read and written, for a PC's spreadsheet.  `sheet -p` prints one, and answers "what if" a cell
+  were different; `sheet -c` prints CSV.
 * **`calc`'s `round`** takes a number of places: `round(2.345, 2)` is 2.35.
 * **Room in the paged ROM**: 78 of the system's 96 banks are in use.  The tools share one copy of their common code, `surf` and `textsurf` are
   one program, and more is compressed.  The shared RAM disk can be 992K at most, unless its banks are asked for by number.

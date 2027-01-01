@@ -317,13 +317,13 @@ db> d main+29 3
 db> b main+68
 db> c
 breakpoint 1
-PC=0898 A=20 X=24 Y=04 S=FD P=nv--dizC W=1 U=0 RAM=00 ROM=00
+PC=0898 A=20 X=27 Y=04 S=FD P=nv--dizC W=1 U=0 RAM=00 ROM=00
 0898  A9 D1     lda #$D1                 ; main+68
 db> s 4
 089A  85 02     sta r0                   ; main+6A
 089C  A9 09     lda #$09                 ; main+6C
 089E  85 03     sta r0+1                 ; main+6E
-PC=08A0 A=09 X=24 Y=04 S=FD P=nv--dizC W=1 U=0 RAM=00 ROM=00
+PC=08A0 A=09 X=27 Y=04 S=FD P=nv--dizC W=1 U=0 RAM=00 ROM=00
 08A0  20 03 F8  jsr ERRSTR               ; main+70
 db> q
 ```
@@ -388,16 +388,16 @@ and stops after it, and `c` runs on.
 0:/> sleep 100 &
 0:/> ps
 task  state   parent     cpu group  name
-   0  ready   -         18.5     0  kernel
-   1  ready   -          0.2     1  forth
-   2  event   -          0.1     2  forth
+   0  ready   -         18.4     0  kernel
+   1  ready   -          0.1     1  forth
+   2  event   -          0.2     2  forth
    3  sleep    1         0.0     3  sleep
-  10  sleep   -          0.4    10  cons
+  10  sleep   -          0.3    10  cons
   11  event   -          0.1    11  cons
-  12  idle    -          0.1    12  vid
+  12  idle    -          0.2    12  vid
   13  idle    -          0.0    13  snd
   14  sleep   -          0.1    14  kdev
-  15  idle    -          1.6    15  storage
+  15  idle    -          1.7    15  storage
 0:/> db -p 3
 task 3
 PC=F672 A=06 X=5E Y=03 S=F9 P=nv--dIzc W=1 U=0 RAM=00 ROM=04 (in a call: its state 6)

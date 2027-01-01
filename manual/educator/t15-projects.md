@@ -511,7 +511,7 @@ there to read back. Two seconds after it starts, `cat /dev/gpio/2` shows 0, for 
 
 **Understand it first.**
 
-1. On the manual's Hydra, more than twenty times: 0.7 seconds against about 0.03. The short time is only five or six of the
+1. On the manual's Hydra, more than twenty times: 0.7 seconds against 0.02 or 0.03. The short time is only about five of the
    clock's ticks, so it changes a little from run to run.
 2. By using two registers together. X is the low byte of a 16-bit count, and Y the high byte.
 3. `inx` adds 1 to X every time round. `iny` happens only when X goes round from $FF to $00. That's first on the

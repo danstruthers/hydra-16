@@ -31,7 +31,7 @@ terminal serial
 sdhc 17 MB 34816 blocks
 hydrafs label=HYDRA-16
 partition at block 2048
-free 14368 KB of 16380 KB
+free 14324 KB of 16380 KB
 0:/> cat /dev/time
 2026-10-12 09:41:23
 ```
@@ -117,12 +117,12 @@ PRINT E$; "[13;32H"; "m"; BAR$; "j"; E$; "(B"
 sdhc 17 MB 34816 blocks
 hydrafs label=HYDRA-16
 partition at block 2048
-free 14368 KB of 16380 KB
+free 14324 KB of 16380 KB
 0:/> cat /dev/sd/x/ctl
 rom 4 MB 8192 blocks
 hydrafs label=ROM
 partition at block 1344
-free 2 KB of 575 KB
+free 12 KB of 591 KB
 0:/> cat /dev/sd/r/ctl
 ram 256 KB 512 blocks
 hydrafs label=RAM
@@ -138,7 +138,7 @@ segment 15
 | Disk | What kind | Its size | Seen at |
 |---|---|---|---|
 | `0` | An SD card (`sdhc`) | 17 MB, on the manual's Hydra | `/sd/0` |
-| `x` | The ROM disk | 575 KB, nearly full, in the 4 MB of paged ROM | `/rom` |
+| `x` | The ROM disk | 591 KB, nearly full, in the 4 MB of paged ROM | `/rom` |
 | `r` | A RAM disk, in RAM banks | 256 KB | `/ram` |
 | `s` | A RAM disk, in a shared segment | 512 KB | `/sram` |
 
@@ -156,8 +156,8 @@ file takes one, and a file of 4,097 bytes takes two.
 ```session
 0:/> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14368 KB    HYDRA-16
-x     rom    575 KB      2 KB        ROM
+0     sdhc   16380 KB    14324 KB    HYDRA-16
+x     rom    591 KB      12 KB       ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 0:/> echo x >/sd/0/tiny
@@ -165,8 +165,8 @@ s     sram   511 KB      510 KB      SRAM
 --rw-rw-rw- f0        2 2026-10-12 09:41 /sd/0/tiny
 0:/> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14364 KB    HYDRA-16
-x     rom    575 KB      2 KB        ROM
+0     sdhc   16380 KB    14320 KB    HYDRA-16
+x     rom    591 KB      12 KB       ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -227,8 +227,8 @@ shared  1024 KB, 0 KB in segments (0), 1024 KB free
 0:/> echo start 16 >/dev/sd/s/ctl
 0:/> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14368 KB    HYDRA-16
-x     rom    575 KB      2 KB        ROM
+0     sdhc   16380 KB    14324 KB    HYDRA-16
+x     rom    591 KB      12 KB       ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   127 KB      127 KB      SRAM
 0:/> free
@@ -408,7 +408,7 @@ can give out.
 
 ```session
 0:/> cat /proc/1/status
-basic wait - 23 1
+basic wait - 29 1
 0:/> cat /proc/1/fd
 /sd/0
 0 rw #c 102 #c/cons
@@ -476,16 +476,16 @@ message is thrown away:
 
 ```session
 0:/> FOR T = 0 TO 15 : SHELL "head -1 /proc/" + LTRIM$(STR$(T)) + "/status >[2]/dev/null" : NEXT T
-kernel ready - 3727 0
-basic wait - 28 1
-basic event - 20 2
-rc call 1 4 1
-cons sleep - 75 10
-cons event - 58 11
-vid idle - 41 12
+kernel ready - 3708 0
+basic wait - 34 1
+basic event - 24 2
+rc call 1 3 1
+cons sleep - 72 10
+cons event - 68 11
+vid idle - 45 12
 snd idle - 3 13
-kdev ready - 40 14
-storage idle - 318 15
+kdev ready - 51 14
+storage idle - 325 15
 ```
 
 ## Lab 15. Numbers and Bases

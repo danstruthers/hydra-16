@@ -381,8 +381,8 @@ Lists the disks that have started, with each one's kind, size, free space and la
 ```session
 0:/> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    12836 KB    HYDRA-16
-x     rom    575 KB      2 KB        ROM
+0     sdhc   16380 KB    12668 KB    HYDRA-16
+x     rom    591 KB      12 KB       ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -463,12 +463,12 @@ the current directory.
 6       /rom/lib/basic
 2       /rom/lib/edit
 4       /rom/lib/font
-137     /rom/lib/forth
+143     /rom/lib/forth
 119     /rom/lib/hylang
 55      /rom/lib/man
 2       /rom/lib/surf
 1       /rom/lib/textsurf
-400     /rom/lib
+406     /rom/lib
 ```
 
 ## echo: print words
@@ -738,8 +738,8 @@ mark.
 > get back a file that you've deleted, or replaced.
 
 **Opening a file** with <kbd>RETURN</kbd> does what suits it. A program runs, text is shown with `more`, a song is played, and a
-page of the grid (Chapter 28) is shown. `fm` asks whether to run or edit a script or a program in HyBASIC, HyForth or
-hylang. Anything else is shown as bytes, with `xd`.
+page of the grid (Chapter 28) is shown. A file whose name ends in `.sht` or `.csv` opens in `sheet`. `fm` asks whether to run or
+edit a script or a program in HyBASIC, HyForth or hylang. Anything else is shown as bytes, with `xd`.
 
 In a window less than 70 columns wide, there's room for only one side. <kbd>TAB</kbd> turns to the other one, and
 <kbd>C</kbd> and <kbd>M</kbd> say where the files are going, and ask first.
@@ -1107,8 +1107,8 @@ SD card before you use the card with the Hydra (Chapter 16). The words after the
 0:/> mkfs s
 0:/> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    12836 KB    HYDRA-16
-x     rom    575 KB      2 KB        ROM
+0     sdhc   16380 KB    12668 KB    HYDRA-16
+x     rom    591 KB      12 KB       ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      511 KB
 ```
@@ -1297,11 +1297,11 @@ list.
 0:/> ps -a
 task  state   parent     cpu group  name
    0  ready   -         17.9     0  kernel
-   1  ready   -          0.2     1  forth -l
-   2  event   -          0.1     2  forth -l
-  10  sleep   -          0.4    10  cons screen
-  11  event   -          0.0    11  cons serial
-  12  idle    -          0.1    12  vid
+   1  ready   -          0.1     1  forth -l
+   2  event   -          0.2     2  forth -l
+  10  sleep   -          0.3    10  cons screen
+  11  event   -          0.1    11  cons serial
+  12  idle    -          0.2    12  vid
   13  idle    -          0.0    13  snd
   14  sleep   -          0.1    14  kdev
   15  idle    -          1.6    15  storage
@@ -1558,13 +1558,15 @@ keyboard while the Hydra starts. The settings file isn't run, and you can put ri
 ```text
 sheet [file]
 sheet -p file [cell=text ...]
+sheet -c file [cell=text ...]
 ```
 
 A **spreadsheet** is a grid of boxes, called **cells**. You put text and numbers in some of them, and **formulas** in others.
 A formula works something out from other cells. When you change a number, every formula that depends on it is worked out again.
 
 Each column has a letter and each row a number, so the cell at the top left is `A1`. There are 52 columns, `A` to `AZ`,
-and 999 rows. Like `fm`, `sheet` is on the sample SD card, as `/sd/0/bin/sheet`, and not in the ROM.
+and 999 rows. Like `fm`, `sheet` is on the sample SD card, as `/sd/0/bin/sheet`, and not in the ROM. To have it on another
+card, copy the directory `/sd/0/lib/sheet` to that card's `lib` too. The rest of the program is in there.
 
 <figure>
 <img src="figures/cmd-sheet.svg" alt="A grid with a list of things to buy, their prices and how many, and the cost of each. The last cell, the total, is chosen, and its formula is at the top">
@@ -1581,8 +1583,11 @@ To fill in a cell, choose it with the arrow keys and type. What you type appears
 | <kbd>RETURN</kbd> or <kbd>F2</kbd>, before you type | Change what's in the cell |
 | <kbd>DELETE</kbd> | Empty the cell |
 | The arrows, <kbd>PAGE UP</kbd>, <kbd>PAGE DOWN</kbd>, <kbd>HOME</kbd>, <kbd>END</kbd> | Move around |
-| <kbd>/</kbd> | The menu: <kbd>S</kbd> saves, <kbd>G</kbd> goes to a cell that you name, and <kbd>Q</kbd> quits |
+| <kbd>CTRL</kbd>-<kbd>Z</kbd> | Undo your last change. Press it again for the one before, as far back as when you opened the sheet |
+| <kbd>CTRL</kbd>-<kbd>Y</kbd> | Redo: make the change again after all |
+| <kbd>CTRL</kbd>-<kbd>S</kbd> | Save |
 | <kbd>CTRL</kbd>-<kbd>O</kbd> | Save under another name |
+| <kbd>/</kbd> | Open the menu (below) |
 | <kbd>CTRL</kbd>-<kbd>X</kbd> | Quit. If you've changed something, it asks whether to save it first |
 | <kbd>?</kbd> | Show the keys and the formulas, on one screen |
 
@@ -1599,16 +1604,45 @@ these are for sheets:
 To have text that looks like a number or a formula, put a `'` in front: `'2026`.
 
 When a formula can't be worked out, the cell says why: `#div0` if it divides by 0, `#circle` if it depends on itself, `#text` if
-it does a sum with text, `#name` if there's no such function, `#formula` if it can't be read, `#num` if there's no answer, and `#big`
-if the number is too long.
+it does a sum with text, `#name` if there's no such function, `#formula` if it can't be read, `#num` if there's no answer, `#big`
+if the number is too long, and `#ref` if a cell that it needs has been taken out of the sheet.
+
+**The menu** opens at the bottom of the screen when you press <kbd>/</kbd>. The first letter of each word is its key:
+
+| Menu | What it does |
+|---|---|
+| **Open** | Open another sheet in place of this one. If you've changed something, it asks whether to save it first |
+| **Save** | Save the sheet |
+| **Copy** | Copy a block: move to its last cell and press <kbd>RETURN</kbd>, then move to where the copy goes and press <kbd>RETURN</kbd> |
+| **Fill** | Copy the first row of a block into all the rows under it. In a block one row high, the first cell is copied to the right |
+| **Insert** | Put in new rows or columns, before the chosen cell. It asks which, and how many |
+| **Delete** | Take out rows or columns, starting with the chosen cell's. Or choose **Block**, to empty a block of cells |
+| **Undo**, **Redo** | The same as <kbd>CTRL</kbd>-<kbd>Z</kbd> and <kbd>CTRL</kbd>-<kbd>Y</kbd> |
+| **Width** | Set how wide the column is, from 3 to 99 letters |
+| **Places** | Set how many decimals the column shows, from 0 to 9, or `all` |
+| **Go to** | Go to a cell that you name |
+| **Quit** | Quit |
+
+A block starts at the cell that's chosen when you open the menu, so choose its top left cell first. <kbd>ESC</kbd> gets you
+out of the menu, or out of anything that it asks.
+
+**Fill saves the most typing.** In the sheet in the picture, each row's cost is its price times its number. You only need to type the first
+formula, `=B2*C2` in D2. Then go back to D2, press <kbd>/</kbd> and <kbd>F</kbd>, go down to D4, and press <kbd>RETURN</kbd>. D3 is
+now `=B3*C3`, and D4 is `=B4*C4`.
+
+That works because **the cells in a formula move when it's copied**. One row down, `B2` becomes `B3`. When you want a formula to
+keep to one cell, such as a tax rate that every row uses, put a `$` before its letter and its number. `$F$1` is still `$F$1` in
+every copy.
+
+It's different when you put rows or columns in, or take them out. Then **every formula changes so that it still means the same
+cells**. If you put a new row in the middle of the shopping list, the total `=sum(D2:D4)` becomes `=sum(D2:D5)`.
 
 **The numbers are exact**, as they are everywhere on the Hydra (Chapter 20). A cell may show `0.333333333333`, but it holds a third,
 and three of them make exactly 1.
 
 **A sheet's file is plain text**, with one cell to a line, so `edit`, `grep` or a program of your own can read it or make one.
-A line like `width A 14` makes a column 14 letters wide. `format B 2` shows its numbers with two decimals, so that prices line up. For
-now, a text editor is the way to put those two lines in, and `sheet` keeps them when it saves. This is
-the file of the sheet in the picture:
+A line like `width A 14` is a column's **Width** from the menu, and `format B 2` is its **Places**. Two places make prices line up.
+This is the file of the sheet in the picture:
 
 <!-- listing samples/budget.sht -->
 
@@ -1665,8 +1699,36 @@ Total                   33.38
 
 If a change has spaces or any of the shell's own characters in it, put quotes around it: `'D5==sum(D2:D3)'`.
 
-> **NOTE:** `sheet` can't undo, copy cells or add rows yet. Save before you try something big, and press <kbd>Q</kbd> and then
-> <kbd>N</kbd> if it goes wrong.
+**To share a sheet with a PC**, use a **CSV** file. The letters stand for *comma-separated values*. It's plain text, with a line for
+each row and commas between the cells, and every spreadsheet program can read it. `sheet` can tell one by its name, which
+ends in `.csv`.
+
+`sheet budget.csv` opens one. To make one, press <kbd>CTRL</kbd>-<kbd>O</kbd> and give a name that ends in `.csv`. If the sheet
+has formulas, `sheet` asks what to save: <kbd>F</kbd> for the formulas, or <kbd>V</kbd> for the values that they come to. The CSV file is
+only a copy. Your sheet keeps its own name, and the next save goes to it. The columns' widths aren't in the CSV file.
+
+`sheet -c` is like `sheet -p`, but prints CSV, always with the values. So this makes a file for the PC without opening the grid:
+
+```session
+0:/> sheet -c budget.sht >budget.csv
+sheet: budget.sht: not found
+0:/> cat budget.csv
+```
+
+Section 11.9 shows how to get the file to the PC.
+
+When `sheet` reads a PC's file, it understands the ways that PCs write numbers:
+
+| In the CSV file | In the sheet |
+|---|---|
+| `$1,234.56` | 1234.56 |
+| `(5.00)`, which is how accountants write a minus | -5 |
+| `12%` | 0.12 |
+| `02134`, `3/4` | The same, as text. It may be a phone number, or a date |
+
+Cells can be separated by semicolons or tabs in place of commas. A letter that the Hydra doesn't have turns into a `?`.
+
+If the power goes while `sheet` is saving, you still have the old sheet or the new one, and never half of one.
 
 ## slay: stop a program by its name
 

@@ -153,12 +153,12 @@ task 1: init
 HydraOS 2.0 for the Hydra-16
 init: up in task 01
 T ST FL PA CPU    NAME
-0 01 00 FF 000051 kernel
-1 01 00 FF 000010 init
-C 08 01 FF 00001B cons
+0 01 00 FF 000050 kernel
+1 01 00 FF 000015 init
+C 08 01 FF 000018 cons
 D 04 01 FF 000002 snd
-E 06 01 FF 00000F kdev
-F 04 01 FF 000068 storage
+E 06 01 FF 00000D kdev
+F 04 01 FF 000071 storage
 hello, from init
 init: hello ended: code $07 (bye)
 HyForth (Forth 2012), bye to end
