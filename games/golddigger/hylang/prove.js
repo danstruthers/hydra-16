@@ -2,9 +2,8 @@
 // ****************************************************************************
 // prove.js - the rules in hylang (rules.hl, search.hl, start.hl, level.hl, levels.hl) proved against the PC's model of them (../tools/model.js,
 // itself proved the same as the HyForth game: ../tools/prove.js), tick by tick in the emulator, and timed:
-//   node games/golddigger/hylang/prove.js [--board 1.8D|2.0A] [--from N] [--native LINK.js] [RUN...]       (built first: hydra-os/build.js)
-// The rules run as ordinary hylang (native.hl); --native: compiled first, by LINK.js's link(their texts, hylang's symbols),
-// which gives { glue, nat }: the hylang that loads the code (from rules.nat), and the code.
+//   node games/golddigger/hylang/prove.js [--board 1.8D|2.0A] [--from N] [--native] [RUN...]       (built first: hydra-os/build.js)
+// The rules run as ordinary hylang ((native-mode :plain)); --native: compiled, as the game has them (/lib/hylang/native.hl).
 // RUN: log1, log3    the HyForth game's recorded runs (../tests/golddigger.js), log7 its made-up one on level 7
 //      winL          the winning run of level L (../tests/wins.txt: the miner not safe), its gloomers trapped and dug in
 //      scenes        the HyForth game's tests of the rules one by one, on levels made for them (../tests/rules.txt)
@@ -148,7 +147,9 @@ function differences(B, model, clock) {
 // begins, 2 it's done, 3 a run begins, 4 it's done; $A5 (with $5A and $C3 before it) that it's our program at all
 const MARK = 0x7FFF;
 // (settle 0: the miner's steps to go, worked out while it couldn't be caught, are worked out again)
-const program = (runs, rules) => `(load ${[...rules, 'levels.hl'].map(f => '"' + f + '"').join(' ')})
+const program = (runs, native) => `(use "native")${native ? '' : ' (native-mode :plain)'}
+(native-load {${[...FILES, 'settle.hl'].map(f => '"' + f + '"').join(' ')}})
+(load "levels.hl")
 (fun {replay name} {do
   =(acts (buffer 2000)) =(s (open name)) =(n (read-buffer s acts)) =(k 0) =(c 0) =(a 0)
   (close s)
@@ -178,12 +179,9 @@ function prove(runs, board, from, native) {
   const files = { 'levels.txt': fs.readFileSync(path.join(GAME, 'levels.txt')), 'rules.txt': fs.readFileSync(path.join(GAME, 'tests', 'rules.txt')) };
   const at = labels();
   const text = f => fs.readFileSync(path.join(__dirname, f));
-  files['levels.hl'] = text('levels.hl');
-  if (native) {
-    const { glue, nat } = require(path.resolve(native)).link(FILES.map(f => text(f).toString('latin1')), at, ['settle']);
-    files['rules-fast.hl'] = glue; files['rules.nat'] = nat;
-  } else for (const f of ['native.hl', ...FILES]) files[f] = text(f);
-  files['a.hl'] = program(runs, native ? ['rules-fast.hl'] : ['native.hl', ...FILES]);
+  for (const f of [...FILES, 'levels.hl']) files[f] = text(f);
+  files['settle.hl'] = '(native-export {settle})\n';       // (What the program above calls, and the game doesn't)
+  files['a.hl'] = program(runs, native);
   runs.forEach((r, i) => { files['run' + i] = Buffer.from(r.log); });
   let m = null, prog = -1, own = 0, last = 0, t0 = 0, n = -1, model = null, acts = null, times = null, fault = '', faults = 0, clock = 0;
   const mark = (k, task) => {
@@ -227,7 +225,7 @@ function prove(runs, board, from, native) {
 
 if (require.main === module) {
   const args = process.argv.slice(2), take = k => { const i = args.indexOf(k); return i < 0 ? undefined : args.splice(i, 2)[1]; };
-  const board = take('--board'), from = +(take('--from') || 0), native = take('--native');
+  const board = take('--board'), from = +(take('--from') || 0), i = args.indexOf('--native'), native = i >= 0 && !!args.splice(i, 1);
   process.exitCode = prove((args.length ? args : ['log1', 'log3', 'log7', 'm8:45:2000:safe', 'win8', 'scenes']).flatMap(runOf), board, from, native) ? 1 : 0;
 }
 module.exports = { prove, runOf, differences, NAMES };

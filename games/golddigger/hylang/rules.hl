@@ -4,7 +4,7 @@
 ; level.hl, what's seldom run (holes, trapping); levels.hl, the levels' file, a new game and the tick as it's called.
 ;
 ; All but levels.hl is fast functions: (native {f args} {body}), a kind of function held to what can be compiled to the 65C02's
-; own code.  (native.hl has the same words as ordinary hylang, for running it with no compiler: slower, the same game.)
+; own code.  ((use "native") has the words; its (native-mode :plain) makes this ordinary hylang: slower, the same game.)
 ;   Only numbers: words of 16 bits, and bytes, the arguments and variables that (byte {names}) names, 0 to 255.  A function's
 ; are at places of their own, so none calls itself.  A number of a test's is true, 0 too, as ever: what's tested is a comparison.
 ;   All that changes is a byte in a buffer, each property a buffer of its own, called with what it's of: (row 2) is gloomer
