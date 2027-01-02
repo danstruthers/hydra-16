@@ -766,8 +766,8 @@ rc
 ```session
 % {echo one; sleep 1; echo two} | /sd/0/sample/c/stamp
    0.0  one
-   1.0  two
-2 lines in 1.0 seconds
+   1.1  two
+2 lines in 1.1 seconds
 ```
 
 ## 31.17 as's options and the labels file

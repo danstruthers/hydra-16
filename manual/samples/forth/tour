@@ -1,0 +1,11 @@
+#!/bin/forth
+\ tour - say what's on each disk
+lib hydra  lib shell
+: look ( addr n -- )            \ One directory: its name, and what's in it
+  ." In " 2dup type ."  there are:" cr
+  s" dir" 2swap setenv
+  s" ls $dir" sh drop ;
+
+s" /rom" look
+s" /ram" look
+s" /sd/0" look

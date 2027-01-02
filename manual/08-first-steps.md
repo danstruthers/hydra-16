@@ -82,12 +82,12 @@ come first, then what to do with them, and `.` ("dot") prints the answer:
 That looks back to front, but there's a good reason for it, which Chapter 21 explains. For now, notice the spaces.
 Each number and each sign is a separate word.
 
-> **NOTE:** Your Hydra's shell may be another language. A class that learns HyBASIC has an SD card that starts
-> HyBASIC, and its prompt is `0:/>` too. Commands such as `date` and `ls` work just the same there. Only the lines of
-> HyForth are different:
+> **NOTE:** Your Hydra's shell may be another language. A class that learns HyBASIC or hylang has an SD card that
+> starts in that language, and its prompt is `0:/>` too. Commands such as `date` and `ls` work just the same there. Only the
+> lines of HyForth are different:
 >
-> * To add two and three, type `PRINT 2 + 3`.
-> * A line that starts with a number, such as `2 3 + .`, gets no answer. HyBASIC keeps it as part of a program. Type
+> * To add two and three, type `PRINT 2 + 3` in HyBASIC, or `(+ 2 3)` in hylang.
+> * In HyBASIC, a line that starts with a number, such as `2 3 + .`, gets no answer. HyBASIC keeps it as part of a program. Type
 >   `NEW` to throw it away.
 > * To try this book's HyForth examples as they're printed, type `forth -l` first. `exit` takes you back.
 >
@@ -150,7 +150,7 @@ plus ?
 
 If your shell is HyBASIC, the first two messages are the same. A misspelled `PRINT` gives one like them too, `rc:
 PRNT: not found`, because the line isn't HyBASIC's any more. A line of HyBASIC that's wrong further along gives
-`syntax error`.
+`syntax error`. If your shell is hylang, a misspelled word after a `(` gives `Unbound Symbol`.
 
 Other programs say what's wrong in their own way. Usually they give their name, the file's name, and the trouble:
 

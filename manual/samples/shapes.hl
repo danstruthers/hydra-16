@@ -1,0 +1,17 @@
+; shapes.hl - turtle pictures (they need a Vera X)
+(use "video")
+(bitmap 320 8)
+(cs)                                    ; Clear it. The turtle starts in the middle
+
+; A shape with that many sides, each that long
+(fun {polygon size sides} {
+  dotimes {i sides} (do (fd size) (rt (/ 360 sides)))})
+
+; 36 squares, each turned a little, each a new colour
+(fun {flower} {
+  dotimes {n 36} (do
+    (pen (+ 1 (mod n 15)))
+    (polygon 60 4)
+    (rt 10))})
+
+(flower)

@@ -432,7 +432,8 @@ output. The files themselves aren't changed.
 
 With `-i`, what would have been written takes the file's place. Each file is edited on its own: its lines are counted from 1, and
 `$` is its last line. With `q`, the lines after it are gone from the file: `sed -i 5q file` keeps only the first five. While it works,
-`sed` keeps the new text in `sed.tmp`, in the file's own directory. A directory, or a file on a read-only disk, is reported and left as
+`sed` keeps the new text in `sed.tmp`, in the file's own directory (`sed.tm2` if the file is itself called `sed.tmp`). The new text
+then takes the file's place in one step, so if the power fails, the file is the old one or the new one, whole. A directory, or a file on a read-only disk, is reported and left as
 it was.
 
 A command can have an address before it, which says which lines it is for. Without one it is for every line.

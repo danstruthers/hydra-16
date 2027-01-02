@@ -7,6 +7,10 @@ What each release of HydraOS brought, the newest first.  A release is a tag in G
 
 * **`cd` in a longer line** (`mkdir new; cd new`, `cd /ram && ls`) moves the login shell, HyForth's, hylang's or HyBASIC's.
   Before, the shell stayed where it was.
+* **A class's card and page for hylang and for HyForth**: `sdcard-hylang.img` and `hydra-16-hylang.html`, and `sdcard-hyforth.img` and
+  `hydra-16-hyforth.html`, the same as HyBASIC's with that language for the shell.  The Student Companion and the Course Guide have an
+  edition for each.
+* **Ctrl-C in hylang as the shell** stops the line that's running, and only that.  Before, the next line could say `interrupted` too.
 * **`rm -r` keeps to its own tree**: it says and keeps a disk's root and anything mounted or bound, named or met on the
   way.  Before, `rm -r *` in `/` emptied the SD card and the RAM disks.
 * **Long lists of arguments**: `rm *.txt`, `cp` or `grep` with hundreds of names.  A command run at the prompt takes
@@ -21,6 +25,9 @@ What each release of HydraOS brought, the newest first.  A release is a tag in G
 * **A write into the middle of a sparse file** (one with a gap that was never written) is safe from a power cut: the file is as
   it was, or has the write.  Before, a cut at the wrong moment could lose what came after the gap, or put it in the wrong place.
   And on a full card, a write that's refused no longer leaves a cluster marked in use that nothing uses.
+* **`sed -i`, `mv` onto a file in the same folder, and `compress NAME`** keep a file through a power cut: its name has the old
+  file or the new, whole.  Before, the old one was removed first, so a cut could leave no file by that name.  (A program asks
+  for the same with `WSTAT_REPLACE` in a `WSTAT`'s record.)
 * **Folders of many files** are as quick as small ones.  In a folder of 1,000 on an SD card, a 2.0A board makes a file in
   0.06 seconds (it took 6), finds one in 0.02 (it took 1), and lists them all in 1.4 (it took nearly three minutes); a 1.8D
   board, in 0.3, 0.07 and 5.  The first search of such a folder still reads all its names: 0.6 seconds, or 3.4 on a 1.8D.

@@ -51,6 +51,7 @@
 
 <div class="write l2"></div>
 
+<!-- if hybasic -->
 5. Make it blink. Type this program at the prompt:
 
 ```text
@@ -63,13 +64,37 @@
 
    `GOTO 10` goes back to line 10, so the program goes round for ever. ✎ How do you stop it? How would you
    make it blink faster?
+<!-- if hylang -->
+5. Make it blink. Type these lines at the prompt. The first makes a function that turns the pin to a level, 0 or 1, and
+   then waits a second:
+
+```text
+0:/> (fun {light level} {do (sh (+ "echo " level " >/dev/gpio/2")) (sleep 1)})
+0:/> (while T (do (light 0) (light 1)))
+```
+
+   `T` is always true, so the `while` goes round for ever. ✎ How do you stop it? How would you make it blink faster?
+<!-- if hyforth -->
+5. Make it blink. Type these lines at the prompt. `light` and `dark` each set the pin, and then wait a second:
+
+```text
+0:/> lib hydra
+0:/> lib facility
+0:/> : light ( -- ) s" echo 0 >/dev/gpio/2" sh drop 1000 ms ;
+0:/> : dark ( -- ) s" echo 1 >/dev/gpio/2" sh drop 1000 ms ;
+0:/> : blink ( -- ) begin light dark again ;
+0:/> blink
+```
+
+   `begin` ... `again` goes round for ever. ✎ How do you stop it? How would you make it blink faster?
+<!-- end if -->
 
 <div class="write"></div>
 
 ### Do: Part B, the system as files
 
 6. The kernel shows each task as files. Type `ls /proc`. Then look at your own shell. Use the task number that
-   `ps` shows for `basic`. If there are two, yours is the one whose state is `wait`,
+   `ps` shows for `{{hybasic: basic ~ hylang: hylang ~ hyforth: forth}}`. If there are two, yours is the one whose state is `wait`,
    because it's waiting for `ps` to end:
 
 ```text
@@ -147,7 +172,15 @@
 
 > **CHALLENGE:** ★ Wire a push button from PA3 to ground. An input with nothing connected reads 1 (section 19.2).
 > So PA3 reads 1 until you press the button, and 0 while you hold it down. Write a program that lights the LED only
+<!-- if hybasic -->
 > while the button is down. `SHELL$` can read a pin's file. No real Hydra? Then write a program that prints the name of
 > every task, by reading `/proc`.
+<!-- if hylang -->
+> while the button is down. `read-file` can read a pin's file. No real Hydra? Then write a program that prints the name of
+> every task, by reading `/proc`.
+<!-- if hyforth -->
+> while the button is down. `sh-out` can give you what `cat` prints for a pin's file. No real Hydra? Then write a program that
+> prints the name of every task, by reading `/proc`.
+<!-- end if -->
 
 </div>

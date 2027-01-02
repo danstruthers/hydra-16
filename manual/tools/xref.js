@@ -4,7 +4,8 @@
 // guide point into the manual too, so their references are checked against it.)
 //
 // Usage: node manual/tools/xref.js [--list] [FILE ...]
-//   FILE     Markdown files to check (the default: every file of every book.txt found in manual/ and its folders)
+//   FILE     Markdown files to check (the default: every file of every book.txt found in manual/ and its folders; a
+//            class's edition of a book, its own files and, as it has them, those that it shares: book.js)
 //   --list   every reference and the title it points at
 //
 // What a reference is:
@@ -18,7 +19,8 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const MANUAL = path.join(__dirname, '..');
+const books = require('./book.js');
+const MANUAL = books.MANUAL;
 
 const SEP = '(?:,\\s+and\\s+|,\\s+|\\s+and\\s+|\\s+to\\s+|\\s+or\\s+)';
 const list = item => '(' + item + '(?:' + SEP + item + ')*)';
@@ -108,7 +110,7 @@ function main() {
   const listAll = args.includes('--list');
   const named = args.filter(a => !a.startsWith('--')).map(a => path.resolve(a));
   const { map, dups } = definitions(bookFiles(MANUAL));
-  const files = named.length ? named : [].concat(...allBooks().map(bookFiles));
+  const files = named.length ? named.map(f => ({ path: f, class: '' })) : [].concat(...books.books().map(b => b.files.flat().map(f => ({ path: f.path, class: b.class }))));
   let bad = 0, count = 0;
   for (const d of dups) { console.log('defined twice: ' + d); bad++; }
   // A chapter's sections and figures in order: 7.1, 7.2 ... with none missing
@@ -122,8 +124,11 @@ function main() {
     }
     for (const [c, ns] of by) ns.forEach((n, i) => { if (n !== i + 1) { console.log(kind + ' numbers of ' + c + ' out of order: ' + ns.join(' ')); bad++; ns.length = 0; } });
   }
-  for (const f of files) {
-    const text = fs.readFileSync(f, 'utf8');
+  const seen = new Set();
+  for (const { path: f, class: E } of files) {
+    const text = E ? books.read(f, E, { keep: true }) : fs.readFileSync(f, 'utf8');
+    if (seen.has(f + '\n' + text)) continue;                    // (A shared file with no marks: once)
+    seen.add(f + '\n' + text);
     const own = defs(text).find(d => d.kind === 'chapter' || d.kind === 'appendix');
     for (const r of refs(text, isGlossary(f))) {
       count++;
@@ -137,7 +142,7 @@ function main() {
       if (d.kind !== 'chapter' && d.kind !== 'appendix' && d.num.split(/[.-]/)[0] !== own.num) { console.log(path.basename(f) + ': ' + d.kind + ' ' + d.num + ' in ' + own.kind + ' ' + own.num); bad++; }
     }
   }
-  console.log(count + ' references in ' + files.length + ' files, ' + (bad ? bad + ' wrong' : 'all good'));
+  console.log(count + ' references in ' + seen.size + ' files, ' + (bad ? bad + ' wrong' : 'all good'));
   process.exit(bad ? 1 : 0);
 }
 

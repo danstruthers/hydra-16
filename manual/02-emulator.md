@@ -25,7 +25,7 @@ The web emulator is one file called **hydra-16.html**. Your teacher may give it 
 project. It's in the `hydra-os/bin` folder, beside the ROM images, ready to use. On the project's GitHub page, open
 `hydra-os/bin/hydra-16.html` and use the *Download raw file* button.
 
-> **NOTE:** A class may have an emulator page of its own, such as **hydra-16-hybasic.html**. It's the same emulator,
+> **NOTE:** A class may have an emulator page of its own, such as **hydra-16-hybasic.html**, **hydra-16-hylang.html** or **hydra-16-hyforth.html**. It's the same emulator,
 > but its Hydra starts in the class's language, and its SD card has the class's settings on it. If your class has one,
 > use it wherever this book says `hydra-16.html`. Section 8.2 says what's different.
 
@@ -53,7 +53,7 @@ tmp/
 ```
 
 The first command added two and three. Chapter 21 explains why the `+` comes after the numbers. (On a class's page that
-starts in HyBASIC, type `PRINT 2 + 3` instead.) The second command
+starts in HyBASIC, type `PRINT 2 + 3` instead, and on one that starts in hylang, `(+ 2 3)`.) The second command
 listed the folders at the top of the Hydra's file tree. Congratulations: you are using a Hydra.
 
 ### The buttons
@@ -315,8 +315,8 @@ The Hydra keeps files on SD cards. The emulator's SD cards are **image files** o
 file that holds everything that would be on a card, block by block.
 
 When you start the terminal emulator without any `--sd` option, it uses HydraOS's own sample card,
-`hydra-os/bin/sdcard.img`. Beside it there's a card for a class whose language is HyBASIC, `sdcard-hybasic.img`, which
-has no games on it. The emulator keeps any changes you make only in memory, so the sample card itself never changes.
+`hydra-os/bin/sdcard.img`. Beside it there are three cards for classes, `sdcard-hybasic.img`, `sdcard-hylang.img` and `sdcard-hyforth.img`.
+Each starts in its class's language, and has no games on it. The emulator keeps any changes you make only in memory, so the sample card itself never changes.
 For a card of your own that keeps its changes, make an image with the `hydrafs.js` tool and give it to the emulator:
 
 ```text

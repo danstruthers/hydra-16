@@ -14,7 +14,7 @@ the same places:
 * **Show it** has a list to check, a question about your hardest bug, and a line for the person who saw it run. A
   project isn't done until someone else has seen it working.
 
-Every project uses HyBASIC, except where the list says something else:
+Every project uses {{language}}, except where the list says something else:
 
 * Project 1. A Quiz
 * Project 2. Turtle Pictures, on the Vera X's screen
@@ -22,7 +22,7 @@ Every project uses HyBASIC, except where the list says something else:
 * Project 4. Your Own Command
 * Project 5. A Program in the Background
 * Project 6. A Traffic Light, on a real Hydra
-* Project 7. Faster, with Machine Code, in HyBASIC and assembly language
+* Project 7. Faster, with Machine Code, in {{language}} and assembly language
 * Project 8. A Game: Catch the Stars
 * Project 9. Secret Codes
 * Project 10. A Game for Two: Who's Quickest?

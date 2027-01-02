@@ -1,7 +1,15 @@
 # Card 6. HyBASIC
 
+<!-- if hybasic -->
 Chapter 25 teaches it, and Appendix C lists every keyword. It's your Hydra's shell, so type it at the `0:/>` prompt.
 `basic file.bas` runs a file. `basic` alone starts a second HyBASIC, with the prompt `>`, and `SYSTEM` leaves it.
+<!-- if hylang -->
+Chapter 25 teaches it, and Appendix C lists every keyword. Start it with `basic`, and its prompt is `>`. `SYSTEM` leaves
+it. `basic file.bas` runs a file.
+<!-- if hyforth -->
+Chapter 25 teaches it, and Appendix C lists every keyword. Start it with `basic`, and its prompt is `>`. `SYSTEM` leaves
+it. `basic file.bas` runs a file.
+<!-- end if -->
 
 ### At the prompt
 

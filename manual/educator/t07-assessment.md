@@ -77,10 +77,10 @@ as well, if it suits your class better.
 | 2 | 2: where to keep work, and why | 15 | 2: why 1/3 × 3 is exactly 1 |
 | 3 | 3: why `/ram` is a bad place for work | 16 | 2: why the `+` goes last |
 | 4 | 2: what keeps the tasks apart | 17 | 5: why FizzBuzz is built from small words |
-| 5 | 1: how the shell tells HyBASIC from a command | 18 | 3: `{* n n}` and `(* n n)` |
-| 6 | 1: a line at the prompt, or a script | 19 | 3: why `fact` stops |
-| 7 | 1: a path, and `/ram/notes` against `notes` | 20 | 3: a variable with no value |
-| 8 | 1: how windows share one screen | 21 | 4: why a `SUB`'s variables are its own |
+| 5 | 1: how the shell tells {{language}} from a command | 18 | {{hybasic: 3: `{* n n}` and `(* n n)` ~ hylang: 3: a variable with no value ~ hyforth: 3: `{* n n}` and `(* n n)`}} |
+| 6 | 1: a line at the prompt, or a script | 19 | {{hybasic: 3: why `fact` stops ~ hylang: 4: why a `SUB`'s variables are its own ~ hyforth: 3: why `fact` stops}} |
+| 7 | 1: a path, and `/ram/notes` against `notes` | 20 | {{hybasic: 3: a variable with no value ~ hylang: 3: `{* n n}` and `(* n n)` ~ hyforth: 2: the `+` that comes last}} |
+| 8 | 1: how windows share one screen | 21 | {{hybasic: 4: why a `SUB`'s variables are its own ~ hylang: 1: which loop, and when ~ hyforth: 4: which loop, and when}} |
 | 9 | 1: why `cd` can't be a program | 22 | 3: could the file words do it alone? |
 | 10 | 1: what a driver is for | 23 | 5: which language for each job |
 | 11 | 1: the three kinds of disk | 24 | 3: `lda #$41` and `lda $41` |
@@ -159,7 +159,7 @@ too?
 | 1 | "The Hydra rounds the answer up to 1." | Right about what happened, wrong about why |
 | 0 | "It doesn't. The Hydra gets 0.9999999 too." | Wrong, and the student can check it in a second |
 
-**Lab 18, question 3.** What's the difference between `{* n n}` and `(* n n)`? When is each one worked out?
+**Lab {{hybasic: 18 ~ hylang: 20 ~ hyforth: 18}}, question 3.** What's the difference between `{* n n}` and `(* n n)`? When is each one worked out?
 
 | Level | A student wrote | Why it's that level |
 |---|---|---|
@@ -168,6 +168,7 @@ too?
 | 1 | "`{* n n}` gets worked out first, and the round brackets wait." | The idea that one waits is there, but the wrong way round |
 | 0 | "They're just two kinds of bracket." | No idea |
 
+<!-- if hybasic -->
 **Lab 21, question 4.** A variable inside a `SUB` is the `SUB`'s own. Why is that a good thing in a big program?
 
 | Level | A student wrote | Why it's that level |
@@ -176,6 +177,26 @@ too?
 | 2 | "So the `SUB` doesn't change the other variables." | Right, but not why that matters |
 | 1 | "So it saves memory." | Thinks about the cost, not the point |
 | 0 | "Because `SUB`s are big." | No idea |
+<!-- if hylang -->
+**Lab 21, question 1.** When would you choose `dotimes`? When would you choose `each`, and when `while`?
+
+| Level | A student wrote | Why it's that level |
+|---|---|---|
+| 3 | "`dotimes` is for when I know how many times, like 3 cheers. `each` is for a list, because it gives me the items and I can't run off the end. `while` is for when I can't know, like doubling till it passes a million, so there has to be a test that stops it." | When each one fits, and why |
+| 2 | "`dotimes` for a number, `each` for a list, `while` for a test." | Right, but only what each one takes |
+| 1 | "`while` is the best, because it can do everything." | True, and it misses what the others save |
+| 0 | "They're all loops." | No choice made |
+
+<!-- if hyforth -->
+**Lab 21, question 4.** When would you choose `do` ... `loop`? When would you choose `begin` ... `while` ... `repeat`?
+
+| Level | A student wrote | Why it's that level |
+|---|---|---|
+| 3 | "`do` is for when I know how many times, like the five marks. `begin` is for when I can't know, like doubling till it passes ten thousand, so there has to be a test that stops it. If I used `do` for that I'd have to work out the answer first." | When each one fits, and why |
+| 2 | "`do` for a number of times, `begin` for a test." | Right, but only what each one takes |
+| 1 | "`begin` is the best, because it can do everything." | True, and it misses what `do` saves |
+| 0 | "They're both loops." | No choice made |
+<!-- end if -->
 
 **Lab 24, question 3.** `lda #$41` and `lda $41` differ by one character. What's the difference in what they do?
 
@@ -290,7 +311,7 @@ paper.
 2. How many lines in `/sd/0/sample/as/tick.s` contain the word `SLEEP`? Write the command and the answer.
 3. Start `sleep 300` in the background, find its task number, and stop it.
 4. Write a three-line script that prints the date, then how many programs are in `/rom/bin`.
-5. Write a HyBASIC program that prints the 9 times table.
+5. Write a {{language}} program that prints the 9 times table.
 
 Using the manual is the point, not a concession. Looking things up *is* the skill.
 
@@ -298,5 +319,5 @@ Using the manual is the point, not a concession. Looking things up *is* the skil
 
 For a report home, three sentences cover it. Say what the student can now *do*, from the Passport, and what they
 *made*, naming the project. Then say how they *work*, from the logbook and the fault diary. Parents understand
-"built a working computer, wrote a quiz game in BASIC, and found a fault by methodical testing" better than any
+"built a working computer, wrote a quiz game in {{hybasic: BASIC ~ hylang: hylang ~ hyforth: HyForth}}, and found a fault by methodical testing" better than any
 grade.

@@ -60,21 +60,45 @@
 <div class="write"></div>
 
 5. The screen is a device too. It takes its commands *inside* the text sent to it, as escape sequences
+<!-- if hybasic -->
    (section 15.7). ESC is the character with the code 27, so the first line keeps one in `E$`. Type these three lines:
+<!-- if hylang -->
+   (section 15.7). ESC is the character with the code 27. In a hylang string, you write it `\e`. Type these two lines:
+<!-- if hyforth -->
+   (section 15.7). ESC is the character with the code 27, so the first line makes a word that sends one. Type these five lines:
+<!-- end if -->
 
 ```text
+<!-- if hybasic -->
 0:/> E$ = CHR$(27)
 0:/> PRINT E$; "[31mred "; E$; "[32mgreen "; E$; "[34mblue "; E$; "[0m"
 0:/> PRINT E$; "[1;33;44m Hello, Hydra! "; E$; "[0m"
+<!-- if hylang -->
+0:/> (print "\e[31mred \e[32mgreen \e[34mblue \e[0m")
+0:/> (print "\e[1;33;44m Hello, Hydra! \e[0m")
+<!-- if hyforth -->
+0:/> : esc ( -- ) 27 emit ;
+0:/> : colours ( -- ) esc ." [31mred " esc ." [32mgreen " esc ." [34mblue " esc ." [0m" cr ;
+0:/> colours
+0:/> : sign ( -- ) esc ." [1;33;44m Hello, Hydra! " esc ." [0m" cr ;
+0:/> sign
+<!-- end if -->
 ```
 
-   ✎ What did the second line print, and in which colours? What does `ESC [0m` do? Try leaving it off the end.
+   ✎ What did {{hybasic: the second line ~ hylang: the first line ~ hyforth: `colours`}} print, and in which colours? What does `ESC [0m` do? Try leaving it off the end.
 
 <div class="write l2"></div>
 
 > **EXTRA STEPS:** That's the core of this lab. Now go on to the Questions, and leave out any marked **Extra**.
+<!-- if hybasic -->
 > The steps below are for a second lesson, if you have one. In it, type the first line of step 5 again, because a
 > variable goes when its shell ends. Then start at step 6.
+<!-- if hylang -->
+> The steps below are for a second lesson, if you have one. In it, start at step 6.
+<!-- if hyforth -->
+> The steps below are for a second lesson, if you have one. In it, type the first line of step 5 again, because a
+> word goes when its shell ends. Then start at step 6.
+<!-- end if -->
 
 6. ✎ Using the tables in section 15.7, write the escape sequence that does each job.
 
@@ -85,9 +109,19 @@
 | Text in bright green | |
 | Reversed text, dark on light | |
 
+<!-- if hybasic -->
 7. Each person makes a sign for the team. In your own directory, write a program `banner.bas` that clears the screen,
    moves to the middle, and prints your name in yellow on blue. Do it all with escape sequences. The first and third
    lines of step 5 show how to start. Run it with `basic banner.bas`. ✎ Write your program.
+<!-- if hylang -->
+7. Each person makes a sign for the team. In your own directory, write a program `banner.hl` that clears the screen,
+   moves to the middle, and prints your name in yellow on blue. Do it all with escape sequences. The second line
+   of step 5 shows how to start. Run it with `hylang banner.hl`. ✎ Write your program.
+<!-- if hyforth -->
+7. Each person makes a sign for the team. In your own directory, write a program `banner.fs` that clears the screen,
+   moves to the middle, and prints your name in yellow on blue. Do it all with escape sequences. The words `esc` and `sign`
+   in step 5 show how to start. Run it with `forth banner.fs`. ✎ Write your program.
+<!-- end if -->
 
 <div class="write l4"></div>
 

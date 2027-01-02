@@ -1,8 +1,13 @@
 # Lab 16. HyForth: The Stack
 
 > **THIS LAB:** An extra, for anyone who wants a second language. One lesson, and a second for the extra steps, after
+<!-- if hybasic -->
 > Lab 3. Manual: Chapter 21, sections 21.1 to 21.6. You need a Hydra. HyForth is a language and a shell, like your
 > HyBASIC. Type `forth -l` to start it. The prompt is `0:/>` there too. Type `exit` to go back to HyBASIC.
+<!-- if hylang -->
+> Lab 3. Manual: Chapter 21, sections 21.1 to 21.6. You need a Hydra. HyForth is a language and a shell, like your
+> hylang. Type `forth -l` to start it. The prompt is `0:/>` there too. Type `exit` to go back to hylang.
+<!-- end if -->
 
 <p class="fields">Name <span></span> Team <span class="short"></span> Date <span class="short"></span> My first job <span class="short"></span></p>
 

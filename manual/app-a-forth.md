@@ -713,7 +713,7 @@ For example:
 8
 0:/> lib random
 0:/> 6 random 1+ .
-5
+6
 0:/> 6 random 1+ .
 1
 ```

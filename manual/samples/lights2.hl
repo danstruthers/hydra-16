@@ -1,0 +1,10 @@
+; lights2.hl - a traffic light whose order is in a list.  Each item has the
+; seconds to wait, and the pins to light: 2 is red, 3 amber, 4 green
+(use "gpio")
+(def {steps} {{4 2} {1 2 3} {4 4} {1 3}})
+
+(while T
+  (each {step steps}
+    (do
+      (each {pin {2 3 4}} (gpio! pin (if (elem? pin (tail step)) 0 1)))
+      (sleep (fst step)))))

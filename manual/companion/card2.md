@@ -1,7 +1,15 @@
 # Card 2. Everyday Commands
 
+<!-- if hybasic -->
 Chapter 13 has every command, with its options. These are the ones you'll use most. The same prompt takes lines of
 HyBASIC too, and they're on Card 6.
+<!-- if hylang -->
+Chapter 13 has every command, with its options. These are the ones you'll use most. The same prompt takes lines of
+hylang too, and they're on Card 5.
+<!-- if hyforth -->
+Chapter 13 has every command, with its options. These are the ones you'll use most. The same prompt takes lines of
+HyForth too, and they're on Card 4.
+<!-- end if -->
 
 ### Looking
 
@@ -63,9 +71,19 @@ HyBASIC too, and they're on Card 6.
 
 | Command | What it does |
 |---|---|
+<!-- if hybasic -->
 | `basic` *file* | Run a HyBASIC program |
 | `./`*file*, or its name in `/bin` | Run a script, whose first line is `#!/bin/basic` |
 | `forth`, `hylang`, `rc` | Start one of the Hydra's other languages |
+<!-- if hylang -->
+| `hylang` *file* | Run a hylang program |
+| `./`*file*, or its name in `/bin` | Run a script, whose first line is `#!/bin/hylang` |
+| `forth`, `basic`, `rc` | Start one of the Hydra's other languages |
+<!-- if hyforth -->
+| `forth` *file* | Run a HyForth program |
+| `./`*file*, or its name in `/bin` | Run a script, whose first line is `#!/bin/forth` |
+| `basic`, `hylang`, `rc` | Start one of the Hydra's other languages |
+<!-- end if -->
 | `play` *song*, `play -m 0 '`*mml*`'` | Play a song file, or a line of music |
 | `textsurf` *page* | Show a page of the grid (Chapter 28) |
 | `as` *file*`.s`, `dis` *program*, `db` *program* | Assemble, disassemble or debug a program |

@@ -28,19 +28,43 @@
 | `date` | | |
 | `echo Hello, Hydra!` | | |
 | `ls /sd/0` | | |
+<!-- if hybasic -->
 | `PRINT 2 + 3` | | |
+<!-- if hylang -->
+| `(+ 2 3)` | | |
+<!-- if hyforth -->
+| `2 3 + .` | | |
+<!-- end if -->
 | `free` | | |
 
+<!-- if hybasic -->
 2. Now make these mistakes on purpose. Write down each message, and what it's telling you. One of them gives no message
    at all. What does it do instead?
+<!-- if hylang -->
+2. Now make these mistakes on purpose. Write down each message, and what it's telling you. The last one gives no message
+   at all. The Hydra is waiting for something, and its new prompt shows you what. Type it, and press <kbd>RETURN</kbd>.
+<!-- if hyforth -->
+2. Now make these mistakes on purpose. Write down each message, and what it's telling you. The last one gives no message
+   at all. The Hydra is waiting for something, and its prompt has gone. Type `;`, and press <kbd>RETURN</kbd>.
+<!-- end if -->
 
 | I typed | The Hydra said | Which means |
 |---|---|---|
 | `dat` | | |
 | `LS` | | |
+<!-- if hybasic -->
 | `PRNT 2 + 3` | | |
 | `PRINT 2 plus 3` | | |
 | `cat /ram/nothing` | | |
+<!-- if hylang -->
+| `cat /ram/nothing` | | |
+| `(plus 2 3)` | | |
+| `(+ 2 3` | | |
+<!-- if hyforth -->
+| `cat /ram/nothing` | | |
+| `2 3 plus .` | | |
+| `: hello 2 3` | | |
+<!-- end if -->
 
    Then bring back a line and fix it. Press <kbd>↑</kbd> until `LS` comes back, change it to `ls`, and press
    <kbd>RETURN</kbd>.
@@ -137,8 +161,25 @@
 | ☐ | look at a file, copy it, and keep it on the SD card, in a directory of my own | 7 |
 | ☐ | run a program that has several tasks, and say why its output was mixed up | 8 |
 
+<!-- if hybasic -->
 > **CHALLENGE:** ★ A line that starts with a number is kept, as part of a program. Type `10 PRINT "Sam"`, but with your
 > own name, and then `20 GOTO 10`. First, guess what `RUN` will do. Then type `RUN`. How do you stop it? What does the
 > Hydra say when you do, and what does the number in it mean? Last, put a `;` at the end of line 10, and run it again.
+<!-- if hylang -->
+> **CHALLENGE:** ★ `while` does something again and again, for as long as its test is true. `T` means true. First, guess
+> what `(while T (print "Sam"))` will do. Then type it, with your own name. How do you stop it? What does the Hydra say
+> when you do? Last, bring the line back, change `print` to `write`, and run it again. What's the difference between the
+> two? How do you put a space after each name?
+<!-- if hyforth -->
+> **CHALLENGE:** ★ `:` makes a new word, and `begin` ... `again` does what's between them again and again. First, guess what
+> these two lines will do. Then type them, with your own name:
+>
+> `: me ( -- ) begin ." Sam " again ;`
+>
+> `me`
+>
+> How do you stop it? Is the word `me` still there afterwards? Last, make another word, with `cr` just before `again`. What's
+> the difference between the two?
+<!-- end if -->
 
 </div>

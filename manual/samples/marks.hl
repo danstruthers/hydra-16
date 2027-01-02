@@ -1,0 +1,4 @@
+; marks.hl - the average of some marks
+(def {marks} {7 9 4 8 10})
+(fun {average l} {/ (sum l) (len l)})
+(print "The average is" (average marks))

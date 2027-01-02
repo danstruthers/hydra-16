@@ -79,3 +79,62 @@ t12-lab-answers-2.md Lab 15 Challenge 1.20  28.6 less 27.4
 t12-lab-answers-2.md Lab 15 Challenge 0.05  0.40 less 0.35
 t15-projects.md Project 7 intro 0.03  the machine code's time on the project sheet
 t15-projects.md Project 7 intro 0.02  the same, as it is on some runs
+t13-lab-answers-3.md Lab 23 5 11  0.69 seconds against HyForth's 12 ticks (the manual's section 27.6)
+t13-lab-answers-3.md Lab 18 2 14  HyBASIC's columns, as in Lab 20 of HyBASIC's edition
+t13-lab-answers-3.md Lab 19 2 7.6  38/5, as a decimal
+t13-lab-answers-3.md Lab 19 3 10  the second call's columns
+t13-lab-answers-3.md Lab 21 2 13  range's end for 1 to 12
+t13-lab-answers-3.md Lab 21 2 11  where (range 1 12) stops
+t13-lab-answers-3.md Lab 21 3 7.6  38/5, as a decimal
+t13-lab-answers-3.md Lab 21 5 10  the second call's columns
+t13-lab-answers-3.md Lab 22 1 24.2  a section, in the table of jobs
+t13-lab-answers-3.md Lab 22 1 24.3  a section, in the table of jobs
+t13-lab-answers-3.md Lab 22 1 24.4  a section, in the table of jobs
+t13-lab-answers-3.md Lab 22 1 24.5  a section, in the table of jobs
+t13-lab-answers-3.md Lab 22 1 24.6  a section, in the table of jobs
+t13-lab-answers-3.md Lab 22 1 24.7  a section, in the table of jobs
+t13-lab-answers-3.md Lab 22 1 24.9  a section, in the table of jobs
+t15-projects.md Project 7 intro 2.9  hylang's time on the project sheet
+t15-projects.md Project 7 intro 0.24  the machine code's, there
+t15-projects.md Project 7 intro 0.1  starting the program: one lap less the count (timed in the emulator)
+t15-projects.md Project 7 intro 16  $10
+t15-projects.md Project 7 intro 39  $27
+t15-projects.md Project 7 intro 0.11  one lap, timed in the emulator
+t15-projects.md Project 7 intro 0.22  ten laps
+t15-projects.md Project 7 intro 0.81  fifty laps
+t15-projects.md Project 7 intro 0.015  a lap: (0.81 - 0.11) / 49
+t15-projects.md Project 7 intro 0.3  hylang's time for one lap
+t16-quiz.md Set 7 9 10  twice 5, the inner call
+t13-lab-answers-3.md Lab 16 2 14  the width of a zone (manual, section 25.3), as in Lab 20 of HyBASIC's edition
+t13-lab-answers-3.md Lab 17 2 7.6  38/5 as a decimal
+t13-lab-answers-3.md Lab 17 3 10  BOX's arguments, in box.bas
+t13-lab-answers-3.md Lab 20 4 19  the mistake "19 <", in words
+t13-lab-answers-3.md Lab 20 5 18  the line where the price changes
+t13-lab-answers-3.md Lab 20 6 3.5  half way between 3 and 4
+t13-lab-answers-3.md Lab 20 Challenge 36.67  the exact answer, worked out
+t13-lab-answers-3.md Lab 20 Challenge 50  the sum in tenths
+t13-lab-answers-3.md Lab 20 Challenge 366  (98 - 32) * 50 / 9, rounded down
+t13-lab-answers-3.md Lab 20 Challenge 36.6  366 tenths
+t13-lab-answers-3.md Lab 21 3 38  7 + 9 + 4 + 8 + 10, the marks in marks.fs
+t13-lab-answers-3.md Lab 21 7 40320  8 factorial, worked out
+t13-lab-answers-3.md Lab 21 7 32767  the largest number with a sign, in 16 bits
+t13-lab-answers-3.md Lab 21 Challenge 1000  a bigger run to try, not shown
+t13-lab-answers-3.md Lab 22 1 22.2  a section, in the table of jobs
+t13-lab-answers-3.md Lab 22 1 22.3  a section, in the table of jobs
+t13-lab-answers-3.md Lab 22 1 22.4  a section, in the table of jobs
+t13-lab-answers-3.md Lab 22 1 22.6  a section, in the table of jobs
+t13-lab-answers-3.md Lab 22 1 22.7  a section, in the table of jobs
+t13-lab-answers-3.md Lab 22 1 22.10  a section, in the table of jobs
+t13-lab-answers-3.md Lab 22 1 120  tune's tempo, in the line itself
+t13-lab-answers-3.md Lab 22 1 500  half a second, in the line itself
+t15-projects.md Project 3 intro 2000  a bar at 120 beats a minute, in sing.fs
+t15-projects.md Project 7 intro 560  ten laps, in thousandths (measured with capture.js)
+t15-projects.md Project 7 intro 150  ten laps, the machine code's
+t15-projects.md Project 7 intro 2.8  fifty laps (2825 thousandths)
+t15-projects.md Project 7 intro 0.74  fifty laps, the machine code's
+t15-projects.md Project 7 intro 55  one lap, in thousandths
+t15-projects.md Project 7 intro 15  one lap, the machine code's
+t15-projects.md Project 7 intro 50000  a number over 32,767, in the line itself (tried in the emulator)
+t15-projects.md Project 7 intro 32767  the largest number with a sign, in 16 bits
+t15-projects.md Project 10 intro 500  half a second, in quick.fs
+t15-projects.md Project 10 intro 200  the kernel's ticks a second

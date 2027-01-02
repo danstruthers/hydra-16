@@ -1,6 +1,12 @@
 # Lab 23. Three Languages
 
+<!-- if hybasic -->
 > **THIS LAB:** An extra, for anyone who wants to compare HyBASIC with the Hydra's other two languages. One lesson,
+<!-- if hylang -->
+> **THIS LAB:** An extra, for anyone who wants to compare hylang with the Hydra's other two languages. One lesson,
+<!-- if hyforth -->
+> **THIS LAB:** An extra, for anyone who wants to compare HyForth with the Hydra's other two languages. One lesson,
+<!-- end if -->
 > and a second for the extra steps, after Lab 21. Manual: Chapter 27. You need a Hydra. Lab 16 or 18 first makes it
 > easier.
 
@@ -60,8 +66,16 @@
 
 <div class="write l6"></div>
 
+<!-- if hybasic -->
 5. Section 27.6 has a counting race. Run it in all three languages on *your* Hydra. Type `forth -l` before the
    HyForth lines, and `hylang` before the hylang ones. ✎ Write the times.
+<!-- if hylang -->
+5. Section 27.6 has a counting race. Run it in all three languages on *your* Hydra. Type `forth -l` before the
+   HyForth lines, and `basic` before the HyBASIC ones. ✎ Write the times.
+<!-- if hyforth -->
+5. Section 27.6 has a counting race. Run it in all three languages on *your* Hydra. Type `hylang` before the
+   hylang lines, and `basic` before the HyBASIC ones. ✎ Write the times.
+<!-- end if -->
 
 | Language | Time to count to 10,000 | Times slower than the fastest |
 |---|---|---|

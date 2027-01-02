@@ -46,16 +46,16 @@ The set has 21 marks.
 
 | | Question | Marks | Answer, and how to mark it |
 |---|---|---|---|
-| 1 | What does the prompt `0:/>` tell you? | 2 | HyBASIC, the shell, is ready for a line (1). The current directory is the top of the SD card, `/sd/0` (1). |
+| 1 | What does the prompt `0:/>` tell you? | 2 | {{language}}, the shell, is ready for a line (1). The current directory is the top of the SD card, `/sd/0` (1). |
 | 2 | Which key stops a running program? Which says "my typing has ended"? | 2 | <kbd>CTRL</kbd>-<kbd>C</kbd> (1). <kbd>CTRL</kbd>-<kbd>D</kbd> (1). |
 | 3 | Why is `/ram` a poor place to keep work? Where is a good one? | 2 | It's memory, emptied at every reset and power-off (1). The SD card, `/sd/0` (1). On a Hydra with no card, `/pc` gets the mark. |
 | 4 | What's the difference between `>` and `>>`? | 2 | `>` sends output to a file, replacing what was there (1). `>>` adds it to the file's end (1). |
 | 5 | What does `ls /rom/bin | wc -l` do? | 2 | It counts the names in `/rom/bin` (1). `ls`'s output goes through the pipe into `wc -l`, which counts lines (1). |
-| 6 | You type `pets = 3`, and then `echo pets`. What does the Hydra print, and why isn't it 3? | 2 | `pets` (1). `echo` is a command, and commands know nothing of HyBASIC's variables, so it only prints the word (1). `PRINT pets` would print 3. |
-| 7 | How does the shell decide whether a line is HyBASIC's or a command? | 2 | By how the line starts (1). A number, one of HyBASIC's own words, or a name with an `=` after it makes it HyBASIC's, and anything else is a command, which goes to rc (1). |
+| 6 | You type {{hybasic: `pets = 3` ~ hylang: `(def {pets} 3)` ~ hyforth: `variable pets`, then `3 pets !`}}, and then `echo pets`. What does the Hydra print, and why isn't it 3? | 2 | `pets` (1). `echo` is a command, and {{hybasic: commands know nothing of HyBASIC's variables, so it only prints the word (1). `PRINT pets` would print 3. ~ hylang: commands know nothing of hylang's names, so it only prints the word (1). `(print pets)` would print 3. ~ hyforth: commands know nothing of HyForth's words, so it only prints the word (1). `pets @ .` would print 3.}} |
+| 7 | How does the shell decide whether a line is {{language}}'s or a command? | 2 | By {{hybasic: how the line starts ~ hylang: how the line starts ~ hyforth: its first word}} (1). {{hybasic: A number, one of HyBASIC's own words, or a name with an `=` after it makes it HyBASIC's, and anything else ~ hylang: A bracket of any kind makes it hylang's, and anything else ~ hyforth: A number, or a word that HyForth knows, makes it HyForth's, and anything else}} is a command, which goes to rc (1). |
 | 8 | What's a path? Give a full one and a relative one. | 3 | The directories that lead to a file (1). A full one starts from the root, like `/sd/0/bob/a.txt` (1). A relative one starts from the current directory, like `work/a.txt` (1). |
 | 9 | What does `sleep 60 &` do, and how would you stop it? | 2 | It starts `sleep` in the background, so the prompt comes straight back (1). Find its task with `ps`, and `kill` that number (1). |
-| 10 | What's a script, and how do you make one into a command? | 3 | A file of commands (1). Start it with `#!/bin/basic` (1). `#!/bin/rc` gets the mark too, for a script of commands alone. Put it in a directory that's part of `/bin`, and in `/sd/0/bin` to keep it (1). `/bin` alone gets the third mark. |
+| 10 | What's a script, and how do you make one into a command? | 3 | A file of commands (1). Start it with `#!/bin/{{hybasic: basic ~ hylang: hylang ~ hyforth: forth}}` (1). `#!/bin/rc` gets the mark too, for a script of commands alone. Put it in a directory that's part of `/bin`, and in `/sd/0/bin` to keep it (1). `/bin` alone gets the third mark. |
 
 The set has 22 marks.
 
@@ -76,20 +76,62 @@ The set has 22 marks.
 
 The set has 23 marks.
 
-## Set 4. Numbers and programming (Chapters 20, 25 and 26; Labs 6, 15 and 20 to 22; Project 7)
+## Set 4. Numbers and programming (Chapters 20, {{hybasic: 25 and 26 ~ hylang: 23 and 24 ~ hyforth: 21 and 22}}; Labs 6, 15 and 20 to 22; Project 7)
 
 | | Question | Marks | Answer, and how to mark it |
 |---|---|---|---|
 | 1 | What does `calc '10 / 4'` print, and why isn't it 2.5? | 2 | `5/2` (1). The Hydra keeps fractions exactly, as fractions (1). |
 | 2 | Write 10 in binary and in hex. | 2 | 1010 (1). A, or $A (1). |
+<!-- if hybasic -->
 | 3 | In HyBASIC, what does `PRINT 2 + 3 * 4` print? | 1 | 14. The `*` is done first. 20 gets nothing. |
+<!-- if hylang -->
+| 3 | In hylang, what does `(+ 2 (* 3 4))` give? | 1 | 14. The inner call is worked out first. 20 gets nothing. |
+<!-- if hyforth -->
+| 3 | In HyForth, what does `2 3 4 * + .` print? | 1 | 14. The `*` is done first, on the 3 and the 4. 20 gets nothing. |
+<!-- end if -->
+<!-- if hybasic -->
 | 4 | `A$` is `"Hydra"`. What do `LEN(A$)`, `UCASE$(A$)` and `MID$(A$, 2, 3)` give? | 3 | 5 (1). `HYDRA` (1). `ydr`: three letters, starting at the second (1). |
+<!-- if hylang -->
+| 4 | `s` is `"Hydra"`. What do `(len s)`, `(str-upper s)` and `(substring s 1 3)` give? | 3 | 5 (1). `"HYDRA"` (1). `"ydr"`: three letters, starting at place 1, because the first letter is at place 0 (1). |
+<!-- if hyforth -->
+| 4 | In HyForth, what do `s" Hydra" type`, `s" Hydra" . drop` and `s" Hydra" drop c@ emit` print? | 3 | `Hydra` (1). 5, because the length is on top (1). `H`, the letter at the string's address (1). |
+<!-- end if -->
+<!-- if hybasic -->
 | 5 | What does `PRINT X` print, if nothing has been put in `X`? | 1 | 0. |
-| 6 | What's the difference between `SHELL "date"` and `SHELL$("date")`? When would you want the second? | 3 | The first runs the command, and its output goes to the screen (1). The second gives the program the output, as a string (1). It's for when the program needs to use the answer: to keep it, cut it up or count it. Any one use gets the mark (1). |
+<!-- if hylang -->
+| 5 | What does `(print x)` do, if nothing has been given the name `x`? | 1 | It gives an error, `Unbound Symbol 'x'`. Any answer that says hylang doesn't know `x` gets the mark. |
+<!-- if hyforth -->
+| 5 | What does `drop` do, if the stack is empty? | 1 | It gives an error, `stack underflow`. Any answer that says there was nothing to take gets the mark. |
+<!-- end if -->
+| 6 | What's the difference {{hybasic: between `SHELL "date"` and `SHELL$("date")`? ~ hylang: between `(sh "date")` and `(sh-out "date")`? ~ hyforth: between `s" date" sh` and `s" date" sh-out`?}} When would you want the second? | 3 | The first runs the command, and its output goes to the screen (1). The second gives the program the output, as a string (1). It's for when the program needs to use the answer: to keep it, cut it up or count it. Any one use gets the mark (1). |
+<!-- if hybasic -->
 | 7 | In HyBASIC, what does `A = A + 1` mean? | 2 | Work out `A + 1` (1), and put the answer back in `A` (1). "Add one to `A`" gets both. "A equals A plus one", read as algebra, gets nothing. That's the point of the question. |
+<!-- if hylang -->
+| 7 | In hylang, what does `(def {a} (+ a 1))` do? | 2 | It works out `(+ a 1)` (1), and gives the answer the name `a` (1). "Adds one to `a`" gets both. |
+<!-- if hyforth -->
+| 7 | In HyForth, `a` is a variable. What does `a @ 1+ a !` do? | 2 | It fetches the number in `a`, and adds 1 (1), and stores the answer back in `a` (1). "Adds one to `a`" gets both. |
+<!-- end if -->
+<!-- if hybasic -->
 | 8 | What's the difference between a `FOR` loop and a `DO` loop? | 2 | `FOR` counts a known number of times (1). `DO` goes on while, or until, a test is true (1). |
+<!-- if hylang -->
+| 8 | What's the difference between `dotimes` and `while`? | 2 | `dotimes` goes round a known number of times, and counts them (1). `while` goes on as long as a test is true (1). |
+<!-- if hyforth -->
+| 8 | What's the difference between `do` ... `loop` and `begin` ... `until`? | 2 | `do` goes round a known number of times, and counts them (1). `begin` ... `until` goes on until a test is true (1). |
+<!-- end if -->
+<!-- if hybasic -->
 | 9 | A variable, a loop and a decision: write one line of each, in HyBASIC. | 3 | One mark for each line that would really run. For example, `N = 5`, then `FOR I = 1 TO 10 : PRINT I : NEXT`, then `IF N > 3 THEN PRINT "big"`. |
+<!-- if hylang -->
+| 9 | A name, a loop and a decision: write one line of each, in hylang. | 3 | One mark for each line that would really run. For example, `(def {n} 5)`, then `(dotimes {i 10} (print i))`, then `(if (> n 3) "big" "small")`. |
+<!-- if hyforth -->
+| 9 | A variable, a loop and a decision: write one line of each, in HyForth. | 3 | One mark for each line that would really run. For example, `variable n  5 n !`, then `: count ( -- ) 10 0 do i . loop ;`, then `: big? ( n -- ) 3 > if ." big" then ;`. A loop or a decision with no definition round it gets nothing. |
+<!-- end if -->
+<!-- if hybasic -->
 | 10 | Machine code counts to ten thousand more than twenty times faster than HyBASIC. Why, and what does it cost? | 3 | On the scale. The processor runs machine code directly. HyBASIC is a program itself, which has to read each statement and see what kind of number it has, because its numbers can be any size, or fractions. The cost is that machine code is longer, harder to write and easier to get wrong, and its numbers are only one or two bytes unless the program does more. A 3 needs both the reason and the cost. |
+<!-- if hylang -->
+| 10 | Machine code counts to ten thousand more than twenty times faster than hylang. Why, and what does it cost? | 3 | On the scale. The processor runs machine code directly. hylang is a program itself, which has to follow each expression and see what kind of number it has, because its numbers can be any size, or fractions. The cost is that machine code is longer, harder to write and easier to get wrong, and its numbers are only one or two bytes unless the program does more. A 3 needs both the reason and the cost. |
+<!-- if hyforth -->
+| 10 | Machine code counts to ten thousand about four times faster than HyForth. Why, and what does it cost? | 3 | On the scale. The processor runs machine code directly. HyForth does each word by calling a routine, which takes its numbers from the stack, and puts the answer back. The machine code keeps the count in the processor's own registers. The cost is that machine code is longer, harder to write and easier to get wrong. A 3 needs both the reason and the cost. |
+<!-- end if -->
 | 11 | An egg timer has to count the seconds and watch the keys. Why can't it just wait for a key? What does it do instead? | 3 | While it waits for the key, it can't count (1). It asks for both as events, and waits for whichever comes first (1). Then it calls that one's handler (1). |
 
 The set has 25 marks.
@@ -143,6 +185,7 @@ The set has 30 marks.
 
 **1.** A student typed three lines, and the Hydra answered each one. What went wrong in each line? *(3 marks)*
 
+<!-- if hybasic -->
 ```session
 0:/> dat
 rc: dat: not found
@@ -159,6 +202,42 @@ cat: /ram/notes.txt: not found
   name.
 * There's no file `/ram/notes.txt`. Either the name is wrong, or the file has gone, because `/ram` is emptied at
   every reset. Either reason gets the mark.
+<!-- if hylang -->
+```session
+0:/> dat
+rc: dat: not found
+0:/> (plus 2 3)
+=> Error: Unbound Symbol 'plus'
+0:/> cat /ram/notes.txt
+cat: /ram/notes.txt: not found
+```
+
+*Answer.* One mark for each line (section 8.4):
+
+* There's no program called `dat`. It's `date`, mistyped.
+* hylang has no function called `plus`. It's `+`. The line starts with a parenthesis, so hylang took it, and the message is
+  hylang's.
+* There's no file `/ram/notes.txt`. Either the name is wrong, or the file has gone, because `/ram` is emptied at
+  every reset. Either reason gets the mark.
+
+<!-- if hyforth -->
+```session
+0:/> dat
+rc: dat: not found
+0:/> 2 3 plus .
+plus ?
+0:/> cat /ram/notes.txt
+cat: /ram/notes.txt: not found
+```
+
+*Answer.* One mark for each line (section 8.4):
+
+* There's no program called `dat`. It's `date`, mistyped.
+* HyForth has no word called `plus`. It's `+`. The line starts with a number, so HyForth took it, and the message is
+  HyForth's.
+* There's no file `/ram/notes.txt`. Either the name is wrong, or the file has gone, because `/ram` is emptied at
+  every reset. Either reason gets the mark.
+<!-- end if -->
 
 **2.** A student typed `sleep 60 &`, and then a command that listed the tasks. What did they type at the blank?
 Which task is `sleep`, and what would you type to stop it? Why wouldn't <kbd>CTRL</kbd>-<kbd>C</kbd> stop it?
@@ -166,6 +245,7 @@ Which task is `sleep`, and what would you type to stop it? Why wouldn't <kbd>CTR
 
 *The paper shows the output alone.* It prints `/> ______` in place of `/> ps`.
 
+<!-- if hybasic -->
 ```session
 0:/> sleep 60 &
 0:/> ps
@@ -180,18 +260,54 @@ task  state   parent     cpu group  name
   12  idle    -          0.2    12  vid
   13  idle    -          0.0    13  snd
   14  sleep   -          0.1    14  kdev
-  15  idle    -          1.2    15  storage
+  15  idle    -          1.1    15  storage
 ```
+<!-- if hylang -->
+```session
+0:/> sleep 60 &
+0:/> ps
+task  state   parent     cpu group  name
+   0  ready   -         14.1     0  kernel
+   1  wait    -          4.4     1  hylang
+   2  event   -          4.1     2  hylang
+   3  sleep    1         0.0     3  sleep
+   4  ready    1         0.0     1  ps
+  10  sleep   -          0.3    10  cons
+  11  event   -          0.1    11  cons
+  12  idle    -          0.2    12  vid
+  13  idle    -          0.0    13  snd
+  14  sleep   -          0.1    14  kdev
+  15  idle    -          1.6    15  storage
+```
+
+<!-- if hyforth -->
+```session
+0:/> sleep 60 &
+0:/> ps
+task  state   parent     cpu group  name
+   0  ready   -         18.5     0  kernel
+   1  ready   -          0.2     1  forth
+   2  event   -          0.2     2  forth
+   3  sleep    1         0.0     3  sleep
+  10  sleep   -          0.3    10  cons
+  11  event   -          0.1    11  cons
+  12  idle    -          0.2    12  vid
+  13  idle    -          0.0    13  snd
+  14  sleep   -          0.1    14  kdev
+  15  idle    -          1.6    15  storage
+```
+<!-- end if -->
 
 *Answer.* `ps`, which lists the tasks (1). Task 3, and `kill 3` stops it (1). Both halves are needed for the mark.
 <kbd>CTRL</kbd>-<kbd>C</kbd> goes only to the group of the window you're typing in. That's the group of the shell,
-task 1, `basic`, which is group 1. `sleep` was started with `&`, so it has a group of its own, 3 (1). "Because it's
+task 1, `{{hybasic: basic ~ hylang: hylang ~ hyforth: forth}}`, which is group 1. `sleep` was started with `&`, so it has a group of its own, 3 (1). "Because it's
 in the background" gets the mark. Section 9.5 explains groups.
 
 **3.** A group has just built its Hydra. Its one memory card has three RAM modules, and its Vera X isn't in
 yet. When they switched it on, it printed this, and then they typed `free`. Did the power-on self test find a fault?
 How many RAM modules did the Hydra find? What should the group check? *(3 marks)*
 
+<!-- if hybasic -->
 <!-- session --boot --modules 2 --no-vera --no-rtc
 -->
 
@@ -207,12 +323,12 @@ task 1: init
 HydraOS 2.0 for the Hydra-16
 init: up in task 01
 T ST FL PA CPU    NAME
-0 01 00 FF 000052 kernel
-1 01 00 FF 000013 init
+0 01 00 FF 000054 kernel
+1 01 00 FF 000012 init
 C 08 01 FF 000019 cons
-D 04 01 FF 000002 snd
-E 06 01 FF 00000E kdev
-F 04 01 FF 00006E storage
+D 04 01 FF 000003 snd
+E 06 01 FF 000010 kdev
+F 04 01 FF 000067 storage
 hello, from init
 init: hello ended: code $07 (bye)
 HyBASIC (QuickBASIC's kind), BYE to end
@@ -220,6 +336,68 @@ HyBASIC (QuickBASIC's kind), BYE to end
 ram     256 KB a task (2 modules)
 shared  1024 KB, 512 KB in segments (1), 512 KB free
 ```
+<!-- if hylang -->
+<!-- session --boot --modules 2 --no-vera --no-rtc
+-->
+
+```session
+Hydra-16: kernel ABI 2
+POST ZP:0 ST:0 OS:0 HI:0 SH:S W:0
+RAM U:0 F0:0/00/0000 F4:0/00/0000 F8:0/00/0000 FC:0/00/0000 00:0/00/0000 10:0/00/0000
+POST ok
+RAM modules: 02
+task F: storage
+task E: kdev
+task 1: init
+HydraOS 2.0 for the Hydra-16
+init: up in task 01
+T ST FL PA CPU    NAME
+0 01 00 FF 000054 kernel
+1 01 00 FF 000012 init
+C 08 01 FF 000019 cons
+D 04 01 FF 000003 snd
+E 06 01 FF 000010 kdev
+F 04 01 FF 000067 storage
+hello, from init
+init: hello ended: code $07 (bye)
+hylang (danlang on the Hydra-16)
+Type 'exit' to Exit
+
+0:/> free
+ram     256 KB a task (2 modules)
+shared  1024 KB, 512 KB in segments (1), 512 KB free
+```
+
+<!-- if hyforth -->
+<!-- session --boot --modules 2 --no-vera --no-rtc
+-->
+
+```session
+Hydra-16: kernel ABI 2
+POST ZP:0 ST:0 OS:0 HI:0 SH:S W:0
+RAM U:0 F0:0/00/0000 F4:0/00/0000 F8:0/00/0000 FC:0/00/0000 00:0/00/0000 10:0/00/0000
+POST ok
+RAM modules: 02
+task F: storage
+task E: kdev
+task 1: init
+HydraOS 2.0 for the Hydra-16
+init: up in task 01
+T ST FL PA CPU    NAME
+0 01 00 FF 000054 kernel
+1 01 00 FF 000012 init
+C 08 01 FF 000019 cons
+D 04 01 FF 000003 snd
+E 06 01 FF 000010 kdev
+F 04 01 FF 000067 storage
+hello, from init
+init: hello ended: code $07 (bye)
+HyForth (Forth 2012), bye to end
+0:/> free
+ram     256 KB a task (2 modules)
+shared  1024 KB, 512 KB in segments (1), 512 KB free
+```
+<!-- end if -->
 
 *Answer.* There's no fault. It says `POST ok`, and every number on the `POST` and `RAM` lines is 0 (1). It found
 two modules, as `RAM modules: 02` and `free` both show (1). So one module isn't being found. Take the
@@ -276,8 +454,8 @@ file? How much less free space is there on the card? Why aren't the two the same
 ```session
 0:/> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14324 KB    HYDRA-16
-x     rom    591 KB      12 KB       ROM
+0     sdhc   16380 KB    14308 KB    HYDRA-16
+x     rom    591 KB      6 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 0:/> echo x >/sd/0/tiny
@@ -285,8 +463,8 @@ s     sram   511 KB      510 KB      SRAM
 --rw-rw-rw- f0        2 2026-10-12 09:41 /sd/0/tiny
 0:/> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    14320 KB    HYDRA-16
-x     rom    591 KB      12 KB       ROM
+0     sdhc   16380 KB    14304 KB    HYDRA-16
+x     rom    591 KB      6 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -295,6 +473,7 @@ s     sram   511 KB      510 KB      SRAM
 differ by 4 KB (1). A disk gives space to a file a cluster at a time, and a cluster on a card is 4K (section 16.5).
 "The disk gives out space in whole pieces" gets the mark (1).
 
+<!-- if hybasic -->
 **7.** What does `type mismatch` mean? The student then put the line right in two ways. How does each one work?
 *(3 marks)*
 
@@ -353,6 +532,110 @@ line 50: syntax error
 *Answer.* Line 50 has `PRNT`, a mistyped `PRINT`, which HyBASIC doesn't understand (1). The student typed
 `50 PRINT T`, line 50 again, and a line with the same number replaces the old one. Both halves are needed for the
 mark (1). `T = T + I` adds each `I` to the total in turn, and 1 + 2 + 3 + 4 is 10 (1).
+<!-- if hylang -->
+**7.** What does the error mean? The student then put the line right in two ways. How does each one work?
+*(3 marks)*
+
+```session
+0:/> (def {n} 3)
+=> NIL
+0:/> (print (+ n " apples"))
+Error: '+' adds numbers, or joins values to a string
+=> NIL
+0:/> (print n "apples")
+3 apples
+=> NIL
+0:/> (print (+ "I have " n " apples"))
+I have 3 apples
+=> NIL
+```
+
+*Answer.* `n` is a number, so `+` was adding numbers, and it can't add a string to one (1). `print` shows one thing
+after another, of any kind, so nothing has to be added (1). When the first thing that `+` is given is a string, it
+joins the others to it, numbers too (1).
+
+**8.** This line was meant to print three names. Which one is missing, and why? What does the error mean? Put the line
+right. *(3 marks)*
+
+```session
+0:/> (def {names} {"Ana" "Bob" "Cy"})
+=> NIL
+0:/> (each {i (range 1 4)} (print (nth i names)))
+Bob
+Cy
+Error: 'nth': the list has no such item
+=> NIL
+```
+
+*Answer.* `Ana` is missing, because `nth` counts from 0, and the loop started at 1 (1). The last time round, `i` was 3, and
+the last item is number 2, so there was no such item (1). `(range 0 3)` puts it right, and so does `(each {n names}
+(print n))`, which needs no numbers at all (1).
+
+**9.** What went wrong with the first line? What did the student type at the blank to put it right, and
+why does that work? Why does the last line give 20? *(3 marks)*
+
+*The paper shows the output alone.* It prints `/> ______` in place of `/> (fun {double n} {* n 2})`.
+
+```session
+0:/> (fun {double n} (* n 2))
+=> Error: Unbound Symbol 'n'
+0:/> (fun {double n} {* n 2})
+=> NIL
+0:/> (double (double 5))
+=> 20
+```
+
+*Answer.* The body is in parentheses, so hylang tried to work it out at once, when `n` had no value yet (1). The student typed
+`(fun {double n} {* n 2})`. Braces keep the body as it is, until the function is called. Both halves are needed for the
+mark (1). The inner `double` gives 10, and the outer one doubles that (1).
+
+<!-- if hyforth -->
+**7.** This word was meant to print how many apples there are. What does the first answer mean? The student then put it right.
+What was missing? What's the third line for? *(3 marks)*
+
+```session
+0:/> variable apples  3 apples !
+0:/> apples .
+16167
+0:/> : how-many ( -- ) apples @ . ." apples" cr ;
+0:/> how-many
+3 apples
+```
+
+*Answer.* `apples` leaves the address of the variable, which is where the number is kept in memory, and not the number (1). `@` fetches
+the number that's there (1). The third line makes a new word, `how-many`, which fetches the number and prints it with the word "apples" after it (1).
+
+**8.** This word was meant to print the numbers from 1 to 5. Which one is missing, and why? Put the word right. What does the error
+mean, and how do you get round it? *(3 marks)*
+
+```session
+0:/> : five ( -- ) 5 1 do i . loop ;
+0:/> five
+1 2 3 4
+0:/> 6 1 do i . loop
+do: compile only
+```
+
+*Answer.* The 5 is missing, because `do` stops before its limit (1). `: five ( -- ) 6 1 do i . loop ;` puts it right (1). `do` works only while
+a word is being made, so the loop has to be inside a `:` ... `;` (1).
+
+**9.** What went wrong with the first line? What did the student type at the blank to put it right, and
+why does that work? Why does the last line print 20? *(3 marks)*
+
+*The paper shows the output alone.* It prints `/> ______` in place of `/> : double ( n -- n*2 ) 2* ;`.
+
+```session
+0:/> : double ( n -- n*2 ) 2*;
+2*; ?
+0:/> : double ( n -- n*2 ) 2* ;
+0:/> 5 double double .
+20
+```
+
+*Answer.* There's no space before the `;`, so HyForth read `2*;` as one word, and it knows no such word (1). The student typed
+`: double ( n -- n*2 ) 2* ;`. With the space, `2*` and `;` are two words, and the definition can end. Both halves are needed for the
+mark (1). The first `double` leaves 10 on the stack, and the second takes that and leaves 20 (1).
+<!-- end if -->
 
 **10.** *Machine language.* A student loaded `stars` into the debugger, with its labels, and listed its first nine
 instructions. What did they type at the blank? Which instruction jumps back, and to which one? What value of `row`
@@ -443,7 +726,7 @@ The table's columns are these.
 | 4.8 | Lab 21 | Programming 3 | Recall | 2 | Y A B C | Y2 B C2 |
 | 4.9 | Lab 20 | Programming 3 | Writing | 3 | Y A B C | Y2 C2 |
 | 4.10 | Project 7; 27.6 | Machine language 3 | Explaining | 3 | Y C | Y3 C2 |
-| 4.11 | Lab 22's extras, or Project 10; 26.9 | Programming 7 | Explaining | 3 | Y C | Y2 C2 |
+| 4.11 | Lab 22's extras, or Project 10; {{hybasic: 26.9 ~ hylang: 24.9 ~ hyforth: 22.10}} | Programming 7 | Explaining | 3 | Y C | Y2 C2 |
 | 5.1 | Lab 24 | Machine language 1 | Recall | 1 | Y C E | Y3 C2 E |
 | 5.2 | Lab 24 | Machine language 1 | Recall | 1 | Y C E | E |
 | 5.3 | Lab 24 | Machine language 2 | Recall | 2 | Y C E | Y3 C2 E |

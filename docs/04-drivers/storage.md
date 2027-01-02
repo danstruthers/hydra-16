@@ -33,7 +33,7 @@ but the base on its own doesn't start it: a system that wants disks names it in 
 0:/> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    12668 KB    HYDRA-16
-x     rom    591 KB      12 KB       ROM
+x     rom    591 KB      11 KB       ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -67,7 +67,7 @@ HydraOS's own card (`hydra-os/bin/sdcard.img`) has the SDK's samples (`/sd/0/sam
 the assembler's sources in `/sd/0/sample/as`), the sample songs (`/sd/0/songs`), the benchmarks (`/sd/0/bench`: among
 them the Mandelbrot benchmarks, `mandel.bas`, `mandel.fs` and `mandel.hl`, and `mandel-ex.*` in exact numbers), the IDML
 tour (`/sd/0/pages`) and the games, programs that aren't the system's (`/sd/0/games`: with them `hmchar`, a HarnMaster character made, in C,
-HyForth and hylang, its files in `/sd/0/games/lib`), and in `/sd/0/bin` `fm`, a file manager ([its plan](../design/plans/FM.md)), and `sheet`, a spreadsheet ([its plan](../design/plans/SHEET.md)), with the rest of it in `/sd/0/lib/sheet`.  A class's card (`bin/sdcard-hybasic.img`, `node tools/sdcard.js --class hybasic`) is the
+HyForth and hylang, its files in `/sd/0/games/lib`), and in `/sd/0/bin` `fm`, a file manager ([its plan](../design/plans/FM.md)), and `sheet`, a spreadsheet ([its plan](../design/plans/SHEET.md)), with the rest of it in `/sd/0/lib/sheet`.  A class's card (`bin/sdcard-hybasic.img` or `bin/sdcard-hylang.img`, `node tools/sdcard.js --class hybasic`) is the
 same with the class's language in `/lib/shell` and no games.
 
 ---

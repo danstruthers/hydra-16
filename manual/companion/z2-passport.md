@@ -52,9 +52,21 @@ beside it teaches it too.
 | ☐ | I can | Where | Signed |
 |---|---|---|---|
 | ☐ | count in binary and hex | Labs 1 and 15 | |
+<!-- if hybasic -->
 | ☐ | write and run a program in HyBASIC | Lab 20, or Projects 1 and 8 | |
 | ☐ | use a loop, a decision and a variable | Lab 20 | |
 | ☐ | write and use a `SUB` and a `FUNCTION` of my own | Lab 21's extra steps, or Project 2 | |
+<!-- if hylang -->
+| ☐ | write and run a program in hylang | Lab 20, or Projects 1 and 8 | |
+| ☐ | use a name, a decision and a loop | Labs 20 and 21 | |
+| ☐ | write and use a function of my own | Lab 20, or Project 2 | |
+| ☐ | work on a whole list at once | Lab 21 | |
+<!-- if hyforth -->
+| ☐ | write and run a program in HyForth | Lab 20, or Projects 1 and 8 | |
+| ☐ | use the stack, a decision and a loop | Labs 20 and 21 | |
+| ☐ | write and use a word of my own | Lab 20, or Project 2 | |
+| ☐ | keep a number in a variable, and a list of them in memory | Lab 21 | |
+<!-- end if -->
 | ☐ | keep a program in a file, and run it from the shell | Labs 6 and 21 | |
 | ☐ | run commands from a program, and use files in one | Labs 6 and 22, or Project 4 | |
 | ☐ | write a program that waits for a key and for a time at once | Lab 22's extra steps, or Project 10 | |
@@ -85,8 +97,16 @@ beside it teaches it too.
 
 | ☐ | I can | Where | Signed |
 |---|---|---|---|
+<!-- if hybasic -->
 | ☐ | write and use my own words in HyForth | Labs 16 and 17 | |
 | ☐ | write and use my own functions in hylang | Labs 18 and 19 | |
+<!-- if hylang -->
+| ☐ | write and use my own words in HyForth | Labs 16 and 17 | |
+| ☐ | write and run a program in HyBASIC | Labs 18 and 19 | |
+<!-- if hyforth -->
+| ☐ | write and run a program in HyBASIC | Labs 16 and 17 | |
+| ☐ | write and use my own functions in hylang | Labs 18 and 19 | |
+<!-- end if -->
 | ☐ | read a program in a language I don't know well, and say what it does | Lab 23 | |
 | ☐ | explain why there are different programming languages | Lab 23 | |
 

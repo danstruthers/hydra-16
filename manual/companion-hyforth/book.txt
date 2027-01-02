@@ -1,0 +1,5 @@
+# The Hydra-16 Student Companion, HyForth edition (node manual/build.js companion-hyforth): companion/'s files, in its
+# order, with this folder's in place of those of the same name.  tools/book.js says how an edition is made
+# class: hyforth
+#! edition-of: companion
+#! out: hydra-16-companion-hyforth

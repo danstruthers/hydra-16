@@ -1,0 +1,7 @@
+#!/bin/hylang
+; jot - a notebook.  jot words ... adds a line, with the date; jot alone shows them all
+(def {book} "/sd/0/bob/notebook")
+(def {words} (str-join (tail args) " "))
+(if (== words "")
+  (sh (+ "cat " book))
+  (append-file book (date) " " words "\n"))

@@ -74,6 +74,7 @@
 <div class="write l8"></div>
 
 6. Typing `echo ... >/dev/vid/draw` every time is slow. Put the commands for your house in a program instead, one to
+<!-- if hybasic -->
    a line. A HyBASIC program can open the file once, and print each command to it. Make `house.bas` with `edit`, in your
    own directory. It begins like this:
 
@@ -84,6 +85,30 @@ PRINT #1, "pen 14"
 ```
 
    The last line is `CLOSE #1`. Then `basic house.bas` draws the whole house at once.
+<!-- if hylang -->
+   a line. A hylang program can open the file once, and print each command to it. Make `house.hl` with `edit`, in your
+   own directory. It begins like this:
+
+```text
+(def {d} (open "/dev/vid/draw" :write))
+(print-to d "clear 0")
+(print-to d "pen 14")
+```
+
+   The last line is `(close d)`. Then `hylang house.hl` draws the whole house at once.
+<!-- if hyforth -->
+   a line. A HyForth program can open the file once, and write each command to it. Make `house.fs` with `edit`, in your
+   own directory. It begins like this:
+
+```text
+s" /dev/vid/draw" w/o open-file throw constant d
+: draw ( addr n -- ) d write-line throw ;
+s" clear 0" draw
+s" pen 14" draw
+```
+
+   The last line is `d close-file throw`. Then `forth house.fs` draws the whole house at once.
+<!-- end if -->
 
    ✎ Why does that work?
 
@@ -136,8 +161,18 @@ PRINT #1, "pen 14"
 | ☐ | keep a drawing as a file of commands, and draw it again | 6 |
 | ☐ | write on the picture, and turn the bitmap off | 7 |
 
+<!-- if hybasic -->
 > **CHALLENGE:** ★ Write a program that draws ten circles, each bigger than the last, each in a different colour. You'll
 > need a `FOR` loop, and `STR$` to put each number into its command. Then make them all share a centre... or
 > not.
+<!-- if hylang -->
+> **CHALLENGE:** ★ Write a program that draws ten circles, each bigger than the last, each in a different colour. You'll
+> need `dotimes`, and `+` or `print-to` to put each number into its command. Then make them all share a centre... or
+> not.
+<!-- if hyforth -->
+> **CHALLENGE:** ★ Write a program that draws ten circles, each bigger than the last, each in a different colour. You'll
+> need a `do` loop. `lib video` has words called `pen` and `circle`, which take their numbers from the stack (section 22.7).
+> Then make them all share a centre... or not.
+<!-- end if -->
 
 </div>

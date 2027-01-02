@@ -10,5 +10,9 @@
 !/bin/gamerom*.bin
 !/bin/sdcard.img
 !/bin/sdcard-hybasic.img
+!/bin/sdcard-hylang.img
+!/bin/sdcard-hyforth.img
 !/bin/hydra-16.html
 !/bin/hydra-16-hybasic.html
+!/bin/hydra-16-hylang.html
+!/bin/hydra-16-hyforth.html

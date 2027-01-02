@@ -18,7 +18,7 @@ web browser, the emulator.
 
 ### At the start (5 minutes)
 
-1. Each team goes to its own Hydra. If theirs isn't working yet, they open the emulator on their PC, `hydra-16-hybasic.html`,
+1. Each team goes to its own Hydra. If theirs isn't working yet, they open the emulator on their PC, `hydra-16-{{hybasic: hybasic ~ hylang: hylang ~ hyforth: hyforth}}.html`,
    and load their card: **Setup…**, **Load…**, the card file, **Power cycle with these**.
 2. Give out the sheets. Two students type. One reads the steps aloud, and one writes. They know these jobs.
 

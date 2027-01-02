@@ -40,7 +40,7 @@ idea, here are some:
 
 * a times-table tester that remembers which tables you get wrong, with a file to keep them in;
 * a dice game for two players, with the score kept on the screen;
-* a drawing made from `SUB`s of your own, like the flower in Project 2, with a Vera X;
+* a drawing made from {{hybasic: `SUB`s ~ hylang: functions ~ hyforth: words}} of your own, like the flower in Project 2, with a Vera X;
 * a little keyboard that plays a note for each key you press;
 * a command that tidies a directory, or makes a report of what's in it;
 * a light show on the I/O header, with a real Hydra.
@@ -49,7 +49,7 @@ idea, here are some:
 
 <div class="write l3"></div>
 
-2. ✎ Which labs, and which sections of the manual, will you need? Does any part of it have to be faster than HyBASIC,
+2. ✎ Which labs, and which sections of the manual, will you need? Does any part of it have to be faster than {{language}},
    or need a device you haven't used yet?
 
 <div class="write l2"></div>

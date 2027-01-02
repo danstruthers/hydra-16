@@ -1,0 +1,20 @@
+; quizf.hl - a quiz from a file: each line a question, a | and its answer
+; hylang quizf.hl questions.txt
+(def {score} 0)
+(def {count} 0)
+
+(fun {ask question answer} {do
+  (set! {count} (+ count 1))
+  (print count question)
+  (write "   Your answer: ")
+  (if (== (str-upper (read-line)) (str-upper answer))
+    (do
+      (print "   Right!")
+      (set! {score} (+ score 1)))
+    (print (+ "   No: it's " answer ".")))})
+
+(each {line (read-lines (snd args))}
+  (do
+    =(parts (str-split line "|"))
+    (if (== (len parts) 2) (ask (fst parts) (snd parts)))))
+(print "\nYou scored" score "out of" count)

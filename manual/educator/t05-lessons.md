@@ -103,11 +103,25 @@ Establish at once that an error message is information, not a telling-off.
 **Watch for:**
 
 * Capitals. Students arriving from phones type `Ls` and `Date`. The Hydra says `not found`, and they conclude that
+<!-- if hybasic -->
   the Hydra is broken. HyBASIC's own words, such as `PRINT`, work in capitals or small letters. Commands are always in
   small letters.
 * A line that starts with a number. A student who types `2 + 3` gets no answer at all. HyBASIC has kept it, as line 2 of
   a program. Teach the whole class `LIST`, to see what's been kept, and `NEW`, to throw it away. Half of them will meet
   this by accident within the week.
+<!-- if hylang -->
+  the Hydra is broken. Commands are always in small letters, and so are hylang's own words, such as `print`.
+* An expression that isn't finished. A student who leaves out a `)` gets a prompt of spaces, which ends with the bracket
+  that's missing. Everything they type after that is taken as part of the expression. <kbd>CTRL</kbd>-<kbd>C</kbd> doesn't get
+  them out. Teach the whole class to look at the prompt, and to type the bracket that it shows. Half of them will meet
+  this by accident within the week.
+<!-- if hyforth -->
+  the Hydra is broken. Commands are always in small letters. HyForth's own words work in either, but teach small letters for them too.
+* A definition that isn't finished. A student who leaves out a `;` loses the prompt, and every line after that starts further in.
+  HyForth takes everything they type as part of the definition. Teach the whole class that no prompt means "type `;`". Half of them
+  will meet this by accident within the week.
+* Spaces. `2 3+ .` and `."Hello"` are both wrong, because HyForth tells one word from the next by the spaces, and by nothing else.
+<!-- end if -->
 * `edit`. Some terminals and browsers grab <kbd>CTRL</kbd>-<kbd>O</kbd> or <kbd>CTRL</kbd>-<kbd>W</kbd> for
   themselves. Try the editor on the students' own computers beforehand. In the web emulator, click in the console
   first.
@@ -120,7 +134,7 @@ Establish at once that an error message is information, not a telling-off.
 
 **Exit ticket:** the same question, at the end of lesson two. The answer: <kbd>CTRL</kbd>-<kbd>C</kbd>, to stop the
 program; <kbd>CTRL</kbd>-<kbd>D</kbd>, to end the typing a program like `cat` is waiting for; and a look at the
-prompt, to see which program is listening. A student who adds that the line started with a number, so HyBASIC kept it,
+prompt, to see which program is listening. {{hybasic: A student who adds that the line started with a number, so HyBASIC kept it, ~ hylang: A student who adds that a prompt of spaces means an unfinished expression ~ hyforth: A student who adds that no prompt at all means an unfinished definition}}
 has thought about it well.
 
 **Lesson one's ticket** is the sheet's question 4, which the END OF LESSON ONE box asks for: "You type a command,
@@ -165,12 +179,30 @@ second (section 9.3). And `ps` listed only a few tasks, not sixteen, most of the
 
 **Watch for:**
 
+<!-- if hybasic -->
 * Which of the two is listening. `PRINT pets + 1` prints 4, because it's HyBASIC, which knows about `pets`. `echo pets
   + 1` prints the words back, because it's a command. A command knows nothing of HyBASIC's variables. It's worth
   asking the whole class to explain that pair.
 * A misspelt `PRINT`. The line isn't HyBASIC's any more, so rc gets it, and says `not found`. The message looks as if a
   file is missing.
 * Quotes. HyBASIC's strings go in double quotes, and a command's in single ones.
+<!-- if hylang -->
+* Which of the two is listening. `(+ pets 1)` gives 4, because it's hylang, which knows about `pets`. `echo pets
+  + 1` prints the words back, because it's a command. A command knows nothing of hylang's names. It's worth
+  asking the whole class to explain that pair.
+* A forgotten parenthesis. `print pets` isn't hylang's any more, so rc gets it, and says `not found`. The message looks as
+  if a file is missing. hylang's own message, for a word it doesn't know, is `Unbound Symbol`. So the message says
+  which of the two was listening.
+* Quotes. hylang's strings go in double quotes, and a command's in single ones.
+<!-- if hyforth -->
+* Which of the two is listening. `pets @ 1+ .` prints 4, because it's HyForth, which knows about `pets`. `echo pets @ 1+`
+  prints the words back, because it's a command. A command knows nothing of HyForth's words. It's worth
+  asking the whole class to explain that pair.
+* A misspelt first word. The line isn't HyForth's any more, so rc gets it, and says `not found`. The message looks as if a
+  file is missing. HyForth's own message, for a word it doesn't know later in the line, is the word and a `?`. So the message says
+  which of the two was listening.
+* Quotes. HyForth's strings start with `s"` and a space, and end with `"`. A command's go in single quotes.
+<!-- end if -->
 * **The limit on pipes,** in the manual's section 10.7. Each program in a pipeline is a task, and there are sixteen
   tasks for everything. That leaves six on the manual's Hydra, with a shell at each console, and nine on one with no
   Vera X. One program more gets `no free task`. Nothing breaks: the rest of the line runs without it, and the answer
@@ -185,17 +217,23 @@ another program.
 
 **Lessons:** one, for the core, steps 1 to 4. Steps 5 and 6 are extra, for a second lesson.
 
-**It's for** joining the two halves of what they know: a HyBASIC program that runs commands, and then becomes a command
-itself. It comes after Lab 20, because it needs a `FOR` loop, `IF` and strings.
+**It's for** joining the two halves of what they know: a {{language}} program that runs commands, and then becomes a command
+itself. It comes after Lab 20, because it needs {{hybasic: a `FOR` loop, `IF` ~ hylang: names, `if` ~ hyforth: definitions, `do`, `if`}} and strings.
 
 **Open with** "what do you type most often? Wouldn't you rather type one word?"
 
 **Watch for:**
 
-* The first line. `#!/bin/basic` must be the very first line of the file, with nothing before it, not even a space.
+* The first line. `#!/bin/{{hybasic: basic ~ hylang: hylang ~ hyforth: forth}}` must be the very first line of the file, with nothing before it, not even a space.
   Without it, the Hydra gives the script to rc, which makes no sense of it.
-* The space in `"ls " + D$`. Without it, the command is `ls/rom`, and there's no such thing. Question 2 asks about it.
-* The name. `tour` works as a command. `tour.bas` would too, but only with its whole name.
+<!-- if hybasic hylang -->
+* The space in {{hybasic: `"ls " + D$` ~ hylang: `(+ "ls " d)`}}. Without it, the command is `ls/rom`, and there's no such thing. Question 2 asks about it.
+<!-- if hyforth -->
+* The libraries. A script starts with HyForth's own words, and not the shell's. So it needs `lib hydra` for `sh`, and `lib shell` for
+  `sh-out` and `setenv`, though the prompt has the second of those already. Question 2 asks about it.
+* `."` at the prompt. It works only in a definition, so lines that print are in words of their own.
+<!-- end if -->
+* The name. `tour` works as a command. `tour.{{hybasic: bas ~ hylang: hl ~ hyforth: fs}}` would too, but only with its whole name.
 * Step 5's question has a sting. The script copied to `/bin` is really in `/ram/bin`, so it's gone at the next
   reset. Let them find that out, and then teach `/sd/0/bin`, which is part of `/bin` too, and is on the card. The class's
   card has one. On a card without it, `mkdir` makes it, and it joins `/bin` after a reset or a `newns`.
@@ -203,7 +241,7 @@ itself. It comes after Lab 20, because it needs a `FOR` loop, `IF` and strings.
 **Close with** "when is a script better than a line typed at the prompt?" (When you'll want it tomorrow, or when it's
 too long to type twice.)
 
-**Exit ticket:** "What does the line `#!/bin/basic` do, at the top of a file?" The answer: it says which program runs
+**Exit ticket:** "What does the line `#!/bin/{{hybasic: basic ~ hylang: hylang ~ hyforth: forth}}` do, at the top of a file?" The answer: it says which program runs
 the rest of the file. So the file can be run by its name, like any command.
 
 ### Lab 7. The Tree of Files
@@ -249,9 +287,10 @@ columns first.
 **Close with** "you have two windows. How many shells are running? How many tasks?"
 
 **Exit ticket:** "You have two windows. How many shells are running? How could you check?" The answer: two, one in
-each window. `ps` shows a `basic` task for each. On the manual's Hydra it shows a third, for the Vera X's screen, which
-has a window and a shell of its own. With `ps` itself, that makes eleven tasks:
+each window. `ps` shows a `{{hybasic: basic ~ hylang: hylang ~ hyforth: forth}}` task for each. On the manual's Hydra it shows a third, for the Vera X's screen, which
+has a window and a shell of its own. {{hybasic: With `ps` itself, that makes eleven tasks: ~ hylang: With `ps` itself, that makes eleven tasks: ~ hyforth: HyForth runs `ps` in its own task, so that makes ten:}}
 
+<!-- if hybasic -->
 <!-- session
 new-window
 -->
@@ -259,7 +298,7 @@ new-window
 ```session
 0:/> ps
 task  state   parent     cpu group  name
-   0  ready   -         19.0     0  kernel
+   0  ready   -         19.1     0  kernel
    1  event   -          0.1     1  basic
    2  event   -          0.1     2  basic
    3  ready    4         0.0     4  ps
@@ -271,6 +310,47 @@ task  state   parent     cpu group  name
   14  sleep   -          0.1    14  kdev
   15  idle    -          1.3    15  storage
 ```
+<!-- if hylang -->
+<!-- session
+new-window
+-->
+
+```session
+0:/> ps
+task  state   parent     cpu group  name
+   0  ready   -         14.1     0  kernel
+   1  event   -          4.4     1  hylang
+   2  event   -          4.1     2  hylang
+   3  ready    4         0.0     4  ps
+   4  wait    -          4.1     4  hylang
+  10  sleep   -          0.3    10  cons
+  11  event   -          0.1    11  cons
+  12  idle    -          0.2    12  vid
+  13  idle    -          0.0    13  snd
+  14  sleep   -          0.1    14  kdev
+  15  idle    -          2.0    15  storage
+```
+
+<!-- if hyforth -->
+<!-- session
+new-window
+-->
+
+```session
+0:/> ps
+task  state   parent     cpu group  name
+   0  ready   -         18.8     0  kernel
+   1  event   -          0.2     1  forth
+   2  event   -          0.2     2  forth
+   4  ready   -          0.1     4  forth
+  10  sleep   -          0.3    10  cons
+  11  event   -          0.1    11  cons
+  12  idle    -          0.2    12  vid
+  13  idle    -          0.0    13  snd
+  14  sleep   -          0.1    14  kdev
+  15  idle    -          2.1    15  storage
+```
+<!-- end if -->
 
 ### Lab 9. A Command Hunt
 
@@ -307,8 +387,7 @@ file.
 Ask how the news got there. (One driver looks after the pins, for the whole Hydra.)
 
 **Watch for** step 5, the escape sequences. They must be typed *exactly*. The usual casualties are the `[`, and the
-`m` at the end of each number. If a colour won't go away, `PRINT E$; "[0m"` puts it right. If `E$` has gone, the line
-prints the codes as text, so type the step's first line again.
+`m` at the end of each number. If a colour won't go away, {{hybasic: `PRINT E$; "[0m"` puts it right. If `E$` has gone, the line prints the codes as text, so type the step's first line again. ~ hylang: `(print "\e[0m")` puts it right. ~ hyforth: `lib facility`, and then `plain`, puts it right.}}
 
 **Close with** "what would you have to know to control a device nobody's told you about?"
 
@@ -426,6 +505,7 @@ emulator, who did Part B, can name `/proc` and `/env`.
 
 ### One language, and two extras
 
+<!-- if hybasic -->
 This edition of the guide has one language, **HyBASIC**. It's the shell as well, so nobody has to learn a second
 language to run a program. It's a gentle start, with readable programs, and exact fractions that delight mathematics
 teachers. Labs 20, 21 and 22 teach it, and Lab 6 uses it for scripts. The numbers on the sheets aren't the order to do
@@ -439,6 +519,49 @@ nothing else in the course needs them.
 * **hylang**, in Labs 18 and 19, is for a student with a mathematical bent. Its ideas, such as functions as values,
   lists and recursion, are the ones a later computer science course will build on.
 * **Lab 23** sets all three side by side.
+<!-- if hylang -->
+This edition of the guide has one language, **hylang**. It's the shell as well, so nobody has to learn a second
+language to run a program. It has few rules, and every one of them is used in the first lesson: the function comes first,
+and its arguments follow. Its fractions are exact, which delights mathematics teachers. Its ideas, such as functions as
+values, lists and recursion, are the ones a later computer science course will build on. Labs 20, 21 and 22 teach it, and
+Lab 6 uses it for scripts. The numbers on the sheets aren't the order to do them in. Lab 20 comes before Labs 6 and 10,
+and Topic 2 has the whole order.
+
+**The parentheses are the price.** Beginners lose more time to them than to anything else, and nearly all of it in the first
+two lessons. Three habits help. Type a `)` straight after its `(`, and then fill in between. Count them from the inside
+out, with a finger. And in a program, use `edit`, and move the lines in, so that the shape can be seen.
+
+**Labs 16 to 19 and Lab 23 are extras.** They're for a student who has finished, or for a class with weeks in hand, and
+nothing else in the course needs them.
+
+* **HyForth**, in Labs 16 and 17, shows most plainly that a language is a *way of thinking*. It has a shell of its own,
+  which the sheets start with `forth -l`.
+* **HyBASIC**, in Labs 18 and 19, is a BASIC, the kind of language that most home computers of the 1980s started in. It's
+  written as steps, one under another, and a student who has hylang will see how differently the same job can be put.
+* **Lab 23** sets all three side by side.
+
+<!-- if hyforth -->
+This edition of the guide has one language, **HyForth**. It's the shell as well, and the one that every Hydra starts with, so
+nobody has to learn a second language to run a program. It's small enough to know all of it. It shows more plainly than any
+other how a computer works: numbers go on a stack, and words take them off. And it's quick, seven times as quick as hylang or more. Labs 20, 21 and 22 teach it, and Lab 6 uses it for scripts. The numbers on the sheets aren't the
+order to do them in. Lab 20 comes before Labs 6 and 10, and Topic 2 has the whole order.
+
+**The stack is the price.** Nothing in a line of HyForth says which number a word will take. The student has to know what's on
+the stack. Three habits help. Draw the stack on paper, beside each word, for as long as it's useful. Write a stack diagram for every
+word, and keep its promise. And test each word at the prompt, with `.s` after it, before writing the next one.
+
+**Its numbers are the other.** A whole number goes up to 32,767, and then wraps round. There are no fractions, and `10 4 /` is 2. Most
+of the course never needs more, and where it does, the sheets say so. Section 22.8 has HyForth's library for bigger numbers.
+
+**Labs 16 to 19 and Lab 23 are extras.** They're for a student who has finished, or for a class with weeks in hand, and
+nothing else in the course needs them.
+
+* **HyBASIC**, in Labs 16 and 17, is a BASIC, the kind of language that most home computers of the 1980s started in. It's
+  written as steps, one under another, and a student who has HyForth will see how differently the same job can be put.
+* **hylang**, in Labs 18 and 19, is for a student with a mathematical bent. Its ideas, such as functions as values,
+  lists and recursion, are the ones a later computer science course will build on.
+* **Lab 23** sets all three side by side.
+<!-- end if -->
 
 Topic 13 has the answers to them all.
 
@@ -466,6 +589,7 @@ Chapter 13 has the keys, the menu and the formulas. A team that gets tired of ty
 a team's sheet in a spreadsheet on the PC, save it under a name that ends in `.csv`. If the class's card is an older one, it has
 no `sheet`.
 
+<!-- if hybasic hylang -->
 ### Lab 16. HyForth: The Stack
 
 **Lessons:** an extra lab. One, for the core, steps 1 to 3. Steps 4 to 6 are extra, for a second lesson.
@@ -509,6 +633,58 @@ nothing needs grouping, and no rule says which sum comes first.
 **Exit ticket:** the same question. The answer: `stars`, because `triangle` is made from it. Once `stars` works,
 any fault in `triangle` must be in the new part. That's the habit the lab is for.
 
+<!-- if hylang hyforth -->
+### Lab {{hylang: 18 ~ hyforth: 16}}. HyBASIC: First Programs
+
+**Lessons:** an extra lab. One, for the core, steps 1 to 6. Step 7 is extra, for a second lesson.
+
+**It's for** the fundamentals: a variable, a sequence, a loop, a decision, input and output.
+
+**Open with** a three-line program that asks your name and insults you politely. Then change one line, in front
+of them, and run it again. The edit-run cycle is the lesson.
+
+Step 6 is about choosing what to test. Ages 17 and 18 show whether line 30 is right, and 12 and 40 don't. Ask for the
+two numbers before anybody runs it.
+
+**Watch for:**
+
+* `AGE = AGE + 1` read as an equation ("that's impossible"). Say "becomes", never "equals".
+* A variable's name misspelled. It isn't an error in BASIC: the new name is a new variable, worth 0. The
+  symptom is a mysterious 0.
+* Students who learned to renumber by retyping. Show them that a line typed again replaces the old one, and
+  that `EDIT` exists.
+
+**Close with** "what's the difference between `PRINT A` and `PRINT "A"`?"
+
+**Exit ticket:** the same question. The answer: `PRINT A` prints the value of the variable `A`, which is 0 if it's
+never been given one. `PRINT "A"` prints the letter A.
+
+### Lab {{hylang: 19 ~ hyforth: 17}}. HyBASIC: Bigger Programs
+
+**Lessons:** an extra lab. One, for the core, steps 1 to 3. Steps 4 to 7 are extra, for a second lesson.
+
+**It's for** structure: loops that end on a condition, data in arrays, and procedures.
+
+**Open with** the question "how many times do you have to double 1 to pass a million?" Take guesses. (Twenty.)
+
+**Watch for** whose variable it is. The variables of a `SUB` or a `FUNCTION` are its own (the manual's section
+25.12). So a student who adds to `TOTAL` inside a `SUB` finds the main program's `TOTAL` unchanged, and decides
+that HyBASIC is broken. `SHARED TOTAL` in the `SUB` is one cure. The better one is to pass the value in, and give
+the answer back with a `FUNCTION`.
+
+The lab's programs have no line numbers. They're kept in files, and run from the shell with `basic file.bas`. Make
+that the class's habit from this lab on.
+
+**Close with** "what does a `SUB` give you that copying out the same lines each time doesn't?"
+
+**Exit ticket:** the same question. The answer: one place to mend it or change it, values passed in when it's
+called (`BOX 3, 5`), and variables of its own, which can't spoil the rest of the program's.
+
+The core is the three programs in files: a `DO` loop, an array filled from `DATA`, and a `SUB`. The string
+functions and the `FUNCTION` are extra. Students who type slowly can be given the three files on a card image
+(Topic 3), and spend the lesson changing them.
+
+<!-- if hybasic hyforth -->
 ### Lab 18. hylang: Expressions and Functions
 
 **Lessons:** an extra lab. One, for the core, steps 1 to 4. Steps 5 to 7 are extra, for a second lesson.
@@ -547,6 +723,7 @@ student, of every recursive function: "which line stops it?"
 **Exit ticket:** the same question. The answer: into `range`, `sum` and `map`. They go through the list
 themselves, so the expression says what to do with the items, and not how to visit each one.
 
+<!-- if hybasic -->
 ### Lab 20. HyBASIC: First Programs
 
 **Lessons:** one, for the core, steps 1 to 6. Step 7 is extra, for a second lesson.
@@ -630,6 +807,197 @@ key, and what they'd do if there were three things to wait for.
 own choice, with a real line from steps 1 to 4. For example, `CLS`, or `PRINT SHELL$("date")`. Topic 13 has lines for
 each job.
 
+<!-- if hylang -->
+### Lab 20. hylang: First Programs
+
+**Lessons:** one, for the core, steps 1 to 5. Steps 6 to 8 are extra, for a second lesson.
+
+**It's for** the fundamentals: an expression and its value, a name, a function, a decision, input and output.
+
+**Open with** `(+ 1 2 3 4 5)`, and "what's odd about that plus sign?" Then put one sum inside another, and have the class
+say which is worked out first.
+
+Step 4 is about choosing what to test. Ages 17 and 18 show whether `price` is right, and 12 and 40 don't. Ask for the
+two numbers before anybody runs it.
+
+**Watch for:**
+
+* Parentheses, of course. Teach counting them from the inside out, and teach the prompt of spaces as the sign
+  of one missing.
+* Braces against parentheses in `fun`. The body goes in braces because it mustn't be worked out yet. A body in
+  parentheses gives `Unbound Symbol 'n'` at once, which is baffling until explained.
+* A function that's gone. What's typed at the prompt goes when the shell ends. What's in a file stays. Once a student has
+  typed a function twice, they'll believe it.
+* `(square)`, in step 7, which gives back a function. Students think it's an error. It's one of the best ideas in the language,
+  and a quick student can be set loose on it.
+
+**Close with** "what's the difference between `(print age)` and `(print "age")`?"
+
+**Exit ticket:** the same question. The answer: `(print age)` prints the value that has the name `age`, or gives an error
+if nothing has. `(print "age")` prints the word.
+
+### Lab 21. hylang: Lists, Loops and Bigger Programs
+
+**Lessons:** one, for the core, steps 1 to 3. Steps 4 to 8 are extra, for a second lesson.
+
+**It's for** working on a whole collection at once, and for loops that end on a test.
+
+**Open with** the question "how many times do you have to double 1 to pass a million?" Take guesses. (Twenty.)
+
+**Watch for:**
+
+* `range`, which stops before its second number. `(range 1 12)` ends at 11. Ask what the last item is before they
+  type it.
+* A `while` whose test never changes. `(set! {n} (* n 2))` is what ends the loop in `double.hl`.
+  <kbd>CTRL</kbd>-<kbd>C</kbd> stops one that doesn't end. Ask, of every loop: "which line stops it?"
+* A loop with two things to do, and no `do`. That's the first thing to look for when only part of it happens.
+* Recursion without a stopping case, in step 7. `fact` without its `if` runs until memory is gone.
+
+Programs are kept in files from this lab on, and run with `hylang file.hl`. Make that the class's habit.
+
+**Close with** "what does a function of your own give you that copying out the same lines each time doesn't?"
+
+**Exit ticket:** the same question. The answer: one place to mend it or change it, a name that says what it's for, and
+values given to it when it's called, as in `(box 3 5)`.
+
+The core is the lists, the loops, and the two programs in files. Strings, recursion and hashes are extra. Students who type
+slowly can be given the two files on a card image (Topic 3), and spend the lesson changing them.
+
+### Lab 22. hylang Meets the Hydra
+
+**Lessons:** one, for the core, steps 1 to 4. Steps 5 to 9 are extra, for a second lesson.
+
+**It's for** using a manual as a programmer does: the job is set, and the student finds the means.
+
+**Open with** the list of eight jobs, and nothing else. This lab is deliberately unscaffolded. The sheet gives no
+help beyond "start with the chapter's headings".
+
+**Watch for** frustration, at first, from students used to being given the code. Hold your nerve. Point at the
+chapter's headings, not at the line. A student who is still stuck after ten minutes gets this list. It says which
+section has each job, and nothing more. Put it on the board, or copy it and cut it up.
+
+| Step | The section |
+|---|---|
+| 1. Run a command | 24.3 |
+| 2 and 3. A file | 24.2 |
+| 4. The screen | 24.5 |
+| 5. Sound | 24.6 |
+| 6. Time | 24.4 |
+| 7. Two things at once | 24.9 |
+| 8. A picture | 24.7 |
+
+**Watch for** a library that hasn't been loaded. `(cls)` gives `Unbound Symbol 'cls'` until `(use "screen")` has been typed.
+Each section's first lines say which library it needs.
+
+**The seventh job**, two things at once, is the hardest for most. The chapter answers it with events. A student who
+writes a loop that looks for a key, and then sleeps half a second, has a right answer too. Ask how soon it notices the
+key, and what they'd do if there were three things to wait for.
+
+**Close with** "which job did hylang make easy? Which did it make you work for?"
+
+**Exit ticket:** "Which of today's jobs did hylang make easy? Write the line that did it." The answer: the student's
+own choice, with a real line from steps 1 to 4. For example, `(cls)`, or `(print (sh-out "date"))`. Topic 13 has lines for
+each job.
+
+<!-- if hyforth -->
+### Lab 20. HyForth: First Words
+
+**Lessons:** one, for the core, steps 1 to 5. Steps 6 to 8 are extra, for a second lesson.
+
+**It's for** the stack, which is a simple idea that takes an hour to believe, and then for the fundamentals: a word of your
+own, a decision, input and output.
+
+**Open with** a real stack: five numbered cards or plates. Act out `1 2 swap` with a volunteer. Then act out `+`, with the
+volunteer taking two cards and putting one back. It looks childish, and it works on university students too.
+
+Step 4 is about choosing what to test. Ages 17 and 18 show whether `price` is right, and 12 and 40 don't. Ask for the
+two numbers before anybody runs it.
+
+**Watch for:**
+
+* Missing spaces: `2 3+`. The message `3+ ?` is HyForth's "I don't know that word".
+* Leftovers. A student whose answers are wrong "for no reason" has numbers on the stack from an earlier line, or from the
+  last person at that seat. Teach `.s` as the first thing to type when puzzled.
+* Step 1's table. Don't let them type before they've filled in the guesses.
+* A word that's gone. What's typed at the prompt goes when the shell ends. What's in a file stays. Once a student has
+  typed a definition twice, they'll believe it.
+* `ask-number`, in step 5. It's the one line of the lab that nobody is asked to understand. Say so, and say that Project 9
+  takes it apart.
+
+**Close with** "why doesn't HyForth need brackets?"
+
+**Exit ticket:** "Write (2 + 3) × 4 in HyForth. Why doesn't HyForth need the brackets?" The answer: `2 3 + 4 *`, which
+leaves 20. The order of the words is the order things are done in. Each word takes its numbers from the stack, so
+nothing needs grouping, and no rule says which sum comes first.
+
+### Lab 21. HyForth: Loops, Variables and Bigger Programs
+
+**Lessons:** one, for the core, steps 1 to 3. Steps 4 to 8 are extra, for a second lesson.
+
+**It's for** building a program out of small tested words, which is the most transferable habit in programming. On the way
+come the two kinds of loop, and variables.
+
+**Open with** the question "how many times do you have to double 1 to pass ten thousand?" Take guesses. (Fourteen.)
+
+**Watch for:**
+
+* `do` or `if` typed at the prompt, which gives `do: compile only`. Decisions and loops live inside definitions.
+* Loops that stop one short. `11 1 do` counts from 1 to 10. Ask what the last number is before they type it.
+* A variable without its `@`. `score .` prints where the number is kept, and not the number. It's the commonest mistake of the
+  lesson, and the answer is always a strange big number.
+* Something left on the stack by one half of an `if`, and not by the other. The cure is the stack diagram. Have them write one for
+  every word, and check both halves against it.
+* A `begin` loop that never ends. <kbd>CTRL</kbd>-<kbd>C</kbd> stops it. Ask, of every loop: "what makes it stop?"
+
+Programs are kept in files from this lab on, and run with `forth file.fs`. Make that the class's habit. A definition that's
+typed at the prompt can be spread over several lines, and has to be if it's longer than 128 characters.
+
+**Close with** "what does a word of your own give you that copying out the same lines each time doesn't?"
+
+**Exit ticket:** the same question. The answer: one place to mend it or change it, a name that says what it's for, and
+a piece that can be tested by itself before anything else uses it.
+
+The core is the loops, the variable, and the two programs in files. Strings, `box` and the word that calls itself are extra.
+Students who type slowly can be given the two files on a card image (Topic 3), and spend the lesson changing them.
+
+### Lab 22. HyForth Meets the Hydra
+
+**Lessons:** one, for the core, steps 1 to 4. Steps 5 to 9 are extra, for a second lesson.
+
+**It's for** using a manual as a programmer does: the job is set, and the student finds the means.
+
+**Open with** the list of eight jobs, and nothing else. This lab is deliberately unscaffolded. The sheet gives no
+help beyond "start with the chapter's headings".
+
+**Watch for** frustration, at first, from students used to being given the code. Hold your nerve. Point at the
+chapter's headings, not at the line. A student who is still stuck after ten minutes gets this list. It says which
+section has each job, and nothing more. Put it on the board, or copy it and cut it up.
+
+| Step | The section |
+|---|---|
+| 1. Run a command | 22.2 |
+| 2 and 3. A file | 22.3 |
+| 4. The screen | 22.4 |
+| 5. Sound | 22.6 |
+| 6. Time | 22.4 |
+| 7. Two things at once | 22.10 |
+| 8. A picture | 22.7 |
+
+**Watch for** a library that hasn't been loaded. `page` gives `rc: page: not found` until `lib facility` has been typed, as if it
+were a command that's missing. Each section's first lines say which library it needs.
+
+**The seventh job**, two things at once, is the hardest for most. The chapter answers it with events. A student who
+writes a loop that looks for a key, and then waits half a second with `ms`, has a right answer too. Ask how soon it notices the
+key, and what they'd do if there were three things to wait for.
+
+**Close with** "which job did HyForth make easy? Which did it make you work for?"
+
+**Exit ticket:** "Which of today's jobs did HyForth make easy? Write the line that did it." The answer: the student's
+own choice, with a real line from steps 1 to 4. For example, `page`, or `s" date" sh-out type`. Topic 13 has lines for
+each job.
+
+<!-- end if -->
+
 ### Lab 23. Three Languages
 
 **Lessons:** an extra lab. One, for the core, steps 1 to 3. Steps 4 to 6 are extra, for a second lesson.
@@ -648,8 +1016,7 @@ the sign bit, and a perfect, unplanned-looking introduction to Lab 24.
 **Close with** "is there a best programming language?"
 
 **Exit ticket:** "Is there a best programming language? Give a reason." The answer: not one for everything. It
-depends on the job, and on the person. A good answer names a job that suits one language better: HyBASIC for a
-quiz anyone can read, hylang for big numbers and lists, HyForth for speed.
+depends on the job, and on the person. A good answer names a job that suits one language better: {{hybasic: HyBASIC for a quiz anyone can read, hylang for big numbers and lists ~ hylang: hylang for big numbers and lists, HyBASIC for a quiz anyone can read ~ hyforth: hylang for big numbers and lists, HyBASIC for a quiz anyone can read}}, HyForth for speed.
 
 ## Labs 24 to 26: machine language
 
@@ -724,25 +1091,75 @@ one the processor uses.
 
 ## A workshop with no lab sheet: the mouse and sprites
 
-**Lessons:** one 90-minute workshop, after Lab 20. The year's plan has it in week 20. Manual: sections 18.8, 18.9 and
-26.6. Each team needs its own Hydra, with its mouse.
+**Lessons:** one 90-minute workshop, after Lab {{hybasic: 20 ~ hylang: 21 ~ hyforth: 21}}. The year's plan has it in week 20. Manual: sections 18.8, 18.9 and
+{{hybasic: 26.6 ~ hylang: 24.7 ~ hyforth: 22.7}}. Each team needs its own Hydra, with its mouse.
 
 **It's for** the idea that a mouse is only numbers. The picture that moves is something a program does with them.
 
 **A pair at each seat, for 30 minutes.** At the screen, one pair types `cat /dev/vid/mouse` and moves the mouse. They
 work out what each of the five numbers means, and what the buttons do to the fourth. At the PC, the other pair shows a
+<!-- if hybasic -->
 sprite. This makes a square, 16 dots each way, and puts it at 100 across and 80 down. They change
 its place, its colour and its number:
 
 ```text
 SPRITE 2, 100, 80, STRING$(256, CHR$(2))
 ```
+<!-- if hylang -->
+sprite. Put `square.hl` on their card first. It has one function, which makes a square, 16 dots each way. These lines
+put it at 100 across and 80 down. They change its place, its colour and its number:
+
+<!-- listing educator/samples/square.hl -->
+
+```text
+; square.hl - a square sprite, 16 dots each way: (make-square 2 100 80 7) puts sprite 2
+; at 100 across and 80 down, in colour 7.  (sprite-at 2 x y) moves it, and (sprite-off 2) takes it away
+(use "video")
+(fun {make-square n x y colour} {do
+  =(place (+ #x13000 (* 256 n)))          ; Its picture: 256 dots, past the bitmap's
+  (vram! place (repeat 256 colour))
+  (sprite! n [(lo (shr place 5)) (+ 128 (shr place 13)) (lo x) (hi x) (lo y) (hi y) 12 80])})
+```
+
+```text
+(load "square.hl")
+(make-square 2 100 80 2)
+```
+
+<!-- if hyforth -->
+sprite. Put `square.fs` on their card first. It has one word, which makes a square, 16 dots each way. These lines
+put it at 100 across and 80 down. They change its place, its colour and its number:
+
+<!-- listing educator/samples/square.fs -->
+
+```text
+\ square.fs - a square sprite, 16 dots each way: 2 100 80 7 make-square puts sprite 2
+\ at 100 across and 80 down, in colour 7.  2 x y sprite-at moves it, and 2 sprite-off takes it away
+lib video
+create dots 256 allot                   \ Its picture: 256 dots, all one colour
+create about 8 allot                    \ The eight bytes that say how to show it
+
+: make-square ( n x y colour -- )
+  dots 256 rot fill
+  about 4 + !  about 2 + !              \ How far down, and how far across
+  dup 256 * $3000 +  1 dots 256 vram!   \ The picture goes past the bitmap's
+  dup 8 * $8980 +  about !              \ Where the picture is
+  $500C about 6 + !                     \ In front of everything, and 16 dots each way
+  about sprite! ;
+```
+
+```text
+include square.fs
+2 100 80 2 make-square
+```
+<!-- end if -->
 
 **Then swap, and explain** for 10 minutes. Each pair shows the other what it found.
 
 **Then join the two, for 30 minutes.** Everybody types this in, or you give it out on the card. The square follows the
 mouse, until somebody presses the left button:
 
+<!-- if hybasic -->
 <!-- listing educator/samples/follow.bas -->
 
 ```text
@@ -763,13 +1180,63 @@ PRINT "Clicked at"; X; Y
 Ask the team to explain the line with three `VAL`s. Each number is 11 characters wide, with a space after it, and
 `MID$` cuts one out. Then let them change something: a sprite of their own design, a square that stays a long way from
 the mouse, or one that jumps to where they click.
+<!-- if hylang -->
+<!-- listing educator/samples/follow.hl -->
+
+```text
+; follow.hl - a square that follows the mouse; press the left button to stop
+(load "square.hl")
+(make-square 2 0 0 2)
+(def {m} (mouse))
+(while (!= (thd m) 1)
+  (do
+    (set! {m} (mouse-wait))
+    (sprite-at 2 (+ (fst m) 8) (+ (snd m) 8))))
+(sprite-off 2)
+(print "Clicked at" (fst m) (snd m))
+```
+
+Ask the team to explain `(fst m)`, `(snd m)` and `(thd m)`. `(mouse)` gives a list: how far across, how far down, and the
+buttons. Then let them change something: a sprite of their own design, a square that stays a long way from
+the mouse, or one that jumps to where they click.
+
+<!-- if hyforth -->
+<!-- listing educator/samples/follow.fs -->
+
+```text
+\ follow.fs - a square that follows the mouse; press the left button to stop
+include square.fs
+variable across   variable down
+
+: look ( -- buttons ) mouse-wait  rot across !  swap down ! ;
+: put ( -- ) 2  across @ 8 +  down @ 8 +  sprite-at ;
+: follow ( -- )
+  2 0 0 2 make-square
+  begin look put 1 = until
+  2 sprite-off
+  ." Clicked at " across @ . down @ . cr ;
+
+follow
+```
+
+Ask the team to explain `look`. `mouse-wait` leaves three numbers: how far across, how far down, and the buttons. `look` puts
+two of them away, and leaves the third. Then let them change something: a sprite of their own design, a square that stays a long way from
+the mouse, or one that jumps to where they click.
+<!-- end if -->
 
 **Watch for** three things:
 
 * **Sprite 1 is the pointer.** A team that uses number 1 loses its mouse pointer. That's why these use 2.
-* **The program waits for the mouse.** `GET` doesn't come back until the mouse moves, or a button changes. So a game
+* **The program waits for the mouse.** {{hybasic: `GET` ~ hylang: `mouse-wait` ~ hyforth: `mouse-wait`}} doesn't come back until the mouse moves, or a button changes. So a game
   that has to keep moving by itself can't read the mouse like this.
+<!-- if hybasic -->
 * **`FOR BINARY`, not `FOR INPUT`.** A file opened for `INPUT` is read in large pieces. The program would sit there
   until the mouse had moved many times.
+<!-- if hylang -->
+* **`mouse` doesn't wait.** It gives the mouse's place at once, so that's the one for a game that keeps moving.
+
+<!-- if hyforth -->
+* **`mouse` doesn't wait.** It gives the mouse's place at once, so that's the one for a game that keeps moving.
+<!-- end if -->
 
 **Close with** "where is the mouse pointer kept?" It's in the video driver, and any program can ask, by reading a file.

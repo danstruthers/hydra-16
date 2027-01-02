@@ -10,7 +10,8 @@
 //            Names after it choose some of them: node manual/build.js companion --split lab05 card*
 //   BOOK   none: the User's and Builder's Manual (manual/, hydra-16-manual.pdf); or a folder of manual/ with a
 //          book.txt of its own: companion (the Student Companion), buildlog (the Team Build Log), educator
-//          (the Educator's Course Guide), reference (the Technical Reference)
+//          (the Educator's Course Guide), reference (the Technical Reference); companion-hylang, educator-hylang,
+//          companion-hyforth and educator-hyforth, their editions for hylang and HyForth (tools/book.js says how an edition is made)
 // A book has its own book.txt, title.html and (if it likes) index.txt and book.css (added to manual/book.css); the
 // figures, the samples and the tools are the manual's.  Lines of book.txt that start "#!" set the book up:
 //   #! title: The Hydra-16 Student Companion     (the HTML's title)
@@ -22,20 +23,23 @@
 //                                                 before it where it would start on an even page)
 //   #! split: lab* card* z*                      (--split: the files, by name, that get a PDF of their own)
 //   #! one-page: print*                          (--split: the files whose PDF must be one page: more is an error)
+//   #! edition-of: companion                     (another language's edition of that book: tools/book.js)
 'use strict';
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const md = require('./tools/md.js');
+const books = require('./tools/book.js');
 
 const DIR = __dirname;
 // The book being built: its folder, and what its book.txt's "#!" lines say
 const BOOK = process.argv.slice(2).find(a => !a.startsWith('--')) || '';
 const BOOKDIR = path.join(DIR, BOOK);
-if (!fs.existsSync(path.join(BOOKDIR, 'book.txt'))) { console.error('build.js: no book.txt in ' + BOOKDIR); process.exit(2); }
-const SET = { title: "The Hydra-16 User's and Builder's Manual", running: 'HYDRA-16 MANUAL', out: 'hydra-16-manual', index: 'yes' };
-for (const m of fs.readFileSync(path.join(BOOKDIR, 'book.txt'), 'utf8').matchAll(/^#!\s*([\w-]+):\s*(.*?)\s*$/gm)) SET[m[1]] = m[2];
+const THE = books.book(BOOK);
+if (!THE) { console.error('build.js: no book.txt in ' + BOOKDIR); process.exit(2); }
+const KIND = THE.base || BOOK;                                 // (An edition is styled, and made, as its book is)
+const SET = Object.assign({ title: "The Hydra-16 User's and Builder's Manual", running: 'HYDRA-16 MANUAL', out: 'hydra-16-manual', index: 'yes' }, THE.set);
 const OUT_HTML = path.join(BOOKDIR, SET.out + '.html');
 const OUT_PDF = path.join(BOOKDIR, SET.out + '.pdf');
 
@@ -46,16 +50,6 @@ function browser() {
     '/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'];
   for (const b of tries) if (b && fs.existsSync(b)) return b;
   throw new Error('no browser to print with: set $BROWSER to Edge or Chrome');
-}
-
-// ---- The book's parts, from book.txt: a file a line (# comments).  A line "+ file" goes on with the chapter of the
-// line before it: the two (or more) are one chapter, joined (a long chapter kept in several files)
-function files() {
-  const out = [];
-  for (const l of fs.readFileSync(path.join(BOOKDIR, 'book.txt'), 'utf8').split(/\r?\n/).map(l => l.replace(/#.*/, '').trim()).filter(Boolean)) {
-    if (l.startsWith('+ ') && out.length) out[out.length - 1].push(l.slice(2).trim()); else out.push([l]);
-  }
-  return out;
 }
 
 // A file's kind, from its first heading: "Part One. Title", "Chapter 3. Title", "Appendix A. Title", "Appendices" (a
@@ -160,10 +154,10 @@ function book(pages, opts = {}) {
     e.marks.push(n);
   };
   let mark = 0;
-  for (const fl of files()) {
-    const f = fl[0];
+  for (const fl of THE.files) {
+    const f = fl[0].name;
     const firstMark = mark;
-    const src = fl.map(x => fs.readFileSync(path.join(BOOKDIR, x), 'utf8').replace(/\s+$/, '')).join('\n\n') + '\n';
+    const src = fl.map(x => books.read(x.path, THE.class).replace(/\s+$/, '')).join('\n\n') + '\n';
     const first = /^#\s+(.*)$/m.exec(src);
     const k = kindOf(first ? first[1].replace(/\s*\{#[^}]*\}\s*$/, '') : f);
     const r = md.render(src, { ids, link: l => /^[a-z0-9-]+\.md(#.*)?$/.test(l) ? l.replace(/^[^#]*\.md/, '') || '#' : l });
@@ -236,7 +230,7 @@ function book(pages, opts = {}) {
     else sections[s - 1] = sections[s - 1].replace(/<\/section>$/, filler + '</section>');
   }
   // The index's everyday words (index.txt: "term: 6.6, 9.2"): each at the page its section starts on
-  const extra = path.join(BOOKDIR, 'index.txt');
+  const extra = THE.find('index.txt');
   if (fs.existsSync(extra)) {
     for (const line of fs.readFileSync(extra, 'utf8').split(/\r?\n/)) {
       const m = /^([^#:][^:]*):\s*(.+)$/.exec(line.trim());
@@ -265,8 +259,8 @@ function book(pages, opts = {}) {
     if (e.kind === 'section') return '<p class="toc-sec"><a href="#' + e.id + '">' + md.inline(e.text) + '</a><span class="dots"></span><span class="pg">' + pg(e) + '</span></p>';
     return '<p class="toc-front"><a href="#' + e.id + '">' + md.esc(e.text) + '</a><span class="dots"></span><span class="pg">' + pg(e) + '</span></p>';
   }).join('\n') + '</div>' + afterContents + '</section>';
-  const title = fs.readFileSync(path.join(BOOKDIR, 'title.html'), 'utf8');
-  const own = BOOK && fs.existsSync(path.join(BOOKDIR, 'book.css')) ? fs.readFileSync(path.join(BOOKDIR, 'book.css'), 'utf8') : '';
+  const title = books.read(THE.find('title.html'), THE.class);
+  const own = BOOK && fs.existsSync(THE.find('book.css')) ? fs.readFileSync(THE.find('book.css'), 'utf8') : '';
   const css = fs.readFileSync(path.join(DIR, 'book.css'), 'utf8') + '\n' + own + '\n' +
     '@page { @top-right { content: "' + SET.running.replace(/["\\]/g, '') + '"; } }\n' +
     '@page :first { @top-right { content: none; } }\n@page front { @top-right { content: none; } }\n@page part { @top-right { content: none; } }\n' +
@@ -276,7 +270,7 @@ function book(pages, opts = {}) {
   const body = [title, ...sections.slice(0, firstChapter), contents, ...sections.slice(firstChapter)].join('\n');
   book.css = css; book.sections = sections;
   return '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><title>' + md.esc(SET.title) + '</title>\n<base href="' +
-    'file:///' + DIR.replace(/\\/g, '/') + '/">\n<style>\n' + css + '\n</style></head><body class="book-' + (BOOK || 'manual') + '">\n' + body + '\n</body></html>\n';
+    'file:///' + DIR.replace(/\\/g, '/') + '/">\n<style>\n' + css + '\n</style></head><body class="book-' + (KIND || 'manual') + '">\n' + body + '\n</body></html>\n';
 }
 
 const browserArgs = (prof, htmlFile, pdfFile) => ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
@@ -355,7 +349,7 @@ async function split() {
   for (const old of fs.readdirSync(dir)) if (/\.pdf$/.test(old) && chosen(old.replace(/\.pdf$/, ''))) fs.rmSync(path.join(dir, old));
   const head = '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><title>' + md.esc(SET.title) + '</title>\n<base href="' +
     'file:///' + DIR.replace(/\\/g, '/') + '/">\n<style>\n' + book.css +
-    '\n@page front { @bottom-center { content: none; } }\n</style></head><body class="book-' + (BOOK || 'manual') + ' split">\n';
+    '\n@page front { @bottom-center { content: none; } }\n</style></head><body class="book-' + (KIND || 'manual') + ' split">\n';
   const jobs = [];
   book.info.forEach((s, i) => {
     if (!want(s.file) || !chosen(s.file)) return;
@@ -401,7 +395,7 @@ function main() {
   const htmlOnly = process.argv.includes('--html');
   if (process.argv.includes('--split')) { split().catch(e => { console.error(e.message); process.exit(1); }); return; }
   // The guide's table of labs, and its lab notes' lessons, are made from the lab sheets: made again first
-  if (BOOK === 'educator') { const c = require('./tools/labtable.js').update(false); if (c.length) console.log('labtable: wrote', c.join(', ')); }
+  if (KIND === 'educator') { const c = require('./tools/labtable.js').update(false, BOOK); if (c.length) console.log('labtable: wrote', c.join(', ')); }
   if (htmlOnly) { fs.writeFileSync(OUT_HTML, book({})); console.log('wrote', path.relative(process.cwd(), OUT_HTML)); return; }
   // Pass 1: marks in, the contents' numbers "000"; read back where each mark landed
   const tmp = path.join(os.tmpdir(), SET.out + '-pass1.pdf');

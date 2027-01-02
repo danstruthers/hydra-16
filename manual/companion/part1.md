@@ -5,9 +5,21 @@ labs also have extra steps, for a second lesson if your class has one. A box mar
 core ends. Questions for the second lesson are marked **Extra**. Read the sections of the manual that the lab names
 first.
 
+<!-- if hybasic -->
 **One language.** This book teaches **HyBASIC**. It's the Hydra's shell too, so you type it at the same prompt as the
 commands. Labs 20 to 22 teach most of it. The others lean on them, so Lab 20 comes soon after Lab 3. Each sheet says
 which labs come before it. Labs 16 to 19 and Lab 23 are **extras**, about HyForth and hylang. Nothing else needs them.
+<!-- if hylang -->
+**One language.** This book teaches **hylang**. It's the Hydra's shell too, so you type it at the same prompt as the
+commands. A line of it starts with a parenthesis, like `(+ 2 3)`. Labs 20 to 22 teach most of it. The others lean on
+them, so Lab 20 comes soon after Lab 3. Each sheet says which labs come before it. Labs 16 to 19 and Lab 23 are
+**extras**, about HyForth and HyBASIC. Nothing else needs them.
+<!-- if hyforth -->
+**One language.** This book teaches **HyForth**. It's the Hydra's shell too, so you type it at the same prompt as the
+commands. It has small words, with a space between every two, and a stack that they all share. Labs 20 to 22 teach most of
+it. The others lean on them, so Lab 20 comes soon after Lab 3. Each sheet says which labs come before it. Labs 16 to 19 and
+Lab 23 are **extras**, about HyBASIC and hylang. Nothing else needs them.
+<!-- end if -->
 
 Each lab starts with what you'll be able to do by the end, and the words to know. Then come things to **do**, and
 **questions**, with places to write. **Before you go** has one last question. A **check yourself** list says which step

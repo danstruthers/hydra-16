@@ -8,11 +8,11 @@
 // Safari), or serve it.  The serial console is a terminal in the page; the Vera X's screen, keyboard and mouse, the
 // sound, the board, the clock chip, the RAM modules and SD cards (kept in the browser) are the page's Setup.
 //
-//   A class's page (bin/hydra-16-hybasic.html) has the class's card (tools/sdcard.js's EDITIONS) in place of it, and keeps
+//   A class's page (bin/hydra-16-hybasic.html, hydra-16-hylang.html, hydra-16-hyforth.html) has the class's card (tools/sdcard.js's EDITIONS) in place of it, and keeps
 // its setup and cards apart from the other page's in the browser.
 //
 // Usage: node sim/web.js [--class EDITION] [--out FILE] [--serve [PORT]] [--check]
-//   --class EDITION a class's page: hybasic (its card is made first)
+//   --class EDITION a class's page: hybasic, hylang or hyforth (its card is made first)
 //   --out FILE      the page (default bin/hydra-16.html, as build.js makes it)
 //   --serve [PORT]  then serve it at http://localhost:PORT (8017), till Ctrl-C
 //   --check         then run the page's worker (the bundle, as the page starts it) in Node: boot HydraOS in it, type at

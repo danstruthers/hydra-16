@@ -1,7 +1,12 @@
 # Card 4. HyForth
 
+<!-- if hybasic hylang -->
 Chapter 21 teaches it, and Appendix A lists every word. Start it with `forth -l`, and leave with `exit`. The
 stack diagrams read ( *before* -- *after* ), with the top of the stack on the right.
+<!-- if hyforth -->
+Chapter 21 teaches it, and Appendix A lists every word. It's your Hydra's shell, so type it at the `0:/>` prompt.
+`forth file.fs` runs a file. The stack diagrams read ( *before* -- *after* ), with the top of the stack on the right.
+<!-- end if -->
 
 ### The stack
 
@@ -90,6 +95,21 @@ Use `after` in place of `every` to do something once.
 | `pu`, `pd` | Lift the pen up, so that it stops drawing, or put it down |
 | `pen` | ( *colour* -- ) Draw in this colour, 0 to 255 |
 
+<!-- if hyforth -->
+### Commands, keys and the screen (sections 22.2 and 22.4)
+
+| Words | What they do |
+|---|---|
+| `s" ls /rom" sh` | ( -- *status* ) Run a command, and wait. 0 if it worked. Needs `lib hydra` |
+| `s" date" sh-out` | ( -- *addr len* ) Run a command, and keep what it printed. Needs `lib shell` in a program |
+| `argc`, `1 arg` | ( -- *n* ), ( -- *addr len* ) How many words a script was given, its own name too, and one of them. Needs `lib args` |
+| `pad 40 accept` | ( -- *len* ) Wait for a line to be typed. Its letters are at `pad` |
+| `key`, `key?` | ( -- *code* ), ( -- *flag* ) Wait for a key, or ask whether there is one. Needs `lib facility`, as all the rest do |
+| `page`, `10 5 at-xy` | Clear the screen, or put the cursor at column 10 of row 5 |
+| `red color`, `blue bgcolor`, `plain` | Colour the text, or what's behind it, or go back to the usual |
+| `500 ms`, `beep` | Wait 500 milliseconds, or ring the bell |
+
+<!-- end if -->
 ### Memory, files and the system
 
 | Words | What they do |

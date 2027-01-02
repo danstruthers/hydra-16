@@ -11,7 +11,13 @@
 
 > **BY THE END** of this lab, you can:
 >
+<!-- if hybasic -->
 > * tell a command from a line of HyBASIC;
+<!-- if hylang -->
+> * tell a command from a line of hylang;
+<!-- if hyforth -->
+> * tell a command from a line of HyForth;
+<!-- end if -->
 > * send a command's output to a file, or straight into another command.
 >
 > **Words to know:** The **shell** is the program that reads each line you type, and does what it says.
@@ -20,20 +26,55 @@
 
 ### Do
 
+<!-- if hybasic -->
 1. Your Hydra's shell is **HyBASIC**. It's a programming language too, so there are two kinds of line. HyBASIC does a
    line of its own language itself. Any other line is a **command**: its first word names a program, and a helper called
    **rc** runs that program. First, guess which kind each line is. Then type them all, in order.
+<!-- if hylang -->
+1. Your Hydra's shell is **hylang**. It's a programming language too, so there are two kinds of line. hylang does a
+   line of its own language itself, and shows its value after `=>`. Any other line is a **command**: its first word names
+   a program, and a helper called **rc** runs that program. First, guess which kind each line is. Then type them all, in
+   order.
+<!-- if hyforth -->
+1. Your Hydra's shell is **HyForth**. It's a programming language too, so there are two kinds of line. If the first word is
+   one that HyForth knows, or a number, HyForth does the line itself. Any other line is a **command**: its first word names a
+   program, and a helper called **rc** runs that program. First, guess which kind each line is. Then type them all, in
+   order.
+<!-- end if -->
 
+<!-- if hybasic -->
 | I typed | My guess: HyBASIC, or a command? | It printed |
+<!-- if hylang -->
+| I typed | My guess: hylang, or a command? | It printed |
+<!-- if hyforth -->
+| I typed | My guess: HyForth, or a command? | It printed |
+<!-- end if -->
 |---|---|---|
 | `date` | | |
+<!-- if hybasic -->
 | `PRINT DATE$` | | |
 | `pets = 3` | | (nothing) |
 | `PRINT pets + 1` | | |
 | `echo pets + 1` | | |
+<!-- if hylang -->
+| `(date)` | | |
+| `(def {pets} 3)` | | `=> NIL` |
+| `(+ pets 1)` | | |
+| `echo pets + 1` | | |
+<!-- if hyforth -->
+| `2 3 + .` | | |
+| `variable pets` | | (nothing) |
+| `3 pets !` | | (nothing) |
+| `pets @ 1+ .` | | |
+| `echo pets @ 1+` | | |
+<!-- end if -->
 | `pets` | | |
 
+<!-- if hybasic hylang -->
    ✎ What did the last line say? Who said it?
+<!-- if hyforth -->
+   ✎ The last line printed nothing. Was it HyForth, or a command? Type `.s`. What did `pets` do? (`drop` clears it away.)
+<!-- end if -->
 
 <div class="write"></div>
 
@@ -100,8 +141,16 @@
 
 ### Questions
 
+<!-- if hybasic -->
 1. ✎ **Alone.** How does the Hydra decide whether a line is HyBASIC or a command? How can you make sure that a line goes
    to rc? The manual's section 26.10 tells you.
+<!-- if hylang -->
+1. ✎ **Alone.** How does the Hydra decide whether a line is hylang or a command? So how do you print the value of
+   `pets`, when `pets` alone doesn't do it? The manual's section 24.16 tells you.
+<!-- if hyforth -->
+1. ✎ **Alone.** How does the Hydra decide whether a line is HyForth or a command? How can you make sure that a line goes
+   to rc? The manual's section 10.1 tells you.
+<!-- end if -->
 
 <div class="write l2"></div>
 
@@ -132,7 +181,13 @@
 
 | ☐ | I can | Step |
 |---|---|---|
+<!-- if hybasic -->
 | ☐ | tell a command from a line of HyBASIC | 1 |
+<!-- if hylang -->
+| ☐ | tell a command from a line of hylang | 1 |
+<!-- if hyforth -->
+| ☐ | tell a command from a line of HyForth | 1 |
+<!-- end if -->
 | ☐ | send a command's output to a file, add to the file, and read a file as a command's input | 2 |
 | ☐ | join commands with a pipe | 3 |
 | | **Extra steps** | |

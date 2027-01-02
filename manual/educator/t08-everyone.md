@@ -10,11 +10,9 @@ Don't give them more of the same. Give them something deeper.
 
 * **Every lab's challenge**, in its ★ box, is written to be genuinely harder, not just longer. Some, such as Lab 5's
   long pipelines or Lab 14's list of tasks, will hold a strong student for a lesson.
-* **Send them down a layer.** Finished the HyBASIC labs? Read Chapter 30, and do Lab 24. The quick student in a
-  HyBASIC class who turns up with a working `ASM` block has learned more than six extra BASIC exercises would
-  teach.
+* **Send them down a layer.** Finished the {{language}} labs? Read Chapter 30, and do Lab 24. {{hybasic: The quick student in a HyBASIC class who turns up with a working `ASM` block has learned more than six extra BASIC exercises would teach. ~ hylang: The quick student who turns up with a working program of their own in assembly language has learned more than six extra hylang exercises would teach. ~ hyforth: The quick student who turns up with a working `code` word has learned more than six extra HyForth exercises would teach.}}
 * **Send them sideways.** A second language is real stretch, and it can't be done by typing faster. Labs 16
-  to 19 are written for it. Start with Lab 16, because HyForth is the least like HyBASIC. Then do Lab 23.
+  to 19 are written for it. Start with Lab {{hybasic: 16, because HyForth ~ hylang: 16, because HyForth ~ hyforth: 18, because hylang}} is the least like {{language}}. Then do Lab 23.
 * **Make them the expert.** Make one student the expert on `db`, or the window keys, or MML, so that the others
   must ask them. Explaining is the best test of understanding there is, and it frees you.
 * **The source.** For the rare student who wants it: HydraOS's whole source is in the repository, with comments,

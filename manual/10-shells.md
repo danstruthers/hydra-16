@@ -524,4 +524,5 @@ the card's before the ROM disk's. Chapter 11 shows how it's made. init reads the
 shell, so the simplest way to make the change is to reset the Hydra.
 
 A class's SD card has this file on it already. The card `sdcard-hybasic.img` says `/bin/basic -l`, so a Hydra with
-that card in it starts HyBASIC at every console and in every window.
+that card in it starts HyBASIC at every console and in every window. `sdcard-hylang.img` says `/bin/hylang -l`, and starts
+hylang. `sdcard-hyforth.img` says `/bin/forth -l`, and starts HyForth, as a card with no such file does.

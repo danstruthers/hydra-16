@@ -36,7 +36,7 @@ every step.
 * A change in `/sd/0/lib`
 * `kill` or `slay`: it might be the other seat's
 
-**Never `kill` a task until you've read its name aloud from `ps`.** The two called `basic` are your shells.
+**Never `kill` a task until you've read its name aloud from `ps`.** The two called `{{hybasic: basic ~ hylang: hylang ~ hyforth: forth}}` are your shells.
 
 </div>
 <div>
