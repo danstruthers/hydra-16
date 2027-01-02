@@ -168,7 +168,7 @@ module.exports = {
         hand(m, [{ when: x => x.out.includes(HL + '\r'), look: 'typed' }, { when: x => /Gold Digger: loading/.test(x.out), look: 'words' }, { when: TITLE, look: 'keys', keys: ['SPACE'] },
           { when: [2, /GET READY/], look: 'game', after: 30, keys: ['ESC'] }, { when: TITLE, keys: ['ESC'] }], this.looks);
       },
-      expect: [LOADING + BANKS + '.', '\nback\n'],
+      expect: [LOADING + BANKS + '.\n', '\nback\n'],
       check(m, out) {
         const f = [], L = this.looks, s = k => L[k] ? (L[k].at - L.typed.at) / 3.579545e6 : Infinity;
         if (process.env.GD_DUMP) fs.appendFileSync(process.env.GD_DUMP, 'gdhstart ' + ['words', 'keys', 'game'].map(k => k + ' ' + s(k).toFixed(2)).join(', ') + '\n');
