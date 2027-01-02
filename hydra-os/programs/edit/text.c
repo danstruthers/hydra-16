@@ -3,8 +3,14 @@
 ** blocks, the cursor and the iterator are blocks.s's.  Here: a file read and written, bytes in and out at the
 ** cursor (a block split when its gap's full; one emptied given back, but the last), lines, and finding.  A change
 ** keeps the screen's first line (D.top, D.topline) and the mark where they were in the text.
+**   A file that's there already, on a card or on the PC, is saved by way of another beside it (edit.tmp), which then
+** takes its name, its marks and its place in one request (WSTAT_REPLACE): if the power goes, the file's the old one or
+** the new, whole.  Where it can't be (no room for both, the file open elsewhere, a union's file in another folder), and
+** on a RAM disk, which doesn't outlast the power, the file itself is emptied and written.
 */
 
+#include <errno.h>
+#include <stdio.h>
 #include <string.h>
 #include <fcntl.h>
 #include <unistd.h>
@@ -124,22 +130,90 @@ static unsigned char put (int fd, unsigned char b, unsigned off, unsigned n)
     return 0;
 }
 
-int t_save (const char* name)
+/* All of it to fd, and that closed.  0, or 1 (_oserror) */
+static unsigned char give (int fd)
 {
-    int fd;
-    unsigned char b;
+    unsigned char b, why;
 
-    if ((fd = open (name, O_WRONLY | O_CREAT | O_TRUNC)) < 0) {
-        return -1;
+    if (fd < 0) {
+        return 1;
     }
     for (b = 0; b < nblk; ++b) {
         if (put (fd, b, 0, GS (b)) || put (fd, b, GE (b), BLK - GE (b))) {
+            why = _oserror;
             close (fd);
-            return -1;
+            _oserror = why;
+            return 1;
         }
     }
-    if (close (fd) < 0) {
+    return close (fd) < 0;
+}
+
+static unsigned char rec[HY_SR_SIZE];   /* The file's stat record */
+
+/* STAT or WSTAT, of name, with rec.  0, or the error */
+static unsigned char record (unsigned call, const char* name)
+{
+    static struct hy_regs r;
+
+    r.r[0] = (unsigned) name;
+    r.r[1] = (unsigned) rec;
+    return hy_call (call, &r);
+}
+
+/* The name of what's written beside the file name, in bounce (0: it's too long) */
+static char* beside (const char* name)
+{
+    char* p = strrchr (strcpy ((char*) bounce, name), '/');
+
+    p = p ? p + 1 : (char*) bounce;
+    if (p - (char*) bounce + 8 > HY_PATH_MAX) {
+        return 0;
+    }
+    strcpy (p, strcmp (p, "edit.tmp") ? "edit.tmp" : "edit.tm2");
+    return (char*) bounce;
+}
+
+int t_save (const char* name)
+{
+    int fd;
+    unsigned char whole = 0;                            /* <> 0: all of it's in the one beside it */
+
+    if (record (HY_STAT, name) == 0 && (rec[HY_SR_DEV] == 'P' ||
+        (rec[HY_SR_DEV] == 'f' && rec[HY_SR_INST] != 'r' && rec[HY_SR_INST] != 's'))) {
+        if ((fd = open (name, O_WRONLY)) < 0) {         /* (It may not be written) */
+            return -1;
+        }
+        close (fd);
+        if (beside (name)) {
+            remove ((char*) bounce);                    /* (One the power left.  Open somewhere: it stays, and O_EXCL fails) */
+            fd = open ((char*) bounce, rec[HY_SR_QTYPE] & HY_QT_COMPRESS ? O_WRONLY | O_CREAT | O_EXCL | O_COMPRESS :
+                O_WRONLY | O_CREAT | O_EXCL);
+            if (fd >= 0) {
+                if (give (fd)) {
+                    fd = _oserror;
+                    remove (beside (name));
+                    if (fd != HY_E_NOSPC) {             /* (The file's as it was) */
+                        _oserror = fd;
+                        return -1;
+                    }
+                } else {
+                    rec[HY_SR_QTYPE] = HY_WSTAT_REPLACE;
+                    memset (rec + HY_SR_LENGTH, 0xFF, HY_SR_DEV - HY_SR_LENGTH);    /* (Its length, its time: the new one's) */
+                    if (record (HY_WSTAT, beside (name)) == 0) {
+                        D.changed = 0;
+                        return 0;
+                    }
+                    whole = 1;
+                }
+            }
+        }
+    }
+    if (give (open (name, O_WRONLY | O_CREAT | O_TRUNC))) {
         return -1;
+    }
+    if (whole) {
+        remove (beside (name));
     }
     D.changed = 0;
     return 0;

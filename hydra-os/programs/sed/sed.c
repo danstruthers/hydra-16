@@ -2,8 +2,8 @@
 ** sed.c - sed [-in] [-e script] [-f file] [script] [file ...]: the stream editor (Plan 9's and Unix's).  Each line of the
 ** files (none: fd 0) is taken in turn, the script's commands are done to it, and it's written (-n: only what a command
 ** writes).  -i: each file is changed itself, on its own (its lines counted from 1, $ its last): what would be written goes
-** into a new file (sed.tmp, where it is), which takes its name and its place at the end, in one request: if the power goes,
-** the file's the old one or the new, whole.  Nothing goes to fd 1.  The script is the first argument, unless it's given by -e
+** into a new file (sed.tmp, where it is), which takes its name, its marks and its place at the end, in one request: if the
+** power goes, the file's the old one or the new, whole.  Nothing goes to fd 1.  The script is the first argument, unless it's given by -e
 ** (a piece of it: several are joined as lines) or by -f (a file of it); its commands are apart by new lines or ;s.
 **   A command has an address or two before it, or none (every line): N, line N (the files' lines counted on); $, the
 ** last line; /re/, those that match (\cREc: with c for the /s); a,b from a line that a is to the next that b is.  A !
@@ -814,20 +814,44 @@ dropped:
     }
 }
 
-/* temp takes name's place, in the same folder: the file there goes only as this one has its name (WSTAT_REPLACE), so if the
-   power goes, name is the one or the other, whole.  0, or the error */
-static unsigned char become (const char* temp, const char* name)
-{
-    static unsigned char rec[HY_SR_SIZE];
-    static struct hy_regs r;
-    const char* p = strrchr (name, '/');
+static unsigned char rec[HY_SR_SIZE];   /* -i: the file's stat record */
 
-    memset (rec, 0xFF, sizeof rec);
-    strcpy ((char*) rec + HY_SR_NAME, p ? p + 1 : name);
-    rec[HY_SR_QTYPE] = HY_WSTAT_REPLACE;
-    r.r[0] = (unsigned) temp;
+/* STAT or WSTAT, of name, with rec.  0, or the error */
+static unsigned char record (unsigned call, const char* name)
+{
+    static struct hy_regs r;
+
+    r.r[0] = (unsigned) name;
     r.r[1] = (unsigned) rec;
-    return hy_call (HY_WSTAT, &r);
+    return hy_call (call, &r);
+}
+
+/* temp takes the place of the file that rec's of, in the same folder: that one goes only as this one has its name
+   (WSTAT_REPLACE), so if the power goes, the name's is the one or the other, whole.  0, or the error */
+static unsigned char become (const char* temp)
+{
+    rec[HY_SR_QTYPE] = HY_WSTAT_REPLACE;
+    memset (rec + HY_SR_LENGTH, 0xFF, HY_SR_DEV - HY_SR_LENGTH);    /* (Its length, its time: temp's) */
+    return record (HY_WSTAT, temp);
+}
+
+/* name's text made temp's, in the file itself.  0, or 1 (_oserror) */
+static unsigned char over (const char* temp, const char* name, int z)
+{
+    int n = -1, to, from = open (temp, O_RDONLY | z);
+
+    if (from < 0) {
+        return 1;
+    }
+    if ((to = open (name, O_WRONLY | O_TRUNC)) >= 0) {
+        while ((n = read (from, made, ROOM)) > 0 && write (to, made, n) == n) {
+        }
+        if (close (to)) {
+            n = -1;
+        }
+    }
+    close (from);
+    return n != 0;
 }
 
 /* -i: a file changed itself */
@@ -835,10 +859,10 @@ static void inplace (char* name)
 {
     static char* one[2];
     static char temp[HY_PATH_MAX + 1];
-    static struct stat st;
     char* p = strrchr (name, '/');
     unsigned n = p ? p + 1 - name : 0;
     unsigned char i;
+    int z = 0;
 
     if (n + 8 > HY_PATH_MAX) {
         say (name, "name too long");
@@ -847,17 +871,22 @@ static void inplace (char* name)
     }
     memcpy (temp, name, n);
     strcpy (temp + n, strcmp (name + n, "sed.tmp") ? "sed.tmp" : "sed.tm2");
-    if (stat (name, &st) == 0 && S_ISDIR (st.st_mode)) {
-        say (name, "a directory");
-        failed = 1;
-        return;
+    if (record (HY_STAT, name) == 0) {
+        if (rec[HY_SR_QTYPE] & HY_QT_DIR) {
+            say (name, "a directory");
+            failed = 1;
+            return;
+        }
+        if (rec[HY_SR_QTYPE] & HY_QT_COMPRESS) {        /* (Compressed: the new one too) */
+            z = O_COMPRESS;
+        }
     }
     if ((in = fopen (name, "r")) == 0) {                /* (Not there: nothing made) */
         cant (name);
         return;
     }
     inname = name;
-    if (freopen (temp, "w", stdout) == 0) {
+    if (freopen (temp, z ? "wz" : "w", stdout) == 0) {
         cant (temp);
         fclose (in);
         in = 0;
@@ -885,13 +914,15 @@ static void inplace (char* name)
         cant (temp);
     }
     freopen ("#n/null", "w", stdout);                   /* (Open still, for the next file's freopen) */
-    if (!failed && (_oserror = become (temp, name)) != 0) {
-        if (_oserror != HY_E_EXIST || remove (name)) {  /* (E_EXIST: a server that can't: the old one goes first) */
+    if (!failed && (_oserror = become (temp)) != 0) {
+        if (_oserror != HY_E_EXIST) {
             cant (name);
-        } else if (rename (temp, name)) {
-            cant (temp);
+        } else if (over (temp, name, z)) {              /* (A server that can't, or a union's file, in another folder than */
+            cant (name);                                /*   temp) */
             i = 1;
-            failed = 0;                                 /* (All there is of it) */
+            failed = 0;                                 /* (All there is of it: temp stays) */
+        } else {
+            remove (temp);
         }
     }
     if (failed) {                                       /* (The file as it was) */

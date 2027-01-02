@@ -57,7 +57,7 @@ const EPOCH_2000 = 946684800;
 // Version 2's requests and their fields (base/spec/api.def)
 const R_OPEN = 1, R_CREATE = 2, R_READ = 3, R_WRITE = 4, R_CLUNK = 5, R_STAT = 6, R_WSTAT = 7, R_REMOVE = 8, R_DUP = 10;
 const O_RW_MASK = 3, O_READ = 0, O_WRITE = 1, O_TRUNC = 0x10;
-const WSTAT_REPLACE = 0x01;                                    // (In a WSTAT's SR_QTYPE: a file that has the new name is replaced)
+const WSTAT_REPLACE = 0x01;                                    // (In a WSTAT's SR_QTYPE: the file that has the new name, and the record's id, is replaced)
 const QT_COMPRESS = 0x20, QT_EITHER = 0x10, RF_COMPRESS = 0x02, RF_PACKED = 0x04, PF_PACKED = 0x80, PF_BLOCKS = 0x0F;
 const PIECE = 4096, BLOCK = 512, PART = 128, FEW = 256;      // (A piece, its blocks, a frame's bytes of it; a file too small to be packed)
 const SR_SIZE = 64, QT_DIR = 0x80, DM_DIR = 0x80, DEV_PC = 0x50;  // (The stat record's device letter: P)
@@ -461,16 +461,18 @@ function createPcFs({ root, drives, readOnly = false, log = () => {}, now }) {
     log('remove ' + name);
   }
   // Fid f's file renamed, in its directory.  replace: a file that has the name already gives way to it
-  function rename(f, newName, replace = false) {
+  // (replace: the id of the file there to be replaced, as a stat gave it; none: a name that's taken is refused)
+  function rename(f, newName, replace) {
     if (/[\/\\:]/.test(newName) || newName === '.' || newName === '..') throw 'NAME';
     const to = store.sibling(f.file, newName);
     if (to === f.file) return;
-    if (store.exists(to)) {
-      if (!replace) throw 'EXISTS';
+    const there = store.exists(to);
+    if (replace === undefined ? there : !there || store.stat(to).id !== replace) throw 'EXISTS';
+    if (there) {
       if (f.dir || store.stat(to).dir) throw 'IS_DIR';
       for (const g of fids.values()) if (g.file === to) throw 'BUSY';
     }
-    store.rename(f.file, to, replace);
+    store.rename(f.file, to, there);
     log('rename ' + rel(f.file) + ' -> ' + newName);
     const from = f.file;
     for (const g of fids.values()) if (g.file === from) g.file = to;
@@ -585,7 +587,7 @@ function createPcFs({ root, drives, readOnly = false, log = () => {}, now }) {
         const f = fidOf(fidN);
         if (store.fixed(f.file)) throw 'PERM';
         const newName = nameIn(data.subarray(0, 32)), m = data.length >= 40 ? data[38] | data[39] << 8 : 0xFFFF;
-        if (newName) rename(f, newName, data[32] === WSTAT_REPLACE);
+        if (newName) rename(f, newName, data[32] === WSTAT_REPLACE ? data[48] === DEV_PC ? data.readUInt32LE(34) : null : undefined);
         const len = data.length >= 44 ? data.readUInt32LE(40) : 0xFFFFFFFF;
         if (len !== 0xFFFFFFFF) {                                               // (A file's length: longer, with zeros, or cut)
           if (f.dir) throw 'IS_DIR';

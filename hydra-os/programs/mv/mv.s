@@ -140,7 +140,11 @@ one:
             LDR         r0, st
             LDR         r1, st2
             jsr         same_rec
-            beq         @ok                                 ; (Itself: as it is)
+            bne         :+                                  ; (Itself: as it is)
+            clc
+            rts
+
+:
             lda         st2 + SR_QTYPE
             and         #QT_DIR
             beq         :+
@@ -152,7 +156,8 @@ one:
             lda         cp_ask                              ; (-i: asked)
             beq         :+
             jsr         cp_question
-            bcs         @no
+            bcc         :+
+            jmp         @no
 :
             lda         st + SR_QTYPE                       ; A file takes its place ...
             and         #QT_DIR
@@ -167,12 +172,18 @@ one:
             lda         #$FF
 @named:
             sta         onto
-            ldx         #SR_SIZE - 1                        ; Its new name, nothing else
-            lda         #$FF
+            ldx         #SR_DEV - 1                         ; Its new name, nothing else (and which file it replaces: the
+:                                                           ;   qid and the disk that STAT gave)
+            cpx         #SR_MODE
+            bcs         :+
+            cpx         #SR_QPATH
+            bcs         :++
 :
+            lda         #$FF
             sta         st2,X
+:
             dex
-            bpl         :-
+            bpl         :---
             lda         onto
             sta         st2 + SR_QTYPE
             LDR         r0, tpath
@@ -191,7 +202,6 @@ one:
             jsr         WSTAT
             bcs         @not
             jsr         cp_say
-@ok:
             clc
 @done:
             rts

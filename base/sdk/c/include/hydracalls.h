@@ -362,7 +362,7 @@
 #define HY_SR_DEV               48        /* Stat: the device letter */
 #define HY_SR_INST              49        /* Stat: the device's instance (its spec's first character) */
 #define HY_SR_SIZE              64
-#define HY_WSTAT_REPLACE        0x01      /* In a WSTAT's SR_QTYPE, with a new name: a file that has the name already is replaced (else E_EXIST) */
+#define HY_WSTAT_REPLACE        0x01      /* In a WSTAT's SR_QTYPE, with a new name: the file that has it, the one of the record's qid, is replaced (else E_EXIST) */
 #define HY_QT_DIR               0x80      /* Qid types: a directory */
 #define HY_QT_COMPRESS          0x20      /* Qid types: a compressed file (its bytes are read and written as any file's: the kernel unpacks and packs) */
 #define HY_QT_EITHER            0x10      /* With QT_COMPRESS, in the qid type a server answers an open with: it takes plain READs and WRITEs too (/pc's) */

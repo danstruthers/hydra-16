@@ -1,6 +1,9 @@
 ; ****************************************************************************
 ; A file that takes another's name, and its place: a rename onto a file that's there (write.s's HFS_WSTAT finds it), which the record
-; asks for with WSTAT_REPLACE in its SR_QTYPE (sed -i, mv).  In hfs.s, but in the storage driver's first bank: the second's full.
+; asks for with WSTAT_REPLACE in its SR_QTYPE (sed -i, mv, edit).  In hfs.s, but in the storage driver's first bank: the second's full.
+;   The record says which file that is, as STAT of its name gave it: its qid (SR_QPATH) and its disk (SR_DEV, SR_INST).  In a union the
+; name may find a file that's in another directory than the new one, and this directory have none of the name, or another: E_EXIST, and
+; nothing's changed.
 ;
 ; The new one gets the name first, and then the old one goes as a removed file does: its entry, then its clusters.  So the power can go
 ; at any moment, and what the name finds is the old file or the new, whole: with both entries in one block that's one write (the
@@ -9,17 +12,36 @@
 
 .segment "CODE"
 
-; The name in HFS_STAT is a file's already, at HFS_NLOC (HFS_PTR -> its entry, in the block cache); HFS_FP = their directory's entry.
-; OUT: C = 0: the request's file (HFS_FID) has the name, and that one's gone; or C = 1, .A = E_EXIST (the record doesn't ask for that),
-; E_ISDIR (one's a directory), E_BUSY (the one that's there is open), E_INVAL (a new length too), or a card error
+; The name in HFS_STAT is a file's already, at HFS_NLOC (HFS_PTR -> its entry, in the block cache); HFS_FP = their directory's entry;
+; .A = their disk's name (SR_INST's).
+; OUT: C = 0: the request's file (HFS_FID) has the name, and that one's gone; or C = 1, .A = E_EXIST (the record doesn't ask for that, or
+; for another file's place), E_ISDIR (one's a directory), E_BUSY (the one that's there is open), E_INVAL (a new length too), or a card error
 HFS_ONTO:
+            cmp         HFS_STAT + SR_INST
+            bne         @exist
+            lda         HFS_STAT + SR_DEV
+            cmp         #'f'
+            bne         @exist
             lda         HFS_STAT + SR_QTYPE
             cmp         #WSTAT_REPLACE
-            beq         :+
+            bne         @exist
+            ldx         #3
+            ldy         #HFS_E_QID + 3
+:
+            lda         (HFS_PTR),Y
+            cmp         HFS_STAT + SR_QPATH,X
+            bne         @exist
+            dey
+            dex
+            bpl         :-
+            bra         @asked
+
+@exist:
             lda         #E_EXIST
             sec
             rts
-:
+
+@asked:
             jsr         HFS_ONTO_NOTE
             bit         HFS_NEWE + HFS_E_MODE
             bmi         @dir
