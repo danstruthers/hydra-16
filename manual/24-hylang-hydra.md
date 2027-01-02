@@ -25,6 +25,7 @@ ask.
 | `dice` | Dice for games: `(d6)`, `(dice 3 6)` ... |
 | `events` | Waiting for keys, times and more, all at once (section 24.9) |
 | `talk` | Files that a program answers (section 24.10), and pages that ask questions (section 28.10) |
+| `native` | Functions turned into machine code, which are much quicker (section 24.17) |
 | `dev` | What the device libraries share |
 
 ## 24.2 Files and directories
@@ -854,3 +855,171 @@ finished. <kbd>CTRL</kbd>-<kbd>C</kbd> doesn't get you out of that prompt.
 To make hylang your shell, type
 `setup shell hylang`, which writes `/sd/0/lib/shell`, and put your own settings in `/sd/0/lib/hylang/profile.hl`. (`mkdir -p /sd/0/lib/hylang` makes both
 directories, if the card hasn't got them.)
+
+## 24.17 Quicker functions: native
+
+hylang is careful. Each time it adds two numbers, it checks what they are, because they could be fractions, or have a hundred
+digits. Most of the time you won't notice. But a loop that goes round thousands of times can keep you waiting.
+
+The library `native` is for those loops. It **compiles** a function: it turns it into machine code, the processor's own
+language (Chapter 31). You still write the function in hylang. You call it in the same way too:
+
+```session
+hylang> (use "native")
+=> NIL
+hylang> (native {add-up n} {do =(s 0) (dotimes {i n} (set! s (+ s i))) s})
+=> NIL
+hylang> (add-up 101)
+=> 5050
+```
+
+`native` looks like `fun`. What's different is what a **native function** knows. It knows whole numbers from -32768 to 32767, `T` and
+`NIL`, and that's all. It can't use lists, strings, fractions or hashes, and it can't print. Ordinary hylang does those
+jobs, and calls a native function for the work in the middle.
+
+### What it can't do, it says
+
+If you ask for something else, you're told, and nothing is made:
+
+```session
+hylang> (use "native")
+=> NIL
+hylang> (native {shout n} {print n})
+=> Error: shout: print can't be used in a native function
+hylang> (native {half n} {/ n 2})
+=> Error: half: / can't be used in a native function
+hylang> (native {test n} {if n 1 2})
+=> Error: test: a test that's a number is always true, 0 too: compare it
+hylang> (native {down n} {if (> n 0) (down (- n 1)) 0})
+=> Error: down: it calls itself, and a native function can't
+```
+
+`quot` is the whole part of a division, and `rem` is what's left over, so `half` can be `(quot n 2)`. These are the words
+that a native function can use:
+
+| For | Words |
+|---|---|
+| Sums | `+` `-` `*` `quot` `rem` `min` `max` `1+` `1-` |
+| Bits and bytes | `bit-and` `bit-or` `bit-xor` `shl` `shr` `lo` `hi` |
+| Tests | `<` `>` `<=` `>=` `==` `!=` `zero?` `one?` `pos?` `neg?` `not` `and` `or` |
+| What to do | `if` `do` `while` `dotimes`, `=(x 5)` and `(set! x 5)` |
+| Memory | `peek` `poke`, and the buffers' words, below |
+
+It can call other native functions too, if they were made before it. It can use the name of a whole number that you made with `def`, as the
+number was when the function was compiled.
+
+### When a number is too big
+
+What happens when a number goes past 32767? Ordinary hylang just uses more memory. A native function does what the processor does. The
+number goes round to the other end, and you aren't told:
+
+```session
+hylang> (use "native")
+=> NIL
+hylang> (native {add-up n} {do =(s 0) (dotimes {i n} (set! s (+ s i))) s})
+=> NIL
+hylang> (add-up 300)
+=> -20686
+hylang> (native-mode :check)
+=> :check
+hylang> (native {add-up n} {do =(s 0) (dotimes {i n} (set! s (+ s i))) s})
+=> NIL
+hylang> (add-up 300)
+=> Error: add-up: a number past 16 bits (-32768 to 32767)
+```
+
+`(native-mode :check)` puts checks into every function that's compiled after it. They make it slower, but a mistake stops with a
+message. So put that line at the top of a new program, and take it out when the program works. `(native-mode :fast)` goes back to
+the usual way.
+
+### Buffers
+
+A native function can't use a list, but it can use a **buffer**: a row of bytes, each a number from 0 to 255.
+`(native-buffer {marks} 200)` makes one of 200 bytes, and 8,000 is the most. They're numbered from 0. `(marks 3)` gives byte 3, and
+`(buffer-put marks 3 75)` changes it. Ordinary hylang can use the same buffer, in the same way. So it can fill the buffer with a program's
+numbers, call a native function to do the work, and then print what's in it.
+
+There's an example on the SD card. It finds prime numbers, with a method that's more than two thousand years old, the
+**sieve of Eratosthenes**. Write down all the numbers, and cross out every multiple of 2, then of 3, then of 5, and so on. The
+numbers that are left are the primes:
+
+<!-- listing ../hydra-os/sdcard/sample/hylang/sieve.hl -->
+
+```text
+; sieve.hl - the prime numbers below 6,000, found with a sieve, by native functions: compiled to the processor's own code
+;   0:/> hylang /sd/0/sample/hylang/sieve.hl
+;   0:/> hylang /sd/0/sample/hylang/sieve.hl plain     the same functions as ordinary hylang: how much longer do they take?
+; There's a byte for each number from 0 to 5,999.  All of them start as 1: "it may be a prime".  Then every multiple of 2,
+; of 3, of 5 and so on is crossed out: its byte is 0.  The numbers still 1 at the end are the primes.
+(use "native")
+(if (tail args) (native-mode :plain) NIL)
+
+(native-buffer {maybe} 6000)
+
+; Cross out the multiples of n.  The first is n times n: the smaller ones have been crossed out already, for a smaller number
+(native {cross-out n} {do
+  =(m (* n n))
+  (while (< m 6000) (do
+    (buffer-put maybe m 0)
+    (set! m (+ m n))))})
+
+; How many primes there are
+(native {sieve} {do
+  (buffer-fill maybe 1)
+  =(n 2)
+  (while (< (* n n) 6000) (do
+    (if (== (maybe n) 1) (cross-out n))
+    (set! n (+ n 1))))
+  =(found 0)
+  (dotimes {i 6000} (if (> i 1) (set! found (+ found (maybe i)))))
+  found})
+
+; From here on it's ordinary hylang, which uses them
+(def {start} (ticks))
+(def {found} (sieve))
+(def {took} (mod (- (ticks) start) 32768))        ; (the ticks begin again at 0 after 32767)
+(print (format "{} primes below 6000, in {} hundredths of a second" found (quot (* took 100) (tick-rate))))
+(def {last} 5999)
+(while (zero? (buffer-get maybe last)) (def {last} (- last 1)))
+(print "the last of them:" last)
+```
+
+Run it. Then run it again with the word `plain`, which makes the same functions ordinary ones:
+
+```session
+0:/> hylang /sd/0/sample/hylang/sieve.hl
+783 primes below 6000, in 22 hundredths of a second
+the last of them: 5987
+0:/> hylang /sd/0/sample/hylang/sieve.hl plain
+783 primes below 6000, in 332 hundredths of a second
+the last of them: 5987
+```
+
+The native one is fifteen times as quick. Not every function gains as much. A loop that only counts is about five times as quick.
+
+> **WATCH OUT:** Without the checks, nobody looks at a buffer's index. If `marks` has 200 bytes, `(buffer-put marks 250 1)`, with the 250 in a variable,
+> writes over something else. `(native-mode :check)` finds mistakes like that. So does a look at where each loop stops.
+
+### A file of native functions
+
+Compiling takes time: half a second or so for a short function, and much longer for a big program. So put the native functions of a
+program in a file of their own. `(native-load "rules.hl")` compiles that file once, and keeps the machine code beside it, in `rules.nat`. After
+that, it only loads `rules.nat`. When you change `rules.hl`, it's compiled again by itself.
+
+The file can have only native functions, native buffers and `(def {name} number)` in it, and some words for big programs, which
+the *Technical Reference* explains. Your other functions, `use` and `print` go in the file that loads it. `letters.hl` and `count.hl`, in
+`/sd/0/sample/hylang`, show how. They count how often each letter is used in a file. The command `native count.hl` looks for mistakes in a
+file without running it (Chapter 13).
+
+### Is it worth it?
+
+Write your program in ordinary hylang first. Is it quick enough? Then leave it alone. If it isn't, find the loop that does most of
+the work, and make that native. Put the whole loop inside the native function. Calling a tiny native function thousands of times from
+ordinary hylang saves very little, because each call takes time too.
+
+<kbd>CTRL</kbd>-<kbd>C</kbd> stops a native function, as it stops any other. But if your program handles <kbd>CTRL</kbd>-<kbd>C</kbd> itself, with `:notes` events (section 24.9)
+or `on-note`, its handler can't run until the native function ends. So keep native functions short in a program like that.
+
+> **TRY THIS:** `sort.hl`, in the same directory, puts 200 marks in order. Copy it to your own directory. Take `(> place 0)` out of it, with the `and`
+> round it, and run it with the word `check` after its name. What does it find? Why was that test there? Now run it without `check`. It may look
+> as if nothing's wrong, and that's the trouble.

@@ -1,3 +1,50 @@
+## native
+
+A program: compiles native functions for hylang.
+
+#### Syntax
+
+```text
+native [-c] [-o saved] file ...
+```
+
+#### Arguments
+
+*file*
+: A file of native functions, written in hylang (section 24.17). Several are compiled together, as one program.
+
+`-c`
+: Compile with the checks. Every index, byte and number is looked at as the program runs.
+
+`-o` *saved*
+: The file for the code. Without it, the first file's name with `.nat` in place of its ending.
+
+#### Description
+
+hylang's `native-load` does this by itself, and loads the code. Use the command to look for mistakes without running
+anything, or to compile a program before it's needed.
+
+The files can hold only `native`, `native-buffer`, `native-bank`, `native-export` and `(def {name} number)`. When
+all is well, it says how many functions, buffers and 8K banks the program has.
+
+It needs four free RAM banks, and one more for each bank of the program.
+
+#### Exit status
+
+Empty on success. `a mistake in it` if something in a file is refused. Its message starts with the file and the line.
+
+#### See also
+
+`hylang`; section 24.17; in the *Technical Reference*, the `native` library of Chapter 5, with every message.
+
+#### Example
+
+```session
+0:/> native -o /ram/count.nat /sd/0/sample/hylang/count.hl
+native: compiling /sd/0/sample/hylang/count.hl ...
+/ram/count.nat: functions 4, buffers 3, banks 1
+```
+
 ## new-window
 
 A program: opens a window and runs a command in it.

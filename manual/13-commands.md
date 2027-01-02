@@ -382,7 +382,7 @@ Lists the disks that have started, with each one's kind, size, free space and la
 0:/> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    12652 KB    HYDRA-16
-x     rom    591 KB      6 KB        ROM
+x     rom    591 KB      5 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -1108,7 +1108,7 @@ SD card before you use the card with the Hydra (Chapter 16). The words after the
 0:/> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    12652 KB    HYDRA-16
-x     rom    591 KB      6 KB        ROM
+x     rom    591 KB      5 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      511 KB
 ```
@@ -1224,6 +1224,26 @@ tea
 ```
 
 `mv` won't replace a directory. If there's one of the same name already, it says `already exists`.
+
+## native: compile hylang's native functions
+
+```text
+native [-c] [-o saved] file ...
+```
+
+Turns files of native functions, written in hylang, into machine code (section 24.17). hylang's `native-load` does this for you, so you
+may never need the command. It's useful for finding mistakes without running anything.
+
+| Option | What it does |
+|---|---|
+| `-c` | Put in the checks, as `(native-mode :check)` does |
+| `-o` *saved* | Keep the code in that file. Without it, `native count.hl` keeps it in `count.nat` |
+
+```session
+0:/> native -o /ram/count.nat /sd/0/sample/hylang/count.hl
+native: compiling /sd/0/sample/hylang/count.hl ...
+/ram/count.nat: functions 4, buffers 3, banks 1
+```
 
 ## new-window: open a window
 

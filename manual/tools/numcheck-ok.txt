@@ -138,3 +138,4 @@ t15-projects.md Project 7 intro 50000  a number over 32,767, in the line itself 
 t15-projects.md Project 7 intro 32767  the largest number with a sign, in 16 bits
 t15-projects.md Project 10 intro 500  half a second, in quick.fs
 t15-projects.md Project 10 intro 200  the kernel's ticks a second
+t15-projects.md Project 7 intro 0.6  ten laps of a native function, timed in the emulator

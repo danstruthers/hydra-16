@@ -102,6 +102,7 @@ files, in hylang: 24.2
 files, in HyBASIC: 26.1
 functions, in rc: 10.12
 functions, in hylang: 23.5
+functions, native, in hylang: 24.17
 functions, in HyBASIC: 25.12
 graphics, in HyForth: 22.7
 graphics, in hylang: 24.7

@@ -318,7 +318,7 @@ new-window
 ```session
 0:/> ps
 task  state   parent     cpu group  name
-   0  ready   -         14.1     0  kernel
+   0  ready   -         14.0     0  kernel
    1  event   -          4.4     1  hylang
    2  event   -          4.1     2  hylang
    3  ready    4         0.0     4  ps

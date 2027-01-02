@@ -64,7 +64,7 @@ PC=F672 A=06 X=3F Y=03 S=F9 P=34 W=01 U=00 RAM=00 ROM=04
 ```session
 0:/> sleep 60 &
 0:/> cat /proc/3/status
-sleep sleep 1 4 3
+sleep sleep 1 2 3
 0:/> cat /proc/3/regs
 PC=F672 A=06 X=42 Y=03 S=F9 P=34 W=01 U=00 RAM=00 ROM=04
 0:/> xd /proc/3/mem | head -3
