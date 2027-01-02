@@ -33,6 +33,8 @@
 //              file of the game's changed, so the source again and gd.img made again; that taken; and a second script over
 //              the same files (gd2, with its own image and its own start: gdstart.fs's gd-image and gd-main), both ways
 //   gdsaved    gdreplay's logs, the game started from an image of itself (save-image, load-image): the same states
+//   gdnative   the rules in hylang (../hylang), compiled, beside the model; gdchecked, gdcheckedstart, gdcheckedlevel: their checks on,
+//              in a third of the files each
 // With GD_IMAGE=1 every test that loads the game from its source does so from an image of it, made first.
 'use strict';
 const fs = require('fs');
@@ -40,6 +42,8 @@ const path = require('path');
 const hydrafs = require('../../../base/tools/hydrafs.js');
 const { CARD_DIR, imageCard, clockOf } = require('../../../hydra-os/tests/lib/common.js');
 const { pack } = require('../pack.js');
+const nat = require('../hylang/nat.js');
+const { STAMP } = require('../../../hydra-os/tools/sdcard.js');
 const { makeLog } = require('./mklog.js');
 const model = require('../tools/model.js');
 const prove = require('../tools/prove.js');
@@ -79,7 +83,9 @@ const still = l => '0 safe ! ' + l + ' new-game 77 seed ! ' + (60 + STILL) + ' 0
 const START_LINES = STARTS.flatMap(s => ['0 safe ! s" /sd/0/gds' + s.l + '.log" ' + s.l + ' 77 gd-replay', still(s.l)]);
 
 const GD = path.join(__dirname, '..');
-function gdCard(name, extra = {}, room = 0) {   // (a card and a folder each: the tests run side by side; extra: more files, by path; room: only so many bytes left free)
+// (a card and a folder each: the tests run side by side; extra: more files, by path; room: only so many bytes left free; hl: the game in hylang on it too, its
+// compiled code the build's: { show: more for its game.hl, in place of what it does; named: more of its buffers' names, for that })
+function gdCard(name, extra = {}, room = 0, hl = null) {
   fs.mkdirSync(CARD_DIR, { recursive: true });
   const dir = path.join(CARD_DIR, name);
   pack(dir);
@@ -88,7 +94,8 @@ function gdCard(name, extra = {}, room = 0) {   // (a card and a folder each: th
   hydrafs.mkfs(f, 8, 'GD', undefined, true);
   const v = new hydrafs.Volume(f);
   v.mkdir('games'); v.mkdir('games/lib'); v.mkdir('games/lib/golddigger');
-  for (const n of fs.readdirSync(dir)) v.put(n === 'golddigger' || n === 'gdedit' ? 'games/' + n : 'games/lib/golddigger/' + n, fs.readFileSync(path.join(dir, n)));
+  if (hl) hylangFiles(v, dir, hl);
+  for (const n of fs.readdirSync(dir).filter(n => !/\.(hl|nat)$|-hl$/.test(n))) v.put(n === 'golddigger' || n === 'gdedit' ? 'games/' + n : 'games/lib/golddigger/' + n, fs.readFileSync(path.join(dir, n)));
   v.put('games/gd2', Buffer.from(SECOND));
   v.put('save.fs', Buffer.from(SAVE));
   v.put('games/lib/golddigger/rules.txt', fs.readFileSync(path.join(GD, 'tests', 'rules.txt')));
@@ -99,6 +106,21 @@ function gdCard(name, extra = {}, room = 0) {   // (a card and a folder each: th
   if (room) v.put('fill', Buffer.alloc(v.freeCount * v.cluster - room));
   v.close();
   return [imageCard(0, f, 16384)];
+}
+
+// The game in hylang put on a card's volume v, from dir, where pack put it: stamped as the build stamps the SD card's, for its compiled code is of files of that time
+const HL = path.join(GD, '..', '..', 'hydra-os', 'obj', 'games');
+function hylangFiles(v, dir, { show, named }) {
+  hydrafs.setNow(STAMP);
+  v.put('games/golddigger-hl', fs.readFileSync(path.join(dir, 'golddigger-hl')));
+  v.mkdir(nat.HOME + 'hl');
+  for (const n of fs.readdirSync(dir).filter(n => /\.hl$/.test(n))) {
+    const text = fs.readFileSync(path.join(dir, n), 'latin1'), own = '(if keys (if (load-native) (begin-game)) (no-screen))';
+    if (show && n === 'game.hl' && !text.includes(own)) throw new Error('game.hl: not ended by ' + own);
+    v.put(nat.HOME + 'hl/' + n, Buffer.from(show && n === 'game.hl' ? text.replace(own, () => show + own) : text, 'latin1'));
+  }
+  v.put(nat.HOME + 'hl/' + nat.SAVED, named ? nat.packed(fs.readFileSync(path.join(HL, 'golddigger-hl.whole')), named) : fs.readFileSync(path.join(HL, 'golddigger', nat.SAVED)));
+  hydrafs.setNow(0x1000);
 }
 
 // The lines typed at forth -l (each after its prompt) and the start: the game loaded
@@ -311,7 +333,7 @@ const SLOW = '% ' + GOLD + '\nGold Digger: loading ' + '.'.repeat(PARTS) + '\n' 
 // cycles 99 ticks of 100 may take
 const hyRules = (name, runs, mode, most, what) => ({
   name, what, init: 't_rc', cycles: 1800e6, area: 'native',
-  get machine() { this.said = []; this.player = hyprove.player(runs.flatMap(hyprove.runOf), mode, 0, s => this.said.push(s)); return this.player.opt; },
+  get machine() { this.said = []; this.player = hyprove.player(runs.flatMap(hyprove.runOf), mode, 60, s => this.said.push(s)); return this.player.opt; },
   start(m) { this.player.watch(m); },
   expect: ['\n%%END%%\n'],
   check() {
@@ -598,7 +620,9 @@ module.exports = {
       },
     },
     hyRules('gdnative', ['scenes', 'm8:45:300'], 'fast', 12500, 'Gold Digger\'s rules in hylang\'s native functions (hylang/rules.hl ...), compiled on the Hydra: the small scenes and 300 ticks of made-up keys on level 8, the whole state the model\'s after each tick, and a tick\'s cycles'),
-    hyRules('gdchecked', ['m6:50:400', 'm13:57:300'], 'check', 22000, 'the same compiled the checking way, every index, byte and number looked at: levels 6 and 13, with no mistake, the model\'s'),
+    hyRules('gdchecked', ['m6:50:400', 'm13:57:300'], 'check:rules', 33000, 'the same with rules.hl compiled the checking way, every index, byte and number looked at: levels 6 and 13, with no mistake, the model\'s'),
+    hyRules('gdcheckedstart', ['m6:50:400', 'm13:57:300'], 'check:start', 60000, 'the same with search.hl, start.hl and levels.hl checked'),
+    hyRules('gdcheckedlevel', ['m6:50:400', 'm13:57:300'], 'check:level', 33000, 'the same with level.hl and files.hl checked'),
   ],
-  states, gdCard, timing, timeStep, stats, BUDGET, MARKS, STARTS, LOAD, typed, wins,
+  states, gdCard, lettering, timing, timeStep, stats, BUDGET, MARKS, STARTS, LOAD, typed, wins,
 };

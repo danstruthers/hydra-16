@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 // ****************************************************************************
-// prove.js - the rules in hylang (rules.hl, search.hl, start.hl, level.hl, levels.hl) proved against the PC's model of them (../tools/model.js,
+// prove.js - the rules in hylang (rules.hl, search.hl, start.hl, level.hl, levels.hl, files.hl) proved against the PC's model of them (../tools/model.js,
 // itself proved the same as the HyForth game: ../tools/prove.js), tick by tick in the emulator, and timed:
 //   node games/golddigger/hylang/prove.js [--board 1.8D|2.0A] [--from N] [--native|--check] [RUN...]       (built first: hydra-os/build.js)
 // The rules run as ordinary hylang ((native-mode :plain)); --native: compiled, as the game has them (/lib/hylang/native.hl); --check:
-// compiled the checking way, every index, byte and number looked at as they run, its mistake said (the code's bigger, so its banks begin elsewhere).
+// compiled the checking way, every index, byte and number looked at as they run, its mistake said.  That code's twice as big, and all of it is more than
+// the 8 banks there can be: so the runs are played three times, a third of the files checked each time (PARTS).
 // RUN: log1, log3    the HyForth game's recorded runs (../tests/golddigger.js), log7 its made-up one on level 7
 //      winL          the winning run of level L (../tests/wins.txt: the miner not safe), its gloomers trapped and dug in
 //      scenes        the HyForth game's tests of the rules one by one, on levels made for them (../tests/rules.txt)
@@ -23,7 +24,7 @@ const M = require('../tools/model.js');
 const { makeLog } = require('../tests/mklog.js');
 const { boot } = require(path.join(OS, 'sim', 'run.js'));
 const hydrafs = require(path.join(TREE, 'base', 'tools', 'hydrafs.js'));
-const FILES = ['rules.hl', 'search.hl', 'start.hl', 'level.hl'];
+const FILES = ['rules.hl', 'search.hl', 'start.hl', 'level.hl', 'levels.hl', 'files.hl'];
 
 // ---- The runs: { name, level, seed, safe, log: [count, action, ...], levels (their file, levels.txt if none), on (the game
 // before it goes on, only safe changed) }; a name's: one run, or the scenes'
@@ -153,7 +154,6 @@ const MARK = 0x7FFF;
 // (settle 0: the miner's steps to go, worked out while it couldn't be caught, are worked out again)
 const program = (runs, mode) => `(use "native") (native-mode :${mode})
 (native-load {${[...FILES, 'settle.hl'].map(f => '"' + f + '"').join(' ')}})
-(load "levels.hl")
 (fun {replay name} {do
   =(acts (buffer 2000)) =(s (open name)) =(n (read-buffer s acts)) =(k 0) =(c 0) =(a 0)
   (close s)
@@ -163,14 +163,15 @@ const program = (runs, mode) => `(use "native") (native-mode :${mode})
     (while (> c 0) (do (poke ${MARK} 1) (tick a) (poke ${MARK} 2) (set! c (- c 1))))))
   (poke ${MARK} 4)})
 (poke ${MARK - 1} 90) (poke ${MARK - 2} 195) (poke ${MARK} 165)
+(def {levels.txt rules.txt} (sys-open "levels.txt" 0) (sys-open "rules.txt" 0))
 ${runs.map((r, i) => `(buffer-put safe 0 ${r.safe})
-${r.on ? '(settle 0)' : `(def {levels-file} "${r.levels || 'levels.txt'}") (count-levels)\n(new-game ${r.level} ${r.seed & 255} ${r.seed >> 8})`}
+${r.on ? '(settle 0)' : `(count-levels ${r.levels || 'levels.txt'})\n(new-game ${r.level} ${r.seed & 255} ${r.seed >> 8})`}
 (replay "run${i}")`).join('\n')}
 (print "played")
 `;
 function card(files) {
   const file = path.join(os.tmpdir(), 'gdhl-' + process.pid + '.img');
-  hydrafs.setNow(0x1000); hydrafs.mkfs(file, 8, 'GDHL', undefined, true);
+  hydrafs.setNow(WHEN); hydrafs.mkfs(file, 8, 'GDHL', undefined, true);
   const v = new hydrafs.Volume(file);
   for (const [name, data] of Object.entries(files)) v.put(name, Buffer.from(data));
   v.close();
@@ -179,20 +180,41 @@ function card(files) {
   return { dev: 0, blocks: 16384, read: n => written.get(n) || Buffer.concat([base.subarray(n * 512, n * 512 + 512)], 512), write: (n, b) => written.set(n, Buffer.from(b)) };
 }
 
-// The files for the checking way: their code is nearly twice as big, so their banks begin elsewhere, each before one of these
-const CHECKED = ['miner-goes', 'gloomer-on', 'left-to', 'tables-column', 'begin-actor', 'digging', 'climb-off'];
-const begins = name => new RegExp('\\(native(-buffer)? \\{' + name + '[ }]');
-const roomy = text => CHECKED.reduce((s, name) => s.replace(begins(name), m => '(native-bank) ' + m), text.replace(/^\(native-bank\)/gm, ''));
+// The files compiled with the functions of some of them checked: rules.nat, as hylang would have saved it, so it's taken for their code.  It's made
+// here by the PC's own compiler (hydra-os/tests/ref/native.js, which makes the Hydra's very bytes), the one that can check only some.  A bank
+// that's too full is ended sooner, before the function that said so
+const PARTS = { rules: ['rules.hl'], start: ['search.hl', 'start.hl', 'levels.hl'], level: ['level.hl', 'files.hl'] };
+const WHEN = 0x1000;                                       // (The card's files' time)
+function checked(files, part) {
+  const ref = require(path.join(OS, 'tests', 'ref', 'native.js')), { id } = require(path.join(OS, 'tests', 'ref', 'nativeimage.js'));
+  class Some extends ref.Unit {
+    compile(f) { this.check = part.includes(f.at.file); return super.compile(f); }
+  }
+  const before = (text, name) => text.replace(new RegExp('\\(native(-buffer)? \\{' + name + '[ }]'), m => '(native-bank) ' + m);
+  for (const ends = []; ;) {
+    const unit = new Some({ check: true });
+    try { unit.add(files.map(f => ({ name: f.name, text: ends.reduce(before, f.text) }))); }
+    catch (e) {
+      const full = /(\S+): bank \d+ is full/.exec(e.message) || /no room for (\S+):/.exec(e.message);
+      if (!full || ends.includes(full[1])) throw e;
+      ends.push(full[1]);
+      continue;
+    }
+    unit.check = true;
+    return ref.file(unit, files.map(f => ({ name: f.name, length: f.text.length, time: WHEN })), id());
+  }
+}
 
-// Runs to play, mode 'plain', 'fast' or 'check' (native.hl's).  OUT: { opt: the emulator's options for it (its card, what's typed, its watch);
+// Runs to play, mode 'plain', 'fast' or 'check:' and one of PARTS (native.hl's).  OUT: { opt: the emulator's options for it (its card, what's typed, its watch);
 // watch(m): its machine; ended(m); faults(m): how many runs differed, or weren't played }.  say(line) is given each run's report
 function player(runs, mode, from = 0, say = console.log) {
   const files = { 'levels.txt': fs.readFileSync(path.join(GAME, 'levels.txt')), 'rules.txt': fs.readFileSync(path.join(GAME, 'tests', 'rules.txt')) };
   const at = labels();
-  const text = f => { const t = fs.readFileSync(path.join(__dirname, f), 'latin1'); return Buffer.from(mode === 'check' ? roomy(t) : t, 'latin1'); };
-  for (const f of [...FILES, 'levels.hl']) files[f] = text(f);
+  for (const f of FILES) files[f] = fs.readFileSync(path.join(__dirname, f));
   files['settle.hl'] = '(native-export {settle})\n';       // (What the program above calls, and the game doesn't)
-  files['a.hl'] = program(runs, mode);
+  const [way, part] = mode.split(':');
+  if (part) files['rules.nat'] = checked([...FILES, 'settle.hl'].map(name => ({ name, text: files[name].toString('latin1') })), PARTS[part]);
+  files['a.hl'] = program(runs, way);
   runs.forEach((r, i) => { files['run' + i] = Buffer.from(r.log); });
   let m = null, prog = -1, own = 0, last = 0, t0 = 0, n = -1, model = null, acts = null, times = null, fault = '', faults = 0, clock = 0;
   const mark = (k, task) => {
@@ -248,7 +270,11 @@ function prove(runs, board, from, mode) {
 if (require.main === module) {
   const args = process.argv.slice(2), take = k => { const i = args.indexOf(k); return i < 0 ? undefined : args.splice(i, 2)[1]; };
   const board = take('--board'), from = +(take('--from') || 0), has = k => { const i = args.indexOf(k); return i >= 0 && !!args.splice(i, 1); };
-  const mode = has('--native') ? 'fast' : has('--check') ? 'check' : 'plain';
-  process.exitCode = prove((args.length ? args : ['log1', 'log3', 'log7', 'm8:45:2000:safe', 'win8', 'scenes']).flatMap(runOf), board, from, mode) ? 1 : 0;
+  const modes = has('--native') ? ['fast'] : has('--check') ? Object.keys(PARTS).map(p => 'check:' + p) : ['plain'];
+  const runs = (args.length ? args : ['log1', 'log3', 'log7', 'm8:45:2000:safe', 'win8', 'scenes']).flatMap(runOf);
+  for (const mode of modes) {
+    if (modes.length > 1) console.log(mode);
+    if (prove(runs, board, from, mode)) process.exitCode = 1;
+  }
 }
-module.exports = { prove, player, runOf, differences, NAMES };
+module.exports = { prove, player, runOf, labels, buffers, differences, NAMES };

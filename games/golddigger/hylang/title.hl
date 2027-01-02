@@ -1,0 +1,51 @@
+; title.hl - Gold Digger in hylang: words on the screen, the title and its keys.  Loaded by game.hl.
+
+; ---- Words: s from column x of row y (40 by 30), or in the row's middle; in gold or in stone
+(def {in-gold in-stone} 4 5)
+(fun {text s x y colour} {do (buffer-copy words 0 (buffer s)) (show (len s) x y colour)})
+(fun {centre s y colour} {text s (quot (- 40 (len s)) 2) y colour})
+(fun {two-digits n} {+ (if (< n 10) "0" "") n})
+
+; ---- The title
+(fun {draw-title} {do
+  (bare-screen)
+  (centre "GOLD  DIGGER" 7 in-gold)
+  (centre "DIG, TRAP, AND FIND THE GOLD" 9 in-stone)
+  (title-key "ARROWS" "RUN AND CLIMB" 11)
+  (title-key "Z  X" "DIG LEFT, RIGHT" 12)
+  (title-key "R" "GIVE UP THE LEVEL" 13)
+  (title-key "P" "PAUSE" 14)
+  (title-key "H" "THE TEN BEST" 16)
+  (title-key "M" "MUSIC ON, OFF" 17)
+  (title-key "ESC" "QUIT" 19)
+  (if (!= levels-file "levels.txt") (centre (substring levels-file (max 0 (- (len levels-file) 28))) 18 in-stone))})
+(fun {title-key key what y} {do (text key 8 y in-gold) (text what 16 y in-stone)})
+
+; The screen this program's alone, for as long as the file ctl is open (so however the program ends, the console has it back), and the title
+; on it.  The art's in two parts: what the letters and the title need, and the mine's (mine.hl)
+(fun {begin-title} {do
+  (def {screen} (sys-open "/dev/vid/ctl" 1))
+  (sys-write screen "claim")
+  (screen-setup)
+  (def {art} (sys-open "art.txt" 0))
+  (from-byte art 0)
+  (read-art art)
+  (def {mine-art} (line-at))                             ; (Where the second part begins: mine.hl reads on)
+  (make-letters)
+  (draw-title)})
+
+; ---- Its keys.  (/dev/vid/keys's codes; a letter's is its character's, a small one)
+(def {left-key right-key esc-key} 131 130 27)
+(def {h-key m-key space-key} 104 109 32)
+(fun {show-level} {text (+ "START AT LEVEL " (two-digits first-level)) 11 22 in-stone})
+(fun {ready} {do (show-level) (centre "SPACE TO START" 24 in-gold)})
+; T: a game's wanted; NIL: the player's done
+(fun {title-keys} {do (ready) (play-tune 1) (let-go) (title-goes (menu-key))})
+(fun {title-goes key} {
+  if (== key space-key) T
+  (if (== key esc-key) NIL (do
+    (if (== key left-key) (do (start-at (- first-level 1)) (show-level)))
+    (if (== key right-key) (do (start-at (+ first-level 1)) (show-level)))
+    (if (== key m-key) (flip-music))
+    (if (== key h-key) (do (need-scores) (show-scores NIL) (draw-title) (ready)))
+    (title-goes (menu-key))))})

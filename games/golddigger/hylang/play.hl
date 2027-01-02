@@ -1,0 +1,122 @@
+; play.hl - Gold Digger in hylang: the frames, the keys, and a game played, one tick a frame.  After screen.hl, in the same bank.
+
+; ---- The frames, 60 a second (59.5): a read of /dev/vid/frame waits for the next one, and gives its number in tens, with a line end
+(native-buffer {frame-fd} 1) (native-buffer {figures} 16) (native-buffer {frame-was} 2)
+(native {next-frame} {do (byte {i n})
+  =(f 0) =(n (max (fd-read (frame-fd 0) figures) 0)) =(i 0)
+  (while (if (< i n) (> (figures i) 47) NIL) (do (set! f (+ (* f 10) (- (figures i) 48))) (set! i (+ i 1))))
+  f})
+; The next frame waited for: how many have gone since the last time, 1 to 4
+(native {frames-gone} {do
+  =(f (next-frame)) =(n (- f (+ (* (frame-was 1) 256) (frame-was 0))))
+  (buffer-put frame-was 0 (lo f)) (buffer-put frame-was 1 (hi f))
+  (set! n (if (< n 1) (if (== n 0) 1 4) (min n 4)))
+  (buffer-put owed 0 (bit-and (+ (owed 0) n) 255))      ; (Owed to the music)
+  n})
+
+; ---- The keys held down now: /dev/vid/keys gives a digit (Shift and the like), then the code of each key, in the order they were pressed
+(native-buffer {keys-fd} 1) (native-buffer {held} 16) (native-buffer {held-n} 1)
+(native {look-at-keys} {do =(r (fd-seek (keys-fd 0) 0)) (buffer-put held-n 0 (max (fd-read (keys-fd 0) held) 0))})
+; What a key does in play: 1 left, 2 right, 3 up, 4 down, 5 dig left (Z), 6 dig right (X), 7 the level given up (R)
+(native {game-key k} {do (byte {k}) (if (== k 131) 1 (if (== k 130) 2 (if (== k 128) 3 (if (== k 129) 4
+  (if (== k 122) 5 (if (== k 120) 6 (if (== k 114) 7 0)))))))})
+; The last pressed of those held (0: none), and in special the others: 1 if P is held, 2 if M is, 4 if Esc is
+(native-buffer {special} 1) (native-buffer {special-was} 1)
+(native {action} {do (byte {i k a g s})
+  (look-at-keys)
+  =(i 1) =(k 0) =(a 0) =(g 0) =(s 0)
+  (while (< i (held-n 0)) (do
+    (set! k (held i)) (set! g (game-key k))
+    (if (> g 0) (set! a g))
+    (set! s (bit-or s (if (== k 112) 1 (if (== k 109) 2 (if (== k 27) 4 0)))))
+    (set! i (+ i 1))))
+  (buffer-put special 0 s)
+  a})
+
+; ---- For the title and the ten best: a frame with its sound, and a key as it's pressed (its code), or held a while: after 20 frames, and then
+; every 8
+(native-buffer {key-was} 1) (native-buffer {key-left} 1)
+(native {last-key} {do (look-at-keys) (if (> (held-n 0) 1) (held (- (held-n 0) 1)) 0)})
+(native {new-key} {do (byte {k}) =(k (last-key))
+  (if (!= k (key-was 0)) (do (buffer-put key-was 0 k) (buffer-put key-left 0 20) k)
+  (if (== k 0) 0 (do
+    (buffer-put key-left 0 (- (key-left 0) 1))
+    (if (> (key-left 0) 0) 0 (do (buffer-put key-left 0 8) k)))))})
+(native {menu-frame} {do =(n (frames-gone)) (sound-frame)})
+(native {menu-key} {do (byte {k}) =(k 0) (while (== k 0) (do (menu-frame) (set! k (new-key)))) k})
+(native {let-go} {do (while (> (last-key) 0) (menu-frame)) (buffer-put key-was 0 0)})
+
+; ---- A game played again from a log of its keys, for the tests: log's pairs, how many ticks and the action, in place of the player's
+(native-buffer {log} 512) (native-buffer {log-pairs} 1)  ; (How many there are; 0: the player's playing)
+(native-buffer {log-now} 3)                              ; (The next pair, the ticks left of this one, its action)
+(native {from-log} {do                                   ; The next tick's action, or 255 at its end
+  (while (if (== (log-now 1) 0) (< (log-now 0) (log-pairs 0)) NIL) (do
+    =(i (* (log-now 0) 2))
+    (buffer-put log-now 1 (log i)) (buffer-put log-now 2 (log (+ i 1))) (buffer-put log-now 0 (+ (log-now 0) 1))))
+  (if (== (log-now 1) 0) 255 (do (buffer-put log-now 1 (- (log-now 1) 1)) (log-now 2)))})
+
+; ---- Play: a tick a frame.  If a frame's late, the ticks it owes are all run, and its drawing is left for the next: the rules are never put off.
+(native-buffer {mode-was} 1)                             ; The mode the music's for
+(native {draw-frame} {do (draw-tiles) (draw-sprites) (draw-status) (sound-frame)})
+(native {mode-music} {do (byte {m}) =(m (mode 0))
+  (buffer-put mode-was 0 m)
+  (play-tune (if (== m 0) (+ (rem (- (level 0) 1) 3) 3) (if (== m 5) 2 (if (== m 3) 6 (if (== m 4) 7 255)))))})
+; Paused: no ticks and no sound, till P is pressed again, or an arrow, or Esc.  The frames gone meanwhile aren't owed
+(native {pause} {do (byte {a was going s})
+  (hush 0 7) (say-above 6)
+  =(was (action)) =(a 0) =(going 1) =(s 0)
+  (while (== going 1) (do
+    =(f (next-frame))
+    (set! a (action)) (set! s (pressed))
+    (if (!= a was) (if (> a 0) (if (< a 5) (set! going 0))))
+    (set! was a)
+    (if (> (bit-and s 2) 0) (flip-music))
+    (if (or (> (bit-and s 1) 0) (> (bit-and (special 0) 4) 0)) (set! going 0))))
+  (status)
+  =(n (frames-gone)) (buffer-put owed 0 0)})
+(native {pressed} {do (byte {s})                         ; Those of special that weren't held before
+  =(s (bit-and (special 0) (- 255 (special-was 0))))
+  (buffer-put special-was 0 (special 0))
+  s})
+(native {ticks n} {do (byte {n a s})                     ; n ticks: T, or NIL if Esc's been pressed, or the log's at its end
+  (if (> (log-pairs 0) 0)
+    (do
+      =(a 0)
+      (while (if (> n 0) (!= a 255) NIL) (do (set! a (from-log)) (if (!= a 255) (tick a)) (set! n (- n 1))))
+      (!= a 255))
+    (do
+      (set! a (action))
+      (if (> (bit-and (special 0) 4) 0) NIL (do
+        (while (> n 0) (do (tick a) (set! n (- n 1))))
+        (if (!= (special 0) (special-was 0)) (do
+          =(s (pressed))
+          (if (> (bit-and s 2) 0) (flip-music))
+          (if (> (bit-and s 1) 0) (pause))))
+        T))))})
+; The game that's been begun (new-game), to its end: T, or NIL if the player left it
+(native {play-game} {do (byte {n going})
+  =(n (frames-gone)) (buffer-put owed 0 0)
+  (draw-mine)
+  (buffer-put mode-was 0 255) (buffer-put special-was 0 255)
+  =(going 1)
+  (while (== going 1) (do
+    (set! n (frames-gone))
+    (if (ticks n) (do
+      (if (== (redraw-all 0) 1) (draw-mine))
+      (if (!= (mode 0) (mode-was 0)) (mode-music))
+      (if (== n 1) (draw-frame))
+      (if (or (== (mode 0) 3) (== (mode 0) 4) (== (mode 0) 6)) (set! going 2)))
+      (set! going 0))))
+  (if (== going 2) (if (< (mode 0) 6) (do (status) (last-tune))))
+  (== going 2)})
+; The game over, or the mine emptied: its tune played out (3 seconds without one), or a key pressed after the first second
+(native {last-tune} {do (byte {k}) =(i 0) =(k 0)
+  (while (< i 600) (do
+    (menu-frame)
+    (if (> i 60) (if (== (log-pairs 0) 0) (set! k (new-key))))
+    (if (or (> k 0) (if (> i 180) (if (== (step-at 0) 0) (== (step-at 1) 0) NIL) NIL)) (set! i 600))
+    (set! i (+ i 1))))})
+; A new game from level n, its random numbers from the frame it's begun in
+(native {play-from n} {do (byte {n}) =(f (next-frame)) (new-game n (lo f) (hi f)) (play-game)})
+
+(native-export {play-game play-from menu-key let-go})

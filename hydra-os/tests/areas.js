@@ -90,6 +90,7 @@ const rules = [
   [/^hydra-os\/romfs\/bin\/([^/.]+)/, ['word:$1', 'layout']],
   [/^hydra-os\/romfs\/lib\/hylang\/(?:page|events)\.hl$/, ['hylang', 'word:textsurf', 'word:surf', 'layout']],
   ['hydra-os/romfs/lib/hylang/native.hl', ['native', 'layout']],
+  ['hydra-os/romfs/lib/hylang/natload.hl', ['native', 'layout']],
   ['hydra-os/romfs/songs/', ['sound', 'layout']],
   ['hydra-os/romfs/README', ['none']],
   ['hydra-os/romfs/', ['*']],                                   // (romfs.txt, lib/: the profile, the namespace ...)

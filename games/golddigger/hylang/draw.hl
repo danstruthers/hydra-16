@@ -1,0 +1,156 @@
+; draw.hl - Gold Digger in hylang: the mine drawn as the rules have it (rules.hl's state; nothing here changes it), a frame at a time: the
+; tiles that changed, the sprites, the score; and the small animations, which are only for show.  After play.hl, in a bank of its own.
+(native-bank)
+
+; ---- A tile as it looks: its number in art.txt.  tile-of: each kind's
+(native-buffer {tile-of} 9 {0 1 3 4 5 6 0 3 7})
+(native {look o} {do (byte {k h})
+  =(k (kind o)) =(h 0)
+  (if (== (digging-at) o) (min (+ (quot (digs 0) 5) 8) 10)         ; (Being dug: 8 to 10, the earth crumbling)
+  (if (> (bit-and (live o) 8) 0) (do                    ; (A hole: open, or filling in: 10 to 8)
+    (set! h (stage-of o))
+    (if (== h 5) (puff-begins o))
+    (if (> h 2) (- 13 h) 0))
+  (if (== k 1) (- 2 (bit-and (+ o (shr o 5)) 1))        ; (Two kinds of earth, by turns)
+    (tile-of k))))})
+(native {digging-at} {if (== (state 0) 2) (+ (+ (* (row 0) 32) (col 0)) (if (== (bit-and (face 0) 1) 1) 31 33)) 0})
+(native {stage-of o} {do (byte {h s})
+  =(s 0)
+  (dotimes {h 16} (if (> (hole-stage h) 0) (if (== (+ (* (hole-row h) 32) (hole-col h)) o) (set! s (hole-stage h)))))
+  s})
+
+; The tiles that changed, or all of them.  (Tile o is at column + 5 and row + 4 of the screen, and there are 128 bytes to a row there)
+(native {draw-tile o} {do
+  =(tile (look o))
+  (vram (- (+ (* o 4) 522) (* (bit-and o 31) 2)))
+  (poke data tile) (poke data 0)})
+(native {draw-tiles} {do (byte {i})
+  =(i (redraw-out 0))
+  (while (!= i (redraw-in 0)) (do
+    (draw-tile (+ (* (redraw (+ i 1)) 256) (redraw i)))
+    (set! i (bit-and (+ i 2) 127))))
+  (buffer-put redraw-out 0 i)})
+(native {draw-mine} {do
+  (screen-clear) (beams)
+  (dotimes {r 16} (dotimes {c 28} (draw-tile (+ (+ (* r 32) c) 33))))
+  (buffer-put redraw-out 0 (redraw-in 0)) (buffer-put redraw-all 0 0)
+  (status)
+  (dotimes {i 11} (sprite-off i))
+  (buffer-fill puff-left 0) (buffer-put lit 0 0) (buffer-put lit-left 0 0) (buffer-fill seen 0)})
+
+; ---- Under the mine, its score, lives, level and name; above it, what the game has to say
+(native-buffer {sayings} 288)                            ; 9 of them, 32 letters each, 0 after the last (game.hl puts them there):
+                                                         ;   by mode, 1 to 5; 6 PAUSED; 0, 7 and 8 the three under the mine
+(native {say n x y c} {do (byte {n x y c l})
+  =(at (* n 32)) =(l (sayings at))
+  (at-tile x y)
+  (while (> l 0) (do (poke data l) (poke data (* c 16)) (set! at (+ at 1)) (set! l (sayings at))))})
+(native {say-above n} {do (byte {n i})                   ; (In the middle of 40; 0: nothing)
+  (blank-row 2)
+  (if (> n 0) (do
+    =(i 0)
+    (while (> (sayings (+ (* n 32) i)) 0) (set! i (+ i 1)))
+    (say n (shr (- 40 i) 1) 2 4)))})
+(native {digits-at x y n} {do (byte {x y n d})           ; Two digits
+  =(d (quot n 10))
+  (at-tile x y) (poke data (+ d 48)) (poke data 64) (poke data (+ (- n (* d 10)) 48)) (poke data 64)})
+(native {draw-score} {do (byte {i h l})                  ; (In tens, and a 0 after it.  Divided by 10 a byte at a time, the last digit first)
+  =(h (score 1)) =(l (score 0)) =(i 15)
+  (at-tile 15 23) (poke data 48) (poke data 64)
+  (while (> i 10) (do
+    =(v (+ (* (rem h 10) 256) l))
+    (set! h (quot h 10)) (set! l (lo (quot v 10)))
+    (set! i (- i 1))
+    (at-tile i 23) (poke data (+ (rem v 10) 48)) (poke data 64)))})
+(native-buffer {drawn} 5 255)                            ; The score (2), lives, level and mode that are on the screen
+(native {status} {do (byte {n})
+  (say 0 4 23 4) (say 7 18 23 4) (say 8 28 23 4)
+  (draw-score) (digits-at 24 23 (min (lives 0) 99)) (digits-at 34 23 (level 0))
+  (blank-row 25)
+  =(n (level-name-n 0))
+  (dotimes {i n} (buffer-put words i (level-name i)))
+  (show n (shr (- 40 n) 1) 25 5)
+  (say-above (if (< (mode 0) 6) (mode 0) 0))
+  (buffer-put drawn 0 (score 0)) (buffer-put drawn 1 (score 1)) (buffer-put drawn 2 (lives 0)) (buffer-put drawn 3 (level 0))
+  (buffer-put drawn 4 (mode 0))})
+(native {draw-status} {
+  if (or (!= (drawn 3) (level 0)) (!= (drawn 4) (mode 0)) (!= (drawn 2) (lives 0))) (status)
+  (if (or (!= (drawn 0) (score 0)) (!= (drawn 1) (score 1))) (do
+    (draw-score) (buffer-put drawn 0 (score 0)) (buffer-put drawn 1 (score 1))))})
+
+; ---- The sprites: 0 the miner, 1 to 6 the gloomers, 7 to 10 the small animations.  The chip has 8 bytes for each: where its image is (two),
+; its place (two and two), whether it's turned round, and its size and colours
+(native {sprite i image x y turned colours} {do (byte {i image turned colours})
+  (vram-high (+ sprites-at (* i 8)))
+  (poke data (* image 4)) (poke data 2) (poke data (lo x)) (poke data (hi x)) (poke data (lo y)) (poke data (hi y))
+  (poke data (+ 12 turned)) (poke data colours)})
+; Actor i's place on the screen, as far as it has come: its steps to go taken off
+(native {x-of i} {do (byte {i w}) =(w (way i))
+  (+ (+ (* (col i) 16) 72) (if (== w 1) (+ (dx i) (togo i)) (if (== w 2) (- (dx i) (togo i)) (dx i))))})
+(native {y-of i} {do (byte {i w}) =(w (way i))
+  (+ (+ (* (row i) 16) 56) (if (== w 3) (+ (dy i) (togo i)) (if (> w 3) (- (dy i) (togo i)) (dy i))))})
+; How many ticks ago play stopped: the miner caught (and the game over), or the level done (and the mine emptied).  now stands still from
+; then on, but a trapped gloomer's time seems to go on running out
+(native {stopped} {do (byte {m}) =(m (mode 0))
+  (if (== m 1) (- 90 (timer 0)) (if (== m 2) (- 120 (timer 0)) (if (== m 3) 90 (if (== m 4) 120 0))))})
+; Its images: 0 to 2 running, 3 climbing, 4 hanging, 5 falling or trapped, 6 digging; a gloomer's, 7 further on
+(native-buffer {running} 4 {1 0 2 0})
+(native {draw-actor i} {do (byte {i s w f n image turned})
+  =(s (state i)) =(w (way i)) =(f (face i))
+  (if (> s 4) (sprite-off i) (do
+    =(x (x-of i)) =(y (y-of i))
+    =(n (if (> w 0) (if (< w 5) (- (anim i) (togo i)) (anim i)) (anim i)))      ; (Its steps so far)
+    =(image (if (== s 0) 0 (if (== s 2) 6 (if (== s 4) 3 5))))
+    (if (== s 0) (do
+      (set! s (if (== (bit-and y 15) 0) (bit-and (live (+ (* (row i) 32) (col i))) 6) 2))   ; (Between two rows it's on a ladder, or a rope's end)
+      (if (> s 3) (set! image 4)
+        (if (if (> (bit-and f 2) 0) (> s 0) NIL) (set! image 3)
+          (set! image (running (bit-and (shr n 2) 3)))))))
+    =(turned (if (or (== image 3) (== image 4)) (shr (bit-and n 4) 2) (bit-and f 1)))
+    (if (== i 0) (sprite 0 image x y turned 81) (do
+      (if (== (state i) 3) (if (< (rem (- (+ (wake i) 240) (now 0)) 240) (+ (stopped) 41))     ; (Shaking, as it's about to get out)
+        (set! x (if (> (bit-and (clock 0) 2) 0) (+ x 1) (- x 1)))))
+      (sprite i (+ image 7) x y turned
+        (if (== (lit 0) i) 86 (if (> (gold i) 0) (if (< (gold i) 100) 83 82) 82)))))))})
+
+; Earth flying as the miner digs (sprite 7)
+(native {spray} {do
+  =(o (digging-at))
+  (if (> o 0) (small 7 (+ (min (shr (* (digs 0) 3) 4) 2) 13) o -16) (sprite-off 7))})
+(native {small i image o lower} {do (byte {i image}) (sprite i image (+ (* (bit-and o 31) 16) 80) (+ (+ (bit-and (shr o 1) 496) 64) lower) 0 80)})
+; A puff of dust from each hole that closes: two at a time at most (sprites 8 and 9), for 24 frames
+(native-buffer {puff-at} 4) (native-buffer {puff-left} 2)   ; (Their tiles, two bytes each; their frames left)
+(native {puff-begins o} {do (byte {i})
+  =(i (if (> (puff-left 0) (puff-left 1)) 1 0))
+  (buffer-put puff-at i (lo o)) (buffer-put puff-at (+ i 2) (hi o)) (buffer-put puff-left i 24)})
+(native {puffs} {do (byte {n}) (dotimes {i 2} (if (> (puff-left i) 0) (do
+  =(n (- (puff-left i) 1))
+  (buffer-put puff-left i n)
+  (if (== n 0) (sprite-off (+ i 8))
+    (small (+ i 8) (+ (shr (- 23 n) 3) 16) (+ (* (puff-at (+ i 2)) 256) (puff-at i)) (- (shr n 1) 20))))))})
+; A gloomer's eyes light up as it catches sight of the miner: on its row, facing it, with nothing between them.  One gloomer is looked at a frame
+(native-buffer {lit} 1) (native-buffer {lit-left} 1)     ; (Which, and its frames left)
+(native-buffer {seen} 8)                                 ; 1: it has seen the miner already
+(native {glint} {do (byte {i})
+  (if (> (lit-left 0) 0) (do
+    (buffer-put lit-left 0 (- (lit-left 0) 1))
+    (if (== (lit-left 0) 0) (buffer-put lit 0 0))))
+  =(i (bit-and (clock 0) 7))
+  (if (if (> i 0) (<= i (start-n 0)) NIL)
+    (if (or (!= (row i) (row 0)) (!= (state i) 0) (!= (y-of i) (y-of 0))) (buffer-put seen i 0)
+      (if (== (seen i) 0) (if (== (bit-and (face i) 1) (if (> (x-of i) (x-of 0)) 1 0)) (if (in-sight? i) (do
+        (buffer-put seen i 1) (buffer-put lit 0 i) (buffer-put lit-left 0 24)))))))})
+(native {in-sight? i} {do (byte {i k end})
+  =(k (min (col i) (col 0))) =(end (max (col i) (col 0))) =(o (+ (* (row i) 32) k))
+  (while (if (<= k end) (== (bit-and (live o) 1) 0) NIL) (do (set! k (+ k 1)) (set! o (+ o 1))))
+  (> k end)})
+; The miner caught (stars round its head), or jumping for joy, the level done
+(native-buffer {hops} 8 {0 3 5 6 6 5 3 0}) (native-buffer {orbit} 8 {8 12 16 12 8 4 0 4})
+(native {miner-end} {do (byte {k})
+  =(k (bit-and (shr (clock 0) 2) 7)) =(x (x-of 0)) =(y (y-of 0))
+  (if (== (mode 0) 1) (sprite 0 5 x y (bit-and (shr k 1) 1) 81) (sprite 0 4 x (- y (hops k)) (bit-and (shr k 1) 1) 81))
+  (sprite 10 (+ (bit-and k 1) 19) (+ (- x 8) (orbit k)) (+ (- y 12) (bit-and k 2)) 0 80)})
+(native {draw-sprites} {do
+  (if (or (== (mode 0) 1) (== (mode 0) 2)) (miner-end) (draw-actor 0))
+  (glint) (spray) (puffs)
+  (dotimes {i 6} (if (<= i (- (start-n 0) 1)) (draw-actor (+ i 1))))})

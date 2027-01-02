@@ -1,0 +1,83 @@
+; screen.hl - Gold Digger in hylang: the Vera X's own ports, from native functions: its setup, the art read into it, the lettering,
+; and words and numbers on the screen.  The chip has been claimed for the game (game.hl), so nothing else writes them.
+;   The chip has a memory of its own, 128K, which the 65C02 reaches a byte at a time: the address goes in three ports, and then each
+; byte written to data goes in and moves the address on by one.
+;   In it here: from 0, the map, 64 by 32 tiles of two bytes (the tile's number, and 16 times its colours); from 4096 the tiles, 128 bytes each,
+; 16 by 16 dots of 4 bits: 1 to 14 from art.txt, 32 to 95 the letters, each at its character's code; from 16384 the sprites' images.
+; After files.hl, in the same bank.
+
+(def {addr-lo} 65312) (def {addr-mid} 65313) (def {addr-hi} 65314) (def {data} 65315)   ; (addr-hi: 16, to step by one; and 1 for the upper 64K)
+(def {ctrl} 65317) (def {video} 65321) (def {across} 65322) (def {down-by} 65323) (def {edge} 65324)
+(def {layer} 65325)                                      ; (Layer 0's: its kind, its map, its tiles, and how far it's moved: 7 ports)
+
+; In the upper 64K: the sprites' 8 bytes each, the colours, the console's letters.  (A number of a native function's is 32767 at most, so these are
+; 65536 less than they are: the same 16 bits)
+(def {sprites-at} -1024) (def {colours-at} -1536) (def {shapes-at} -3840)
+
+(native {vram at} {do (poke addr-lo (lo at)) (poke addr-mid (hi at)) (poke addr-hi 16)})
+(native {vram-high at} {do (poke addr-lo (lo at)) (poke addr-mid (hi at)) (poke addr-hi 17)})
+(native {vram-clear n} {do (while (> n 0) (do (poke data 0) (set! n (- n 1))))})
+
+; 640 by 480 with no border, layer 0 and the sprites on, the console's layer off; the map clear, tile 0 blank
+(native {screen-setup} {do
+  (poke ctrl 0) (poke video (bit-or (bit-and (peek video) 15) 80))
+  (poke across 128) (poke down-by 128) (poke edge 0)
+  (poke layer 18) (poke (+ layer 1) 0) (poke (+ layer 2) 11)
+  (poke (+ layer 3) 0) (poke (+ layer 4) 0) (poke (+ layer 5) 0) (poke (+ layer 6) 0)
+  (screen-clear) (vram 4096) (vram-clear 128)
+  (dotimes {i 16} (sprite-off i))})
+(native {screen-clear} {do (vram 0) (vram-clear 4096)})
+(native {sprite-off i} {do (byte {i}) (vram-high (+ sprites-at (+ (* i 8) 6))) (poke data 0)})
+
+; The art, art.txt's lines to the next that begins with "-" (or the end).  "p N RGB ..." colours from N on; "t N" a tile and "s N" a sprite's
+; image, and then 16 lines of 16 dots, each a hex digit
+(native {read-art fd} {do (byte {c})
+  (while (if (next-line fd) (!= (letters 0) 45) NIL) (do
+    =(c (if (== (letters-n 0) 0) 59 (letters 0)))
+    (if (== c 112) (art-colours)
+    (if (== c 116) (vram (+ (art-number) 4096))
+    (if (== c 115) (vram (+ (art-number) 16384))
+    (if (== c 59) NIL
+    (if (> (letters-n 0) 15) (dotimes {i 8} (poke data (+ (* (dot (* i 2)) 16) (dot (+ (* i 2) 1))))))))))))})
+(native {art-number} {do (buffer-put cursor 0 1) (* (next-number 10) 128)})
+(native {art-colours} {do
+  (buffer-put cursor 0 1)
+  (vram-high (+ colours-at (* (next-number 10) 2)))
+  (while (!= (next-letter) 0) (do =(rgb (next-number 16)) (poke data (lo rgb)) (poke data (hi rgb))))})
+(native {dot i} {do (byte {i d}) =(d (digit (letters i))) (if (< d 16) d 0)})
+
+; The lettering: the console's characters 32 to 95 (8 by 8 dots of one bit, at $1F000) made tiles, each dot four; the upper half in
+; colour 1, the lower in 2
+(native-buffer {shape} 8)
+(native {make-letters} {do (dotimes {c 64} (do
+  (vram-high (+ shapes-at (* c 8)))
+  (dotimes {i 8} (buffer-put shape i (peek data)))
+  (vram (+ 8192 (* c 128)))
+  (dotimes {i 8} (do (byte {colour})
+    =(colour (if (< i 4) 17 34))
+    (dots (shape i) colour) (dots (shape i) colour)))))})
+(native {dots bits colour} {do (byte {bits colour k})
+  (dotimes {k 8} (do
+    (poke data (if (> bits 127) colour 0))
+    (set! bits (lo (* bits 2)))))})
+
+; ---- Words: n characters of words at column x, row y (40 by 30), in colours c (4 gold, 5 stone).  Small letters are shown as capitals
+(native-buffer {words} 40)
+(native {at-tile x y} {do (byte {x y}) (vram (+ (* y 128) (* x 2)))})
+(native {show n x y c} {do (byte {n x y c l})
+  (at-tile x y)
+  (dotimes {i n} (do
+    =(l (words i))
+    (poke data (if (> l 96) (if (< l 123) (- l 32) l) l))
+    (poke data (* c 16))))})
+(native {blank-row y} {do (byte {y}) (at-tile 0 y) (vram-clear 80)})
+; The frame of beams round the mine
+(native {beams} {do
+  (at-tile 5 4) (beam 14) (dotimes {i 28} (beam 12)) (beam 14)
+  (dotimes {i 16} (do (at-tile 5 (+ i 5)) (beam 13) (at-tile 34 (+ i 5)) (beam 13)))
+  (at-tile 5 21) (dotimes {i 30} (beam 11))})
+(native {beam tile} {do (byte {tile}) (poke data tile) (poke data 0)})
+; Only the beams, and no sprites: for the title and the ten best
+(native {bare-screen} {do (screen-clear) (beams) (dotimes {i 11} (sprite-off i))})
+
+(native-export {show read-art screen-setup make-letters bare-screen})

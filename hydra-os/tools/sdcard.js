@@ -73,4 +73,4 @@ if (require.main === module) {
     console.log('sdcard: ' + r.files.length + ' files, ' + r.bytes + ' bytes; ' + (r.size / 1048576) + ' MB image' + (r.written ? '' : ' (unchanged)'));
   } catch (e) { console.error(e.message); process.exit(1); }
 }
-module.exports = { build, SIZE_MB, LABEL, EDITIONS, cardFile, pageFile };
+module.exports = { build, SIZE_MB, LABEL, STAMP, EDITIONS, cardFile, pageFile };

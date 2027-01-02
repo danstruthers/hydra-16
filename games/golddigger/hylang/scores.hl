@@ -1,0 +1,96 @@
+; scores.hl - Gold Digger in hylang: the ten best.  They're in a file beside the levels' (levels.txt's are in levels.hi), the same file as the
+; HyForth game's: a line a score, "ABC 12340 8 1": the initials, the score, the level it got to, the level it began at; a line that begins
+; with ; is a note.  What can't be read is passed over.
+;   Here the table is a list, the best first, of lists the same: {initials score level from}, the score in tens.
+
+; ---- The table
+(def {best} {})
+(fun {score-of s} {nth 1 s})
+; The score s put in the list l, after those as good or better
+(fun {put-in s l} {
+  if (not l) (list s)
+  (if (>= (score-of (fst l)) (score-of s)) (cons (fst l) (put-in s (tail l))) (cons s l))})
+(fun {add-score s} {def {best} (take 10 (put-in s best))})
+
+; An initial: a letter, as a capital, or a digit; what's neither is -
+(fun {initial c} {if (or (alpha? c) (digit? c)) (str-upper c) "-"})
+(fun {initials-of s} {str-join (map initial (str-chars s)) ""})
+
+; A line of the file to a score, or NIL
+(fun {score-in line} {
+  if (or (< (len line) 7) (== (substring line 0 1) ";")) NIL
+  (score-from (initials-of (substring line 0 3)) (filter (fn {w} {> (len w) 0}) (str-split (str-trim (substring line 3)) " ")))})
+(fun {score-from name words} {do
+  =(score (quot (number-at 0 words) 10))
+  (if (or (< score 1) (> score 65535)) NIL
+    (list name score (level-at 1 words) (level-at 2 words)))})
+(fun {number-at i words} {if (< i (len words)) (number-in (nth i words)) 0})
+(fun {level-at i words} {max 1 (min 99 (number-at i words))})
+
+; ---- Its file's name: the levels' file's, .hi in place of what's after its last dot (.hn while it's being written)
+(fun {scores-file ending} {do
+  =(dot (or (last-index-of levels-file ".") -1)) =(folder (or (last-index-of levels-file "/") -1))
+  =(stem (if (and (> dot folder) (!= (substring levels-file (+ dot 1) 1) "h")) (substring levels-file 0 dot) levels-file))
+  (path-of (+ stem ending))})
+(fun {read-scores} {do
+  =(lines (try (read-lines (scores-file ".hi")) (try (read-lines (scores-file ".hn")) {})))
+  (each {line lines} (do =(s (score-in line)) (if s (add-score s))))})
+; Written as .hn, and then given the other's name: if the power goes, one of the two is whole.  T if it could be
+(fun {write-scores} {try (do
+  (write-file (scores-file ".hn") (+ "; Gold Digger: initials, score, level reached, level begun at\n" (str-join (map score-line best) "")))
+  (if (exists? (scores-file ".hi")) (remove (scores-file ".hi")))
+  (rename (scores-file ".hn") (scores-file ".hi"))
+  T) NIL})
+(fun {score-line s} {format "{} {}0 {} {}\n" (fst s) (score-of s) (nth 2 s) (nth 3 s)})
+
+; ---- The table shown: each one's place, initials, score and level ("03-08": begun at level 3), the new one in gold
+(def {saved} T)
+(fun {show-row i s colour} {do
+  =(from (nth 3 s))
+  (text (+ (two-digits (+ i 1)) "   " (fst s) "  " (str-pad-left (to-str (score-of s)) 5 "0") "0  "
+      (if (> from 1) (+ (two-digits from) "-") "   ") (two-digits (nth 2 s)))
+    8 (+ i 9) colour)})
+(fun {show-table new} {do
+  (bare-screen)
+  (centre "THE TEN BEST" 5 in-gold)
+  (text "SCORE" 18 7 in-stone) (text "LEVEL" 26 7 in-stone)
+  (dotimes {i (len best)} (do =(s (nth i best)) (show-row i s (if (eq i new) in-gold in-stone))))
+  (if (not best) (centre "NO SCORES YET" 12 in-stone))
+  (if (not saved) (centre "NOT SAVED: THE CARD CAN'T BE WRITTEN" 26 in-stone))})
+(fun {show-scores new} {do
+  (show-table new)
+  (centre "SPACE TO GO ON" 24 in-gold)
+  (let-go)
+  (wait-for {13 27 32})                                  ; (Enter, Esc or space)
+  (let-go)})
+(fun {wait-for keys} {if (in? (menu-key) keys) NIL (wait-for keys)})
+
+; ---- A game over: if its score is one of the ten best, its initials are typed in its place in the table, and the file's written
+(fun {enter-score} {do
+  =(score (+ (score 0) (* (score 1) 256)))
+  (if (> score 0) (enter-in (len (filter (fn {s} {>= (score-of s) score}) best)) score))})
+(fun {enter-in place score} {
+  if (> place 9) NIL (do
+    (add-score (list "---" score (level 0) first-level))
+    (show-table place)
+    (centre "YOUR INITIALS, THEN ENTER" 23 in-gold)
+    (let-go)
+    (type-initials place 0)
+    (def {saved} (write-scores))
+    (show-scores place))})
+(fun {type-initials place n} {do
+  =(key (menu-key))
+  (if (or (== key 13) (== key 27)) NIL
+    (if (or (== key 127) (== key 8)) (do
+        (set-initial place (max 0 (- n 1)) "-")
+        (type-initials place (max 0 (- n 1))))
+      (type-one place n (initial (code-char key)))))})
+(fun {type-one place n c} {
+  if (or (> n 2) (== c "-")) (type-initials place n)
+  (do (set-initial place n c) (type-initials place (+ n 1)))})
+(fun {set-initial place n c} {do
+  =(s (nth place best)) =(name (fst s))
+  =(new (cons (+ (substring name 0 n) c (substring name (+ n 1))) (tail s)))
+  (def {best} (join (take place best) (list new) (drop (+ place 1) best)))
+  (show-row place new in-gold)})
+(read-scores)

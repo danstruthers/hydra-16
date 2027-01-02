@@ -29,7 +29,7 @@
     =(o (hidden-at j))
     (if (== (kind o) 6) (do (ladder o) (changed o)))
     (set! j (+ j 2))))
-  (holes-off 7) (tables) (holes-off -7)                 ; (The tables are of the mine with no holes)
+  (buffer-put shown 0 1)
   (settle 0)
   (marks 0)})
 
@@ -42,11 +42,7 @@
   (while (if (< h 16) (> (hole-stage h) 0) NIL) (set! h (+ h 1)))
   h})
 (native {later when n} {do (set! when (+ when n)) (if (> when 239) (- when 240) when)})    ; The tick n on from t
-; Every hole's tile as if it weren't dug (d 7), and back (-7)
-(native {holes-off d} {do (byte {h})
-  (dotimes {h 16} (if (> (hole-stage h) 0) (do
-    =(o (+ (* (hole-row h) 32) (hole-col h)))
-    (buffer-put live o (- (live o) d)) (holds (- o 32)))))})
+
 ; hole-next worked out: this tick, if one's due now (the miner's digging ends before the tick's holes are seen to)
 (native {hole-soonest} {do (byte {left h when})
   =(left (hole-count 0)) =(h 0) =(best 999) =(when (now 0)) =(d 0)
@@ -193,4 +189,3 @@
       (if (< (lives 0) 255) (buffer-put lives 0 (+ (lives 0) 1)))
       (if (== (level 0) (levels 0)) (do (buffer-put mode 0 4) NIL) (do (buffer-put level 0 (+ (level 0) 1)) T))))})
 
-(native-export {step begin-level})

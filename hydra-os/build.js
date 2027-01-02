@@ -18,7 +18,7 @@
 //                          obj/modules/forth.bin first), for the ROM disk's /lib/forth; and hylang's snapshot,
 //                          obj/modules/hysnap.bin (tools/hysnap.js: hylang's id patched into obj/modules/hylang.bin,
 //                          then its heap with its library loaded, taken in the emulator), if rom.txt has it; and the number
-//                          of its compiler of native functions in obj/modules/native.bin (tools/nativeid.js)
+//                          of its compiler of native functions in obj/modules/native.bin and obj/hylib/natload.hl (tools/nativeid.js)
 //   4. the paged ROM       modules/rom.txt (and the games' own, ../games/rom.txt) -> bin/prom0.bin, prom1.bin ... (../base/tools/romimg.js): a 512K image for
 //                          each socket it fills, in order, as many as it needs; with the hardware test in bank 1
 //                          (../base/hwtest) and the ROMs' checksums for it, and the ROM
@@ -405,6 +405,7 @@ function build(opt = {}) {
   // What the ROM disk has of the build's (romfs/romfs.txt: HyForth's libraries, obj/forthlib; the bank programs whose
   // callers are built, tests/bank's hello) before the games: themec boots a ROM with it to compile their themes (a
   // clean tree's build failed there, 2026-11-19)
+  nativeid.build({ root: ROOT, modules });                   // (The compiler of hylang's native functions: its number, in the files it saves)
   forthlib.build({ root: ROOT, modules, assemble: (files, od, inc) => assemble(files, od, inc, defines), ld65: args => run(LD65, args) });
   childrenMade(true);
   const games = gamesMade(say, baseBuilt.bios, defines);
@@ -413,8 +414,6 @@ function build(opt = {}) {
   if (addon.build) Object.assign(modules, addon.build.modules(KIT));   // (A game's code in the paged ROM: its rom.txt names its module)
   sdk();
   sdcard.build(ROOT);                                       // The SD card's image (bin/sdcard.img): the samples, the songs, the benchmarks
-
-  nativeid.build({ root: ROOT, modules });                   // (The compiler of hylang's native functions: its number, in the files it saves)
 
   // hylang's snapshot (the module hysnap: its heap with its library loaded, taken in the emulator), then the paged ROM
   const manifest = addons.manifest();

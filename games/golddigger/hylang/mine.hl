@@ -1,0 +1,14 @@
+; mine.hl - Gold Digger in hylang: what the mine needs, made ready under the words GET READY.  Loaded by game.hl before the first game, not while
+; the player waits for the title.
+(bare-screen)
+(centre "GET READY" 14 in-gold)
+; The rest of the art: the tiles and the sprites
+(from-byte art mine-art)
+(read-art art)
+(sys-close art)
+; Where the levels are in their file
+(how-many-levels)
+(def {mine-ready} T)
+; What draw.hl shows over and under the mine, 32 letters each
+(fun {put-sayings l at} {if l (do (buffer-copy sayings at (buffer (fst l))) (put-sayings (tail l) (+ at 32))) NIL})
+(put-sayings {"SCORE" "CAUGHT!" "ALL THE GOLD!  LEVEL DONE" "GAME OVER" "THE MINE IS EMPTIED - WELL DUG!" "GET READY" "PAUSED" "LIVES" "LEVEL"} 0)
