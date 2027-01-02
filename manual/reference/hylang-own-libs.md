@@ -665,6 +665,251 @@ hylang> (bitmap-off)
 => NIL
 ```
 
+## native library
+
+A library, loaded with `(use "native")`: functions compiled to machine code, for whole numbers of 16 bits and bytes.
+
+#### Functions
+
+**In a program, or at the prompt.**
+
+| Form | What it does |
+|---|---|
+| `(native {f x ...} {body})` | Makes a native function *f*, of 12 arguments at most. It can call those made before it |
+| `(native-buffer {b} n [fill])` | Makes a buffer *b* of *n* bytes, 1 to 8,000. *fill* is what each byte starts as, or a list of the first ones. Without it, they're 0 |
+| `(native-load files [saved])` | Compiles a file, or a list of them, as one program, and keeps the code in *saved*. Without that name, `rules.hl` is kept in `rules.nat` |
+| `(native-mode [way])` | How what comes next is compiled: `:fast`, as at first; `:check`, with checks; `:plain`, made ordinary hylang. It gives the way it is |
+| `(fd-read fd b [at n])`, `(fd-write fd b [at n])` | Reads an open file into a native buffer, or writes from one: all of it, or *n* bytes at *at*. Gives how many, or -1. *fd* is what `sys-open` gives |
+| `(fd-seek fd n)` | Goes to place *n* in the file. Gives 0, or -1 |
+
+**In a file for `native-load` only.**
+
+| Form | What it does |
+|---|---|
+| `(native-bank)` | What follows goes in the next 8K bank, of 8 at most |
+| `(native-export {f ...})` | Only these can be called from ordinary hylang. Without it, all can. Each one takes some of hylang's memory |
+
+Such a file can have `native`, `native-buffer`, these two, and `(def {name} number)`, and nothing else.
+
+**In the body of a native function.**
+
+| Kind | Words |
+|---|---|
+| Numbers | `+` `-` `*` `min` `max` `bit-and` `bit-or` `bit-xor` (1 to 32 values), `quot` `rem` `shl` `shr` `1+` `1-` `lo` `hi` `len` |
+| Tests | `<` `>` `<=` `>=` `==` `eq` `!=` `<>` `neq` `zero?` `one?` `pos?` `neg?` `not` `and` `or`, `T`, `NIL` |
+| Forms | `if` `do` `while` `dotimes`, `=(x n)`, `(set! x n)`, `(byte {x ...})` |
+| Memory | `peek` `poke`, `(b i)`, `buffer-get` `buffer-put` `buffer-fill` `buffer-copy` |
+| Files | `fd-read` `fd-write` `fd-seek` |
+
+`(byte {x ...})` says that those variables are 0 to 255, which is quicker. `(buffer-fill b v)` fills a whole buffer.
+`(buffer-fill b v at n)` and `(buffer-copy b at from at2 n)` do 1 to 256 bytes, with *n* written as a number.
+
+#### Description
+
+Each form gives `NIL`, but `native-mode` and the three for files. A native function gives a number, `T` or `NIL`. One that
+gives nothing gives `NIL`.
+
+What it means is what ordinary hylang means, as long as every number fits 16 bits and every index fits its buffer. Otherwise, without the checks:
+
+* a sum wraps round past 16 bits, and a byte keeps its low 8 bits;
+* an index past a buffer's end reads or writes whatever is there;
+* a division by 0 gives a wrong answer, with no error.
+
+With `:check`, each of these is an error. `poke` writes anywhere, in any mode, and can stop the Hydra.
+
+Arguments from ordinary hylang are always looked at: how many, and whether each is a whole number that fits. So are numbers that are known as it's
+compiled.
+
+A few things are different from ordinary hylang:
+
+* A function can't call itself, straight or through another.
+* A number can't be a test. In hylang 0 is true, so it's nearly always a mistake.
+* Something worked out and not used is refused.
+* A variable made inside a `dotimes` is known only there.
+* `/` isn't there. Use `quot` and `rem`.
+* A name from `def` stands for the number that it was when the function was compiled.
+
+**Defined again.** A function defined again takes the old one's place, for the functions that call it too. But if it takes other arguments than it did, or gives
+another kind of value, the ones compiled before still call the old one, and hylang says so.
+
+**Saved code.** `native-load` uses the saved file while the sources have the same names, times and lengths, and the ROM is the same. Otherwise it
+compiles them again. A Hydra whose clock isn't set can't tell two files apart by their times, so set the clock, or remove the `.nat` file. If the code can't be
+saved, it says so, and the functions work all the same.
+
+**Limits.** 8 banks, 255 functions, 128 buffers and 128 named numbers in a program. 64 variables in a function, and 1,520 bytes for all
+the functions' variables together. 400 parts and 4,000 bytes of code in a function, and forms 40 deep.
+`buffer-fill`, `buffer-copy`, `fd-read` and `fd-write` need the buffer to be in the function's own bank. A single byte can
+be in any bank.
+
+**Memory.** A program keeps an 8K RAM bank for each of its banks, as long as hylang runs. The compiler needs 4 more while it
+works. So with one RAM module there isn't room for it.
+
+A native buffer or a native function can't be frozen, or sent to another task.
+
+**Notes.** A function given to `on-note`, or an events handler for `:notes`, is called at hylang's next call. There is none until a native
+function ends, so <kbd>CTRL</kbd>-<kbd>C</kbd> waits till then. Without such a function, it stops a native loop at once.
+
+#### Errors
+
+In a file, a message starts with the file's name and the line. Then comes the function's name, if it has one: `rules.hl:138: miner-goes: bank 0 is full:
+put (native-bank) before it`. When something is refused, nothing is made, and what was there before stays.
+In these tables, `NAME`, `N` and `M` stand for a name and two numbers. An example that doesn't start with a bracket is the body of a function of `x`, and `b` is a buffer
+of 9 bytes.
+
+**How it's typed.**
+
+| Message | Example, or cause |
+|---|---|
+| `) with nothing open` | `)` |
+| `) where } is wanted` | `(native {f x)` |
+| `a ( is never closed` | `(native {f x} {+ x 1}` |
+| `it's nested too deep` | Brackets inside brackets, too many levels |
+| `a file is 16383 lines at most` | A longer file |
+| `a string is never closed` | `(native {f} {"ab})` |
+| `#( isn't for a native function` | `#(native)` |
+| `a name is 63 letters at most` | A longer name |
+| `NAME isn't a whole number from -32768 to 65535` | `+ x 65536` |
+| `there are too many names: make two programs of it` | The names take more room than there is |
+
+**What's in a file.**
+
+| Message | Example, or cause |
+|---|---|
+| `only native, native-buffer, native-bank, native-export and (def {name} number) can be here` | `(print 1)` |
+| `(native-bank) takes nothing` | `(native-bank 2)` |
+| `(native-export {name ...}) is wanted` | `(native-export f)` |
+| `(def {name} number) is wanted: a native function knows only numbers` | `(def {k} 1 2)` |
+| `(native-buffer {name} size [fill]) is wanted, the fill a number from 0 to 255 or a list of them` | `(native-buffer {b} 5 1 2)` |
+| `(native {name argument ...} {body}) is wanted` | `(native f {1})` |
+| `there are 8 banks already, the most there can be` | A ninth |
+| `there are 128 numbers' names already, the most there can be` | One more `def` |
+| `there are 128 buffers already, the most there can be` | One more |
+| `there are 255 functions already, the most there can be` | One more |
+| `NAME is a word of hylang's already` | `(native {len x} {x})` |
+| `NAME is defined twice` | `(native {b} {1})` |
+| `NAME: a buffer is 1 to 8000 bytes` | `(native-buffer {b} 8001)` |
+| `bank N has no room for NAME: put (native-bank) before it` | `(native-buffer {b} 5000) (native-buffer {c} 4000)` |
+| `NAME has N bytes, and its list more` | `(native-buffer {b} 2 {1 2 3})` |
+| `NAME: 12 arguments at most` | `(native {f a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12} {1})` |
+| `NAME isn't a native function, so it can't be exported` | `(native-export {g})` |
+| `it's in too many pieces: make two programs of it` | The program is too big |
+
+**The function as a whole.**
+
+| Message | Example, or cause |
+|---|---|
+| `it calls itself, and a native function can't` | `f x` |
+| `it calls NAME, which calls it: a native function can't call itself, through another either` | `(native {f x} {g x}) (native {g x} {f x})` |
+| `bank N is full: put (native-bank) before it` | The function doesn't fit in what's left of the 8K |
+| `it's too long for a bank` | The function is bigger than 8K has room for |
+| `NAME is there twice` | `(native {f x x} {x})` |
+| `NAME is named a byte, and never set` | `do (byte {z}) x` |
+| `there's no room for its variables` | All the functions' variables together pass 1,520 bytes |
+| `it's too long: make two of it` | More than 400 parts, or 4,000 bytes of code |
+| `it's nested too deep: make two of it` | Forms more than 40 deep |
+
+**How the body is written.**
+
+| Message | Example, or cause |
+|---|---|
+| `it has nothing to do` | A body of `{}` |
+| `its body is one thing: several are (do ...)` | `5 6` |
+| `something is missing before )` | `dotimes {i } (set! x 1)` |
+| `a string isn't a number, and a native function knows only numbers` | `+ x "a"` |
+| `a character isn't a number here: use its code` | `+ x \a` |
+| `a list isn't a number, and a native function knows only numbers` | `+ x {1}` |
+| `NAME is known only in the loop it's set in` | `do (dotimes {i 3} =(z i)) z` |
+| `NAME is a function: (NAME ...) calls it` | `(native {g} {1}) (native {f x} {+ x g})` |
+| `NAME is a buffer: (NAME i) is a byte of it` | `+ x b` |
+| `NAME isn't a number, an argument, or a variable set before this` | `+ x y` |
+| `a function's name is wanted after (` | `(5 x)` |
+| `NAME can't be used in a native function` | `print x` |
+| `NAME takes N arguments` | `(native {g a b} {+ a b}) (native {f x} {g x})` |
+| `too few things in (NAME ...)` | `quot x` |
+| `too many things in (NAME ...)` | `quot x 2 3` |
+| `a division by 0` | `quot x 0` |
+| `a shift is by 0 to 15` | `shl x 16` |
+| `a number past 16 bits` | `* 300 300` |
+| `NAME isn't a native buffer` | `buffer-get x 1` |
+| `(NAME ...) wants a native buffer` | `buffer-get 5 1` |
+| `NAME has N bytes, from 0: there's no byte M` | An index past the buffer's end |
+| `(NAME i) is a byte of it: one number` | `b 1 2` |
+| `how many bytes has to be a number known beforehand, 1 to 256` | `buffer-fill b 0 0 x` |
+| `a copy inside one buffer is between places known beforehand` | `buffer-copy b x b 0 4` |
+| `NAME is a value already, so it can't be a variable` | `do =(t 1) x` |
+| `NAME is a function already, so it can't be a variable` | `(native {g} {1}) (native {f x} {do =(g 1) x})` |
+| `NAME is a buffer already, so it can't be a variable` | `do =(b 1) x` |
+| `64 variables at most` | A 65th |
+| `(byte {name ...}) is wanted` | `do (byte x) x` |
+| `(NAME name number) is wanted` | `set! 5 x` |
+| `NAME is set outside this loop, and =( makes another in it: use (set! NAME ...)` | `do =(s 0) (dotimes {i 3} =(s i)) s` |
+| `there's no variable NAME here to set!: =(NAME ...) makes one` | `set! z 1` |
+| `NAME is the loop's, so it can't be set in it` | `dotimes {i 3} (set! i 5)` |
+| `(dotimes {name times} ...) is wanted` | `dotimes 5 (set! x 1)` |
+| `NAME is in use outside this loop: give the loop's another name` | `dotimes {x 3} (set! x 1)` |
+
+**What each part gives.**
+
+| Message | Example, or cause |
+|---|---|
+| `this is T or NIL, and a number is wanted` | `+ x (< x 1)` |
+| `this gives nothing, and a number is wanted` | `+ x (buffer-put b 0 1)` |
+| `N is past 32767: only an address can be` | `+ x 40000` |
+| `how far a shift goes has to be a byte, 0 to 255` | `shl 1 x` |
+| `this is a number one way, and T or NIL the other` | `if (< x 1) 5 T` |
+| `a test that's a number is always true, 0 too: compare it` | `if x 1 2` |
+| `this gives nothing, so it can't be a test` | `if (buffer-put b 0 1) 1 2` |
+| `this has too much in it: work some of it out before, in a variable` | One expression too big for the compiler |
+| `this does nothing here` | `do (+ x 1) x` |
+| `this if has nothing to do` | `do (if (< x 1) NIL NIL) x` |
+| `NAME is a byte, so it counts to 255 at most` | `do (byte {i}) (dotimes {i 300} (set! x i)) x` |
+| `NAME is in another bank: a file's bytes go to or from a buffer in the function's own` | `(native-bank) (native {f x} {fd-read x b})` |
+| `NAME is in another bank: only a buffer in the function's own can be filled or copied` | `(native-bank) (native {f x} {buffer-fill b 0})` |
+
+**As it runs, with the checks.**
+
+| Message | Cause |
+|---|---|
+| `NAME has N bytes, from 0: there's no byte M` | An index past the buffer's end |
+| `a byte of NAME can't be M`, `a byte of memory can't be M` | A number over 255, or below 0, put in a byte |
+| `NAME is a byte, and can't be M`, `NAME is a byte, and can't count to M`, `NAME's argument N is a byte, and can't be M` | The same, for a variable named in `byte` |
+| `a file's number can't be M` | An *fd* that can't be one |
+| `a number past 16 bits (-32768 to 32767)` | A sum too big |
+
+**From hylang, at any time.**
+
+| Message | Cause |
+|---|---|
+| `'f': x isn't a whole number from -32768 to 32767`, `'f': 256 isn't a byte (0-255)` | An argument of the wrong kind |
+| `there isn't enough memory to compile it`, `out of memory` | Too few RAM banks are free |
+| `interrupted` | <kbd>CTRL</kbd>-<kbd>C</kbd>, while it ran |
+| `the compiler, native, stopped before its end` | The command was stopped, or couldn't run |
+
+#### See also
+
+Section 24.17; the command `native`; the `buffer` functions.
+
+#### Example
+
+```session
+hylang> (use "native")
+=> NIL
+hylang> (native-buffer {row} 5 {3 1 4})
+=> NIL
+hylang> (native {total} {do =(s 0) (dotimes {i (len row)} (set! s (+ s (row i)))) s})
+=> NIL
+hylang> (total)
+=> 8
+hylang> (buffer-put row 4 100)
+=> 0
+hylang> (total)
+=> 108
+hylang> (native {big? n} {> n 100})
+=> NIL
+hylang> (map big? {5 500})
+=> {NIL T}
+```
+
 ## dice library
 
 A library, loaded with `(use "dice")`: dice for games.

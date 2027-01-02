@@ -10,7 +10,13 @@ What each release of HydraOS brought, the newest first.  A release is a tag in G
 * **A class's card and page for hylang and for HyForth**: `sdcard-hylang.img` and `hydra-16-hylang.html`, and `sdcard-hyforth.img` and
   `hydra-16-hyforth.html`, the same as HyBASIC's with that language for the shell.  The Student Companion and the Course Guide have an
   edition for each.
-* **Ctrl-C in hylang as the shell** stops the line that's running, and only that.  Before, the next line could say `interrupted` too.
+* **Native functions in hylang**: `(use "native")`, and `(native {f x} {...})` is compiled to the 65C02's own code, five to fifteen times as quick.
+  They know whole numbers of 16 bits and bytes.  `native-load` compiles a file of them once, and the command `native` does it by hand
+  ([hylang](06-languages/hylang.md#native-functions)).  Examples are on the SD card, in `sample/hylang`.  Run in the emulator only, so far.
+* **hylang's `each` and `dotimes`** in a function keep their variable when the list or the count has a `let` in it, and `try` keeps `&err` and
+  `&code` with one of them in the part that's tried.  Before, both could say `Unbound Symbol`.
+* **Ctrl-C in hylang as the shell** stops the line that's running, and only that, a loop that calls nothing too, such as `(while T NIL)`.  Before,
+  such a loop went on until a reset, and the next line after a Ctrl-C could say `interrupted`.
 * **`rm -r` keeps to its own tree**: it says and keeps a disk's root and anything mounted or bound, named or met on the
   way.  Before, `rm -r *` in `/` emptied the SD card and the RAM disks.
 * **Long lists of arguments**: `rm *.txt`, `cp` or `grep` with hundreds of names.  A command run at the prompt takes
@@ -53,7 +59,7 @@ What each release of HydraOS brought, the newest first.  A release is a tag in G
   undo back to the sheet's opening, and CSV files read and written, for a PC's spreadsheet.  `sheet -p` prints one, and answers "what if" a cell
   were different; `sheet -c` prints CSV.
 * **`calc`'s `round`** takes a number of places: `round(2.345, 2)` is 2.35.
-* **Room in the paged ROM**: 78 of the system's 96 banks are in use.  The tools share one copy of their common code, `surf` and `textsurf` are
+* **Room in the paged ROM**: 81 of the system's 96 banks are in use.  The tools share one copy of their common code, `surf` and `textsurf` are
   one program, and more is compressed.  The shared RAM disk can be 992K at most, unless its banks are asked for by number.
 * **`as`** has `.ifref` and `.ifnref`, and a tool made with `toollib.s` has only the routines it calls.
 * **A card with a *file* called `bin` or `lib`** no longer confuses `/bin` or `/lib`.  Before, `ls /bin` could go on for good.

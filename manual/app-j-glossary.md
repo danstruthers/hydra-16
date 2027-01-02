@@ -306,6 +306,9 @@ added. `abs` gives it, so `abs(3-4i)` is 5 (20.1).
 
 **Namespace.** The tree of names a task sees, made by binds and mounts (11.5).
 
+**Native function.** In hylang, a function that's turned into machine code, so that it's quicker. It knows only whole numbers of 16
+bits (24.17).
+
 **Note.** A message to a task, like the `interrupt` that <kbd>CTRL</kbd>-<kbd>C</kbd> sends. A **note group** is the tasks that
 get a note together (9.5).
 

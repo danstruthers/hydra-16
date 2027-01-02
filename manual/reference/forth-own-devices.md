@@ -302,8 +302,8 @@ The commands `df`, `fsck` and `label`; Chapter 16.
 0:/> char x disk-ctl type
 rom 4 MB 8192 blocks
 hydrafs label=ROM
-partition at block 1344
-free 11 KB of 591 KB
+partition at block 1408
+free 5 KB of 591 KB
 0:/> cards .
 1
 ```

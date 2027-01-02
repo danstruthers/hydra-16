@@ -152,6 +152,7 @@ works, and write its owner's initials beside it.
 | ☐ | Write a program that's given a byte, and prints that many stars. Use it from hylang to draw a triangle. Section 31.1 has a loop that prints a row |
 | ☐ | Write a program that's given a byte, X, and adds up the numbers 1 to X in A. It sends A back. Check it against `(sum (range 1 11))`, for X = 10 |
 | ☐ | Find the biggest X that program gets right. What goes wrong after that, and which flag would tell you? |
+| ☐ | hylang can make machine code for you (section 24.17). Write `(use "native")`, change `fun` to `native` in `count-to`, and take the braces off `c` in the `set!`. Predict where its time will come, between the other two |
 | ☐ | My own idea: |
 
 ✎ Write one of your routines here, with a comment on every line.
