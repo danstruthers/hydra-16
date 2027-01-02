@@ -1224,6 +1224,16 @@ fifty. So each lap takes about 0.015 of a second, and the rest, about 0.1, goes 
 nearly all of it. hylang takes about 0.3 seconds a lap. To make a task and load a program for a very
 small job isn't worth it.
 
+**Letting hylang do it.** With `(use "native")` at the top, `count-to` becomes this:
+
+```text
+(native {count-to n} {do =(c 0) (while (< c n) (set! c (+ c 1))) c})
+```
+
+It's the same function, and hylang turns it into machine code. Ten laps take about 0.6 seconds: five times as quick as before, but not as quick
+as the student's own routine. The compiler has to be ready for any number, and the student's routine keeps its count in two registers and nowhere else. But it took
+a minute to write, and it can't stop the Hydra. A team that finds this has a good answer to the challenge, too.
+
 **A worked change** passes in the number of laps. Take out the line `LAPS = 10`, and read a byte in its place:
 
 ```text

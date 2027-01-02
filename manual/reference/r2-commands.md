@@ -559,7 +559,7 @@ cd /ram
 ```session
 % cp /rom/doc/api.md api
 % compress api; ls -l api
--zrw-rw-rw- fr    56643 2026-10-12 09:41 api
+-zrw-rw-rw- fr    56879 2026-10-12 09:41 api
 % cmp api /rom/doc/api.md && echo the same
 the same
 % mkdir box; compress box; echo hello >box/a; ls -l box
@@ -807,8 +807,8 @@ Empty on success. `1` if a name isn't there, or is on no disk. `usage` for an op
 ```session
 0:/> df
 disk  kind   size        free        label
-0     sdhc   16380 KB    12668 KB    HYDRA-16
-x     rom    591 KB      11 KB       ROM
+0     sdhc   16380 KB    12652 KB    HYDRA-16
+x     rom    591 KB      5 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```

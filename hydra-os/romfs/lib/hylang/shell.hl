@@ -7,13 +7,12 @@
 ; waited for: its task is $apid, in a note group of its own.  What an rc line can't do to hylang (it runs in a task of
 ; its own: hylang's namespace stays as it was) is done here when it's the line's one command, its arguments parsed as rc's built-ins do ('...' quotes, '' in it a ';
 ; $name, the environment's variable, its first word): cd, bind, mount, unmount, newns; and exit ends hylang (its code
-; status, or the one given).  Ctrl-C while rc runs is rc's (on-note's function takes it meanwhile), and the shell
-; goes on.  The prompt is shell-prompt's: the directory (under /sd/N, N: and the path on the card) and "> ".
+; status, or the one given).  Ctrl-C while rc runs is rc's (on-note's function takes it, only for that long: one of
+; the program's own is put off by it, but not the events library's), and the shell goes on.  The prompt is shell-prompt's: the directory (under /sd/N, N: and the path on the card) and "> ".
 
 (use "dev")
 
 (def {status} 0)
-(def {shell.running} NIL)
 
 ; The prompt: /rom/lib> , 0:/games>
 (fun {shell-prompt} {do
@@ -25,7 +24,7 @@
 ; the shell's own is said as rc says its ("/none: not found")
 (fun {shell-line line} {do
   (try (shell.do line) (do (print &err) NIL))
-  (set! {shell.running} NIL)
+  (shell.note NIL)
   NIL})
 
 (fun {shell.do line} {do
@@ -50,20 +49,20 @@
   =(w (snd p))
   =(tk (try (sys-spawn "/bin/rc" (list "-C" line) 4 (list 0 1 2 w)) (do (shell.close w) (shell.close (fst p)) (error &err &code))))
   (shell.close w)
-  (set! {shell.running} T)
+  (shell.note shell.rcs)
   =(d (shell.told (fst p)))
   (shell.close (fst p))
   (if (> (len d) 0) (try (cd d) NIL) NIL)
   (shell.waitfor tk)})
 (fun {shell.told fd} {try (sys-read fd 128) (if (eq &code :intr) (shell.told fd) "")})
 (fun {shell.close fd} {try (sys-close fd) NIL})
-(fun {shell.waitfor tk} {do (set! {shell.running} T) (shell.ended (shell.wait tk))})
+(fun {shell.waitfor tk} {do (shell.note shell.rcs) (shell.ended (shell.wait tk))})
 (fun {shell.wait tk} {try (sys-wait tk) (if (eq &code :intr) (shell.wait tk) (error &err &code))})
 
 ; Its end: status its code (its message's number, if it has one), $status its message (or its code); after Ctrl-C,
 ; a new line
 (fun {shell.ended r} {do
-  (set! {shell.running} NIL)
+  (shell.note NIL)
   =(code (snd r))
   =(msg (thd r))
   (set! {status} (if (> (len msg) 0) (try (val msg) code) code))
@@ -76,8 +75,10 @@
   (setenv "apid" (to-str (sys-spawn "/bin/rc" (list "-c" line) 1)))
   NIL})
 
-; Ctrl-C while rc runs: rc's
-(on-note (fn {n} {and shell.running (eq n :interrupt)}))
+; Ctrl-C while rc runs: rc's.  (At any other time there's no function for it: a loop that calls nothing, a native function's
+; too, sees a Ctrl-C that's hylang's own, but not one that waits for such a function)
+(def {shell.rcs} (fn {n} {eq n :interrupt}))
+(fun {shell.note f} {if (and (defined? events.noter) events.noter) NIL (on-note f)})
 
 ; ---- What rc can't do to hylang
 

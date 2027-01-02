@@ -212,7 +212,7 @@ free 14308 KB of 16380 KB
 rom 4 MB 8192 blocks
 hydrafs label=ROM
 partition at block 1408
-free 6 KB of 591 KB
+free 5 KB of 591 KB
 0:/> cat /dev/sd/r/ctl
 ram 256 KB 512 blocks
 hydrafs label=RAM
@@ -247,7 +247,7 @@ file takes one, and a file of 4,097 bytes takes two.
 0:/> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    14308 KB    HYDRA-16
-x     rom    591 KB      6 KB        ROM
+x     rom    591 KB      5 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 0:/> echo x >/sd/0/tiny
@@ -256,7 +256,7 @@ s     sram   511 KB      510 KB      SRAM
 0:/> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    14304 KB    HYDRA-16
-x     rom    591 KB      6 KB        ROM
+x     rom    591 KB      5 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
@@ -318,7 +318,7 @@ shared  1024 KB, 0 KB in segments (0), 1024 KB free
 0:/> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    14308 KB    HYDRA-16
-x     rom    591 KB      6 KB        ROM
+x     rom    591 KB      5 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   127 KB      127 KB      SRAM
 0:/> free
@@ -546,7 +546,7 @@ basic wait - 26 1
 <!-- if hylang -->
 ```session
 0:/> cat /proc/1/status
-hylang wait - 832 1
+hylang wait - 834 1
 0:/> cat /proc/1/fd
 /sd/0
 0 rw #c 118 #c/cons
@@ -593,9 +593,8 @@ Setting the time starts the chip. It keeps time on its CR2032 cell while the Hyd
 tomorrow.
 
 ```session
-0:/> echo 2026-10-12 09:41:00 >/dev/time
-0:/> date
-2026-10-12 09:41:01
+0:/> echo 2026-10-12 09:41:00 >/dev/time; date
+2026-10-12 09:41:00
 0:/> cat /dev/rtc
 running
 ```
@@ -661,16 +660,16 @@ message is thrown away:
 
 ```session
 0:/> (dotimes {n 16} (sh (+ "head -1 /proc/" n "/status >[2]/dev/null")))
-kernel ready - 2816 0
-hylang wait - 830 1
-hylang event - 829 2
+kernel ready - 2807 0
+hylang wait - 832 1
+hylang event - 832 2
 rc call 1 3 1
-cons sleep - 70 10
-cons event - 53 11
+cons sleep - 69 10
+cons event - 52 11
 vid idle - 44 12
 snd idle - 3 13
-kdev ready - 46 14
-storage idle - 397 15
+kdev ready - 49 14
+storage idle - 400 15
 => NIL
 ```
 <!-- if hyforth -->

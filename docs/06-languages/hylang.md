@@ -22,11 +22,12 @@ paged ROM, with a bytecode machine and native code.
 12. [Conversations with a page's reader](#conversations-with-a-pages-reader)
 13. [The Hydra's built-ins](#the-hydras-built-ins)
 14. [The device libraries](#the-device-libraries)
-15. [Every system call](#every-system-call)
-16. [Errors and Ctrl-C](#errors-and-ctrl-c)
-17. [hylang as a shell](#hylang-as-a-shell)
-18. [Where hylang differs from danlang](#where-hylang-differs-from-danlang)
-19. [How it's built](#how-its-built)
+15. [Native functions](#native-functions)
+16. [Every system call](#every-system-call)
+17. [Errors and Ctrl-C](#errors-and-ctrl-c)
+18. [hylang as a shell](#hylang-as-a-shell)
+19. [Where hylang differs from danlang](#where-hylang-differs-from-danlang)
+20. [How it's built](#how-its-built)
 
 ---
 
@@ -504,6 +505,7 @@ example of driving the device by hand:
 | `"disk"` | `(disks)`, `(df)`, `(cards)`, `(disk-start d)`, `(disk-stop d)` |
 | `"proc"` | `(task-args t)`, `(task-cwd t)`, `(task-env t)`, `(task-ns t)`, `(task-regs t)`, `(task-mem t addr n)`, `(task-ram t bank ofs n)`; this task's own speed, `(speed)`: `:fast` (7.16 MHz) or `:slow` (3.58), and `(speed :slow)`, set: what it was |
 | `"hybase"` | [Databases](../04-drivers/hybase.md#in-a-program-the-libraries): `(db-open name)`, `(db-get q)`, `(db-rows q)`, `(db-each f q)`, `(db-put name #({{:column value}}))`, `(db-drop name)`, `(db-save f)`, `(db-do line)`, `(db-key k)`, `(db-path name)` |
+| `"native"` | [Native functions](#native-functions): `(native {f x} {body})`, `(native-buffer {b} n [fill])`, `(native-load files [saved])`, `(native-mode way)`, `(fd-read fd b)`, `(fd-write fd b)`, `(fd-seek fd n)` |
 | `"clock"` | `(set-date "2026-10-04 12:00:00")`, `(rtc)` |
 | `"pc"` | `(pc?)`: whether the PC tool answers |
 | `"screen"` | The terminal: `cls`, `at`, `color`, `bold`, `plain`, `clear-line`, `cursor-off`, `cursor-on` |
@@ -518,6 +520,35 @@ hylang> (use "cons")
 hylang> (window)
 => 0
 ```
+
+---
+
+## Native functions
+
+A function of whole numbers can be compiled to the 65C02's own code, five to fifteen times as quick as the same one in ordinary hylang:
+
+```
+hylang> (use "native")
+=> NIL
+hylang> (native-buffer {board} 64)
+=> NIL
+hylang> (native {clear n} {buffer-fill board n})
+=> NIL
+hylang> (clear 7)
+=> NIL
+hylang> (board 3)
+=> 7
+```
+
+A native function knows numbers from -32768 to 32767, T and NIL, and the bytes of native buffers; no lists, strings or fractions, and
+it can't call itself.  Its numbers wrap, and an index isn't looked at, unless `(native-mode :check)` comes before it.
+`(native-load "rules.hl")` compiles a file of them once and keeps the code in `rules.nat`, compiled again when the file
+changes; the command `native` does it by hand.  The compiler is a program of its own in the paged ROM (banks 24-25).  It
+has run in the emulator only, so far.
+
+The manual's section 24.17 teaches it, the Technical Reference has every word, limit and message, and
+[the design](../design/plans/NATIVE.md) says how it's made.  Examples: `sieve.hl`, `sort.hl`, `letters.hl` and `count.hl`, in
+`/sd/0/sample/hylang`.
 
 ---
 

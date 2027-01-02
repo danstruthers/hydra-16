@@ -600,7 +600,7 @@ hylang> (?? NIL NIL 7)
 
 The other libraries are loaded with `(use "name")` (Chapter 24). The device libraries are `gpio`, `i2c`, `spi`,
 `clock`, `disk`, `cons`, `proc`, `pc`, `screen`, `snd` and `video`, and `dev` has what they share. Their functions
-are in sections 24.5 to 24.7. `dice` has dice for games: `(d6)`, `(d20)`, `(dice n sides)` and more. The functions of
+are in sections 24.5 to 24.7. `native` makes functions of machine code: `native`, `native-buffer`, `native-load` and `native-mode` are in section 24.17. `dice` has dice for games: `(d6)`, `(d20)`, `(dice n sides)` and more. The functions of
 `events` and `talk` are in section B.14.
 
 ## B.14 Events and conversations (`events`, `talk`)

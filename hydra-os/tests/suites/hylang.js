@@ -918,14 +918,17 @@ module.exports = {
       },
     },
     {
-      name: 'hyintr', what: 'Ctrl-C in a sleep and in an rc line at hylang -l\'s prompt: one "interrupted", and none left for the next prompt or the next line (with shell-prompt a function, and a string)',
+      name: 'hyintr', what: 'Ctrl-C in a sleep, in a loop that calls nothing (a native function\'s too), at an empty prompt and in an rc line at hylang -l\'s prompt: one "interrupted", and none left for the next prompt or the next line (with shell-prompt a function, and a string)',
       init: 't_rc', cycles: 200e6,
       machine: {
         input: '\u0101hylang -l\r' + '\u0101(sleep 60)\r\u0100\x03' + '\u0101(+ 1 2)\r' + '\u0101(sh "sleep 60")\r\u0100\x03' + '\u0101(+ 2 2)\r' +
-          '\u0101(def {shell-prompt} "me> ")\r' + '\u0101(sleep 60)\r\u0100\x03' + '\u0101(+ 3 2)\r' + '\u0101(exit)\r',
+          '\u0101(def {shell-prompt} "me> ")\r' + '\u0101(sleep 60)\r\u0100\x03' + '\u0101(+ 3 2)\r' +
+          '\u0101(while T NIL)\r\u0100\x03' + '\u0101\u0100\x03' + '\u0101(+ 4 2)\r' + '\u0101sleep 60\r\u0100\x03' + '\u0101(while T NIL)\r\u0100\x03' + '\u0101(+ 5 2)\r' +
+          '\u0101(use "native")\r' + '\u0101(native {spin x} {while T (set! x (+ x 1))})\r' + '\u0101(spin 1)\r\u0100\x03' + '\u0101(+ 6 2)\r' + '\u0101(exit)\r',
       },
       expect: ['/> (sleep 60)\n=> Error: interrupted\n/> (+ 1 2)\n=> 3\n/> (sh "sleep 60")\n=> Error: sleep 60: interrupted\n/> (+ 2 2)\n=> 4\n/> (def',
-        'me> (sleep 60)\n=> Error: interrupted\nme> (+ 3 2)\n=> 5\nme> (exit)\n'],
+        'me> (sleep 60)\n=> Error: interrupted\nme> (+ 3 2)\n=> 5\nme> (while T NIL)\n=> Error: interrupted\nme> \nme> (+ 4 2)\n=> 6\nme> sleep 60\n\nme> (while T NIL)\n=> Error: interrupted\nme> (+ 5 2)\n=> 7\nme> (use "native")\n=> NIL\n',
+        'me> (spin 1)\n=> Error: interrupted\nme> (+ 6 2)\n=> 8\nme> (exit)\n'],
     },
     {
       name: 'hywin', what: 'hylang as a window\'s shell: a card\'s /lib/shell naming /bin/hylang -l, init\'s in window 0 and in a window made (Ctrl-] c: $window, cons.hl\'s window)',

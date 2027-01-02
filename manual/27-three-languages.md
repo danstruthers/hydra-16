@@ -267,6 +267,23 @@ as long. That's the price of their numbers. (In slow mode, section 9.2, all thre
 HyBASIC or hylang adds 1, it's working with a number that could have a hundred digits, or be a fraction, and it has to
 check. HyForth just adds two 16-bit cells, which the 65C02 can do in a few instructions.
 
+hylang can do that too, if you ask. A **native function** (section 24.17) knows only small whole numbers, and it's turned into
+machine code:
+
+```session
+hylang> (use "native")
+=> NIL
+hylang> (native {count-up n} {do =(c 0) (dotimes {i n} (set! c (+ c 1))) c})
+=> NIL
+hylang> (fun {timed n} {do =(t0 (clock)) (print (count-up n)) (- (clock) t0)})
+=> NIL
+hylang> (timed 10000)
+10000
+=> 0.095
+```
+
+Now hylang takes a tenth of a second, which is nearly as quick as HyForth.
+
 Counting is also the race that suits HyForth best, because there's so little to do at each step. HydraOS has twenty
 benchmark programs on the SD card, in `/sd/0/bench`. They do more varied work: sorting, text, arrays and calls. Over
 all of them, hylang takes more than three times as long as HyForth, on average, and HyBASIC nearly six times as long.

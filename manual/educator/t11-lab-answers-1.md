@@ -361,7 +361,7 @@ task  state   parent     cpu group  name
 ```session
 0:/> ps
 task  state   parent     cpu group  name
-   0  ready   -         13.8     0  kernel
+   0  ready   -         13.7     0  kernel
    1  wait    -          4.1     1  hylang
    2  event   -          4.1     2  hylang
    3  ready    1         0.0     1  ps
@@ -370,7 +370,7 @@ task  state   parent     cpu group  name
   12  idle    -          0.2    12  vid
   13  idle    -          0.0    13  snd
   14  sleep   -          0.1    14  kdev
-  15  idle    -          1.5    15  storage
+  15  idle    -          1.6    15  storage
 ```
 
 | Task | Name | State | What it's for |
@@ -498,7 +498,7 @@ task  state   parent     cpu group  name
   12  idle    -          0.2    12  vid
   13  idle    -          0.0    13  snd
   14  sleep   -          0.1    14  kdev
-  15  idle    -          1.6    15  storage
+  15  idle    -          1.7    15  storage
 ```
 <!-- if hyforth -->
 <!-- session-script
@@ -1103,7 +1103,7 @@ d-r--r--r-- fx        0 2000-01-01 00:00 songs
 0:/> df
 disk  kind   size        free        label
 0     sdhc   16380 KB    14308 KB    HYDRA-16
-x     rom    591 KB      6 KB        ROM
+x     rom    591 KB      5 KB        ROM
 r     ram    255 KB      252 KB      RAM
 s     sram   511 KB      510 KB      SRAM
 ```
