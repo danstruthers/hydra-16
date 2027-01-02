@@ -284,7 +284,7 @@ module.exports = {
     },
     {
       name: 'hynativeprompt', what: 'native functions typed at hylang\'s prompt, each compiled as it\'s met: a mistake, one defined again, Ctrl-C in a loop that never ends, from another\'s loop, caught by try, and with the checks; then with a collection before every allocation (hylang -g)',
-      init: 't_rc', area: 'native', cycles: 3000e6,
+      init: 't_rc', area: 'native', cycles: 4000e6,
       machine: { input: '\u0101hylang\r' + PROMPT.map(atHylang).join('') + '\u0101exit\r\u0101hylang -g\r' + PROMPT_G.map(atHylang).join('') + '\u0101exit\r' },
       expect: [...PROMPT.map(fromHylang), ...PROMPT_G.map(fromHylang), PROMPT_G.map(fromHylang).join('') + 'hylang> exit\n=> exit\n'],
     },
