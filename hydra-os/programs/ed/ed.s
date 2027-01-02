@@ -12,7 +12,8 @@
 ;   q           quit (a second q quits without writing what's changed); Q quits at once
 ;   h           help
 ; Its commands and lines come from fd 0: the console's lines, edited there; or a file (edit f <script).  The end
-; of them quits, as Q does.  Ctrl-C (while it prints, or waits for lines) comes back to the prompt.  What goes
+; of them quits, as Q does.  A file on a card is written as ed.tmp beside it, which then takes its place: if the power
+; goes, it's the old one or the new, whole (writefile).  Ctrl-C (while it prints, or waits for lines) comes back to the prompt.  What goes
 ; wrong is said after a ?, and it goes on.
 
 .include "hydra.inc"
@@ -38,6 +39,9 @@ ibuf:       .res        256                                 ; fd 0, read ahead .
 ilen:       .res        1                                   ;   its bytes ...
 ipos:       .res        1                                   ;   and how many have been taken
 why:        .res        32                                  ; An error's text
+beside:     .res        PATH_MAX + 2                        ; The name of what's written beside the file
+rec:        .res        SR_SIZE                             ; The file's stat record
+whole:      .res        1                                   ; <> 0: all the text is in the one beside it
 text:       .res        2                                   ; The text: its start (the break as it started) ...
 tmax:       .res        2                                   ;   the room's end ...
 top:        .res        2                                   ;   and its end (past its last line's LF)
@@ -894,41 +898,101 @@ readfile:
             jsr         tl_puts
             jmp         tl_nl
 
-; Write the text to the file (name), emptied first, and say how many bytes ("name: 120 bytes")
+; Write the text to the file (name), and say how many bytes ("name: 120 bytes").  One that's there already, on a card or on
+; the PC, is written beside it first (ed.tmp), which then takes its name, its marks and its place in one request
+; (WSTAT_REPLACE): if the power goes, the file's the old one or the new, whole.  Where it can't be (no room for both, the file
+; open elsewhere, a union's file in another directory), and on a RAM disk, the file itself is emptied and written
 writefile:
+            stz         whole
+            LDR         r0, name
+            LDR         r1, rec
+            jsr         STAT
+            bcs         @new                                ; (A new one; or OPEN will say)
+            lda         rec + SR_DEV
+            cmp         #'P'                                ; (The PC's)
+            beq         @beside
+            cmp         #'f'
+            bne         @new
+            lda         rec + SR_INST                       ; (A RAM disk doesn't outlast the power)
+            cmp         #'r'
+            beq         @new
+            cmp         #'s'
+            bne         @beside
+@new:
+            jmp         @itself
+
+@beside:
+            LDR         r0, name                            ; It may not be written?
+            lda         #O_WRITE
+            jsr         OPEN
+            bcs         @error
+            jsr         CLOSE
+            jsr         name_beside
+            bcs         @itself
+            jsr         remove_beside                       ; (One the power left.  Open somewhere: it stays)
+            bcc         :+
+            cmp         #E_NOENT
+            bne         @itself
+:
+            LDR         r0, beside
+            lda         rec + SR_QTYPE                      ; (Compressed: this one too)
+            and         #QT_COMPRESS
+            tax
+            lda         #O_WRITE
+            jsr         CREATE
+            bcs         @itself
+            jsr         give
+            bcc         @whole
+            pha
+            jsr         remove_beside
+            pla
+            cmp         #E_NOSPC                            ; (Any other error: the file's as it was)
+            beq         @itself
+@error:
+            jmp         file_error
+
+@whole:
+            inc         whole
+            lda         #WSTAT_REPLACE
+            sta         rec + SR_QTYPE
+            ldx         #SR_DEV - SR_LENGTH - 1             ; (Its length, its time: the new one's)
+            lda         #$FF
+:
+            sta         rec + SR_LENGTH,X
+            dex
+            bpl         :-
+            LDR         r0, beside
+            LDR         r1, rec
+            jsr         WSTAT
+            bcc         @written
+
+@itself:
             LDR         r0, name
             lda         #O_WRITE | O_TRUNC                  ; (One that's there, emptied; else a new one)
             jsr         OPEN
-            bcc         @open
+            bcc         :+
             cmp         #E_NOENT
-            bne         file_error
+            bne         @error
             LDR         r0, name
             lda         #O_WRITE
             ldx         #0
             jsr         CREATE
-            bcs         file_error
-@open:
-            sta         fd
-            MOVR        r0, text
+            bcs         @error
+:
+            jsr         give
+            bcs         @error
+            lda         whole
+            beq         @written
+            jsr         remove_beside
+@written:
+            stz         dirty
             sec
             lda         top
             sbc         text
-            sta         r1
             sta         n
             lda         top + 1
             sbc         text + 1
-            sta         r1 + 1
             sta         n + 1
-            ora         r1
-            beq         :+
-            lda         fd
-            jsr         tl_wrall
-            bcs         @fail
-:
-            lda         fd
-            jsr         CLOSE
-            bcs         file_error
-            stz         dirty
             jsr         say_name
             MOVR        tl_num, n
             stz         tl_num + 2
@@ -939,12 +1003,79 @@ writefile:
             jsr         tl_puts
             jmp         tl_nl
 
+; The text to the file open as .A, and that closed.  OUT: C = 0; or C = 1, .A = the error
+give:
+            sta         fd
+            MOVR        r0, text
+            sec
+            lda         top
+            sbc         text
+            sta         r1
+            lda         top + 1
+            sbc         text + 1
+            sta         r1 + 1
+            ora         r1
+            beq         :+
+            lda         fd
+            jsr         tl_wrall
+            bcs         @fail
+:
+            lda         fd
+            jmp         CLOSE
+
 @fail:
             pha
             lda         fd
             jsr         CLOSE
             pla
-            ; Fall through
+            sec
+            rts
+
+; beside = ed.tmp, in the directory that name's in (ed.tm2 for a file that's ed.tmp itself).  OUT: C = 1: it's too long
+name_beside:
+            ldx         #$FF
+:
+            inx
+            lda         name,X
+            sta         beside,X
+            bne         :-
+            LDR         r0, beside
+            jsr         tl_base
+            sec
+            lda         r0
+            sbc         #<beside
+            cmp         #PATH_MAX - 5                       ; (With ed.tmp: PATH_MAX at most)
+            bcs         @done
+            ldy         #$FF
+:
+            iny
+            lda         (r0),Y
+            cmp         s_temp,Y
+            bne         :+
+            cmp         #0
+            bne         :-
+            ldx         #'2'                                ; (Itself)
+            bra         :++
+:
+            ldx         #'p'
+:
+            ldy         #$FF
+:
+            iny
+            lda         s_temp,Y
+            sta         (r0),Y
+            bne         :-
+            dey
+            txa
+            sta         (r0),Y
+            clc
+@done:
+            rts
+
+; What's beside the file removed.  OUT: REMOVE's
+remove_beside:
+            LDR         r0, beside
+            jmp         REMOVE
 
 ; Error .A about the file: "? name: why"
 file_error:
@@ -1030,6 +1161,7 @@ CMDS        = * - cmd_letters
 cmd_routines: .word     c_print, c_delete, c_change, c_add, c_insert, c_write, c_help
 .assert     * - cmd_routines = CMDS * 2, error, "ed: a routine for each command"
 
+s_temp:     .byte       "ed.tmp", 0
 s_lines:    .byte       " lines", 0
 s_bytes:    .byte       " bytes", 0
 s_new:      .byte       "new file", 0

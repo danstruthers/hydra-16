@@ -10,7 +10,8 @@
 **   the arrows (^B ^F ^P ^N), Home and End (^A ^E), PgUp and PgDn (^Y ^V), M-\ and M-/ (the text's start, end)
 **   Del (^D) deletes, Backspace rubs out, Tab is a tab (stops every 8), M-I auto-indent, M-X the help lines,
 **   ^L the screen drawn again (as it is when the window's size changes)
-** A file whose lines end CR LF is read with LF and written with CR LF again.  Ctrl-C does nothing (the console's
+** A file on a card is saved as edit.tmp beside it, which then takes its place: if the power goes, it's the old one or the
+** new, whole (text.c).  A file whose lines end CR LF is read with LF and written with CR LF again.  Ctrl-C does nothing (the console's
 ** interrupt: ignored); ^C, ^\ and ^] never reach a program, so nano's keys there are Meta keys here.
 */
 

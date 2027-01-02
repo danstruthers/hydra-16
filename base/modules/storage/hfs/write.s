@@ -2242,7 +2242,11 @@ HFS_WSTAT:
             jsr         HFS_DIR_SCAN
             bcc         @exists
             cmp         #E_NOENT
-            beq         HFS_NAMED
+            bne         @fail
+            ldx         HFS_STAT + SR_QTYPE                 ; (One to replace: it's elsewhere, then)
+            cpx         #WSTAT_REPLACE
+            bne         HFS_NAMED
+            lda         #E_EXIST
 
 @fail:
             sec
@@ -2250,7 +2254,9 @@ HFS_WSTAT:
 @done:
             rts
 
-@exists:                                                    ; (Refused, or replaced: onto.s)
+@exists:                                                    ; (Refused, or replaced: onto.s, given the disk's name)
+            ldx         HFS_CARD
+            lda         HFS_NAMES,X
             FAR1        HFS_ONTO
             rts
 

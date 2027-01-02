@@ -348,6 +348,9 @@ change:
             jsr         blank
             lda         #WSTAT_REPLACE
             sta         st2 + SR_QTYPE
+            MOVR        st2 + SR_QPATH, st + SR_QPATH       ; (Which one it replaces)
+            MOVR        st2 + SR_QPATH + 2, st + SR_QPATH + 2
+            MOVR        st2 + SR_DEV, st + SR_DEV           ; (Its disk: SR_INST too)
             LDR         r0, path
             jsr         tl_base
             ldy         #$FF
